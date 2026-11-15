@@ -4,16 +4,11 @@ import { FileUp } from "lucide-react";
 import { useCallback, useMemo } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 
-import { COPY } from "#/pages/inspect/model/copy";
-import {
-  useOpening,
-  useSetDraftText,
-  useSetFormat,
-  useSetOpening,
-} from "#/pages/inspect/model/draft";
-import type { Opening } from "#/pages/inspect/model/draft";
-import { openerOf, pickedOf } from "#/pages/inspect/model/open-file";
-import type { Picked } from "#/pages/inspect/model/open-file";
+import { useOpening, useSetDraftText, useSetFormat, useSetOpening } from "#/entities/inspection";
+import type { Opening } from "#/entities/inspection";
+import { openerOf, pickedOf } from "#/features/open-file/model/open-file";
+import type { Picked } from "#/features/open-file/model/open-file";
+import { COPY } from "#/shared/config";
 
 const SHOWN_NAMES = 3;
 

@@ -3,10 +3,9 @@ import { Array as Arr, pipe } from "effect";
 import { useCallback } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 
-import { COPY } from "#/pages/inspect/model/copy";
-import { useFormat, useSetFormat } from "#/pages/inspect/model/draft";
-
-import { SELECT_CLASS } from "./select-class";
+import { useFormat, useSetFormat } from "#/entities/inspection";
+import { COPY } from "#/shared/config";
+import { SELECT_CLASS } from "#/shared/ui/select-class";
 
 const TEXT_FORMATS = formatsOf({ readers: [] });
 

@@ -2,12 +2,13 @@ import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect, test, vi } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
 
-import type { Opening } from "./draft";
-import { MAX_CHARS } from "./models";
+import type { Opening } from "#/entities/inspection";
+import { MAX_CHARS } from "#/entities/inspection";
+
 import { openerOf } from "./open-file";
 import type { Picked } from "./open-file";
 
-vi.mock("@r_masseater/injection-bisect", () => import("./injection-bisect.test.support"));
+vi.mock("@r_masseater/injection-bisect", () => import("./injection-bisect.test.support.ts"));
 
 interface Probe {
   readonly opening: Mock<(opening: Opening) => void>;

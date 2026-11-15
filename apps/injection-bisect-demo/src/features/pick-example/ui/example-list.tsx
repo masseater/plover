@@ -2,17 +2,16 @@ import { Array as Arr, Option, pipe } from "effect";
 import { useCallback } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 
-import { COPY } from "#/pages/inspect/model/copy";
 import {
   NOT_OPENING,
   useDraftText,
   useSetDraftText,
   useSetOpening,
-} from "#/pages/inspect/model/draft";
-import { EXAMPLES } from "#/pages/inspect/model/examples";
-import type { Example } from "#/pages/inspect/model/examples";
-
-import { SELECT_CLASS } from "./select-class";
+  EXAMPLES,
+} from "#/entities/inspection";
+import type { Example } from "#/entities/inspection";
+import { COPY } from "#/shared/config";
+import { SELECT_CLASS } from "#/shared/ui/select-class";
 
 const GROUPS = [
   { kind: "injected", label: COPY.injected },

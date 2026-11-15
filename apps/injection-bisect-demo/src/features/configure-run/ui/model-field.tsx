@@ -3,11 +3,9 @@ import { Array as Arr, pipe } from "effect";
 import { useCallback } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 
-import { COPY } from "#/pages/inspect/model/copy";
-import { useModel, useSetModel } from "#/pages/inspect/model/draft";
-import { MODELS } from "#/pages/inspect/model/models";
-
-import { SELECT_CLASS } from "./select-class";
+import { useModel, useSetModel, MODELS } from "#/entities/inspection";
+import { COPY } from "#/shared/config";
+import { SELECT_CLASS } from "#/shared/ui/select-class";
 
 const ModelField = (): ReactNode => {
   const model = useModel();

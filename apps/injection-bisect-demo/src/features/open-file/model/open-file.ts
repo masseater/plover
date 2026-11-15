@@ -3,11 +3,9 @@ import type { Document, Unreadable } from "@r_masseater/injection-bisect";
 import { Effect, MutableRef, Option, String as Str } from "effect";
 import type { Fiber } from "effect";
 
-import { COPY } from "./copy";
-import { openedOf } from "./draft";
-import type { Opening } from "./draft";
-import { formatCount } from "./format";
-import { MAX_CHARS } from "./models";
+import { openedOf, formatCount, MAX_CHARS } from "#/entities/inspection";
+import type { Opening } from "#/entities/inspection";
+import { COPY } from "#/shared/config";
 
 const FIRST = 0;
 
@@ -90,4 +88,4 @@ const openerOf = (sink: Sink): ((picked: Picked) => void) => {
 };
 
 export { openerOf, pickedOf };
-export type { Picked };
+export type { Draft, Picked, Sink };

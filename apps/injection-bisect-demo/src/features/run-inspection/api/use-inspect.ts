@@ -6,12 +6,8 @@ import {
 } from "@tanstack/react-query";
 import type { QueryFunction, SkipToken, UseQueryOptions } from "@tanstack/react-query";
 
-import type { Run } from "#/pages/inspect/model/draft";
-import { traceOf } from "#/pages/inspect/model/trace";
-import type { Trace } from "#/pages/inspect/model/trace";
-
-import { inspectEvents } from "./inspect-events";
-import type { InspectEvent } from "./inspect-events";
+import type { Run, Trace, InspectEvent } from "#/entities/inspection";
+import { traceOf, inspectEvents } from "#/entities/inspection";
 
 type InspectState =
   | { readonly status: "idle" }

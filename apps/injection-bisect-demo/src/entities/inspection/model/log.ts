@@ -2,9 +2,9 @@ import type { Detection, Region } from "@r_masseater/injection-bisect";
 import { cutoffFor, outcomeOf } from "@r_masseater/injection-bisect";
 import { Array as Arr, String as Str, pipe } from "effect";
 
-import type { InspectEvent } from "#/pages/inspect/api/inspect-events";
+import type { InspectEvent } from "#/entities/inspection/api/inspect-events";
+import { COPY } from "#/shared/config";
 
-import { COPY } from "./copy";
 import { formatCount, formatDollars, formatPercent } from "./format";
 
 interface LogLine {
