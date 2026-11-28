@@ -36,8 +36,7 @@ const emptied = (bucket: Bucket): Effect.Effect<void> =>
 
 export const makeR2 = (): R2 => {
   const miniflare = new Miniflare({ modules: true, script: EMPTY_WORKER, r2Buckets: [BINDING] });
-  const ready = miniflare.getR2Bucket(BINDING);
-  const bucket = Effect.promise(() => ready);
+  const bucket = Effect.promise(() => miniflare.getR2Bucket(BINDING));
   return {
     bucket,
     objectCount: bucket.pipe(

@@ -65,14 +65,14 @@ export const makeD1 = (source: Source): D1 => {
     script: EMPTY_WORKER,
     d1Databases: [BINDING],
   });
+  const current = Effect.promise(() => miniflare.getD1Database(BINDING));
   const migrated = Effect.gen(function* migrate() {
-    const database = yield* Effect.promise(() => miniflare.getD1Database(BINDING));
+    const found = yield* current;
     const statements = yield* migrationStatements(source.migrations).pipe(Effect.orDie);
-    yield* runAll(database, statements);
-    return database;
+    yield* runAll(found, statements);
   });
   const ready = services.runPromise(migrated);
-  const database = Effect.promise(() => ready);
+  const database = Effect.promise(() => ready).pipe(Effect.andThen(current));
   return {
     database,
     resetDatabase: database.pipe(
