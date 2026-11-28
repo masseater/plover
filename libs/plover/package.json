@@ -1,0 +1,50 @@
+{
+  "name": "@masseater.dev/plover",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Full-stack Effect UI apps on Cloudflare Workers: server implementations of queries and commands in .server.ts files, called from the browser over Effect RPC.",
+  "keywords": [
+    "tanstack-intent"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/masseater/masseater.dev.git",
+    "directory": "libs/plover"
+  },
+  "files": [
+    "src",
+    "skills/build-plover-app"
+  ],
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./client": "./src/app/client.ts",
+    "./worker": "./src/app/worker.ts",
+    "./vite": "./src/app/vite.ts",
+    "./register": "./src/app/register.ts"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare-runtime": "catalog:stack",
+    "@effect/opentelemetry": "catalog:",
+    "@effect/platform-node": "catalog:",
+    "@effect/ui": "catalog:",
+    "@opentelemetry/api": "catalog:",
+    "@opentelemetry/browser-instrumentation": "catalog:",
+    "@opentelemetry/browser-sdk": "catalog:",
+    "@r_masseater/workers-tracing": "workspace:*",
+    "@rolldown/pluginutils": "catalog:",
+    "effect": "catalog:stack",
+    "vite": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:stack",
+    "vite-plus": "catalog:stack"
+  },
+  "peerDependencies": {
+    "vite-plus": "^1.8.0"
+  }
+}

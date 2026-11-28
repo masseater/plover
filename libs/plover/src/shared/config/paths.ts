@@ -1,0 +1,11 @@
+/** @internal */
+export type Path = `/${string}`;
+
+/** @internal */
+export const rpcPath = (base: Path): Path => `${base}_rpc`;
+
+/** @internal */
+export const tracesPath = (base: Path): Path => `${base}_otlp/v1/traces`;
+
+/** @internal */
+export const logsPath = (base: Path): Path => `${base}_otlp/v1/logs`;

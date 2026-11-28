@@ -1,0 +1,25 @@
+{
+  "name": "plover-todo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Sample todo app that runs plover end to end: SSR and RPC in a Worker, hydration in the browser.",
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "dependencies": {
+    "@effect/ui": "catalog:",
+    "@masseater.dev/plover": "workspace:*",
+    "effect": "catalog:stack"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "@effect/platform-node": "catalog:",
+    "@r_masseater/vitest-otlp": "catalog:",
+    "@types/node": "catalog:",
+    "miniflare": "catalog:",
+    "playwright-core": "catalog:",
+    "typescript": "catalog:stack",
+    "vite-plus": "catalog:stack"
+  }
+}

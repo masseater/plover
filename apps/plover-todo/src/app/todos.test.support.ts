@@ -1,0 +1,132 @@
+import { fileURLToPath } from "node:url";
+
+import { tailWorker } from "@r_masseater/vitest-otlp/workers";
+import { Array as Arr, Effect, FileSystem, Path, String as Str, pipe } from "effect";
+import type { PlatformError } from "effect";
+import { Miniflare } from "miniflare";
+import type { WorkerOptions } from "miniflare";
+import { chromium } from "playwright-core";
+import type { Browser, Page } from "playwright-core";
+import { createBuilder } from "vite-plus";
+
+import { TodoStore } from "./todo-store.ts";
+
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const COMPATIBILITY_DATE = "2026-11-01";
+const RENDERED = '<ul id="todos"><li>first</li></ul>';
+
+type Answer = Awaited<ReturnType<Miniflare["dispatchFetch"]>>;
+
+/** @internal */
+export const built = Effect.promise(() =>
+  createBuilder({ root: ROOT, mode: "production", logLevel: "silent" }),
+).pipe(Effect.flatMap((builder) => Effect.promise(() => builder.buildApp())));
+
+const clientCode = Effect.gen(function* client() {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const assets = path.join(ROOT, "dist", "client", "assets");
+  const files = yield* fs.readDirectory(assets);
+  const scripts = pipe(files, Arr.filter(Str.endsWith(".js")));
+  const read = (file: string): Effect.Effect<string, PlatformError.PlatformError> =>
+    fs.readFileString(path.join(assets, file));
+  const code = yield* Effect.forEach(scripts, read, { concurrency: 1 });
+  return pipe(code, Arr.join("\n"));
+});
+
+const workerCode = Effect.gen(function* worker() {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  return yield* fs.readFileString(path.join(ROOT, "dist", "ssr", "index.js"));
+});
+
+/** @internal */
+export const serverCodeIn = Effect.gen(function* bundles() {
+  const client = yield* clientCode;
+  const worker = yield* workerCode;
+  return {
+    client: pipe(client, Str.includes(TodoStore.key)),
+    worker: pipe(worker, Str.includes(TodoStore.key)),
+  };
+});
+
+const app: WorkerOptions = {
+  name: "app",
+  modules: true,
+  scriptPath: `${ROOT}/dist/ssr/index.js`,
+  compatibilityDate: COMPATIBILITY_DATE,
+  compatibilityFlags: ["nodejs_compat"],
+  assets: { directory: `${ROOT}/dist/client`, routerConfig: { has_user_worker: true } },
+};
+
+const disposed = (miniflare: Miniflare): Effect.Effect<void> =>
+  Effect.promise(() => miniflare.dispose());
+
+/** @internal */
+export const withMiniflare = Effect.acquireRelease(
+  Effect.sync(() => new Miniflare(app)),
+  disposed,
+);
+
+/** @internal */
+export const withTracedMiniflare = Effect.acquireRelease(
+  tailWorker({ serviceName: "plover-todo" }).pipe(
+    Effect.map(
+      (tail) => new Miniflare({ workers: [{ ...app, streamingTails: [tail.name] }, tail] }),
+    ),
+  ),
+  disposed,
+);
+
+const fetched = (miniflare: Miniflare, url: URL): Effect.Effect<Answer> =>
+  Effect.promise(() => miniflare.dispatchFetch(url));
+
+const textOf = (answer: Answer): Effect.Effect<string> => Effect.promise(() => answer.text());
+
+/** @internal */
+export const workerAnswers = (
+  miniflare: Miniflare,
+): Effect.Effect<Readonly<{ rendered: boolean; missing: number }>> =>
+  Effect.gen(function* answers() {
+    const url = yield* Effect.promise(() => miniflare.ready);
+    const page = yield* fetched(miniflare, url).pipe(Effect.flatMap(textOf));
+    const missing = yield* fetched(miniflare, new URL("/nope", url));
+    return { rendered: pipe(page, Str.includes(RENDERED)), missing: missing.status };
+  });
+
+const withBrowser = Effect.acquireRelease(
+  Effect.promise(() => chromium.launch({ channel: "chrome" })),
+  (browser) => Effect.promise(() => browser.close()),
+);
+
+const opened = (browser: Browser, url: URL): Effect.Effect<Page> =>
+  Effect.promise(() => browser.newPage()).pipe(
+    Effect.tap((page) => Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }))),
+  );
+
+const shown = (page: Page, selector: string): Effect.Effect<void> =>
+  Effect.promise(() => page.locator(selector).filter({ hasText: "second" }).waitFor());
+
+const clicked = (page: Page): Effect.Effect<readonly string[]> =>
+  Effect.promise(() => page.click("#add")).pipe(
+    Effect.andThen(shown(page, "#added")),
+    Effect.andThen(shown(page, "#todos li")),
+    Effect.andThen(Effect.promise(() => page.locator("#todos li").allTextContents())),
+  );
+
+/** @internal */
+export const browserClicks = (url: URL): Effect.Effect<readonly string[]> =>
+  Effect.gen(function* clicks() {
+    const browser = yield* withBrowser;
+    const page = yield* opened(browser, url);
+    return yield* clicked(page);
+  }).pipe(Effect.scoped);
+
+/** @internal */
+export const clickedAndLeft = (url: URL): Effect.Effect<void> =>
+  Effect.gen(function* clickOnce() {
+    const browser = yield* withBrowser;
+    const page = yield* opened(browser, url);
+    yield* clicked(page);
+    yield* Effect.promise(() => page.close({ runBeforeUnload: true }));
+  }).pipe(Effect.scoped);
