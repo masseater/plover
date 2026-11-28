@@ -9,6 +9,7 @@ import { makeD1 } from "./d1.ts";
 const TIMEOUT = 60_000;
 const RESTART_WAIT = "1 second";
 const KEPT_NOTES = 1;
+const FRESH_NOTES = 0;
 
 const d1 = makeD1({
   migrations: new URL("./fixtures/migrations/", import.meta.url).href,
@@ -36,8 +37,21 @@ const keepsWorkingAfterRestart = Effect.gen(function* keepsWorkingAfterRestart()
   expect(count).toBe(KEPT_NOTES);
 });
 
+const opensAgainAfterClose = Effect.gen(function* opensAgainAfterClose() {
+  const database = yield* d1.database;
+  yield* Effect.promise(() => database.prepare("INSERT INTO notes (body) VALUES ('gone')").run());
+  yield* d1.closeDatabase;
+  const count = yield* noteCount;
+  expect(count).toBe(FRESH_NOTES);
+});
+
 afterAll(() => Effect.runPromise(d1.closeDatabase));
 
 layer(nodeServices, { excludeTestServices: true })("fake D1", (it) => {
   it.effect("keeps working after workerd restarts", () => keepsWorkingAfterRestart, TIMEOUT);
+  it.effect(
+    "opens a migrated database again after it is closed",
+    () => opensAgainAfterClose,
+    TIMEOUT,
+  );
 });

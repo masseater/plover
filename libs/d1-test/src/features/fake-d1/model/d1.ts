@@ -11,6 +11,8 @@ import {
 import type { PlatformError } from "effect/PlatformError";
 import { Miniflare } from "miniflare";
 
+import { reopenable } from "#/shared/lib/miniflare.ts";
+
 export type Source = Readonly<{ migrations: string; tables: readonly string[] }>;
 
 export type Database = Awaited<ReturnType<Miniflare["getD1Database"]>>;
@@ -60,24 +62,25 @@ const deletions = (tables: readonly string[]): readonly string[] =>
   );
 
 export const makeD1 = (source: Source): D1 => {
-  const miniflare = new Miniflare({
-    modules: true,
-    script: EMPTY_WORKER,
-    d1Databases: [BINDING],
+  const opened = reopenable({
+    make: () => new Miniflare({ modules: true, script: EMPTY_WORKER, d1Databases: [BINDING] }),
+    prepare: (miniflare) =>
+      Effect.gen(function* migrate() {
+        const found = yield* Effect.promise(() => miniflare.getD1Database(BINDING));
+        const statements = yield* Effect.promise(() =>
+          services.runPromise(migrationStatements(source.migrations).pipe(Effect.orDie)),
+        );
+        yield* runAll(found, statements);
+      }),
   });
-  const current = Effect.promise(() => miniflare.getD1Database(BINDING));
-  const migrated = Effect.gen(function* migrate() {
-    const found = yield* current;
-    const statements = yield* migrationStatements(source.migrations).pipe(Effect.orDie);
-    yield* runAll(found, statements);
-  });
-  const ready = services.runPromise(migrated);
-  const database = Effect.promise(() => ready).pipe(Effect.andThen(current));
+  const database = opened.current.pipe(
+    Effect.flatMap((miniflare) => Effect.promise(() => miniflare.getD1Database(BINDING))),
+  );
   return {
     database,
     resetDatabase: database.pipe(
       Effect.flatMap((found) => runAll(found, deletions(source.tables))),
     ),
-    closeDatabase: Effect.promise(() => miniflare.dispose()),
+    closeDatabase: opened.close,
   };
 };
