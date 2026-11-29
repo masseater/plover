@@ -1,56 +1,90 @@
 ---
 name: store-files-in-r2
 description: >
-  Use when a plover app must store files in R2 or accept a file from the
-  browser with limits enforced on the server: the Storage service, and an Upload declaration with a
-  maximum size and accepted types.
+  Use when a plover app must store files in R2 or accept a file from the browser: a Japan bucket in
+  the stack, reading and writing through the bucket binding in server code, presigned URLs for
+  direct browser uploads and downloads, public hosts, and lifecycle rules that expire objects.
 metadata:
   purpose: >
-    Let an AI accept a file from the browser and store it, with the limits enforced on the server.
+    Let an AI store and serve files with the official Alchemy R2 API, and let the browser upload
+    without sending the bytes through the Worker.
   type: core
   library: "@masseater.dev/plover"
   library_version: "0.0.0"
 requires:
-  - write-server-code
+  - declare-plover-stack
+sources:
+  - "masseater/masseater.dev:infra/cloudflare-account/AGENTS.md"
 ---
 
 # store-files-in-r2
 
-## Read and write files
+R2 stores objects under keys with no egress fees. plover adds no storage type. Declare a bucket in the stack, bind it to the website, and use the native R2 binding in server code.
+
+## Declare the bucket
+
+Use the Japan helper so the bucket sits in Japan, and add it to the website's `env`.
 
 ```ts no-check
-const files = yield * Storage;
-yield * files.put(`avatars/${user.id}`, body, { contentType });
-const object = yield * files.get(`avatars/${user.id}`);
+const UPLOADS =
+  yield *
+  japanBucket("Uploads", {
+    name: `${PREFIX}uploads`,
+    lifecycleRules: Option.none(),
+  });
 ```
 
-## Accept an upload from the browser
+A bucket is private. Serve it publicly only through a host on your zone, with `domains`, so reads are cached at the edge. A site that serves a bucket publicly uses the account helper for public site buckets, which also tags the Worker as public.
 
-Declare it in a shared module.
+## Read and write in server code
 
 ```ts no-check
-export class AvatarUpload extends Upload.Service<AvatarUpload>()("user/AvatarUpload", {
-  maxSize: "5 MB",
-  accept: ["image/png", "image/jpeg"],
-}) {}
+import { Effect } from "effect";
+
+import { env } from "#/shared/env/index.server.ts";
+
+export const save = (key: string, body: Uint8Array) =>
+  Effect.tryPromise(() => env.UPLOADS.put(key, body)).pipe(Effect.orDie);
+
+export const read = (key: string) =>
+  Effect.tryPromise(async () => (await env.UPLOADS.get(key))?.text() ?? null).pipe(Effect.orDie);
 ```
 
-Implement it in a `*.server.ts` file. The implementation runs after the file is stored.
+A missing key reads as `null`. Keys may contain slashes, and listing by a prefix makes them behave like folders.
+
+## Let the browser upload directly
+
+A command that receives file bytes holds them in memory and pays for the request. Hand the browser a presigned URL instead. A Worker that binds `Cloudflare.R2.PresignPutObject(Uploads)` mints it, and the browser sends a `PUT` straight to R2.
 
 ```ts no-check
-export const AvatarUploadLive = AvatarUpload.toLayer(
-  Effect.succeed(({ key, size, contentType }) => SaveAvatar.enqueue({ key })),
-);
+const presignPut = yield * Cloudflare.R2.PresignPutObject(Uploads);
+const url = yield * presignPut({ key: `avatars/${userId}.png`, expiresIn: 600 });
 ```
 
-Upload from a component.
+A command returns the URL and the key. Another command records the key after the upload finishes. Use `PresignGetObject` for a private download in the same way.
+
+## Expire objects
+
+Lifecycle rules delete objects, or move them to cheaper storage, once they reach an age. Pass them to the Japan helper.
 
 ```ts no-check
-yield * AvatarUpload.upload(file);
+lifecycleRules: Option.some([
+  { id: "expire-tmp", prefix: "tmp/", deleteObjectsTransition: { condition: { type: "Age", maxAge: 86400 } } },
+]),
 ```
 
-The browser streams the file to the Worker. The Worker checks the size and the type, and writes it to R2. Every R2 call is a span.
+## Rules
 
-## The promise
+- Keep every bucket in Japan.
+- Put a user's uploads under a key that contains the user, and check the key in server code before signing it.
+- R2 operations beyond the included amount are pay-as-you-go. Estimate the volume first.
 
-An AI that has this skill can accept a file from the browser and store it with limits enforced on the server.
+## Common mistakes
+
+### HIGH: Streaming an upload through a command
+
+Presign the URL and let the browser upload directly.
+
+### HIGH: Signing a key the caller chose
+
+Build the key on the server from the user's identity.

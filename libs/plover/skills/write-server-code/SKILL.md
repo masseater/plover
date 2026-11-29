@@ -3,7 +3,7 @@ name: write-server-code
 description: >
   Use when adding or changing a query or command in a @masseater.dev/plover app: declaring it in a
   module the browser can import, implementing it with toLayer in a *.server.ts file, giving the
-  Worker the services the implementation needs through the layer of serve, reading Cloudflare
+  Worker the services the implementation needs through the layer of server, reading Cloudflare
   bindings, returning typed errors, and choosing between a plain, a streaming and a no-result
   call. A new app is created first.
 metadata:
@@ -96,13 +96,16 @@ You write no registration. The plugin writes `src/app/plover.gen.ts` and the Wor
 
 ## Give the Worker what the implementation needs
 
-`toLayer(Effect.gen(...))` may require other services, such as `TodoStore`. Provide them in the `layer` that `serve` takes.
+`toLayer(Effect.gen(...))` may require other services, such as `TodoStore`. Provide them in the `layer` that `server` takes.
 
 ```ts no-check
-export const worker = serve({ app: TodosPage, routes: TodoRoute, layer: TodoStore.layer });
+export const worker = server({
+  pages: { root: TodosPage, routes: TodoRoute },
+  layer: TodoStore.layer,
+});
 ```
 
-The type of `layer` is computed from the generated registry. If an implementation requires a service that `layer` does not provide, `serve` stops type-checking. Fix the layer. Do not cast it.
+The type of `layer` is computed from the generated registry. If an implementation requires a service that `layer` does not provide, `server` stops type-checking. Fix the layer. Do not cast it.
 
 ## Read Cloudflare bindings
 

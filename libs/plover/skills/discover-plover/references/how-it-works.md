@@ -33,7 +33,7 @@ The page uses the query the same way it would use any Effect UI query. It does n
 | Browser | The declarations and an RPC client layer that implements each of them        |
 | Worker  | The declarations, the `*.server.ts` layers, an RPC server, the page renderer |
 
-The browser build and the Worker build are two Vite environments of one project. The `client` environment builds first. plover keeps its `index.html` as the page template and removes it from the output. The `ssr` environment then builds the Worker.
+The browser build and the Worker build are two Vite environments of one project. The `client` environment builds first. plover keeps its `index.html`, when the app has pages, as the page template and removes it from the output. The `ssr` environment then builds the Worker.
 
 ## What plover generates
 
@@ -41,8 +41,8 @@ The Vite plugin owns four generated modules. The app never imports them directly
 
 - The list of declared services, read from the services that the `*.server.ts` files implement. The browser builds its client from it, and the Worker builds its RPC group from it.
 - The list of server layers, one for each exported `toLayer` constant. Only the Worker build may load it. The browser build fails if it does.
-- The Worker module, which re-exports `worker` from `src/app/entry.server.ts` as the default export.
-- `src/app/plover.gen.ts`, which augments the `Register` interface of `@masseater.dev/plover/register` with the service and layer types. Commit it. It is what makes the type of `serve` know which layers exist.
+- The Worker module, which wraps `worker` from `src/app/entry.server.ts` as an Alchemy Effect Worker and exports it as the default export.
+- `src/app/plover.gen.ts`, which augments the `Register` interface of `@masseater.dev/plover/register` with the service and layer types. Commit it. It is what makes the type of `server` know which layers exist.
 
 The plugin finds a service by reading each `*.server.ts` file. It looks for calls of the form `Name.toLayer(...)` inside an exported `const`, and for the import of `Name` by name. A call that breaks either rule stops the build with a message that says how to fix it.
 
@@ -81,7 +81,7 @@ The Worker traces itself through `@r_masseater/workers-tracing`. The browser run
 | ---------------------------- | ------------------------------------------------------------------------ |
 | `src/app/`                   | The four public entries: `vite`, `worker`, `client` and `register`       |
 | `src/features/split-build/`  | The Vite plugin, the scan of `*.server.ts` and the code generation       |
-| `src/features/serve-worker/` | `serve`, the RPC server and the Worker's telemetry                       |
+| `src/features/serve-worker/` | `server`, the RPC server and the Worker's telemetry                      |
 | `src/features/hydrate-page/` | `hydrate`, the RPC client and the browser's telemetry                    |
 | `src/shared/`                | The service shapes, the path rules and the placeholders the plugin fills |
 | `apps/plover-todo/`          | The sample app and its end-to-end test                                   |

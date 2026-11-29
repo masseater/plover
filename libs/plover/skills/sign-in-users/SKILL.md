@@ -1,40 +1,76 @@
 ---
 name: sign-in-users
 description: >
-  Use when people must sign in to a plover app with passkeys, and when server
-  code must be restricted to signed-in users: the auth option of the stack, the current-user
-  service, the sign-in pages, sessions and rate limiting.
+  Use when people must sign in to a plover app and when server code must know who is calling:
+  Cloudflare Access in front of an owner-only app, the owner passkey package, or Better Auth with
+  passkeys and D1 for an app that has its own users, and reading the session in server code.
 metadata:
   purpose: >
-    Let an AI make an app that people sign in to, and restrict any server code to signed-in users
-    with one line.
+    Let an AI choose the right sign-in for an app and wire it with the official pieces, so server
+    code checks a user in one place.
   type: core
   library: "@masseater.dev/plover"
   library_version: "0.0.0"
 requires:
   - declare-plover-stack
   - store-data-in-d1
+sources:
+  - "masseater/masseater.dev:libs/owner-auth/AGENTS.md"
 ---
 
 # sign-in-users
 
-## Turn it on
+plover adds no authentication. Pick the sign-in by who uses the app, and read the result in server code.
+
+## Pick by who uses the app
+
+| Who signs in                                     | Use                                                             |
+| ------------------------------------------------ | --------------------------------------------------------------- |
+| Only the owner, in a browser or through an agent | Cloudflare Access with the owner policy, through `ownerAccess`  |
+| Only the owner, who also writes through passkey  | The owner-auth workspace, which wraps Better Auth with passkeys |
+| People who have their own accounts               | Better Auth with passkeys and the D1 database of the app        |
+
+Never let requests through Access with service tokens or bypass policies. An agent gets in with the owner's login through the credential broker.
+
+## Owner only
+
+Put the host behind `ownerAccess` in the stack. Nothing else is needed, because requests that reach the Worker are already the owner's. Read the verified identity from the request in server code when the app needs it.
+
+## An app with its own users
+
+Better Auth runs on D1 with the passkey plugin from `@better-auth/passkey`. Its `auth.handler(request)` serves `/api/auth/*`, so mount it in a Worker routed on the same host. The session cookie is then first-party, and the app's RPC calls carry it.
 
 ```ts no-check
-Plover.stack({ name: "todo", host: "todo.masseater.dev", auth: "passkey" });
+import { passkey } from "@better-auth/passkey";
+import { betterAuth } from "better-auth";
+
+export const createAuth = (db: D1Database, secret: string) =>
+  betterAuth({ database: db, secret, plugins: [passkey()] });
 ```
 
-`auth: "passkey"` turns on Better Auth with passkeys, sessions in D1, the sign-in pages under `/_auth`, rate limiting on sign-in, and the current-user service. Session cookies are `SameSite=Lax; Secure; HttpOnly`.
+The auth secret is a `Config.Redacted` bound in the stack. Auth tables come from Better Auth's schema and are applied as ordinary D1 migrations.
 
-## Restrict server code
+## Read the user in server code
+
+Read the session from the request headers in one function, and fail with a typed `Unauthorized` error that the declaration names. Every query or command that needs a user calls that one function, so a missing check is visible in review.
 
 ```ts no-check
-const user = yield * CurrentUser;
-const maybeUser = yield * CurrentUser.optional;
+export class Unauthorized extends Schema.TaggedErrorClass<Unauthorized>()("Unauthorized", {}) {}
 ```
 
-`CurrentUser` fails with `Unauthorized` when nobody is signed in. An RPC command or an endpoint that yields it without a session answers 401, and a page route shows the sign-in page. `CurrentUser.optional` returns nothing instead of failing.
+## Rules
 
-## The promise
+- Keep session cookies `Secure`, `HttpOnly` and `SameSite=Lax`.
+- Rate limit sign-in attempts.
+- Check the Origin of every request that changes data.
+- Never put a session token or a secret in a typed error.
 
-An AI that has this skill can make an app that people sign in to, and restrict any server code to signed-in users with one line.
+## Common mistakes
+
+### HIGH: Checking the user in the screen only
+
+The browser is not a boundary. Check in the `*.server.ts` implementation.
+
+### HIGH: Serving the auth handler on another host
+
+The session cookie then belongs to that host, and the app does not see it.

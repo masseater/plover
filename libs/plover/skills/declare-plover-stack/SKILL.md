@@ -1,76 +1,95 @@
 ---
 name: declare-plover-stack
 description: >
-  Use when an app's server entry and its whole Cloudflare stack must be
-  declared with plover: a website with API and background work, a backend-only app with no pages,
-  the host or path, Cloudflare Access in front of everything, named secrets, and the local dev
-  server that runs with no configuration.
+  Use when a plover app needs a Cloudflare resource such as D1, R2, KV or a Queue, a second Worker
+  for background work, a custom domain, Cloudflare Access in front of the app, or a secret: the
+  Alchemy stack of the app, the env of its website, and how server code reads the bindings.
 metadata:
   purpose: >
-    Let an AI create a deployable plover app, a website or a backend-only one, without writing any
-    Cloudflare or Alchemy code.
+    Let an AI add a Cloudflare resource to a plover app with the official Alchemy API and the
+    owner's account helpers, and read it in server code, without a plover wrapper.
   type: lifecycle
   library: "@masseater.dev/plover"
   library_version: "0.0.0"
 requires:
   - start-plover-app
+sources:
+  - "masseater/masseater.dev:apps/portfolio/alchemy.run.ts"
+  - "masseater/masseater.dev:infra/cloudflare-account/AGENTS.md"
 ---
 
 # declare-plover-stack
 
-One rule decides everything: everything that runs only on the server lives in a `*.server.ts` file, and plover finds every exported implementation there. It wires each one into the Worker, the infrastructure and the traces. No registration list exists, and no stack file changes when a job, cron, workflow, endpoint or upload is added.
+plover owns four things: the `*.server.ts` split, RPC derived from queries and commands, the Worker entry and the tracing. Everything else on Cloudflare is the official Alchemy API, used directly. plover adds no binding layer and no wrapper for any resource.
 
-## Declare the server
-
-A website with an API and background work passes its pages. `layer` provides the services that implementations need, typed as `Needs`.
+The stack file `alchemy.run.ts` declares the resources. The website resource takes them as `env`, and each entry becomes a native binding of the app's Worker.
 
 ```ts no-check
-export default Plover.server({
-  pages: { root: TodosPage, routes: TodoRoute },
-  layer: TodoStore.layer,
+import { Website } from "@alchemy.run/cloudflare";
+import type { InferEnv } from "@alchemy.run/cloudflare";
+import { japanDatabase } from "@masseater.dev/cloudflare-account/japan-database";
+import { tracedStackProps } from "@masseater.dev/cloudflare-account/traced-providers";
+import { Stack } from "alchemy";
+import { Effect, Option } from "effect";
+
+const web = Effect.gen(function* web() {
+  const DB = yield* japanDatabase("Notes", { migrations: "./migrations", name: Option.none() });
+  return yield* Website.Vite("Web", { env: { DB } });
+});
+
+export type WebEnv = InferEnv<typeof web>;
+
+export default Stack(
+  "notes",
+  tracedStackProps,
+  Effect.gen(function* stack() {
+    const { url } = yield* web;
+    return { url };
+  }),
+);
+```
+
+## Read a binding in server code
+
+Expose `env` from one module, such as `src/shared/env/index.server.ts`, typed with `WebEnv`. The proxy defers each read to the moment a request runs.
+
+```ts no-check
+import * as cf from "cloudflare:workers";
+
+import type { WebEnv } from "../../alchemy.run.ts";
+
+export const env = new Proxy({} as WebEnv, {
+  get: (_, key) => cf.env[key as keyof typeof cf.env],
 });
 ```
 
-A backend-only app, with an API, jobs, crons and workflows, leaves `pages` out.
+## Use the owner's account helpers
 
-```ts no-check
-export default Plover.server({ layer: Layer.empty });
-```
+These keep every app on the same decisions, so an app does not choose them again.
 
-`entry.client.ts` exists only when pages exist, and it is unchanged.
+- `tracedStackProps` gives the stack the providers that keep Worker traces and logs. Without it spans are produced and not stored.
+- `japanDatabase` creates a D1 database whose primary is in Japan, and `japanBucket` creates an R2 bucket in Japan. Keep every resource in Japan.
+- `ownerAccess` puts Cloudflare Access with the owner policy in front of a host. Do not let requests through with service tokens or bypass policies.
+- The app-name helper checks that every resource name starts with the app name.
 
-## Declare the stack
+## Add a second Worker for work that is not a page
 
-```ts no-check
-export default Plover.stack({
-  name: "todo",
-  host: "todo.masseater.dev",
-  access: "owner",
-  secrets: { OPENROUTER_API_KEY: Plover.secret("openrouter") },
-});
-```
+plover's Worker serves pages and the RPC route. A queue consumer, a cron or a workflow lives in its own Alchemy Effect Worker in the same stack, as the sibling skills show. The two Workers meet through bindings: the website binds the Queue or the Workflow to send work, and the second Worker consumes it. Give the second Worker `placement: JAPAN_PLACEMENT` from the account helpers and `workersDev: false`, so it runs in Japan and has no workers.dev address.
 
-- `host` is a domain, or `{ paths: ["/todo/*"] }` to serve under another site.
-- `access: "owner"` puts Cloudflare Access with the owner policy in front of everything.
-- `secrets` names every secret the app reads. A secret that is read but not named fails at startup.
-- `auth: "passkey"` turns on sign-in. The sign-in skill covers it.
+## Cost
 
-Apps never import `@alchemy.run/*` or `cloudflare:workers`. The runtime underneath is the Effect-native Workers runtime of Alchemy v2, and plover hides it.
+Keep all Cloudflare usage within what the Workers Paid plan includes. Estimate and measure any new binding before and after it is used, and do not add pay-as-you-go usage above $0.10 a day without the owner's word.
 
-## Platform defaults
+## Common mistakes
 
-These are decided, and an app does not set them.
+### HIGH: Creating a resource that is not in Japan
 
-- Placement in Japan, and a D1 database in Japan.
-- One queue and one dead-letter queue per app.
-- Cron schedules written in JST.
-- Only the usage that the Workers Paid plan includes.
-- Traces and logs are always kept.
+Use the helpers above. A bare `D1.Database` or `R2.Bucket` is placed by Cloudflare, not by the owner's rule.
 
-## Local dev
+### HIGH: Reading `env` at module load
 
-`vp dev` runs the Worker in workerd with local D1 (migrated and seeded), KV, R2, queues, Durable Objects and Workflows, with no configuration. `/_plover/dev` lists the app's jobs, crons and workflows and runs any of them by hand.
+A binding exists only while a request runs. Read it inside a layer or an effect that runs per request, or through the proxy above.
 
-## The promise
+### MEDIUM: Hand-writing a wrangler file
 
-An AI that has this skill can create a deployable plover app, web or backend-only, without writing any Cloudflare or Alchemy code.
+Alchemy generates the Worker's configuration from the stack. A `wrangler` file is a second source of truth.

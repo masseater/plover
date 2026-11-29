@@ -41,8 +41,8 @@ A syntax error of a `*.server.ts` file
 
 ## Runtime
 
-`Failed to load url node:async_hooks` in the dev server, or `Unexpected Node.js imports` with the `nodejs_compat` hint in the build log
-: The Worker needs the `nodejs_compat` compatibility flag. A Worker deployed through Alchemy has it by default. In Miniflare set `compatibilityFlags: ["nodejs_compat"]`. The plain `vp dev` of an app does not set it yet.
+`Unexpected Node.js imports` with the `nodejs_compat` hint in the build log, or a Worker that fails to load in Miniflare
+: The Worker needs the `nodejs_compat` compatibility flag. A Worker deployed through Alchemy and `vp dev` have it by default. In Miniflare set `compatibilityFlags: ["nodejs_compat"]`.
 
 `Internal server error` in the browser
 : A server implementation died. Find `plover server implementation died` in the Worker's logs, which holds the cause, and follow it with [trace-plover-app](../../trace-plover-app/SKILL.md).

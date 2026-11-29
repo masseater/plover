@@ -40,30 +40,12 @@ The sample app's test and its support module are the model. Copy their structure
 - Match parent and child spans by `spanId`, `parentSpanId` and `traceId`. Never match by time.
 - Dispose every Miniflare and browser with `Effect.acquireRelease`, so a failed test leaves no process.
 - Set a long `testTimeout`, such as `120_000`. One browser run takes tens of seconds.
+- Test server code that uses D1 or R2 against the real bindings that Miniflare gives, from the d1-test workspace. Never mock `cloudflare:workers`.
 - Report which assertions ran. If Chrome or Miniflare cannot run in the environment, say that the end-to-end check is not verified. A build does not replace it.
 
 ## Use cases
 
 - [Test an app end to end](usecases/test-end-to-end.md) lists the dev dependencies, the steps of the test and how to run it.
-
-## One helper for the whole app
-
-A `TestApp` service that builds the app once per run, with Miniflare, a migrated and seeded database, and every feature of the app behind it. The test then calls the app the way a browser, a scheduler and a queue would.
-
-```ts no-check
-it.effect("adds a todo", () =>
-  Effect.gen(function* () {
-    const app = yield* TestApp;
-    yield* app.call(AddTodo, { title: "first" });
-    yield* app.runCron(NightlyCleanup);
-    yield* app.drainJobs;
-    const page = yield* app.open("/");
-    const spans = yield* app.spans("digest/SendDigest");
-  }).pipe(Effect.provide(TestApp.layer)),
-);
-```
-
-An AI can test any feature end to end against the real Workers runtime, including its traces.
 
 ## Common mistakes
 

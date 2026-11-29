@@ -1,34 +1,66 @@
 ---
 name: schedule-cron-tasks
 description: >
-  Use when a plover app must run a task on a schedule, such as a nightly
-  cleanup: one Cron export in a *.server.ts file with a schedule written in JST.
+  Use when a plover app must run a task on a schedule, such as a nightly cleanup or a periodic
+  sync: a cron trigger declared with Cloudflare.Workers.cron in a second Alchemy Worker of the
+  same stack, expressed in UTC, with the run reported through logs.
 metadata:
   purpose: >
-    Let an AI add a periodic task with one export.
+    Let an AI add a scheduled task with the official Alchemy cron API, and keep its schedule and
+    its handler in one place.
   type: core
   library: "@masseater.dev/plover"
   library_version: "0.0.0"
 requires:
-  - write-server-code
+  - declare-plover-stack
+sources:
+  - "masseater/masseater.dev:apps/task-cache/alchemy.run.ts"
 ---
 
 # schedule-cron-tasks
 
+One call declares both halves of a scheduled Worker: `Cloudflare.Workers.cron(expression, handler)` attaches the expression at deploy time and registers the `scheduled` listener that runs the handler. plover adds no cron type. The task lives in a second Worker of the same stack.
+
 ```ts no-check
-export const NightlyCleanup = Cron.make(
-  "cleanup/Nightly",
-  "0 3 * * *",
-  Effect.gen(function* () {
-    yield* Effect.log("cleaning up");
-  }),
-);
+export default class Nightly extends Cloudflare.Worker<Nightly>()(
+  "Nightly",
+  { main: import.meta.url },
+  Effect.gen(function* construct() {
+    yield* Cloudflare.Workers.cron("0 18 * * *", (controller) =>
+      purgeExpired.pipe(
+        Effect.withSpan("nightly/purge-expired", {
+          attributes: { scheduledTime: controller.scheduledTime },
+        }),
+      ),
+    );
+    return {};
+  }).pipe(Effect.provide(Cloudflare.Workers.CronEventSourceLive)),
+) {}
 ```
 
-The schedule is written in JST. plover converts it to the UTC Cron Trigger, registers it on deploy, and dispatches the `scheduled` event by its expression. Each run is a span.
+Register `cron` once for each schedule. Each handler runs only for fires of its own expression.
 
-To run work that is slow or must retry, the cron enqueues a job instead of doing it inline.
+## Write the expression in UTC
 
-## The promise
+Cloudflare reads every expression in UTC. `0 18 * * *` is 03:00 the next day in Japan. Convert from Japan time when writing it, and keep the Japan time in the span name or the log so a reader can check it.
 
-An AI that has this skill can add a periodic task with one export.
+## Rules
+
+- A failing handler does not crash the Worker. The event source catches it, so log or report the failure inside the handler.
+- Make the task safe to run twice. A fire can be delivered again.
+- The finest granularity is one minute.
+- For a long or crash-safe job, start a workflow from the cron instead of doing the work in the handler.
+
+## Test it
+
+Test the handler as an Effect with its dependencies provided, and read the stack output `worker.crons` for the expressions that are deployed.
+
+## Common mistakes
+
+### HIGH: Writing the expression in Japan time
+
+`0 3 * * *` runs at noon in Japan. Convert to UTC.
+
+### MEDIUM: Doing a long job inside the handler
+
+A handler has the Worker's limits. Hand the job to a queue or a workflow.

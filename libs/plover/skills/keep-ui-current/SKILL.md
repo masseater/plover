@@ -1,14 +1,13 @@
 ---
 name: keep-ui-current
 description: >
-  Use when data shown in a plover app must stay current in every open
-  browser, across tabs, users and background work, without writing realtime or state-sync code:
-  reactivityKeys on queries, invalidates and optimistic on commands, and Reactivity.mutation in
-  server code.
+  Use when data shown in a plover app must stay current after a change: reactivityKeys on queries,
+  invalidates and optimistic on commands, how a write reaches the screens of the same browser, and
+  how to reach other open browsers with staleTime or a push channel.
 metadata:
   purpose: >
-    Let an AI write queries and commands with keys so that every screen that shows the data stays
-    current, with no realtime code.
+    Let an AI write queries and commands with keys so that every screen of a browser that shows the
+    data stays current, and choose a way to reach other browsers.
   type: core
   library: "@masseater.dev/plover"
   library_version: "0.0.0"
@@ -18,7 +17,7 @@ requires:
 
 # keep-ui-current
 
-There is no realtime API and no client store to sync by hand. Server state reaches the UI only through queries, and a query stays current in every open browser by itself. Effect UI already gives the issuing browser `invalidates`, `optimistic` and `writes` on commands and `reactivityKeys` on queries, all on `effect/reactivity`. plover stretches that same `Reactivity` across the network.
+There is no client store to sync by hand. Server state reaches the UI only through queries, and keys decide which queries refetch. Effect UI gives `reactivityKeys` on queries and `invalidates` and `optimistic` on commands, all on `effect/reactivity`, and plover provides the one `Reactivity` that the browser uses.
 
 ## Name the keys
 
@@ -45,20 +44,27 @@ export class AddTodo extends Command.Service<AddTodo>()("todo/AddTodo", {
 }) {}
 ```
 
-A job, a cron, a workflow or an endpoint that changes data says so in one line.
+## What stays current
 
-```ts no-check
-yield * Reactivity.mutation({ todos: [listId] })(insertTodo);
-```
-
-## What plover does with no app code
-
+- The browser that ran the command refetches every query that names the invalidated keys.
+- Atoms that read queries share the same `Reactivity`, so state derived from server state updates with it.
 - The server renders every query on the page and hands the results to the browser, so hydration fetches nothing.
-- A command that succeeds on the server, and every `Reactivity.mutation` anywhere on the server, publishes its keys to the app's Durable Object. Every open browser holds one hibernatable WebSocket to it and invalidates the matching queries, which refetch over RPC.
-- Another tab, another user and a background job all update the screen the same way.
-- Atoms that read queries share the same `Reactivity`, so UI state derived from server state updates with it.
-- The socket reconnects by itself and invalidates everything that it may have missed.
 
-## The promise
+## Other open browsers
 
-An AI that has this skill writes queries and commands with keys, and every screen that shows the data stays current, across tabs, users and background work.
+The keys keep one browser current. A change made in another tab, by another user or by a background job reaches this browser only when it refetches. Choose one of two ways.
+
+- Give the query a short `staleTime`, so it refetches when the page regains focus or navigates.
+- Push the change. Accept hibernatable WebSockets in a Durable Object of the same stack, as the Alchemy guide shows, broadcast the keys that changed, and call `Reactivity.invalidate` with them in the browser. The invalidation then reaches the same queries as a local command does.
+
+Poll or push only where staleness matters, because every open socket and every refetch is usage.
+
+## Common mistakes
+
+### HIGH: Expecting a write in one browser to update another
+
+Keys act inside one browser runtime. Use `staleTime` or a push channel.
+
+### MEDIUM: Naming keys that do not match
+
+A command invalidates only the keys that a query names. Build both from one constant.

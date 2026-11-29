@@ -1,50 +1,104 @@
 ---
 name: add-http-endpoints
 description: >
-  Use when a plover app must serve HTTP to something other than its own
-  browser: a webhook, a public JSON API or an OAuth callback, declared with Effect HttpApi and
-  implemented in a *.server.ts file, with validated requests, problem+json errors, CSRF checks and
-  security headers.
+  Use when a plover app must serve HTTP to something other than its own browser, such as a webhook,
+  a public JSON API or an OAuth callback: routes on the effect/http HttpRouter passed as the http
+  option of server, body validation with Schema, typed failures answered as responses, and a
+  schema-first effect/http-api in a second Worker when callers want a contract.
 metadata:
   purpose: >
-    Let an AI add a validated webhook or public API endpoint with one definition and one
-    implementation, secure by default.
+    Let an AI add an HTTP endpoint beside the pages and the RPC route with the official Effect
+    HTTP router, and keep the app's own screens on RPC.
   type: core
   library: "@masseater.dev/plover"
   library_version: "0.0.0"
 requires:
   - write-server-code
+sources:
+  - "masseater/masseater.dev:apps/plover-todo/src/app/todos-api.ts"
+  - "masseater/masseater.dev:libs/plover/src/features/serve-worker/model/worker.ts"
 ---
 
 # add-http-endpoints
 
-The app's own screens call the server over Effect RPC. Anything else that needs a URL uses `effect/http-api`: webhooks, public JSON APIs and OAuth callbacks.
+plover serves the pages and the RPC route for the app's own screens. Anything else that speaks HTTP is a route on the official `effect/http` router. `server` takes it as `http`, and it runs beside the pages and the RPC route in the same Worker. A screen never calls these routes, because the RPC route already carries every query and command with the same types.
 
-## Declare it
+## Add a route
 
-```ts no-check
-export class StripeHooks extends HttpApiGroup.make("stripe").add(
-  HttpApiEndpoint.post("event", "/hooks/stripe", { payload: StripeEvent, success: Schema.Void }),
-) {}
-```
-
-## Implement it
+`http` is a layer that adds routes to `HttpRouter`. It may use any service that `layer` provides.
 
 ```ts no-check
-export const StripeHooksLive = Endpoint.implement(StripeHooks, (handlers) =>
-  handlers.handle("event", ({ payload }) => RecordPayment.enqueue(payload)),
+import { Effect, Layer } from "effect";
+import { HttpRouter, HttpServerResponse } from "effect/http";
+
+export const todosApi = Layer.effectDiscard(
+  Effect.gen(function* routes() {
+    const router = yield* HttpRouter.HttpRouter;
+    const store = yield* TodoStore;
+    yield* router.add(
+      "GET",
+      "/api/todos",
+      store.list.pipe(Effect.flatMap(HttpServerResponse.json), Effect.orDie),
+    );
+  }),
 );
+
+export const worker = server({
+  pages: { root: TodosPage, routes: TodoRoute },
+  http: todosApi,
+  layer: TodoStore.layer,
+});
 ```
 
-## What plover does with no app code
+Services are resolved when the layer is built, and a route handles its own errors. An error that escapes a route is not answered as a typed failure, so turn each failure into a response or end it with `Effect.orDie`, which answers a 500 with no detail.
 
-- Composes every group into one `HttpApi` and serves `/_api/openapi.json`.
-- Validates each request against the schemas.
-- Answers failures as `application/problem+json` (RFC 9457), and turns a defect into a 500 problem with no details.
-- Checks `Origin` and `Sec-Fetch-Site` on every request that is not a GET, which is the CSRF defence.
-- Sets security headers on every response.
-- Traces every endpoint.
+## Validate the body
 
-## The promise
+Decode the body with a schema before the handler trusts it. A body that does not match fails with a `SchemaError`, which the route turns into a 400.
 
-An AI that has this skill can add a validated webhook or public API endpoint with one definition and one implementation.
+```ts no-check
+import { Schema } from "effect";
+import { HttpServerRequest, HttpServerResponse } from "effect/http";
+
+const StripeEvent = Schema.Struct({ type: Schema.String, id: Schema.String });
+
+yield *
+  router.add(
+    "POST",
+    "/hooks/stripe",
+    Effect.gen(function* handle() {
+      const event = yield* HttpServerRequest.schemaBodyJson(StripeEvent);
+      yield* recordPayment(event);
+      return HttpServerResponse.empty({ status: 204 });
+    }).pipe(
+      Effect.catchTag("SchemaError", () =>
+        Effect.succeed(HttpServerResponse.empty({ status: 400 })),
+      ),
+      Effect.orDie,
+    ),
+  );
+```
+
+## When callers want a contract
+
+A caller that is not an Effect program and wants typed clients and an OpenAPI document needs `effect/http-api`. Declare the API as a plain value that the server and every client import, and serve it from its own Alchemy Worker of the same stack, as the Alchemy Effect HTTP guide shows. `HttpApiBuilder.layer` needs the file system, path and platform services that the `http` option does not provide.
+
+## Rules
+
+- Verify a webhook's signature before the handler trusts the payload. A schema proves the shape, not the sender.
+- Answer a failure that the caller can act on with its status. A defect answers a 500 with no detail.
+- Keep the route behind Cloudflare Access when only the owner calls it.
+
+## Common mistakes
+
+### HIGH: Adding a fetch call or a route for the app's own screens
+
+The RPC route already carries every query and command. A second route is a second source of truth for the same types.
+
+### HIGH: Trusting a webhook body without checking its signature
+
+A schema proves the shape, not the sender.
+
+### MEDIUM: Letting a typed error escape a route
+
+A route is not an RPC handler. Catch the error and answer it, or the caller sees a 500.

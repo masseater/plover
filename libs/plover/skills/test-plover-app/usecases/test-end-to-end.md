@@ -14,7 +14,7 @@ Build the app. Call `createBuilder({ root, mode: "production" })` from `vite-plu
 
 Check the split. Read every script in `dist/client/assets` and read `dist/ssr/index.js`. A string that only the server code holds, such as the key of a server-only service, must be in the Worker and absent from the browser scripts.
 
-Run the Worker. Start Miniflare with `scriptPath` set to `dist/ssr/index.js`, `compatibilityFlags: ["nodejs_compat"]`, and `assets` set to `dist/client` with `routerConfig: { has_user_worker: true }`.
+Run the Worker. Start Miniflare with `scriptPath` set to `dist/ssr/index.js`, `compatibilityFlags: ["nodejs_compat"]`, `modulesRules: [{ type: "ESModule", include: ["**/*.js"] }]` for its chunks, and `assets` set to `dist/client` with `routerConfig: { has_user_worker: true }`.
 
 Fetch a page and a missing path. The page must contain the rendered HTML, and the unknown path must answer 404.
 

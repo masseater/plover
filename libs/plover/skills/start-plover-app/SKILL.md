@@ -27,29 +27,30 @@ A plover app is a Vite project with two entries and a few conventions. The conve
 
 ## The files of an app
 
-| File                                       | Holds                                                                             |
-| ------------------------------------------ | --------------------------------------------------------------------------------- |
-| `package.json`                             | The `name`, which becomes the `service.name` of every span and log                |
-| `vite.config.ts`                           | `plugins: [plover()]` from `@masseater.dev/plover/vite`                           |
-| `index.html`                               | The page template with `<div id="app"><!--app-html--></div>` and the client entry |
-| A shared route module                      | The `Route.union` that both entries take                                          |
-| Modules under `src/entities/<name>/model/` | The declarations of queries and commands                                          |
-| Modules under `src/pages/<name>/`          | The screens                                                                       |
-| `src/app/<name>.server.ts`                 | The `toLayer` implementations                                                     |
-| `src/app/entry.server.ts`                  | `export const worker = serve({ app, routes, layer })`                             |
-| `src/app/entry.client.ts`                  | `Effect.runFork(hydrate({ app, routes }))`                                        |
-| `src/app/plover.gen.ts`                    | Written by the plugin. Commit it                                                  |
+| File                                       | Holds                                                                                                    |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `package.json`                             | The `name`, which becomes the `service.name` of every span and log                                       |
+| `vite.config.ts`                           | `plugins: [plover()]` from `@masseater.dev/plover/vite`                                                  |
+| `index.html`                               | For an app with pages: the page template with `<div id="app"><!--app-html--></div>` and the client entry |
+| A shared route module                      | The `Route.union` that both entries take                                                                 |
+| Modules under `src/entities/<name>/model/` | The declarations of queries and commands                                                                 |
+| Modules under `src/pages/<name>/`          | The screens                                                                                              |
+| `src/app/<name>.server.ts`                 | The `toLayer` implementations                                                                            |
+| `src/app/entry.server.ts`                  | `export const worker = server({ pages: { root, routes }, layer })`                                       |
+| `src/app/entry.client.ts`                  | For an app with pages: `Effect.runFork(hydrate({ app, routes }))`                                        |
+| `src/app/plover.gen.ts`                    | Written by the plugin. Commit it                                                                         |
 
 The layers follow the monorepo's feature-sliced layout: `app`, `pages`, `entities` and `shared`.
 
 ## Rules
 
-- The Worker entry exports the handler under the name `worker`. The generated Worker module re-exports that name as the default export.
-- `index.html` has the `#app` container and the `<!--app-html-->` marker. The server places the page at the marker, and `hydrate` looks for the container.
+- The Worker entry exports the app under the name `worker`. The plugin turns that export into an Alchemy Effect Worker, so the app never imports `@alchemy.run` for it.
+- `pages` is optional. An app without pages, such as an API or a background worker, leaves it out and needs neither `index.html` nor `entry.client.ts`.
+- When there are pages, `index.html` has the `#app` container and the `<!--app-html-->` marker. The server places the page at the marker, and `hydrate` looks for the container.
 - The Vite `base` is an absolute path such as `/`. It is the prefix of `_rpc` and `_otlp`.
-- The `layer` of `serve` provides the services that the server files require. `Layer.empty` is correct only while no server file requires anything.
+- The `layer` of `server` provides the services that the server files require. `Layer.empty` is correct only while no server file requires anything.
 - `plover()` takes four optional options: `entry`, `source`, `types` and `cloudflare`. Leave them out.
-- Alchemy appends its own Cloudflare plugin when it deploys. plover detects that and adds none. The official Cloudflare Vite plugin is never added.
+- `vp dev` runs the app in workerd with no configuration. The official Cloudflare Vite plugin is never added.
 - A change is proved by the end-to-end test of the sample app's shape, not by a build.
 
 ## Use cases
@@ -64,13 +65,13 @@ The layers follow the monorepo's feature-sliced layout: `app`, `pages`, `entitie
 Wrong:
 
 ```ts no-check
-export const app = serve({ app: Page, routes: AppRoute, layer: Layer.empty });
+export const app = server({ pages: { root: Page, routes: AppRoute }, layer: Layer.empty });
 ```
 
 Correct:
 
 ```ts no-check
-export const worker = serve({ app: Page, routes: AppRoute, layer: Layer.empty });
+export const worker = server({ pages: { root: Page, routes: AppRoute }, layer: Layer.empty });
 ```
 
 Any other name leaves the Worker without a handler.
@@ -81,8 +82,8 @@ The server cannot place the page, or `hydrate` fails with `NoSuchElementError` b
 
 ### MEDIUM: Adding the official Cloudflare Vite plugin
 
-Alchemy is not compatible with `@cloudflare/vite-plugin`, and plover already adds the Alchemy plugin.
+Alchemy is not compatible with `@cloudflare/vite-plugin`, and plover already runs the app as an Alchemy Worker.
 
 ### MEDIUM: Not committing plover.gen.ts
 
-The generated file carries the types of `serve`. Without it, a fresh checkout cannot type-check until the first build.
+The generated file carries the types of `server`. Without it, a fresh checkout cannot type-check until the first build.
