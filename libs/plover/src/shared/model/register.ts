@@ -5,6 +5,7 @@ export interface Registration {
   readonly server: Layer.Any;
 }
 
+/** @stability experimental */
 export interface Register extends Partial<Registration> {}
 
 /** @stability experimental */

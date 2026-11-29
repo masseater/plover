@@ -5,6 +5,8 @@ import type { BrowserHost, Html } from "@effect/ui/html";
 import { Effect, Layer, Schema, pipe } from "effect";
 import type { Cause } from "effect";
 
+import { registryLayer } from "#/shared/atom/index.ts";
+import type { ReactiveServices } from "#/shared/atom/index.ts";
 import type { UnsupportedService } from "#/shared/lib/remote.ts";
 import type { Remote } from "#/shared/model/index.ts";
 import { base } from "#/shared/remotes/index.ts";
@@ -20,7 +22,7 @@ const decodeState = Schema.decodeEffect(
 );
 
 /** @stability experimental */
-export type BrowserServices = Html.Host | Router.Services | Remote;
+export type BrowserServices = Html.Host | Router.Services | Remote | ReactiveServices;
 
 /** @stability experimental */
 export interface HydrateOptions<
@@ -54,7 +56,11 @@ const pageOf = <
   Routes extends Router.Routes,
 >(
   options: HydrateOptions<Name, Model, Msg, Events, Elements, Routes>,
-): Layer.Layer<never, Schema.SchemaError | Cause.NoSuchElementError, Router.Services | Remote> =>
+): Layer.Layer<
+  never,
+  Schema.SchemaError | Cause.NoSuchElementError,
+  Router.Services | Remote | ReactiveServices
+> =>
   Layer.unwrap(
     Effect.gen(function* page() {
       const stateText = yield* Effect.fromNullishOr(document.querySelector(STATE));
@@ -77,6 +83,7 @@ export const hydrate = <
 ): Effect.Effect<never, Schema.SchemaError | Cause.NoSuchElementError | UnsupportedService> =>
   pipe(
     pageOf(options),
+    Layer.provide(registryLayer),
     Layer.provide(remoteLayer),
     Layer.provide(BrowserRouter.layer({ routes: options.routes, base })),
     Layer.provide(telemetryLayer),

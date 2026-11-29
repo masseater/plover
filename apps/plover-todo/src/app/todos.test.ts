@@ -7,6 +7,7 @@ import { expect, test } from "vite-plus/test";
 
 import {
   browserClicks,
+  browserRefresh,
   built,
   clickedAndLeft,
   serverCodeIn,
@@ -118,8 +119,9 @@ const browserTelemetry = Effect.gen(function* browser() {
     "browser.user_action.click",
     hasAttribute("browser.css_selector", "#add"),
   );
+  const atom = yield* browserSpan("count/doubled", () => true);
   const vitals = yield* Effect.forEach(VITALS, webVital, { concurrency: 1 });
-  return { documentLoad, command, rpcClient, click, vitals };
+  return { documentLoad, command, rpcClient, click, atom, vitals };
 });
 
 test("a query and a command written next to the app run in the Worker and reach the browser over RPC", () =>
@@ -129,11 +131,11 @@ test("a query and a command written next to the app run in the Worker and reach 
     const miniflare = yield* withMiniflare;
     const url = yield* Effect.promise(() => miniflare.ready);
     const answers = yield* workerAnswers(miniflare);
-    const todos = yield* browserClicks(url);
-    expect({ serverCode, answers, todos }).toStrictEqual({
+    const browser = yield* browserClicks(url);
+    expect({ serverCode, answers, browser }).toStrictEqual({
       serverCode: { client: false, worker: true },
       answers: { rendered: true, missing: NOT_FOUND },
-      todos: ["first", "second"],
+      browser: { todos: ["first", "second"], doubled: ["4"] },
     });
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
 
@@ -161,10 +163,20 @@ test("the framework traces a page load and a click from the browser through the 
       command: { scope: "effect", attributes: { path: "/TodosPage", message: "ClickedAdd" } },
       rpcClient: { traceId: browser.command["traceId"] },
       click: { service: "plover-todo" },
+      atom: { service: "plover-todo", scope: "effect" },
       vitals: pipe(
         VITALS,
         Arr.map((name) => ({ attributes: { "browser.web_vital.name": name } })),
       ),
     });
     expect(rpc.request.attributes[TRACE_CONTEXT]).toContain(browser.command["traceId"]);
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
+test("invalidating a Reactivity key from a command makes the page's queries fetch again", () =>
+  Effect.gen(function* invalidated() {
+    yield* built;
+    const miniflare = yield* withMiniflare;
+    const url = yield* Effect.promise(() => miniflare.ready);
+    const { before, after } = yield* browserRefresh(url);
+    expect(after).toBeGreaterThan(before);
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));

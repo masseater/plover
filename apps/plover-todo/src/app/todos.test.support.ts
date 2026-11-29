@@ -104,8 +104,8 @@ const opened = (browser: Browser, url: URL): Effect.Effect<Page> =>
     Effect.tap((page) => Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }))),
   );
 
-const shown = (page: Page, selector: string): Effect.Effect<void> =>
-  Effect.promise(() => page.locator(selector).filter({ hasText: "second" }).waitFor());
+const shown = (page: Page, selector: string, text = "second"): Effect.Effect<void> =>
+  Effect.promise(() => page.locator(selector).filter({ hasText: text }).waitFor());
 
 const clicked = (page: Page): Effect.Effect<readonly string[]> =>
   Effect.promise(() => page.click("#add")).pipe(
@@ -114,12 +114,24 @@ const clicked = (page: Page): Effect.Effect<readonly string[]> =>
     Effect.andThen(Effect.promise(() => page.locator("#todos li").allTextContents())),
   );
 
+const bumpedTwice = (page: Page): Effect.Effect<readonly string[]> =>
+  Effect.promise(() => page.click("#bump")).pipe(
+    Effect.andThen(shown(page, "#doubled", "2")),
+    Effect.andThen(Effect.promise(() => page.click("#bump"))),
+    Effect.andThen(shown(page, "#doubled", "4")),
+    Effect.andThen(Effect.promise(() => page.locator("#doubled").allTextContents())),
+  );
+
 /** @internal */
-export const browserClicks = (url: URL): Effect.Effect<readonly string[]> =>
+export const browserClicks = (
+  url: URL,
+): Effect.Effect<Readonly<{ todos: readonly string[]; doubled: readonly string[] }>> =>
   Effect.gen(function* clicks() {
     const browser = yield* withBrowser;
     const page = yield* opened(browser, url);
-    return yield* clicked(page);
+    const todos = yield* clicked(page);
+    const doubled = yield* bumpedTwice(page);
+    return { todos, doubled };
   }).pipe(Effect.scoped);
 
 /** @internal */
@@ -128,5 +140,37 @@ export const clickedAndLeft = (url: URL): Effect.Effect<void> =>
     const browser = yield* withBrowser;
     const page = yield* opened(browser, url);
     yield* clicked(page);
+    yield* bumpedTwice(page);
     yield* Effect.promise(() => page.close({ runBeforeUnload: true }));
+  }).pipe(Effect.scoped);
+
+const LIST_CALL = "todo/ListTodos";
+
+const SETTLE_MILLISECONDS = 1500;
+
+const listCallsOf = (page: Page): Effect.Effect<() => number> =>
+  Effect.sync(() => {
+    const bodies: string[] = [];
+    page.on("request", (request) => {
+      if (pipe(request.url(), Str.endsWith("/_rpc/"))) {
+        bodies.push(request.postData() ?? "");
+      }
+    });
+    return () => pipe(bodies, Arr.filter(Str.includes(LIST_CALL)), Arr.length);
+  });
+
+/** @internal */
+export const browserRefresh = (
+  url: URL,
+): Effect.Effect<Readonly<{ before: number; after: number }>> =>
+  Effect.gen(function* refresh() {
+    const browser = yield* withBrowser;
+    const page = yield* Effect.promise(() => browser.newPage());
+    const listCalls = yield* listCallsOf(page);
+    yield* Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }));
+    yield* Effect.sleep(SETTLE_MILLISECONDS);
+    const before = listCalls();
+    yield* Effect.promise(() => page.click("#refresh"));
+    yield* Effect.sleep(SETTLE_MILLISECONDS);
+    return { before, after: listCalls() };
   }).pipe(Effect.scoped);

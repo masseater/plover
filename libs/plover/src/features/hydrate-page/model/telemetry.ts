@@ -8,6 +8,7 @@ import {
   createLocationDocumentProvider,
 } from "@opentelemetry/browser-sdk/document";
 import { Effect, Layer } from "effect";
+import { Atom } from "effect/reactivity";
 
 import { instrumentations } from "#/features/hydrate-page/config/index.ts";
 import { logsPath, tracesPath } from "#/shared/config/index.ts";
@@ -32,5 +33,14 @@ const sdkLayer = Layer.effectDiscard(
   ),
 );
 
+const atomTracing = Layer.effectDiscard(
+  Effect.sync(() => {
+    Atom.runtime.addGlobalLayer(layerGlobal);
+  }),
+);
+
 /** @internal */
-export const telemetryLayer: Layer.Layer<OtelTracer> = Layer.provide(layerGlobal, sdkLayer);
+export const telemetryLayer: Layer.Layer<OtelTracer> = Layer.provide(
+  Layer.mergeAll(layerGlobal, atomTracing),
+  sdkLayer,
+);

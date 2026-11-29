@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -10,5 +12,11 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
+    alias: [
+      {
+        find: /^#\/shared\/remotes\/index\.ts$/u,
+        replacement: fileURLToPath(new URL("./src/shared/doubles/index.ts", import.meta.url)),
+      },
+    ],
   },
 });

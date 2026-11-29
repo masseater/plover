@@ -5,15 +5,16 @@ import { layerHttp } from "@effect/ui/html/HtmlServerHttp";
 import { Context, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 
+import { registryLayer } from "#/shared/atom/index.ts";
+import type { ReactiveServices } from "#/shared/atom/index.ts";
 import { implementations, template } from "#/shared/implementations/index.ts";
 import type { Needs, ServerOut } from "#/shared/model/index.ts";
 import { base } from "#/shared/remotes/index.ts";
 
-import { rpcLayer } from "./rpc-layer.ts";
-import { telemetryLayer } from "./telemetry.ts";
+import { frameworkLayer } from "./framework-layer.ts";
 
 /** @stability experimental */
-export type ServerServices = Html.Host | Router.Services | ServerOut | Needs;
+export type ServerServices = Html.Host | Router.Services | ServerOut | Needs | ReactiveServices;
 
 /** @stability experimental */
 export interface ServeOptions<
@@ -62,8 +63,8 @@ export const serve = <
     base,
     document: (rendered) => HtmlServer.document(template, rendered),
   });
-  const app = Layer.mergeAll(pages, rpcLayer, telemetryLayer).pipe(
-    Layer.provide(Layer.mergeAll(Layer.empty, ...implementations)),
+  const app = Layer.mergeAll(pages, frameworkLayer).pipe(
+    Layer.provide(Layer.mergeAll(registryLayer, ...implementations)),
     Layer.provide(options.layer),
   );
   const web = HttpRouter.toWebHandler(app, { disableLogger: true });

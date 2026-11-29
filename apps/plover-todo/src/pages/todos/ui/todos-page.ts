@@ -1,8 +1,10 @@
 import { Html } from "@effect/ui/html";
+import { subscribe } from "@masseater.dev/plover/atom";
 import { Array as Arr, Schema, pipe } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import { AddTodo, ListTodos, TodoMessage } from "#/entities/todo/index.ts";
+import { BumpCount, INITIAL_COUNT, doubled } from "#/entities/count/index.ts";
+import { AddTodo, ListTodos, RefreshTodos, TodoMessage } from "#/entities/todo/index.ts";
 import { TodoRoute } from "#/shared/config/index.ts";
 
 /** @stability experimental */
@@ -10,14 +12,22 @@ import { TodoRoute } from "#/shared/config/index.ts";
 export const TodosPage = Html.component({
   name: "TodosPage",
   props: Schema.Struct({ route: TodoRoute }),
-  model: Schema.Struct({ added: Schema.Array(Schema.String) }),
+  model: Schema.Struct({ added: Schema.Array(Schema.String), doubled: Schema.Finite }),
   message: TodoMessage,
   queries: { todos: { query: ListTodos, args: () => ({}) } },
 }).make({
-  init: () => ({ added: [] }),
+  init: () => ({ added: [], doubled: INITIAL_COUNT }),
+  subscriptions: () => [
+    subscribe(doubled, "doubled", (result) =>
+      TodoMessage.DoubledChanged({ doubled: AsyncResult.getOrElse(result, () => INITIAL_COUNT) }),
+    ),
+  ],
   update: {
     ClickedAdd: (step) => step.run(AddTodo.make({ title: "second" })),
     AddedTodo: (step, { title }) => step.evolve({ added: (added) => [...added, title] }),
+    ClickedRefresh: (step) => step.run(RefreshTodos.make({})),
+    ClickedBump: (step) => step.run(BumpCount.make({})),
+    DoubledChanged: (step, { doubled: value }) => step.evolve({ doubled: value }),
   },
   view: (html, model) => {
     const todos = AsyncResult.match(html.queries.todos, {
@@ -33,6 +43,12 @@ export const TodosPage = Html.component({
     return html.main.children(
       html.ul.attr("id", "todos").children(todos),
       html.p.attr("id", "added").children(added),
+      html.p.attr("id", "doubled").children(String(model.doubled)),
+      html.button
+        .attr("id", "refresh")
+        .on("click", TodoMessage.ClickedRefresh())
+        .children("Refresh"),
+      html.button.attr("id", "bump").on("click", TodoMessage.ClickedBump()).children("Bump"),
       html.button.attr("id", "add").on("click", TodoMessage.ClickedAdd()).children("Add"),
     );
   },

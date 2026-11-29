@@ -71,6 +71,7 @@ Implemented:
 - Effect UI pages with server rendering and hydration.
 - Queries and commands over Effect RPC, implemented in `*.server.ts` files, with plain, streaming and no-result shapes.
 - Generated registry and types in `plover.gen.ts`.
+- Atoms from `effect/reactivity` with one registry and one `Reactivity` shared with the query cache.
 - Automatic tracing of the browser and the Worker, linked into one trace.
 - An end-to-end test of the sample app on Miniflare and Chrome.
 
