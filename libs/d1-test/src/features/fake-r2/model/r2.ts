@@ -39,11 +39,9 @@ const emptied = (bucket: Bucket): Effect.Effect<void> =>
 export const makeR2 = (): R2 => {
   const opened = reopenable({
     make: () => new Miniflare({ modules: true, script: EMPTY_WORKER, r2Buckets: [BINDING] }),
-    prepare: () => Effect.void,
+    prepare: (miniflare) => Effect.promise(() => miniflare.getR2Bucket(BINDING)),
   });
-  const bucket = opened.current.pipe(
-    Effect.flatMap((miniflare) => Effect.promise(() => miniflare.getR2Bucket(BINDING))),
-  );
+  const bucket = opened.current;
   return {
     bucket,
     objectCount: bucket.pipe(

@@ -71,11 +71,10 @@ export const makeD1 = (source: Source): D1 => {
           services.runPromise(migrationStatements(source.migrations).pipe(Effect.orDie)),
         );
         yield* runAll(found, statements);
+        return found;
       }),
   });
-  const database = opened.current.pipe(
-    Effect.flatMap((miniflare) => Effect.promise(() => miniflare.getD1Database(BINDING))),
-  );
+  const database = opened.current;
   return {
     database,
     resetDatabase: database.pipe(
