@@ -43,3 +43,16 @@ test("a toLayer call outside an exported const or on a service that is not impor
       },
     });
   }).pipe(Effect.runPromise));
+
+test("a .server.ts file is parsed as TypeScript, so a type assertion with angle brackets is accepted", () =>
+  Effect.gen(function* asserted() {
+    const found = yield* parsed([
+      IMPORT,
+      "export const ListTodosLive = ListTodos.toLayer(<never>build);",
+    ]);
+    expect(found).toStrictEqual({
+      file: FILE,
+      layers: ["ListTodosLive"],
+      services: [{ source: "#/entities/todo/index.ts", name: "ListTodos" }],
+    });
+  }).pipe(Effect.runPromise));

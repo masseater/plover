@@ -178,6 +178,13 @@ const serverFileOf = (file: string, scanned: Scanned): Effect.Effect<ServerFile,
     { concurrency: 1 },
   ).pipe(Effect.map(({ layers, services }) => ({ file, layers: Arr.dedupe(layers), services })));
 
+const langOf = (file: string): "ts" | "tsx" => {
+  if (Str.endsWith(".tsx")(file)) {
+    return "tsx";
+  }
+  return "ts";
+};
+
 const parseFailure = (file: string, messages: readonly string[]): ServerFileError =>
   failure(file, pipe(messages, Arr.join("\n")));
 
@@ -186,7 +193,7 @@ export const parseServerFile = ({
   file,
   code,
 }: Readonly<{ file: string; code: string }>): Effect.Effect<ServerFile, ServerFileError> =>
-  Effect.promise(() => parse(file, code, { lang: "tsx", sourceType: "module" })).pipe(
+  Effect.promise(() => parse(file, code, { lang: langOf(file), sourceType: "module" })).pipe(
     Effect.flatMap((parsed) => {
       if (Arr.isReadonlyArrayNonEmpty(parsed.errors)) {
         const messages = pipe(
