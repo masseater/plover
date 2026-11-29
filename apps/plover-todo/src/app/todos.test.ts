@@ -124,7 +124,7 @@ const browserTelemetry = Effect.gen(function* browser() {
   return { documentLoad, command, rpcClient, click, atom, vitals };
 });
 
-test("a query and a command written next to the app run in the Worker and reach the browser over RPC", () =>
+test("a query, a command and an HTTP route written next to the app run in the Worker, and the browser reaches them over RPC", () =>
   Effect.gen(function* fullStack() {
     yield* built;
     const serverCode = yield* serverCodeIn;
@@ -134,7 +134,7 @@ test("a query and a command written next to the app run in the Worker and reach 
     const browser = yield* browserClicks(url);
     expect({ serverCode, answers, browser }).toStrictEqual({
       serverCode: { client: false, worker: true },
-      answers: { rendered: true, missing: NOT_FOUND },
+      answers: { rendered: true, missing: NOT_FOUND, api: ["first"] },
       browser: { todos: ["first", "second"], doubled: ["4"] },
     });
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));

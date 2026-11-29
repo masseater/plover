@@ -87,12 +87,15 @@ const textOf = (answer: Answer): Effect.Effect<string> => Effect.promise(() => a
 /** @internal */
 export const workerAnswers = (
   miniflare: Miniflare,
-): Effect.Effect<Readonly<{ rendered: boolean; missing: number }>> =>
+): Effect.Effect<Readonly<{ rendered: boolean; missing: number; api: unknown }>> =>
   Effect.gen(function* answers() {
     const url = yield* Effect.promise(() => miniflare.ready);
     const page = yield* fetched(miniflare, url).pipe(Effect.flatMap(textOf));
     const missing = yield* fetched(miniflare, new URL("/nope", url));
-    return { rendered: pipe(page, Str.includes(RENDERED)), missing: missing.status };
+    const api = yield* fetched(miniflare, new URL("/api/todos", url)).pipe(
+      Effect.flatMap((answer) => Effect.promise(() => answer.json())),
+    );
+    return { rendered: pipe(page, Str.includes(RENDERED)), missing: missing.status, api };
   });
 
 const withBrowser = Effect.acquireRelease(
