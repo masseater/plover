@@ -1,1 +1,2 @@
-export { ExampleList } from "./ui/example-list.tsx";
+/** @stability experimental */
+export { ExampleList } from "./ui/example-list.ts";

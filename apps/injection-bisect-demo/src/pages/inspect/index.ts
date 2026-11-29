@@ -1,1 +1,2 @@
-export { InspectPage } from "./ui/inspect-page.tsx";
+/** @stability experimental */
+export { InspectPage } from "./ui/inspect-page.ts";

@@ -1,5 +1,5 @@
 import { tracedStackProps } from "@masseater.dev/cloudflare-account/traced-providers";
-import { startStaticSite } from "@masseater.dev/start-site/site";
+import { startPrerenderedSite } from "@masseater.dev/start-site/site";
 import { Stack } from "alchemy";
 import { Effect } from "effect";
 
@@ -10,7 +10,7 @@ export default Stack(
   APP_NAME,
   tracedStackProps,
   Effect.gen(function* stack() {
-    const { url } = yield* startStaticSite(BASE_PATH);
+    const { url } = yield* startPrerenderedSite(BASE_PATH);
     yield* requireAppPrefix;
     return { url };
   }),

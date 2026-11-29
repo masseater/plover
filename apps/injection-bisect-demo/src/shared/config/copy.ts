@@ -45,4 +45,6 @@ export const COPY = {
   legendHit: "閾値以上",
   legendMiss: "閾値未満",
   legendPending: "応答待ち",
+  notFound: "ページが見つからない",
+  backHome: "デモに戻る",
 } as const;

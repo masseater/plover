@@ -4,26 +4,27 @@ import {
   openRouterPerRequest,
   withApiKey,
 } from "@r_masseater/injection-bisect";
-import type {
-  Detection,
-  InjectionJudge,
-  ProbeEvent,
-  Unreadable,
-} from "@r_masseater/injection-bisect";
-import { Clock, Effect, Queue, Stream } from "effect";
+import type { InjectionJudge, ProbeEvent, Unreadable } from "@r_masseater/injection-bisect";
+import { Cause, Clock, Effect, Queue, Stream } from "effect";
 
-export type Finished =
-  | { readonly type: "done"; readonly detection: Detection }
+import type { InspectEvent } from "#/entities/inspection/model/event.ts";
+
+type Finished =
+  | {
+      readonly type: "done";
+      readonly detection: Extract<InspectEvent, { type: "done" }>["detection"];
+    }
   | { readonly type: "failed"; readonly reason: string };
-
-export type InspectEvent = (ProbeEvent | Finished) & { readonly at: number };
 
 export interface Request {
   readonly text: string;
+  readonly apiKey: string;
   readonly model: string;
   readonly format: string;
   readonly unreadable: readonly Unreadable[];
 }
+
+const START = 0;
 
 const finish = ({
   text,
@@ -38,13 +39,14 @@ const finish = ({
     ),
   );
 
-export const inspectEvents = ({
-  text,
-  apiKey,
-  model,
-  format,
-  unreadable,
-}: Readonly<Request & { apiKey: string }>): AsyncIterable<InspectEvent> =>
+const failedOf = (cause: Cause.Cause<unknown>): InspectEvent => ({
+  type: "failed",
+  reason: cause.pipe(Cause.pretty),
+  at: START,
+});
+
+/** @stability experimental */
+export const inspectEvents = (request: Readonly<Request>): Stream.Stream<InspectEvent> =>
   Stream.callback<InspectEvent, never, InjectionJudge>((queue) =>
     Effect.gen(function* emit() {
       const startedAt = yield* Clock.currentTimeMillis;
@@ -53,10 +55,11 @@ export const inspectEvents = ({
           Effect.flatMap((now) => Queue.offer(queue, { ...event, at: now - startedAt })),
           Effect.asVoid,
         );
-      const last = yield* finish({ text, model, format, unreadable }).pipe(
-        Effect.provideService(ProbeListener, push),
-      );
+      const last = yield* finish(request).pipe(Effect.provideService(ProbeListener, push));
       yield* push(last);
       yield* Queue.end(queue);
-    }).pipe(withApiKey(apiKey)),
-  ).pipe(Stream.provide(openRouterPerRequest), Stream.toAsyncIterable);
+    }).pipe(withApiKey(request.apiKey)),
+  ).pipe(
+    Stream.provide(openRouterPerRequest),
+    Stream.catchCause((cause) => cause.pipe(failedOf, Stream.succeed)),
+  );

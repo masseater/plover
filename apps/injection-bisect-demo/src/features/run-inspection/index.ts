@@ -1,2 +1,2 @@
-export { useInspect } from "./api/use-inspect.ts";
-export type { InspectState } from "./api/use-inspect.ts";
+/** @stability experimental */
+export { RunInspection } from "./api/run-inspection.ts";

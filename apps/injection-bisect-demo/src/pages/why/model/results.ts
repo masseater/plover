@@ -5,5 +5,3 @@ export const ROWS = [
   { label: "1 本の費用", ours: "$0.00015", direct: "$0.00011" },
   { label: "注入の指示に従う余地", ours: "なし", direct: "あり" },
 ] as const;
-
-export type Row = (typeof ROWS)[number];

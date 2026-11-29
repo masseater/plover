@@ -1,1 +1,3 @@
-@import "@masseater.dev/web-ui/styles.css";
+@import "@masseater.dev/effect-ui/site.css";
+
+@source "../";

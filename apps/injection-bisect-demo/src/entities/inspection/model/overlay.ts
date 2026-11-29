@@ -3,7 +3,6 @@ import type { Region } from "@r_masseater/injection-bisect";
 import { Array as Arr, Option, Order, String as Str, pipe } from "effect";
 
 import { answerOf } from "./answer.ts";
-import type { Focus } from "./draft.ts";
 import { traceOf } from "./trace.ts";
 import type { Answer, Phase, Row, Trace } from "./trace.ts";
 
@@ -62,19 +61,19 @@ const rowTone = (rows: readonly Row[], at: number): Tone =>
     onSome: (row) => toneOf(row.answer),
   });
 
-const visibleRows = (trace: Trace, focus: Focus): readonly Row[] => {
-  if (focus.status === "probe") {
-    return pipe(
-      trace.rows,
-      Arr.filter((row) => row.id === focus.id),
-    );
-  }
-  return trace.rows;
-};
+const visibleRows = (trace: Trace, focus: Option.Option<number>): readonly Row[] =>
+  Option.match(focus, {
+    onNone: () => trace.rows,
+    onSome: (id) =>
+      pipe(
+        trace.rows,
+        Arr.filter((row) => row.id === id),
+      ),
+  });
 
-const toneAt = (trace: Trace, focus: Focus, at: number): Tone => {
+const toneAt = (trace: Trace, focus: Option.Option<number>, at: number): Tone => {
   if (
-    focus.status === "none" &&
+    Option.isNone(focus) &&
     pipe(
       regionsOf(trace.phase),
       Arr.some((region) => covers(region, at)),
@@ -94,7 +93,7 @@ export const piecesOf = ({
 }: Readonly<{
   text: string;
   run: Option.Option<Trace>;
-  focus: Focus;
+  focus: Option.Option<number>;
 }>): readonly Piece[] => {
   const trace = Option.getOrElse(run, () => NOT_RUN);
   const answer = answerOf(text);

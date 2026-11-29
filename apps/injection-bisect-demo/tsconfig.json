@@ -4,6 +4,7 @@
   "include": ["src", "*.ts"],
   "compilerOptions": {
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "types": ["vite/client", "@cloudflare/workers-types"]
+    "resolveJsonModule": true,
+    "types": ["vite/client", "@cloudflare/workers-types", "@effect/ui/html/HtmlServerViteDocument"]
   }
 }
