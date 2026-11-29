@@ -8,7 +8,6 @@ import { AddTodo, ListTodos, RefreshTodos, TodoMessage } from "#/entities/todo/i
 import { TodoRoute } from "#/shared/config/index.ts";
 
 /** @stability experimental */
-// oxlint-disable-next-line effecttsgo/missing-pipeable-signature -- Effect UI components are called as (html, options)
 export const TodosPage = Html.component({
   name: "TodosPage",
   props: Schema.Struct({ route: TodoRoute }),

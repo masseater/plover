@@ -1,9 +1,10 @@
 import { Router } from "@effect/ui";
 import type { Component, View } from "@effect/ui";
-import { BrowserRouter, HtmlHydrate } from "@effect/ui/html";
+import { BrowserRouter } from "@effect/ui/html";
 import type { BrowserHost, Html } from "@effect/ui/html";
-import { Effect, Layer, Schema, pipe } from "effect";
-import type { Cause } from "effect";
+import { hydration } from "@masseater.dev/effect-ui/site-client";
+import { Layer, pipe } from "effect";
+import type { Cause, Effect, Schema } from "effect";
 
 import { registryLayer } from "#/shared/atom/index.ts";
 import type { ReactiveServices } from "#/shared/atom/index.ts";
@@ -13,13 +14,6 @@ import { base } from "#/shared/remotes/index.ts";
 
 import { remoteLayer } from "./remote-layer.ts";
 import { telemetryLayer } from "./telemetry.ts";
-
-const STATE = "#state";
-const CONTAINER = "#app";
-
-const decodeState = Schema.decodeEffect(
-  Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
-);
 
 /** @stability experimental */
 export type BrowserServices = Html.Host | Router.Services | Remote | ReactiveServices;
@@ -60,15 +54,7 @@ const pageOf = <
   never,
   Schema.SchemaError | Cause.NoSuchElementError,
   Router.Services | Remote | ReactiveServices
-> =>
-  Layer.unwrap(
-    Effect.gen(function* page() {
-      const stateText = yield* Effect.fromNullishOr(document.querySelector(STATE));
-      const container = yield* Effect.fromNullishOr(document.querySelector(CONTAINER));
-      const state = yield* decodeState(stateText.textContent);
-      return HtmlHydrate.hydrate(options.app, Router.props(options.routes), container, state);
-    }),
-  );
+> => hydration(options.app, Router.props(options.routes));
 
 /** @stability experimental */
 export const hydrate = <
