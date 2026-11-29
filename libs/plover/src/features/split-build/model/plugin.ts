@@ -25,7 +25,14 @@ import type {
 } from "vite-plus";
 
 import { SERVER_FILE } from "./server-files.ts";
-import { BuildError, serverSource, servicesSource, takeTemplate, workerSource } from "./sources.ts";
+import {
+  BuildError,
+  serverSource,
+  serviceNameOf,
+  servicesSource,
+  takeTemplate,
+  workerSource,
+} from "./sources.ts";
 import type { Sources } from "./sources.ts";
 
 export interface PloverOptions {
@@ -47,6 +54,9 @@ const WORKER = "ssr";
 const DEFAULT_ENTRY = "/src/app/entry.server.ts";
 const DEFAULT_TYPES = "src/app/plover.gen.ts";
 const CLIENT = "client";
+const WORKER_PATHS = ["/*", "!/@*", "!/src/*", "!/node_modules/*", "!/*.*"];
+const RUNTIME_FLAG = "globalThis.__ALCHEMY_RUNTIME__";
+const COMPATIBILITY_DATE = "2026-11-01";
 
 interface State {
   readonly config: MutableRef.MutableRef<Option.Option<ResolvedConfig>>;
@@ -122,8 +132,14 @@ const buildBoth =
 
 const workerConfig = (): UserConfig => ({
   appType: "custom",
+  define: { [RUNTIME_FLAG]: "true" },
   builder: {},
-  environments: { [WORKER]: { build: { rolldownOptions: { input: { index: WORKER_ENTRY } } } } },
+  environments: {
+    [WORKER]: {
+      optimizeDeps: { rolldownOptions: { transform: { define: { [RUNTIME_FLAG]: "true" } } } },
+      build: { rolldownOptions: { input: { index: WORKER_ENTRY } } },
+    },
+  },
 });
 
 const plover = (options: PloverOptions): Plugin => {
@@ -176,17 +192,25 @@ const injected = Config.String(ALCHEMY_INJECTED).pipe(
   Config.withDefault(false),
 );
 
-const plugins = (options: PloverOptions, alchemy: boolean): PluginOption[] => {
+const plugins = (options: PloverOptions, alchemy: boolean, name: string): PluginOption[] => {
   if (alchemy) {
     return [plover(options), clientGuard()];
   }
-  return Arr.append([plover(options), clientGuard()], cloudflare(options.cloudflare));
+  return Arr.append(
+    [plover(options), clientGuard()],
+    cloudflare({
+      compatibilityDate: COMPATIBILITY_DATE,
+      worker: { name, bindings: [], assets: { runWorkerFirst: WORKER_PATHS } },
+      ...options.cloudflare,
+    }),
+  );
 };
 
 export const plugin = (options: PloverOptions = {}): Promise<PluginOption[]> =>
   Effect.runPromise(
     Effect.gen(function* load() {
       const alchemy = yield* injected;
-      return plugins(options, alchemy);
-    }),
+      const name = yield* serviceNameOf(process.cwd());
+      return plugins(options, alchemy, name);
+    }).pipe(Effect.provide(nodeServices)),
   );

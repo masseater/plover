@@ -56,13 +56,15 @@ export type Generated = Effect.Effect<string, Failure, FileSystem.FileSystem | P
 
 const INDEX_HTML = "index.html";
 
+const NO_PAGES = "";
+
 const PACKAGE_JSON = "package.json";
 
 const decodePackage = Schema.decodeUnknownEffect(
   Schema.fromJsonString(Schema.Struct({ name: Schema.String })),
 );
 
-const WORKER_EXPORT = "worker";
+const BRIDGE = "@masseater.dev/plover/bridge";
 
 const configOf = (sources: Sources): Effect.Effect<ResolvedConfig, BuildError> =>
   Effect.fromOption(sources.config).pipe(
@@ -188,7 +190,8 @@ const serverFilesOf = (
     ),
   );
 
-const serviceNameOf = (
+/** @internal */
+export const serviceNameOf = (
   root: string,
 ): Effect.Effect<
   string,
@@ -232,7 +235,11 @@ const templateOf = (
     if (Option.isSome(sources.built)) {
       return sources.built.value;
     }
-    const html = yield* fs.readFileString(path.join(root, INDEX_HTML));
+    const page = path.join(root, INDEX_HTML);
+    if (!(yield* fs.exists(page))) {
+      return NO_PAGES;
+    }
+    const html = yield* fs.readFileString(page);
     return yield* Option.match(sources.server, {
       onNone: () => Effect.succeed(html),
       onSome: (server) => Effect.promise(() => server.transformIndexHtml("/", html)),
@@ -249,8 +256,17 @@ export const serverSource = (sources: Sources): Generated =>
   });
 
 /** @internal */
-export const workerSource = (sources: Sources): Effect.Effect<string, Schema.SchemaError> =>
-  workerModule({ entry: sources.entry, name: WORKER_EXPORT });
+export const workerSource = (sources: Sources): Generated =>
+  Effect.gen(function* worker() {
+    const config = yield* configOf(sources);
+    const service = yield* serviceNameOf(config.root);
+    return yield* workerModule({
+      entry: sources.entry,
+      bridge: BRIDGE,
+      service,
+      stage: config.mode,
+    });
+  });
 
 /** @internal */
 export const takeTemplate = (
@@ -268,6 +284,9 @@ export const takeTemplate = (
         BuildError.make({ message: "plover needs Vite's client environment." }),
       ),
     );
+    if (!(yield* fs.exists(path.resolve(client.config.root, INDEX_HTML)))) {
+      return NO_PAGES;
+    }
     yield* Effect.promise(() => builder.build(client));
     const html = path.resolve(client.config.root, client.config.build.outDir, INDEX_HTML);
     const template = yield* fs.readFileString(html);

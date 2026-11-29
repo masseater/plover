@@ -1,23 +1,18 @@
-import type { Component, Router, View } from "@effect/ui";
-import { HtmlServer } from "@effect/ui/html";
-import type { BrowserHost, Html } from "@effect/ui/html";
-import { layerHttp } from "@effect/ui/html/HtmlServerHttp";
-import { Context, Layer } from "effect";
-import { HttpRouter } from "effect/http";
+import type { Router, View } from "@effect/ui";
+import { Layer, Option, pipe } from "effect";
 
 import { registryLayer } from "#/shared/atom/index.ts";
-import type { ReactiveServices } from "#/shared/atom/index.ts";
-import { implementations, template } from "#/shared/implementations/index.ts";
-import type { Needs, ServerOut } from "#/shared/model/index.ts";
-import { base } from "#/shared/remotes/index.ts";
+import { implementations } from "#/shared/implementations/index.ts";
+import type { Needs } from "#/shared/model/index.ts";
 
+import { workerOf } from "./declaration.ts";
+import type { PloverWorker } from "./declaration.ts";
 import { frameworkLayer } from "./framework-layer.ts";
+import { pagesLayer } from "./pages.ts";
+import type { Pages } from "./pages.ts";
 
 /** @stability experimental */
-export type ServerServices = Html.Host | Router.Services | ServerOut | Needs | ReactiveServices;
-
-/** @stability experimental */
-export interface ServeOptions<
+export interface ServerOptions<
   Name extends string,
   Model,
   Msg,
@@ -26,28 +21,12 @@ export interface ServeOptions<
   Routes extends Router.Routes,
   LayerError,
 > {
-  readonly app: Component.Members<
-    Name,
-    { readonly route: Routes["Type"] },
-    Model,
-    Msg,
-    Events,
-    ServerServices,
-    Elements,
-    unknown
-  > &
-    BrowserHost.HtmlRoot<Elements>;
-  readonly routes: Routes;
+  readonly pages?: Pages<Name, Model, Msg, Events, Elements, Routes>;
   readonly layer: Layer.Layer<Needs, LayerError>;
 }
 
 /** @stability experimental */
-export interface Worker {
-  readonly fetch: (request: Request) => Promise<Response>;
-}
-
-/** @stability experimental */
-export const serve = <
+export const server = <
   Name extends string,
   Model,
   Msg,
@@ -56,17 +35,15 @@ export const serve = <
   Routes extends Router.Routes,
   LayerError,
 >(
-  options: ServeOptions<Name, Model, Msg, Events, Elements, Routes, LayerError>,
-): Worker => {
-  const pages = layerHttp(options.app, {
-    routes: options.routes,
-    base,
-    document: (rendered) => HtmlServer.document(template, rendered),
-  });
-  const app = Layer.mergeAll(pages, frameworkLayer).pipe(
-    Layer.provide(Layer.mergeAll(registryLayer, ...implementations)),
-    Layer.provide(options.layer),
+  options: ServerOptions<Name, Model, Msg, Events, Elements, Routes, LayerError>,
+): PloverWorker => {
+  const pages = pipe(Option.fromNullishOr(options.pages), Option.map(pagesLayer), Option.toArray);
+  const served = Layer.mergeAll(registryLayer, ...implementations);
+  return workerOf(
+    Layer.mergeAll(frameworkLayer, ...pages).pipe(
+      Layer.provide(served),
+      Layer.provide(options.layer),
+      Layer.orDie,
+    ),
   );
-  const web = HttpRouter.toWebHandler(app, { disableLogger: true });
-  return { fetch: (request) => web.handler(request, Context.empty()) };
 };

@@ -45,7 +45,9 @@ export interface TypesModule {
 /** @internal */
 export interface WorkerModule {
   readonly entry: string;
-  readonly name: string;
+  readonly bridge: string;
+  readonly service: string;
+  readonly stage: string;
 }
 
 interface Binding {
@@ -180,10 +182,25 @@ export const serverModule = ({ layers, template }: ServerModule): Code =>
   );
 
 /** @internal */
-export const workerModule = ({ entry, name }: WorkerModule): Code =>
-  literal(entry).pipe(
-    Effect.map((source) =>
-      lines([`export * from ${source};`, `export { ${name} as default } from ${source};`]),
+export const workerModule = ({ entry, bridge, service, stage }: WorkerModule): Code =>
+  Effect.all(
+    {
+      app: literal(entry),
+      runtime: literal(bridge),
+      name: literal(service),
+      phase: literal(stage),
+    },
+    { concurrency: 1 },
+  ).pipe(
+    Effect.map(({ app, runtime, name, phase }) =>
+      lines([
+        'import { WorkerEntrypoint } from "cloudflare:workers";',
+        `import { makeWorkerBridge } from ${runtime};`,
+        `import { worker as entrypoint } from ${app};`,
+        "",
+        `const stack = { name: ${name}, stage: ${phase} };`,
+        "export default makeWorkerBridge(WorkerEntrypoint, { entrypoint, stack });",
+      ]),
     ),
   );
 

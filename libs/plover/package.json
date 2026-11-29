@@ -24,9 +24,11 @@
     "./client": "./src/app/client.ts",
     "./worker": "./src/app/worker.ts",
     "./vite": "./src/app/vite.ts",
-    "./register": "./src/app/register.ts"
+    "./register": "./src/app/register.ts",
+    "./bridge": "./src/app/bridge.ts"
   },
   "dependencies": {
+    "@alchemy.run/cloudflare": "catalog:stack",
     "@alchemy.run/cloudflare-runtime": "catalog:stack",
     "@effect/opentelemetry": "catalog:",
     "@effect/platform-node": "catalog:",
@@ -36,6 +38,7 @@
     "@opentelemetry/browser-sdk": "catalog:",
     "@r_masseater/workers-tracing": "workspace:*",
     "@rolldown/pluginutils": "catalog:",
+    "alchemy": "catalog:stack",
     "effect": "catalog:stack",
     "vite": "catalog:"
   },

@@ -54,6 +54,7 @@ const app: WorkerOptions = {
   name: "app",
   modules: true,
   scriptPath: `${ROOT}/dist/ssr/index.js`,
+  modulesRules: [{ type: "ESModule", include: ["**/*.js"] }],
   compatibilityDate: COMPATIBILITY_DATE,
   compatibilityFlags: ["nodejs_compat"],
   assets: { directory: `${ROOT}/dist/client`, routerConfig: { has_user_worker: true } },

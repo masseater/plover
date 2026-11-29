@@ -1,7 +1,9 @@
 import { browserLogs } from "@r_masseater/workers-tracing/browser-logs";
 import { browserSpans } from "@r_masseater/workers-tracing/browser-spans";
 import { layer as workersTracing } from "@r_masseater/workers-tracing/effect";
+import { layer as telemetry } from "alchemy/Telemetry";
 import { Array as Arr, Effect, Layer, Option, pipe } from "effect";
+import type { Scope } from "effect";
 import { HttpMiddleware, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { logsPath, tracesPath } from "#/shared/config/index.ts";
@@ -44,14 +46,18 @@ const receivers = Layer.mergeAll(
   HttpRouter.add("POST", logsPath(base), receiveLogs),
 );
 
-const tracing = Layer.mergeAll(
+const tracingLayer: Layer.Layer<never> = Layer.mergeAll(
   workersTracing,
   Layer.succeed(HttpMiddleware.TracerDisabledWhen)(isReceived),
   Layer.succeed(HttpMiddleware.TracerHeaderFilter)(isTraceContext),
 );
 
 /** @internal */
-export const telemetryLayer: Layer.Layer<never, never, HttpRouter.HttpRouter> = Layer.mergeAll(
-  receivers,
-  tracing,
+export const telemetryLayer: Layer.Layer<never, never, HttpRouter.HttpRouter> = receivers;
+
+/** @internal */
+export const tracing: Effect.Effect<void, never, Scope.Scope> = tracingLayer.pipe(
+  telemetry,
+  Layer.build,
+  Effect.asVoid,
 );
