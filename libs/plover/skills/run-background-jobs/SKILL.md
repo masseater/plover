@@ -1,7 +1,7 @@
 ---
 name: run-background-jobs
 description: >
-  Not implemented yet. Use when slow or retryable work must leave a request in a plover app:
+  Use when slow or retryable work must leave a request in a plover app:
   declaring a job with a payload schema, implementing it in a *.server.ts file, enqueuing it with
   an optional delay, and relying on retries and a dead-letter queue.
 metadata:
@@ -15,8 +15,6 @@ requires:
 ---
 
 # run-background-jobs
-
-> Not implemented yet. This page is the target interface that the owner agreed on. The code below is the shape an app will write once plover supports it. Do not use it in an app until this note is gone.
 
 A job has the same two-file shape as a query or a command.
 

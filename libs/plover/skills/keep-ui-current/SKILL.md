@@ -1,7 +1,7 @@
 ---
 name: keep-ui-current
 description: >
-  Not implemented yet. Use when data shown in a plover app must stay current in every open
+  Use when data shown in a plover app must stay current in every open
   browser, across tabs, users and background work, without writing realtime or state-sync code:
   reactivityKeys on queries, invalidates and optimistic on commands, and Reactivity.mutation in
   server code.
@@ -17,8 +17,6 @@ requires:
 ---
 
 # keep-ui-current
-
-> Not implemented yet. This page is the target interface that the owner agreed on. The code below is the shape an app will write once plover supports it. Do not use it in an app until this note is gone.
 
 There is no realtime API and no client store to sync by hand. Server state reaches the UI only through queries, and a query stays current in every open browser by itself. Effect UI already gives the issuing browser `invalidates`, `optimistic` and `writes` on commands and `reactivityKeys` on queries, all on `effect/reactivity`. plover stretches that same `Reactivity` across the network.
 

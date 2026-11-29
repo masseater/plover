@@ -1,7 +1,7 @@
 ---
 name: cache-reads-in-kv
 description: >
-  Not implemented yet. Use when an expensive read in a plover app must be cached and dropped when
+  Use when an expensive read in a plover app must be cached and dropped when
   the data changes, with the Cache service backed by KV and a memory layer in front.
 metadata:
   purpose: >
@@ -14,8 +14,6 @@ requires:
 ---
 
 # cache-reads-in-kv
-
-> Not implemented yet. This page is the target interface that the owner agreed on. The code below is the shape an app will write once plover supports it. Do not use it in an app until this note is gone.
 
 ```ts no-check
 const page = yield * Cache.get(["page", slug], { ttl: "10 minutes" }, renderPage(slug));

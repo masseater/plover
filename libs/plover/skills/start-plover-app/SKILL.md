@@ -57,10 +57,6 @@ The layers follow the monorepo's feature-sliced layout: `app`, `pages`, `entitie
 - [Create an app](usecases/create-app.md) goes from an empty directory to a built Worker and checks the result.
 - [Deploy an app](usecases/deploy-app.md) writes the Alchemy stack that deploys and traces it.
 
-## Not working yet
-
-There is no verified local dev server. `vp dev` on the sample app starts, but the Worker fails to load with `Failed to load url node:async_hooks`, because the plugin passes no `nodejs_compat` flag to the dev Worker. Check changes with the build and the Miniflare test until this is fixed.
-
 ## Common mistakes
 
 ### HIGH: Exporting the Worker under another name

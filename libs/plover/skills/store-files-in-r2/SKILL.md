@@ -1,7 +1,7 @@
 ---
 name: store-files-in-r2
 description: >
-  Not implemented yet. Use when a plover app must store files in R2 or accept a file from the
+  Use when a plover app must store files in R2 or accept a file from the
   browser with limits enforced on the server: the Storage service, and an Upload declaration with a
   maximum size and accepted types.
 metadata:
@@ -15,8 +15,6 @@ requires:
 ---
 
 # store-files-in-r2
-
-> Not implemented yet. This page is the target interface that the owner agreed on. The code below is the shape an app will write once plover supports it. Do not use it in an app until this note is gone.
 
 ## Read and write files
 

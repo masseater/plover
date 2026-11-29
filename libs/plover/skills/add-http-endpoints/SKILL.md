@@ -1,7 +1,7 @@
 ---
 name: add-http-endpoints
 description: >
-  Not implemented yet. Use when a plover app must serve HTTP to something other than its own
+  Use when a plover app must serve HTTP to something other than its own
   browser: a webhook, a public JSON API or an OAuth callback, declared with Effect HttpApi and
   implemented in a *.server.ts file, with validated requests, problem+json errors, CSRF checks and
   security headers.
@@ -17,8 +17,6 @@ requires:
 ---
 
 # add-http-endpoints
-
-> Not implemented yet. This page is the target interface that the owner agreed on. The code below is the shape an app will write once plover supports it. Do not use it in an app until this note is gone.
 
 The app's own screens call the server over Effect RPC. Anything else that needs a URL uses `effect/http-api`: webhooks, public JSON APIs and OAuth callbacks.
 

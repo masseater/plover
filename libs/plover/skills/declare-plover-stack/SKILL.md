@@ -1,7 +1,7 @@
 ---
 name: declare-plover-stack
 description: >
-  Not implemented yet. Use when an app's server entry and its whole Cloudflare stack must be
+  Use when an app's server entry and its whole Cloudflare stack must be
   declared with plover: a website with API and background work, a backend-only app with no pages,
   the host or path, Cloudflare Access in front of everything, named secrets, and the local dev
   server that runs with no configuration.
@@ -17,8 +17,6 @@ requires:
 ---
 
 # declare-plover-stack
-
-> Not implemented yet. This page is the target interface that the owner agreed on. The code below is the shape an app will write once plover supports it. Do not use it in an app until this note is gone.
 
 One rule decides everything: everything that runs only on the server lives in a `*.server.ts` file, and plover finds every exported implementation there. It wires each one into the Worker, the infrastructure and the traces. No registration list exists, and no stack file changes when a job, cron, workflow, endpoint or upload is added.
 

@@ -2,13 +2,12 @@
 name: discover-plover
 description: >
   Use when someone asks what plover is, what it does for the person who uses it, why it exists, how
-  it differs from TanStack Start or from Effect UI alone, which features it has now and which are
-  planned, or whether a new app should be built with it, and when plover must be explained to a
+  it differs from TanStack Start or from Effect UI alone, which features it has, or whether a new app should be built with it, and when plover must be explained to a
   person who has never heard of it.
 metadata:
   purpose: >
     Let an AI with no context explain to a person what plover does for them, which decisions it
-    makes on their behalf, where it stops, and which features exist today.
+    makes on their behalf, where it stops, and which features it has.
   type: lifecycle
   library: "@masseater.dev/plover"
   library_version: "0.0.0"
@@ -54,7 +53,7 @@ Measurement is the first requirement. A framework is the one place where tracing
 plover is deliberately opinionated. The owner is its only user and maintainer, so it takes sides instead of offering options.
 
 - Server code lives in a `*.server.ts` file beside the feature that uses it. There is no other place.
-- Every definition has one shape: a declaration in a shared module and an implementation exported from a `*.server.ts` file. Queries and commands have it today, and every planned feature follows it.
+- Every definition has one shape: a declaration in a shared module and an implementation exported from a `*.server.ts` file. Every feature follows it.
 - Official Effect modules are the vocabulary where they exist. plover adds its own words only where Effect has none.
 - Every call between browser and Worker is one Effect RPC route. There are no hand-written endpoints for the app's own screens.
 - Measurement is always on. There is no switch to turn tracing off.
@@ -66,17 +65,12 @@ When an app needs something that plover should decide, add the decision to plove
 
 ## Feature map
 
-Implemented:
-
 - Effect UI pages with server rendering and hydration.
 - Queries and commands over Effect RPC, implemented in `*.server.ts` files, with plain, streaming and no-result shapes.
 - Generated registry and types in `plover.gen.ts`.
 - Atoms from `effect/reactivity` with one registry and one `Reactivity` shared with the query cache.
 - Automatic tracing of the browser and the Worker, linked into one trace.
 - An end-to-end test of the sample app on Miniflare and Chrome.
-
-Planned. Each has a skill that is marked as not implemented yet, so a reader can tell the target from the facts.
-
 - A backend-only app, one stack declaration and a dev server that runs with no configuration.
 - Configuration and secrets through Effect `Config`.
 - A database on D1 through Effect SQL, with migrations and seed data.
@@ -112,7 +106,6 @@ TanStack Start with `createServerFn` has the same idea for React: server functio
 - The package is private to the masseater.dev monorepo. It is not on npm.
 - The sample app has an end-to-end test that builds it, runs the Worker in Miniflare, drives it with Chrome and checks the traces.
 - `@effect/ui` is pinned to a preview build, and Alchemy is a beta. Check both before relying on a detail.
-- A local dev server does not work yet. Changes are checked with the build and the Miniflare test.
 
 ## Explaining it to a person
 
@@ -122,7 +115,7 @@ Use plain words. A person who asks what plover is usually wants to know what the
 - Say what they stop doing: writing API endpoints, writing fetch calls and their types, setting up the Worker, and adding tracing.
 - Say how: they put server logic in a file whose name ends in `.server.ts`, and plover keeps it off the browser and lets the screen call it as if it were a local function.
 - Say what they get without asking: pages rendered on the server, calls typed from end to end, and a trace for every click that reaches into the server.
-- Say the limits: Cloudflare only, no email, the API changes, and some features are planned and not built.
+- Say the limits: Cloudflare only, no email, and the API changes.
 
 Then give the smallest real example from [how plover works](references/how-it-works.md), and offer to start building.
 

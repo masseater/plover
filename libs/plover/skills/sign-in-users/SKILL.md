@@ -1,7 +1,7 @@
 ---
 name: sign-in-users
 description: >
-  Not implemented yet. Use when people must sign in to a plover app with passkeys, and when server
+  Use when people must sign in to a plover app with passkeys, and when server
   code must be restricted to signed-in users: the auth option of the stack, the current-user
   service, the sign-in pages, sessions and rate limiting.
 metadata:
@@ -17,8 +17,6 @@ requires:
 ---
 
 # sign-in-users
-
-> Not implemented yet. This page is the target interface that the owner agreed on. The code below is the shape an app will write once plover supports it. Do not use it in an app until this note is gone.
 
 ## Turn it on
 

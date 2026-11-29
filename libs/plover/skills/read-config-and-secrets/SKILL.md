@@ -1,7 +1,7 @@
 ---
 name: read-config-and-secrets
 description: >
-  Not implemented yet. Use when server code in a plover app reads configuration or a secret, such
+  Use when server code in a plover app reads configuration or a secret, such
   as an API key, through Effect Config, and when a missing value must fail at startup with the
   key's name.
 metadata:
@@ -16,8 +16,6 @@ requires:
 ---
 
 # read-config-and-secrets
-
-> Not implemented yet. This page is the target interface that the owner agreed on. The code below is the shape an app will write once plover supports it. Do not use it in an app until this note is gone.
 
 Server code reads a value with Effect's `Config`. It never reads `env`.
 

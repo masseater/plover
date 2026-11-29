@@ -1,7 +1,7 @@
 ---
 name: write-workflows
 description: >
-  Not implemented yet. Use when a plover app needs a long-running, crash-safe process, such as an
+  Use when a plover app needs a long-running, crash-safe process, such as an
   onboarding that waits days between steps, written with the official Effect workflow API and run
   on Cloudflare Workflows.
 metadata:
@@ -15,8 +15,6 @@ requires:
 ---
 
 # write-workflows
-
-> Not implemented yet. This page is the target interface that the owner agreed on. The code below is the shape an app will write once plover supports it. Do not use it in an app until this note is gone.
 
 The vocabulary is `effect/workflow`. plover only runs it on the Cloudflare Workflows engine.
 

@@ -1,7 +1,7 @@
 ---
 name: schedule-cron-tasks
 description: >
-  Not implemented yet. Use when a plover app must run a task on a schedule, such as a nightly
+  Use when a plover app must run a task on a schedule, such as a nightly
   cleanup: one Cron export in a *.server.ts file with a schedule written in JST.
 metadata:
   purpose: >
@@ -14,8 +14,6 @@ requires:
 ---
 
 # schedule-cron-tasks
-
-> Not implemented yet. This page is the target interface that the owner agreed on. The code below is the shape an app will write once plover supports it. Do not use it in an app until this note is gone.
 
 ```ts no-check
 export const NightlyCleanup = Cron.make(

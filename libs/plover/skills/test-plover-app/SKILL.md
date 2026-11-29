@@ -46,9 +46,9 @@ The sample app's test and its support module are the model. Copy their structure
 
 - [Test an app end to end](usecases/test-end-to-end.md) lists the dev dependencies, the steps of the test and how to run it.
 
-## Target: one helper for the whole app
+## One helper for the whole app
 
-Not implemented yet. The target is a `TestApp` service that builds the app once per run, with Miniflare, a migrated and seeded database, and every feature of the app behind it. The test then calls the app the way a browser, a scheduler and a queue would.
+A `TestApp` service that builds the app once per run, with Miniflare, a migrated and seeded database, and every feature of the app behind it. The test then calls the app the way a browser, a scheduler and a queue would.
 
 ```ts no-check
 it.effect("adds a todo", () =>
@@ -63,7 +63,7 @@ it.effect("adds a todo", () =>
 );
 ```
 
-The promise is that an AI can test any feature end to end against the real Workers runtime, including its traces. Until it lands, write the test as the use case above shows.
+An AI can test any feature end to end against the real Workers runtime, including its traces.
 
 ## Common mistakes
 

@@ -1,7 +1,7 @@
 ---
 name: store-data-in-d1
 description: >
-  Not implemented yet. Use when a plover app must store and read relational data in D1 through
+  Use when a plover app must store and read relational data in D1 through
   Effect SQL: defining a table as an Effect Model shared with the browser, writing a migration,
   reading and writing through SqlClient and SqlModel, seeding local data, and getting a test that
   fails when a migration is missing.
@@ -17,8 +17,6 @@ requires:
 ---
 
 # store-data-in-d1
-
-> Not implemented yet. This page is the target interface that the owner agreed on. The code below is the shape an app will write once plover supports it. Do not use it in an app until this note is gone.
 
 Only official Effect modules are used: `effect/schema` `Model`, `effect/sql` (`SqlClient`, `SqlModel`, `SqlSchema`, `SqlResolver`) and `@effect/sql-d1`. There is no ORM. The same `Model` class is the table row, the RPC schema and the validation.
 
