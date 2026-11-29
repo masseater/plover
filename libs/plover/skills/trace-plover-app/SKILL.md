@@ -1,0 +1,94 @@
+---
+name: trace-plover-app
+description: >
+  Use when the automatic measurement of a plover app must be stated, the Worker trace that belongs
+  to a browser click must be found, traces and logs must be kept by deploying with
+  withWorkersTracing, or a change to plover or to an app must be checked for a lost span. Adding an
+  app's own spans belongs to @r_masseater/workers-tracing.
+metadata:
+  purpose: >
+    Make the automatic measurement of a plover app something an AI can state, find in production,
+    and protect against regressions.
+  type: core
+  library: "@masseater.dev/plover"
+  library_version: "0.0.0"
+sources:
+  - "masseater/masseater.dev:libs/plover/src/features/serve-worker/model/telemetry.ts"
+  - "masseater/masseater.dev:libs/plover/src/features/hydrate-page/**"
+  - "masseater/masseater.dev:apps/plover-todo/src/app/todos.test.ts"
+---
+
+# trace-plover-app
+
+Measurement is the first requirement of plover. The framework starts the tracing of the Worker and of the browser by itself. An app writes no tracer, no exporter and no instrumentation.
+
+## What is recorded
+
+On the Worker:
+
+- A span for each request, with `http.route` and the response status.
+- A span for each RPC call, named by the key of the query or command, with `rpc.method`.
+- A span for each query and command run, as a child of the request or the RPC call.
+
+In the browser:
+
+- Page load, navigation and navigation timing.
+- Clicks, with the CSS selector of the element, as `browser.user_action.click`.
+- Every `fetch`, except the calls that send telemetry.
+- The Web Vitals `ttfb`, `fcp`, `lcp`, `inp` and `cls`, long animation frames and unhandled errors.
+- The Effect UI span of each query and command run. The RPC call that a command makes is a child of that span, in the same trace.
+
+Every span of the browser carries the app's `service.name`, which is the `name` in the app's `package.json`.
+
+## Where it goes
+
+The browser posts its spans and logs to `<base>_otlp/v1/traces` and `<base>_otlp/v1/logs` on the app's own Worker. The Worker passes them to Workers Logs. The two paths are not traced themselves, so telemetry does not create telemetry.
+
+The Worker's request span records the browser's `traceparent` header as `http.request.header.traceparent`. To find the Worker's work for a click, search the logs for the trace ID of the browser span. The Worker trace that holds that ID is the one you want.
+
+## Keep it
+
+Traces and logs are kept only if the app's Alchemy stack wraps its providers with `withWorkersTracing`. Without it the Worker still runs, but nothing is stored.
+
+```ts no-check
+import { withWorkersTracing } from "@r_masseater/workers-tracing/alchemy";
+
+export default Stack(
+  "my-app",
+  { providers: withWorkersTracing()(providers()), state: state() },
+  app,
+);
+```
+
+After a deploy, check that spans really arrive. The sink check of `@r_masseater/workers-tracing` does this. Traces are kept only on the Workers Paid plan.
+
+## Check that nothing was lost
+
+The end-to-end test of the sample app is the guard. It builds the sample app, runs it in Miniflare, clicks in Chrome, and asserts each of these.
+
+- The Worker records the page request, its root `fetch` span and the query span in one trace.
+- The RPC request and its handler are in one trace, and the request has `http.route` `/_rpc`.
+- The browser records `documentLoad`, the command span, the RPC client span in the command's trace, the click and all five Web Vitals.
+- The Worker's `traceparent` header holds the browser command's trace ID.
+
+A change that makes any of these fail is a regression in plover, even when every other test passes. Fix the cause. Do not remove the assertion.
+
+When a change adds a new kind of signal, add its assertion to the same test.
+
+## Common mistakes
+
+### HIGH: Adding a tracer or the OpenTelemetry SDK to the app
+
+plover already starts both. A second one duplicates every span and splits the trace.
+
+### HIGH: Deploying without withWorkersTracing
+
+Spans are produced but not kept. The first sign is an empty trace view for a Worker that serves requests.
+
+### MEDIUM: Searching for the Worker trace by time
+
+Use the trace ID of the browser span. Requests from many clicks overlap in time.
+
+### MEDIUM: Treating a missing browser span as a browser bug
+
+Check the `_otlp` paths first. The Worker must serve `POST <base>_otlp/v1/traces` and `<base>_otlp/v1/logs`, and the Worker accepts only same-origin `POST` requests on them.
