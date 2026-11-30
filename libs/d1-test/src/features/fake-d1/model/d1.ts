@@ -11,7 +11,7 @@ import {
 import type { PlatformError } from "effect/PlatformError";
 import { Miniflare } from "miniflare";
 
-import { reopenable } from "#/shared/lib/miniflare.ts";
+import { heldBySuite, reopenable } from "#/shared/lib/miniflare.ts";
 
 export type Source = Readonly<{ migrations: string; tables: readonly string[] }>;
 
@@ -74,6 +74,7 @@ export const makeD1 = (source: Source): D1 => {
         return found;
       }),
   });
+  heldBySuite(opened);
   const database = opened.current;
   return {
     database,

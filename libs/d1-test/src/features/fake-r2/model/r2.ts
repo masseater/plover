@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, pipe } from "effect";
 import { Miniflare } from "miniflare";
 
-import { reopenable } from "#/shared/lib/miniflare.ts";
+import { heldBySuite, reopenable } from "#/shared/lib/miniflare.ts";
 
 export type Bucket = Awaited<ReturnType<Miniflare["getR2Bucket"]>>;
 
@@ -9,7 +9,6 @@ export type R2 = Readonly<{
   bucket: Effect.Effect<Bucket>;
   objectCount: Effect.Effect<number>;
   resetBucket: Effect.Effect<void>;
-  closeBucket: Effect.Effect<void>;
 }>;
 
 const BINDING = "BUCKET";
@@ -41,6 +40,7 @@ export const makeR2 = (): R2 => {
     make: () => new Miniflare({ modules: true, script: EMPTY_WORKER, r2Buckets: [BINDING] }),
     prepare: (miniflare) => Effect.promise(() => miniflare.getR2Bucket(BINDING)),
   });
+  heldBySuite(opened);
   const bucket = opened.current;
   return {
     bucket,
@@ -49,6 +49,5 @@ export const makeR2 = (): R2 => {
       Effect.map((keys) => keys.length),
     ),
     resetBucket: bucket.pipe(Effect.flatMap(emptied)),
-    closeBucket: opened.close,
   };
 };

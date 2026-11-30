@@ -1,7 +1,7 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
 import { Effect } from "effect";
-import { afterAll, expect } from "vite-plus/test";
+import { expect } from "vite-plus/test";
 
 import { makeD1 } from "./d1.ts";
 
@@ -26,8 +26,6 @@ const opensAgainAfterClose = Effect.gen(function* opensAgainAfterClose() {
   const count = yield* noteCount;
   expect(count).toBe(FRESH_NOTES);
 });
-
-afterAll(() => Effect.runPromise(d1.closeDatabase));
 
 layer(nodeServices, { excludeTestServices: true })("fake D1", (it) => {
   it.effect(

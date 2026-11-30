@@ -1,5 +1,8 @@
 import { Effect, MutableRef, Option } from "effect";
 import type { Miniflare } from "miniflare";
+import { afterAll, beforeAll } from "vite-plus/test";
+
+const OPEN_TIMEOUT_MS = 60_000;
 
 type Opened<Binding> = Readonly<{ miniflare: Miniflare; ready: Effect.Effect<Binding> }>;
 
@@ -36,4 +39,9 @@ export const reopenable = <Binding>({ make, prepare }: Opening<Binding>): Reopen
     ),
   );
   return { current, close };
+};
+
+export const heldBySuite = <Binding>({ current, close }: Reopenable<Binding>): void => {
+  beforeAll(() => Effect.runPromise(current), OPEN_TIMEOUT_MS);
+  afterAll(() => Effect.runPromise(close));
 };
