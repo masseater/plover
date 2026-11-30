@@ -48,11 +48,15 @@ export const writeTypes = ({
   directory,
   services,
   files,
+  entry,
+  app,
 }: Readonly<{
   types: string;
   directory: string;
   services: readonly ResolvedService[];
   files: readonly ServerFile[];
+  entry: boolean;
+  app: boolean;
 }>): Effect.Effect<
   void,
   BuildError | PlatformError.PlatformError | Schema.SchemaError,
@@ -71,6 +75,8 @@ export const writeTypes = ({
       services: pipe(services, Arr.map(typed)),
       layers: pipe(layersOf(files), Arr.map(internalLayer)),
       register: REGISTER_MODULE,
+      entry,
+      app,
     }).pipe(Effect.flatMap((text) => formatted(types, text)));
     const current = yield* fs.readFileString(types).pipe(Effect.orElseSucceed(() => ""));
     if (current !== code) {

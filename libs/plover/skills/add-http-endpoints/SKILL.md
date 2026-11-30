@@ -7,8 +7,8 @@ description: >
   schema-first effect/http-api in a second Worker when callers want a contract.
 metadata:
   purpose: >
-    Let an AI add an HTTP endpoint beside the pages and the RPC route with the official Effect
-    HTTP router, and keep the app's own screens on RPC.
+    Let an AI add an HTTP endpoint beside the pages and the derived routes with the official Effect
+    HTTP router, and keep the app's own screens on queries and commands.
   type: core
   library: "@masseater.dev/plover"
   library_version: "0.0.0"
@@ -21,7 +21,7 @@ sources:
 
 # add-http-endpoints
 
-plover serves the pages and the RPC route for the app's own screens. Anything else that speaks HTTP is a route on the official `effect/http` router. `server` takes it as `http`, and it runs beside the pages and the RPC route in the same Worker. A screen never calls these routes, because the RPC route already carries every query and command with the same types.
+plover serves the pages and the `<base>_api` routes for the app's own screens. Anything else that speaks HTTP is a route on the official `effect/http` router. `server` takes it as `http`, and it runs beside the pages and the `<base>_api` routes in the same Worker. A screen never calls these routes, because `<base>_api` already carries every query and command with the same types.
 
 ## Add a route
 
@@ -43,11 +43,7 @@ export const todosApi = Layer.effectDiscard(
   }),
 );
 
-export const worker = server({
-  pages: { root: TodosPage, routes: TodoRoute },
-  http: todosApi,
-  layer: TodoStore.layer,
-});
+export const worker = server({ http: todosApi, layer: TodoStore.layer });
 ```
 
 Services are resolved when the layer is built, and a route handles its own errors. An error that escapes a route is not answered as a typed failure, so turn each failure into a response or end it with `Effect.orDie`, which answers a 500 with no detail.
@@ -106,7 +102,7 @@ A caller that is not an Effect program and wants typed clients and an OpenAPI do
 
 ### HIGH: Adding a fetch call or a route for the app's own screens
 
-The RPC route already carries every query and command. A second route is a second source of truth for the same types.
+`<base>_api` already carries every query and command. A second route is a second source of truth for the same types.
 
 ### HIGH: Trusting a webhook body without checking its signature
 
@@ -114,4 +110,4 @@ A schema proves the shape, not the sender.
 
 ### MEDIUM: Letting a typed error escape a route
 
-A route is not an RPC handler. Catch the error and answer it, or the caller sees a 500.
+A route is not a query or command handler. Catch the error and answer it, or the caller sees a 500.

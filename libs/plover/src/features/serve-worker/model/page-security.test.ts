@@ -1,0 +1,49 @@
+import { Effect, Layer } from "effect";
+import { HttpRouter, HttpServerResponse } from "effect/http";
+import { expect, test } from "vite-plus/test";
+
+import { pageSecurityFor, pageSourcesOf } from "./page-security.ts";
+
+const VIDEO = "https://embed.example";
+const THUMBNAILS = "https://i.example";
+
+const page = HttpRouter.add("GET", "/*", HttpServerResponse.html("<p>page</p>"));
+
+const policyOf = (
+  layer: Layer.Layer<never, never, HttpRouter.HttpRouter>,
+): Effect.Effect<Headers> =>
+  Effect.acquireUseRelease(
+    Effect.sync(() => HttpRouter.toWebHandler(Layer.merge(page, layer), { disableLogger: true })),
+    ({ handler }) =>
+      Effect.promise(() => handler(new Request("https://app.example/"))).pipe(
+        Effect.map((response) => response.headers),
+      ),
+    ({ dispose }) => Effect.promise(dispose),
+  );
+
+test("the sources every app declares are joined into one set", () => {
+  expect(
+    pageSourcesOf([{ csp: { image: [THUMBNAILS] } }, { csp: { frame: [VIDEO] } }, {}]),
+  ).toStrictEqual({ image: [THUMBNAILS], frame: [VIDEO] });
+});
+
+test("a page of an app that embeds a video is allowed to frame it and is not cross-origin isolated", () =>
+  Effect.gen(function* embedding() {
+    const headers = yield* policyOf(
+      pageSecurityFor([{ csp: { frame: [VIDEO], image: [THUMBNAILS] } }]),
+    );
+    expect(headers.get("content-security-policy")).toContain(`frame-src ${VIDEO}`);
+    expect(headers.get("content-security-policy")).toContain(THUMBNAILS);
+    expect(headers.has("cross-origin-embedder-policy")).toBe(false);
+  }).pipe(Effect.runPromise));
+
+test("a page of an app that declares nothing keeps the strict policy with credentialless isolation", () =>
+  Effect.gen(function* strict() {
+    const headers = yield* policyOf(pageSecurityFor([{}]));
+    expect(headers.get("content-security-policy")).not.toContain("frame-src");
+    expect(headers.get("cross-origin-embedder-policy")).toBe("credentialless");
+  }).pipe(Effect.runPromise));
+
+test("apps that declare no sources leave every directive to the strict default", () => {
+  expect(pageSourcesOf([{}, { csp: {} }])).toStrictEqual({});
+});

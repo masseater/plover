@@ -38,7 +38,7 @@ Put the host behind `ownerAccess` in the stack. Nothing else is needed, because 
 
 ## An app with its own users
 
-Better Auth runs on D1 with the passkey plugin from `@better-auth/passkey`. Its `auth.handler(request)` serves `/api/auth/*`, so mount it in a Worker routed on the same host. The session cookie is then first-party, and the app's RPC calls carry it.
+Better Auth runs on D1 with the passkey plugin from `@better-auth/passkey`. Its `auth.handler(request)` serves `/api/auth/*`, so mount it in a Worker routed on the same host. The session cookie is then first-party, and the app's query and command calls carry it.
 
 ```ts no-check
 import { passkey } from "@better-auth/passkey";

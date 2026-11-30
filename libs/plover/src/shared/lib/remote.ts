@@ -1,5 +1,5 @@
 import { Command, Component, Query } from "@effect/ui";
-import { Effect, Option, Predicate, Schema } from "effect";
+import { Effect, Option, Predicate, Schema, pipe } from "effect";
 import type { Context, Layer, Scope, Stream } from "effect";
 import { Rpc } from "effect/rpc";
 import type { RpcSchema } from "effect/rpc";
@@ -7,6 +7,7 @@ import type { RpcSchema } from "effect/rpc";
 /** @internal */
 export type Implementation<Value, Failure> = (
   args: unknown,
+  cursor: Option.Option<unknown>,
 ) => Effect.Effect<Value, Failure> | Stream.Stream<Value, Failure>;
 
 /** @internal */
@@ -24,7 +25,7 @@ export interface RemoteService<Self, Value, Failure> extends Context.Service<
 }
 
 /** @internal */
-export type Shape = "effect" | "silent" | "stream";
+export type Shape = "effect" | "infinite" | "silent" | "stream";
 
 const taggedError = Schema.TaggedError;
 
@@ -103,26 +104,37 @@ const unsupported = (key: string, reason: string): Effect.Effect<never, Unsuppor
   Effect.fail(UnsupportedService.make({ key, reason }));
 
 const unsupportedReason = (service: unknown): Option.Option<string> => {
-  if (Predicate.hasProperty(service, Query.InfiniteTypeId)) {
-    return Option.some("an infinite query has no RPC form yet");
-  }
   if (!Predicate.hasProperty(service, Query.TypeId) && !Command.isDefinition(service)) {
     return Option.some("it is neither a Query nor a Command service");
   }
   return Option.none();
 };
 
-const supportedShape = <Self, Value, Failure>(
-  service: RemoteService<Self, Value, Failure>,
-): Shape => {
+const supportedShape = (service: Readonly<{ success: unknown }>): Shape => {
   if (isStreamQuery(service) || isStreamCommand(service)) {
     return "stream";
+  }
+  if (Predicate.hasProperty(service, Query.InfiniteTypeId)) {
+    return "infinite";
   }
   if (Predicate.hasProperty(service.success, Component.NoopSchemaTypeId)) {
     return "silent";
   }
   return "effect";
 };
+
+const isPlainQuery = (service: unknown): service is RemoteService<unknown, unknown, unknown> =>
+  Predicate.hasProperty(service, Query.TypeId) &&
+  Predicate.hasProperty(service, "key") &&
+  Predicate.hasProperty(service, "args") &&
+  Predicate.hasProperty(service, "success") &&
+  supportedShape(service) === "effect";
+
+/** @internal */
+export const plainQueryOf = (
+  service: unknown,
+): Option.Option<RemoteService<unknown, unknown, unknown>> =>
+  Option.liftPredicate(service, isPlainQuery);
 
 /** @internal */
 export const shapeOf = <Self, Value, Failure>(
@@ -132,3 +144,61 @@ export const shapeOf = <Self, Value, Failure>(
     onNone: () => Effect.sync(() => supportedShape(service)),
     onSome: (reason) => unsupported(service.key, reason),
   });
+
+/** @internal */
+export type Method = "GET" | "POST";
+
+const fieldOf =
+  (name: string) =>
+  (value: unknown): Option.Option<unknown> => {
+    if (Predicate.hasProperty(value, name)) {
+      return Option.fromNullishOr(value[name]);
+    }
+    return Option.none();
+  };
+
+const isCodec = (value: unknown): value is Schema.Codec<unknown, unknown> => Schema.isSchema(value);
+
+/** @internal */
+export const methodOf = (service: unknown): Method => {
+  if (Predicate.hasProperty(service, Query.TypeId)) {
+    return "GET";
+  }
+  return "POST";
+};
+
+/** @internal */
+export const cursorOf = (service: unknown): Option.Option<Schema.Codec<unknown, unknown>> =>
+  pipe(
+    Option.some(service),
+    Option.flatMap(fieldOf(Query.TypeId)),
+    Option.flatMap(fieldOf("list")),
+    Option.flatMap(fieldOf("cursor")),
+    Option.filter(isCodec),
+  );
+
+/** @internal */
+export const answerOf = <Self, Value, Failure>(
+  service: RemoteService<Self, Value, Failure>,
+  shape: Shape,
+): Schema.Codec<unknown, unknown> => {
+  if (shape !== "infinite") {
+    return service.success;
+  }
+  return pipe(
+    Option.some(service.success),
+    Option.flatMap(fieldOf("value")),
+    Option.filter(isCodec),
+    Option.getOrElse(() => service.success),
+  );
+};
+
+/** @internal */
+export const jsonOf = <Value>(schema: Schema.Codec<Value, unknown>): Schema.Codec<Value, string> =>
+  Schema.toCodecJson(schema).pipe((codec) => Schema.fromJsonString(codec));
+
+/** @internal */
+export const jsonText =
+  <Value>(schema: Schema.Codec<Value, unknown>) =>
+  (value: Value): Effect.Effect<string> =>
+    Schema.encodeEffect(jsonOf(schema))(value).pipe(Effect.orDie);

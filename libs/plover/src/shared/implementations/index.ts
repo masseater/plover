@@ -1,7 +1,10 @@
-import type { ServerLayer } from "#/shared/model/index.ts";
+import type { AnyApp, ServerLayer } from "#/shared/model/index.ts";
 
 /** @internal */
 export const implementations: readonly ServerLayer[] = [];
+
+/** @internal */
+export const apps: readonly AnyApp[] = [];
 
 /** @internal */
 export const template =

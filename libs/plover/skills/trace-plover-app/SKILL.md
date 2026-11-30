@@ -27,8 +27,8 @@ Measurement is the first requirement of plover. The framework starts the tracing
 On the Worker:
 
 - A span for each request, with `http.route` and the response status.
-- A span for each RPC call, named by the key of the query or command, with `rpc.method`.
-- A span for each query and command run, as a child of the request or the RPC call.
+- A span for each query and command call, named by its key, under the request span of `<base>_api/<key>`.
+- A span for each query and command run, as a child of the page request or of the call.
 
 In the browser:
 
@@ -36,7 +36,7 @@ In the browser:
 - Clicks, with the CSS selector of the element, as `browser.user_action.click`.
 - Every `fetch`, except the calls that send telemetry.
 - The Web Vitals `ttfb`, `fcp`, `lcp`, `inp` and `cls`, long animation frames and unhandled errors.
-- The Effect UI span of each query and command run. The RPC call that a command makes is a child of that span, in the same trace.
+- The Effect UI span of each query and command run. The HTTP call that a command makes is a child of that span, in the same trace.
 
 Every span of the browser carries the app's `service.name`, which is the `name` in the app's `package.json`.
 
@@ -67,8 +67,8 @@ After a deploy, check that spans really arrive. The sink check of `@r_masseater/
 The end-to-end test of the sample app is the guard. It builds the sample app, runs it in Miniflare, clicks in Chrome, and asserts each of these.
 
 - The Worker records the page request, its root `fetch` span and the query span in one trace.
-- The RPC request and its handler are in one trace, and the request has `http.route` `/_rpc`.
-- The browser records `documentLoad`, the command span, the RPC client span in the command's trace, the click and all five Web Vitals.
+- A command's request and its handler are in one trace, the request has `http.route` `/_api/<key>`, and the handler span is named after the key.
+- The browser records `documentLoad`, the command span, the HTTP client span (`POST` with `url.path` `/_api/<key>`) in the command's trace, the click and all five Web Vitals.
 - The Worker's `traceparent` header holds the browser command's trace ID.
 
 A change that makes any of these fail is a regression in plover, even when every other test passes. Fix the cause. Do not remove the assertion.

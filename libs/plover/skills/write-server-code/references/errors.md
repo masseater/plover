@@ -30,9 +30,6 @@ A syntax error of a `*.server.ts` file
 
 ## Start of the Worker or the browser
 
-`UnsupportedService` with `an infinite query has no RPC form yet`
-: A registered service is an infinite query. Replace it with a plain query that takes a page argument.
-
 `UnsupportedService` with `it is neither a Query nor a Command service`
 : A `toLayer` call in a server file belongs to a service of another kind, such as a plain `Context.Service`. Implement only queries and commands in `*.server.ts` files.
 
@@ -42,10 +39,10 @@ A syntax error of a `*.server.ts` file
 ## Runtime
 
 `Unexpected Node.js imports` with the `nodejs_compat` hint in the build log, or a Worker that fails to load in Miniflare
-: The Worker needs the `nodejs_compat` compatibility flag. A Worker deployed through Alchemy and `vp dev` have it by default. In Miniflare set `compatibilityFlags: ["nodejs_compat"]`.
+: The Worker needs the `nodejs_compat` compatibility flag. plover passes it to `vp dev` and to the prerender run. Cloudflare turns it on by the compatibility date and rejects it as a deployed flag, so do not add it to the stack. In your own Miniflare set `compatibilityFlags: ["nodejs_compat"]`.
 
 `Internal server error` in the browser
 : A server implementation died. Find `plover server implementation died` in the Worker's logs, which holds the cause, and follow it with [trace-plover-app](../../trace-plover-app/SKILL.md).
 
 A call fails with a transport error in the browser
-: The browser could not reach `<base>_rpc`. Check that the Worker serves that path and that the base matches. A transport error surfaces as a defect, not as a typed failure.
+: The browser could not reach `<base>_api/<key>`, or `<base>_rpc` for a stream. Request the URL with curl and read the status: 400 means the arguments do not fit the schema, and 404 means the base or the key does not match. A transport error surfaces as a defect, not as a typed failure.

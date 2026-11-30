@@ -5,7 +5,8 @@ export const SECRET = "the database password";
 
 export const REJECTION = "no such thing";
 
-const Mode = Schema.Literals(["ok", "fail", "die"]);
+/** @msch probe-mode */
+export const Mode = Schema.Literals(["ok", "fail", "die"]);
 
 /** @stability experimental */
 export class Probe extends Query.Service<Probe>()("plover/doubles/Probe", {

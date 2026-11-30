@@ -10,44 +10,26 @@ import {
   pipe,
 } from "effect";
 import type { PlatformError } from "effect";
-import type { ResolvedConfig, ViteBuilder, ViteDevServer } from "vite-plus";
+import type { ResolvedConfig } from "vite-plus";
 
+import { APP, ENTRY, SOURCE, TYPES, asId, exists, presentIds } from "./app-files.ts";
 import { BuildError } from "./build-error.ts";
 import { serverModule, servicesModule, workerModule } from "./codegen.ts";
 import type { ResolvedService } from "./codegen.ts";
+import { NO_PAGES, devTemplate } from "./page-template.ts";
 import { scanServerFiles } from "./server-files.ts";
-import type { ServerFile, ServerFileError } from "./server-files.ts";
+import type { ServerFile } from "./server-files.ts";
+import { configOf } from "./source-context.ts";
+import type { Failure, Generated, Sources } from "./source-context.ts";
 import { layersOf, writeTypes } from "./types-file.ts";
 
-/** @internal */
-export interface Sources {
-  readonly config: Option.Option<ResolvedConfig>;
-  readonly server: Option.Option<ViteDevServer>;
-  readonly built: Option.Option<string>;
-  readonly source: string;
-  readonly types: string;
-  readonly entry: string;
-}
+const SERVER_RUNTIME = "@masseater.dev/plover/worker";
 
 /** @internal */
 export interface Resolver {
   readonly resolve: (source: string, importer: string) => Promise<Readonly<{ id: string }> | null>;
   readonly addWatchFile: (id: string) => void;
 }
-
-/** @internal */
-export type Failure =
-  | BuildError
-  | ServerFileError
-  | PlatformError.PlatformError
-  | Schema.SchemaError;
-
-/** @internal */
-export type Generated = Effect.Effect<string, Failure, FileSystem.FileSystem | Path.Path>;
-
-const INDEX_HTML = "index.html";
-
-const NO_PAGES = "";
 
 const PACKAGE_JSON = "package.json";
 
@@ -56,13 +38,6 @@ const decodePackage = Schema.decodeUnknownEffect(
 );
 
 const BRIDGE = "@masseater.dev/plover/bridge";
-
-const configOf = (sources: Sources): Effect.Effect<ResolvedConfig, BuildError> =>
-  Effect.fromOption(sources.config).pipe(
-    Effect.mapError(() =>
-      BuildError.make({ message: "plover ran before Vite resolved its config." }),
-    ),
-  );
 
 const absoluteBase = (base: string): Effect.Effect<string, BuildError> => {
   if (Str.startsWith("/")(base)) {
@@ -110,14 +85,13 @@ const resolveAll = (
   );
 
 const serverFilesOf = (
-  sources: Sources,
   config: ResolvedConfig,
 ): Effect.Effect<readonly ServerFile[], Failure, FileSystem.FileSystem | Path.Path> =>
   Path.Path.pipe(
     Effect.flatMap((path) =>
       scanServerFiles({
-        directory: path.resolve(config.root, sources.source),
-        entry: path.join(config.root, sources.entry),
+        directory: path.resolve(config.root, SOURCE),
+        entry: path.join(config.root, ENTRY),
       }),
     ),
   );
@@ -147,14 +121,16 @@ export const servicesSource = ({
     const path = yield* Path.Path;
     const config = yield* configOf(sources);
     const base = yield* absoluteBase(config.base);
-    const files = yield* serverFilesOf(sources, config);
+    const files = yield* serverFilesOf(config);
     const resolved = yield* resolveAll(resolver, files);
     const service = yield* serviceNameOf(config.root);
     yield* writeTypes({
-      types: path.resolve(config.root, sources.types),
-      directory: path.resolve(config.root, sources.source),
+      types: path.resolve(config.root, TYPES),
+      directory: path.resolve(config.root, SOURCE),
       services: resolved,
       files,
+      entry: yield* exists(config.root, ENTRY),
+      app: yield* exists(config.root, APP),
     });
     for (const { file } of files) {
       resolver.addWatchFile(file);
@@ -165,18 +141,15 @@ export const servicesSource = ({
 const templateOf = (
   sources: Sources,
   root: string,
-): Effect.Effect<string, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
+): Effect.Effect<string, Failure, FileSystem.FileSystem | Path.Path> =>
   Effect.gen(function* template() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
     if (Option.isSome(sources.built)) {
       return sources.built.value;
     }
-    const page = path.join(root, INDEX_HTML);
-    if (!(yield* fs.exists(page))) {
+    if (!(yield* exists(root, APP))) {
       return NO_PAGES;
     }
-    const html = yield* fs.readFileString(page);
+    const html = yield* devTemplate(root);
     return yield* Option.match(sources.server, {
       onNone: () => Effect.succeed(html),
       onSome: (server) => Effect.promise(() => server.transformIndexHtml("/", html)),
@@ -187,9 +160,14 @@ const templateOf = (
 export const serverSource = (sources: Sources): Generated =>
   Effect.gen(function* server() {
     const config = yield* configOf(sources);
-    const files = yield* serverFilesOf(sources, config);
+    const files = yield* serverFilesOf(config);
     const template = yield* templateOf(sources, config.root);
-    return yield* serverModule({ layers: layersOf(files), template });
+    const hasApp = yield* exists(config.root, APP);
+    return yield* serverModule({
+      layers: layersOf(files),
+      apps: presentIds(APP, hasApp),
+      template,
+    });
   });
 
 /** @internal */
@@ -197,36 +175,13 @@ export const workerSource = (sources: Sources): Generated =>
   Effect.gen(function* worker() {
     const config = yield* configOf(sources);
     const service = yield* serviceNameOf(config.root);
+    const entry = yield* exists(config.root, ENTRY);
+    const entryId = Option.filter(Option.some(asId(ENTRY)), () => entry);
     return yield* workerModule({
-      entry: sources.entry,
+      entry: entryId,
+      server: SERVER_RUNTIME,
       bridge: BRIDGE,
       service,
       stage: config.mode,
     });
-  });
-
-/** @internal */
-export const takeTemplate = (
-  builder: ViteBuilder,
-): Effect.Effect<
-  string,
-  BuildError | PlatformError.PlatformError,
-  FileSystem.FileSystem | Path.Path
-> =>
-  Effect.gen(function* take() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const client = yield* Effect.fromNullishOr(builder.environments["client"]).pipe(
-      Effect.mapError(() =>
-        BuildError.make({ message: "plover needs Vite's client environment." }),
-      ),
-    );
-    if (!(yield* fs.exists(path.resolve(client.config.root, INDEX_HTML)))) {
-      return NO_PAGES;
-    }
-    yield* Effect.promise(() => builder.build(client));
-    const html = path.resolve(client.config.root, client.config.build.outDir, INDEX_HTML);
-    const template = yield* fs.readFileString(html);
-    yield* fs.remove(html);
-    return template;
   });

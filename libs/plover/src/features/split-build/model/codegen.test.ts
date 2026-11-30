@@ -12,6 +12,8 @@ test("the generated types file groups imports as packages, then # aliases, then 
       ],
       layers: [{ file: "./todos.server.ts", name: "ListTodosLive" }],
       register: "@masseater.dev/plover/register",
+      entry: true,
+      app: false,
     });
     expect(code).toBe(
       pipe(

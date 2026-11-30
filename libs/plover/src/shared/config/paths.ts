@@ -9,3 +9,6 @@ export const tracesPath = (base: Path): Path => `${base}_otlp/v1/traces`;
 
 /** @internal */
 export const logsPath = (base: Path): Path => `${base}_otlp/v1/logs`;
+
+/** @internal */
+export const apiPath = (base: Path): Path => `${base}_api/`;

@@ -27,9 +27,7 @@ This takes an app from an empty directory to a built Worker. Create it in `apps/
 
 Run `vp install` after adding the directory.
 
-## Create vite.config.ts and index.html
-
-An app without pages needs only `vite.config.ts`. Leave out `index.html` and `entry.client.ts`, and leave `pages` out of `server`.
+## Create vite.config.ts
 
 ```ts no-check
 import { plover } from "@masseater.dev/plover/vite";
@@ -38,18 +36,7 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({ plugins: [plover()] });
 ```
 
-```html
-<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-  </head>
-  <body>
-    <div id="app"><!--app-html--></div>
-    <script type="module" src="/src/app/entry.client.ts"></script>
-  </body>
-</html>
-```
+The app writes no `index.html`. plover generates the page.
 
 ## Create the route
 
@@ -59,7 +46,7 @@ import { Route } from "@effect/ui";
 export const AppRoute = Route.union({ Home: Route.make("/"), NotFound: Route.make("/*") });
 ```
 
-Put it where both entries can import it, such as `src/shared/config/routes.ts`.
+Put it where the pages can import it, such as `src/shared/config/routes.ts`.
 
 ## Create the first query, command and page
 
@@ -69,30 +56,35 @@ Declare each query and command in its own module under `src/entities/<name>/mode
 
 Create `src/app/<name>.server.ts` that implements each declaration with `toLayer`, and export each layer as a `const`.
 
-## Create the two entries
+## Create app.ts
 
-`src/app/entry.server.ts` exports the Worker.
+`src/app/app.ts` names the root component and the routes.
+
+```ts no-check
+import { pages } from "@masseater.dev/plover";
+
+import { Page } from "#/pages/home/index.ts";
+import { AppRoute } from "#/shared/config/index.ts";
+
+/** @stability experimental */
+export const app = pages({ root: Page, routes: AppRoute });
+```
+
+For Tailwind, add `src/app/styles.css` with `@import "tailwindcss";`. plover adds the Vite plugin and links the stylesheet.
+
+## Create the server entry when it is needed
+
+When a server file requires a service, or the app serves HTTP routes, `src/app/entry.server.ts` exports the Worker.
 
 ```ts no-check
 import { server } from "@masseater.dev/plover/worker";
 
-import { Page } from "#/pages/home/index.ts";
-import { AppRoute } from "#/shared/config/index.ts";
+import { TodoStore } from "#/shared/store/index.server.ts";
 
-export const worker = server({ pages: { root: Page, routes: AppRoute }, layer: Layer.empty });
+export const worker = server({ layer: TodoStore.layer });
 ```
 
-`src/app/entry.client.ts` hydrates the page.
-
-```ts no-check
-import { hydrate } from "@masseater.dev/plover/client";
-import { Effect } from "effect";
-
-import { Page } from "#/pages/home/index.ts";
-import { AppRoute } from "#/shared/config/index.ts";
-
-Effect.runFork(hydrate({ app: Page, routes: AppRoute }));
-```
+Without it, plover generates the Worker on its own.
 
 ## Build and check
 
@@ -103,7 +95,7 @@ vp check
 
 The build produces two results.
 
-- `dist/ssr/index.js` is the Worker. `dist/client/` holds the browser assets and has no `index.html`, because the Worker keeps it as the page template.
+- `dist/ssr/index.js` is the Worker. `dist/client/` holds the browser assets and has no HTML, because the Worker renders every page into the generated template.
 - `src/app/generated/plover.ts` exists. Commit it.
 
 A type error in `server` that names a missing service means a `*.server.ts` file requires something that `layer` does not provide.

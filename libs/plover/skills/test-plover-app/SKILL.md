@@ -7,7 +7,7 @@ description: >
   plover change is called done.
 metadata:
   purpose: >
-    Give an AI the one test shape that proves the split, the RPC call and the measurement of a
+    Give an AI the one test shape that proves the split, the calls and the measurement of a
     plover app on the real Workers runtime, so a green build is never taken as proof.
   type: core
   library: "@masseater.dev/plover"
@@ -21,7 +21,7 @@ sources:
 
 # test-plover-app
 
-A plover app is correct only when it works on the Workers runtime. A mock of the Worker or of RPC does not prove that, and a build does not either, because the build passes even when the Worker fails to load. The test therefore builds the app, runs the built output in Miniflare, and drives it with a real browser.
+A plover app is correct only when it works on the Workers runtime. A mock of the Worker or of its routes does not prove that, and a build does not either, because the build passes even when the Worker fails to load. The test therefore builds the app, runs the built output in Miniflare, and drives it with a real browser.
 
 The sample app's test and its support module are the model. Copy their structure for another app and change the names.
 
@@ -29,7 +29,7 @@ The sample app's test and its support module are the model. Copy their structure
 
 - Strings that only the server holds are in the Worker and absent from the browser scripts.
 - The Worker renders the page, and an unknown path answers 404.
-- A click in the browser runs a command over RPC and changes the page, which proves hydration.
+- A click in the browser runs a command at `<base>_api/<key>` and changes the page, which proves hydration.
 - The browser's spans and the Worker's spans of one click are linked by the trace ID.
 
 ## Rules

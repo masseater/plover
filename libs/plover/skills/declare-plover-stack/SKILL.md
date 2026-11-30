@@ -20,7 +20,7 @@ sources:
 
 # declare-plover-stack
 
-plover owns four things: the `*.server.ts` split, RPC derived from queries and commands, the Worker entry and the tracing. Everything else on Cloudflare is the official Alchemy API, used directly. plover adds no binding layer and no wrapper for any resource.
+plover owns the `*.server.ts` split, the HTTP routes derived from queries and commands, the Worker entry, prerendering, the Cloudflare limits and the tracing. Everything else on Cloudflare is the official Alchemy API, used directly. plover adds no binding layer and no wrapper for any resource.
 
 The stack file `alchemy.run.ts` declares the resources. The website resource takes them as `env`, and each entry becomes a native binding of the app's Worker.
 
@@ -29,12 +29,16 @@ import { Website } from "@alchemy.run/cloudflare";
 import type { InferEnv } from "@alchemy.run/cloudflare";
 import { japanDatabase } from "@masseater.dev/cloudflare-account/japan-database";
 import { tracedStackProps } from "@masseater.dev/cloudflare-account/traced-providers";
+import { compatibility } from "@masseater.dev/plover/stack";
 import { Stack } from "alchemy";
 import { Effect, Option } from "effect";
 
 const web = Effect.gen(function* web() {
   const DB = yield* japanDatabase("Notes", { migrations: "./migrations", name: Option.none() });
-  return yield* Website.Vite("Web", { env: { DB } });
+  return yield* Website.Vite("Web", {
+    compatibility: { date: compatibility.date, flags: [...compatibility.flags] },
+    env: { DB },
+  });
 });
 
 export type WebEnv = InferEnv<typeof web>;
@@ -63,6 +67,10 @@ export const env = new Proxy({} as WebEnv, {
 });
 ```
 
+## Deploy with plover's compatibility settings
+
+Pass `compatibility` from `@masseater.dev/plover/stack` to the website. It holds the compatibility date that `vp dev` and the prerender run use, and `global_fetch_strictly_public`. Without it the deployed Worker runs on another date than the one the app was tested on. `authSite` already passes it. Do not add `nodejs_compat`: Cloudflare turns it on by the date and rejects it as a flag.
+
 ## Use the owner's account helpers
 
 These keep every app on the same decisions, so an app does not choose them again.
@@ -74,7 +82,7 @@ These keep every app on the same decisions, so an app does not choose them again
 
 ## Add a second Worker for work that is not a page
 
-plover's Worker serves pages and the RPC route. A queue consumer, a cron or a workflow lives in its own Alchemy Effect Worker in the same stack, as the sibling skills show. The two Workers meet through bindings: the website binds the Queue or the Workflow to send work, and the second Worker consumes it. Give the second Worker `placement: JAPAN_PLACEMENT` from the account helpers and `workersDev: false`, so it runs in Japan and has no workers.dev address.
+plover's Worker serves pages and the derived routes. A queue consumer, a cron or a workflow lives in its own Alchemy Effect Worker in the same stack, as the sibling skills show. The two Workers meet through bindings: the website binds the Queue or the Workflow to send work, and the second Worker consumes it. Give the second Worker `placement: JAPAN_PLACEMENT` from the account helpers and `workersDev: false`, so it runs in Japan and has no workers.dev address.
 
 ## Cost
 

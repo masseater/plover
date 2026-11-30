@@ -32,6 +32,7 @@ export interface ServicesModule {
 /** @internal */
 export interface ServerModule {
   readonly layers: readonly LayerExport[];
+  readonly apps: readonly string[];
   readonly template: string;
 }
 
@@ -40,11 +41,14 @@ export interface TypesModule {
   readonly services: readonly ResolvedService[];
   readonly layers: readonly LayerExport[];
   readonly register: string;
+  readonly entry: boolean;
+  readonly app: boolean;
 }
 
 /** @internal */
 export interface WorkerModule {
-  readonly entry: string;
+  readonly entry: Option.Option<string>;
+  readonly server: string;
   readonly bridge: string;
   readonly service: string;
   readonly stage: string;
@@ -58,9 +62,11 @@ interface Binding {
 /** @internal */
 export type Code = Effect.Effect<string, Schema.SchemaError>;
 
-const literal = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
+/** @internal */
+export const literal = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
 
-const lines = (parts: readonly string[]): string => pipe([...parts, ""], Arr.join("\n"));
+/** @internal */
+export const lines = (parts: readonly string[]): string => pipe([...parts, ""], Arr.join("\n"));
 
 const aliases = (prefix: string, values: readonly unknown[]): readonly string[] =>
   pipe(
@@ -166,26 +172,64 @@ export const servicesModule = ({ services, base, service }: ServicesModule): Cod
     ),
   );
 
+const appImports = (
+  prefix: string,
+  files: readonly string[],
+): Effect.Effect<readonly string[], Schema.SchemaError> =>
+  Effect.forEach(
+    files,
+    (file, index) =>
+      literal(file).pipe(
+        Effect.map((quoted) => `import { app as ${prefix}${index} } from ${quoted};`),
+      ),
+    { concurrency: 1 },
+  );
+
 /** @internal */
-export const serverModule = ({ layers, template }: ServerModule): Code =>
+export const serverModule = ({ layers, apps, template }: ServerModule): Code =>
   Effect.all(
-    { imports: importsOf(layerBindings(layers), ""), html: literal(template) },
+    {
+      imports: importsOf(layerBindings(layers), ""),
+      defaults: appImports("app", apps),
+      html: literal(template),
+    },
     { concurrency: 1 },
   ).pipe(
-    Effect.map(({ imports, html }) =>
+    Effect.map(({ imports, defaults, html }) =>
       lines([
         ...imports,
+        ...defaults,
         `export const implementations = [${pipe(aliases("server", layers), Arr.join(", "))}];`,
+        `export const apps = [${pipe(aliases("app", apps), Arr.join(", "))}];`,
         `export const template = ${html};`,
       ]),
     ),
   );
 
+const entrypointOf = (
+  entry: Option.Option<string>,
+  server: string,
+): Effect.Effect<readonly string[], Schema.SchemaError> =>
+  Option.match(entry, {
+    onNone: () =>
+      literal(server).pipe(
+        Effect.map((quoted) => [
+          `import { server } from ${quoted};`,
+          "",
+          "const entrypoint = server({});",
+        ]),
+      ),
+    onSome: (file) =>
+      literal(file).pipe(
+        Effect.map((quoted) => [`import { worker as entrypoint } from ${quoted};`]),
+      ),
+  });
+
 /** @internal */
-export const workerModule = ({ entry, bridge, service, stage }: WorkerModule): Code =>
+export const workerModule = ({ entry, server, bridge, service, stage }: WorkerModule): Code =>
   Effect.all(
     {
-      app: literal(entry),
+      app: entrypointOf(entry, server),
       runtime: literal(bridge),
       name: literal(service),
       phase: literal(stage),
@@ -196,7 +240,7 @@ export const workerModule = ({ entry, bridge, service, stage }: WorkerModule): C
       lines([
         'import { WorkerEntrypoint } from "cloudflare:workers";',
         `import { makeWorkerBridge } from ${runtime};`,
-        `import { worker as entrypoint } from ${app};`,
+        ...app,
         "",
         `const stack = { name: ${name}, stage: ${phase} };`,
         "export default makeWorkerBridge(WorkerEntrypoint, { entrypoint, stack });",
@@ -204,8 +248,30 @@ export const workerModule = ({ entry, bridge, service, stage }: WorkerModule): C
     ),
   );
 
+const ENTRY_CHECK = [
+  "",
+  "type Unprovided<Needed extends true> = Needed;",
+  "",
+  "/** @internal */",
+  "export type NeedsServerEntry = Unprovided<[Needs] extends [never] ? true : false>;",
+];
+
+const onlyWhen = (present: boolean, parts: readonly string[]): readonly string[] => {
+  if (present) {
+    return parts;
+  }
+  return [];
+};
+
+const unlessEntry = (entry: boolean, parts: readonly string[]): readonly string[] =>
+  onlyWhen(!entry, parts);
+
+const APP_TYPE = 'import type { app } from "#/app/app.ts";';
+
+const APP_EXPORT = ["", "/** @stability experimental */", "export type App = typeof app;"];
+
 /** @internal */
-export const typesModule = ({ services, layers, register }: TypesModule): Code =>
+export const typesModule = ({ services, layers, register, entry, app }: TypesModule): Code =>
   Effect.all(
     {
       imports: importsOf([...serviceBindings(services), ...layerBindings(layers)], "type "),
@@ -216,6 +282,8 @@ export const typesModule = ({ services, layers, register }: TypesModule): Code =
     Effect.map(({ imports, target }) =>
       lines([
         ...Arr.match(imports, { onEmpty: () => [], onNonEmpty: (found) => [...found, ""] }),
+        ...onlyWhen(app, [APP_TYPE, ""]),
+        ...unlessEntry(entry, [`import type { Needs } from ${target};`, ""]),
         "/** @stability experimental */",
         `export type { Register } from ${target};`,
         "",
@@ -225,6 +293,8 @@ export const typesModule = ({ services, layers, register }: TypesModule): Code =
         `    readonly server: ${typeUnion("server", layers)};`,
         "  }",
         "}",
+        ...onlyWhen(app, APP_EXPORT),
+        ...unlessEntry(entry, ENTRY_CHECK),
       ]),
     ),
   );

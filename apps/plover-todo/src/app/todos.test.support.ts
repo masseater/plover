@@ -14,6 +14,13 @@ import { TodoStore } from "./todo-store.ts";
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const COMPATIBILITY_DATE = "2026-11-01";
 const RENDERED = '<ul id="todos"><li>first</li></ul>';
+const PRERENDERED = "plover-todo prerendered at build time";
+
+const prerenderedFile = Effect.gen(function* prerendered() {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  return yield* fs.exists(path.join(ROOT, "dist", "client", "about.html"));
+});
 
 type Answer = Awaited<ReturnType<Miniflare["dispatchFetch"]>>;
 
@@ -87,15 +94,39 @@ const textOf = (answer: Answer): Effect.Effect<string> => Effect.promise(() => a
 /** @internal */
 export const workerAnswers = (
   miniflare: Miniflare,
-): Effect.Effect<Readonly<{ rendered: boolean; missing: number; api: unknown }>> =>
+): Effect.Effect<
+  Readonly<{
+    rendered: boolean;
+    missing: number;
+    api: unknown;
+    policy: string | null;
+    prerendered: Readonly<{ file: boolean; served: boolean; policy: string | null }>;
+  }>,
+  PlatformError.PlatformError,
+  FileSystem.FileSystem | Path.Path
+> =>
   Effect.gen(function* answers() {
     const url = yield* Effect.promise(() => miniflare.ready);
-    const page = yield* fetched(miniflare, url).pipe(Effect.flatMap(textOf));
+    const answer = yield* fetched(miniflare, url);
+    const page = yield* textOf(answer);
     const missing = yield* fetched(miniflare, new URL("/nope", url));
     const api = yield* fetched(miniflare, new URL("/api/todos", url)).pipe(
-      Effect.flatMap((answer) => Effect.promise(() => answer.json())),
+      Effect.flatMap((response) => Effect.promise(() => response.json())),
     );
-    return { rendered: pipe(page, Str.includes(RENDERED)), missing: missing.status, api };
+    const about = yield* fetched(miniflare, new URL("/about", url));
+    const aboutPage = yield* textOf(about);
+    const file = yield* prerenderedFile;
+    return {
+      prerendered: {
+        file,
+        served: pipe(aboutPage, Str.includes(PRERENDERED)),
+        policy: about.headers.get("content-security-policy"),
+      },
+      rendered: pipe(page, Str.includes(RENDERED)),
+      missing: missing.status,
+      api,
+      policy: answer.headers.get("content-security-policy"),
+    };
   });
 
 const withBrowser = Effect.acquireRelease(
@@ -103,8 +134,23 @@ const withBrowser = Effect.acquireRelease(
   (browser) => Effect.promise(() => browser.close()),
 );
 
+const POLICY_VIOLATION = "Content Security Policy";
+
+const violations: string[] = [];
+
+const watched = (page: Page): Page =>
+  page.on("console", (message) => {
+    if (pipe(message.text(), Str.includes(POLICY_VIOLATION))) {
+      violations.push(message.text());
+    }
+  });
+
+/** @internal */
+export const policyViolations = (): readonly string[] => [...violations];
+
 const opened = (browser: Browser, url: URL): Effect.Effect<Page> =>
   Effect.promise(() => browser.newPage()).pipe(
+    Effect.map(watched),
     Effect.tap((page) => Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }))),
   );
 
@@ -150,19 +196,17 @@ export const clickedAndLeft = (url: URL): Effect.Effect<void, never, Scope.Scope
     );
   });
 
-const LIST_CALL = "todo/ListTodos";
+const LIST_CALL = "/_api/todo/ListTodos";
 
 const SETTLE_MILLISECONDS = 1500;
 
 const listCallsOf = (page: Page): Effect.Effect<() => number> =>
   Effect.sync(() => {
-    const bodies: string[] = [];
+    const urls: string[] = [];
     page.on("request", (request) => {
-      if (pipe(request.url(), Str.endsWith("/_rpc/"))) {
-        bodies.push(request.postData() ?? "");
-      }
+      urls.push(request.url());
     });
-    return () => pipe(bodies, Arr.filter(Str.includes(LIST_CALL)), Arr.length);
+    return () => pipe(urls, Arr.filter(Str.includes(LIST_CALL)), Arr.length);
   });
 
 /** @internal */
@@ -179,4 +223,19 @@ export const browserRefresh = (
     yield* Effect.promise(() => page.click("#refresh"));
     yield* Effect.sleep(SETTLE_MILLISECONDS);
     return { before, after: listCalls() };
+  }).pipe(Effect.scoped);
+
+/** @internal */
+export const browserAdd = (
+  url: URL,
+): Effect.Effect<Readonly<{ calls: number; todos: readonly string[] }>> =>
+  Effect.gen(function* add() {
+    const browser = yield* withBrowser;
+    const page = yield* Effect.promise(() => browser.newPage());
+    yield* Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }));
+    yield* Effect.sleep(SETTLE_MILLISECONDS);
+    const listCalls = yield* listCallsOf(page);
+    const todos = yield* clicked(page);
+    yield* Effect.sleep(SETTLE_MILLISECONDS);
+    return { calls: listCalls(), todos };
   }).pipe(Effect.scoped);

@@ -7,6 +7,8 @@ import { BumpCount, INITIAL_COUNT, doubled } from "#/entities/count/index.ts";
 import { AddTodo, ListTodos, RefreshTodos, TodoMessage } from "#/entities/todo/index.ts";
 import { TodoRoute } from "#/shared/config/index.ts";
 
+const ABOUT = "plover-todo prerendered at build time";
+
 /** @stability experimental */
 export const TodosPage = Html.component({
   name: "TodosPage",
@@ -29,6 +31,7 @@ export const TodosPage = Html.component({
     DoubledChanged: (step, { doubled: value }) => step.evolve({ doubled: value }),
   },
   view: (html, model) => {
+    const about = html.main.children(html.h1.attr("id", "about").children(ABOUT));
     const todos = AsyncResult.match(html.queries.todos, {
       onInitial: () => [],
       onFailure: () => [html.li.children("failed")],
@@ -39,7 +42,7 @@ export const TodosPage = Html.component({
         ),
     });
     const added = pipe(model.added, Arr.join(","));
-    return html.main.children(
+    const list = html.main.children(
       html.ul.attr("id", "todos").children(todos),
       html.p.attr("id", "added").children(added),
       html.p.attr("id", "doubled").children(String(model.doubled)),
@@ -50,5 +53,11 @@ export const TodosPage = Html.component({
       html.button.attr("id", "bump").on("click", TodoMessage.ClickedBump()).children("Bump"),
       html.button.attr("id", "add").on("click", TodoMessage.ClickedAdd()).children("Add"),
     );
+    return TodoRoute.match(html.props.route, {
+      About: () => about,
+      Home: () => list,
+      NotFound: () => list,
+      Unknown: () => list,
+    });
   },
 });

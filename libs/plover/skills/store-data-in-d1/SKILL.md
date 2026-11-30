@@ -71,7 +71,7 @@ export const ListNotesLive = ListNotes.toLayer(
 );
 ```
 
-A `Schema.Class` in a shared module is the row, the RPC result and the validation at once. Interpolated values are parameters, never string concatenation.
+A `Schema.Class` in a shared module is the row, the query result and the validation at once. Interpolated values are parameters, never string concatenation.
 
 ## Write atomically
 

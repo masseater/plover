@@ -9,7 +9,7 @@ import { WebVitalsInstrumentation } from "@opentelemetry/browser-instrumentation
 import type { Instrumentation } from "@opentelemetry/browser-sdk";
 
 /** @internal */
-export const instrumentations = (exports: readonly string[]): Instrumentation[] => [
+export const instrumentations = (ignored: readonly (string | RegExp)[]): Instrumentation[] => [
   new DocumentLoadInstrumentation(),
   new NavigationInstrumentation({ useNavigationApiIfAvailable: true }),
   new NavigationTimingInstrumentation(),
@@ -17,5 +17,5 @@ export const instrumentations = (exports: readonly string[]): Instrumentation[] 
   new WebVitalsInstrumentation(),
   new LongAnimationFrameInstrumentation(),
   new ErrorsInstrumentation(),
-  new FetchInstrumentation({ ignoreUrls: [...exports] }),
+  new FetchInstrumentation({ ignoreUrls: [...ignored] }),
 ];

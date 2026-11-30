@@ -4,8 +4,8 @@ description: >
   Use when adding or changing a query or command in a @masseater.dev/plover app: declaring it in a
   module the browser can import, implementing it with toLayer in a *.server.ts file, giving the
   Worker the services the implementation needs through the layer of server, reading Cloudflare
-  bindings, returning typed errors, and choosing between a plain, a streaming and a no-result
-  call. A new app is created first.
+  bindings, returning typed errors, and choosing between a plain, an infinite, a streaming and a
+  no-result call, with the URL and status codes each one uses. A new app is created first.
 metadata:
   purpose: >
     Let an AI put server logic beside the screen that uses it, keep it out of the browser bundle,
@@ -56,7 +56,7 @@ export class AddTodo extends Command.Service<AddTodo>()("todo/AddTodo", {
 }) {}
 ```
 
-The key, such as `"todo/AddTodo"`, is the name of the RPC call and of the span. Keep it unique in the app.
+The key, such as `"todo/AddTodo"`, is the last part of the call's URL, `<base>_api/todo/AddTodo`, and the name of the Worker's span. Keep it unique in the app.
 
 Never name this module `*.server.ts`. The browser must be able to import it.
 
@@ -96,13 +96,10 @@ You write no registration. The plugin writes `src/app/generated/plover.ts` and t
 
 ## Give the Worker what the implementation needs
 
-`toLayer(Effect.gen(...))` may require other services, such as `TodoStore`. Provide them in the `layer` that `server` takes.
+`toLayer(Effect.gen(...))` may require other services, such as `TodoStore`. Provide them in the `layer` that `server` takes in `src/app/entry.server.ts`. While no server file requires anything, the app needs no `entry.server.ts`.
 
 ```ts no-check
-export const worker = server({
-  pages: { root: TodosPage, routes: TodoRoute },
-  layer: TodoStore.layer,
-});
+export const worker = server({ layer: TodoStore.layer });
 ```
 
 The type of `layer` is computed from the generated registry. If an implementation requires a service that `layer` does not provide, `server` stops type-checking. Fix the layer. Do not cast it.
@@ -145,11 +142,63 @@ Fail with it in the implementation as with any Effect failure. Anything the impl
 
 The shape follows the declaration. You do not choose it anywhere else.
 
-- A query or a command that returns one value: the implementation returns an `Effect`.
-- `Query.StreamService`, or a command with `stream: true`: the implementation returns a `Stream`, and the browser receives each element as it is produced.
-- A command whose success schema is a no-op: one request, no result.
+| Declaration                                | Implementation returns   | HTTP form                                                    |
+| ------------------------------------------ | ------------------------ | ------------------------------------------------------------ |
+| `Query.Service`                            | An `Effect` of the value | `GET <base>_api/<key>?args=<json>`, revalidated with an ETag |
+| `Query.InfiniteService`                    | An `Effect` of one page  | `GET <base>_api/<key>?args=<json>&cursor=<json>`             |
+| `Command.Service` with a result            | An `Effect` of the value | `POST <base>_api/<key>` with the arguments as the JSON body  |
+| `Command.Service` whose success is a no-op | An `Effect` of nothing   | `POST <base>_api/<key>`, answered with 204                   |
+| `Query.StreamService` or a stream command  | A `Stream`               | Effect RPC at `<base>_rpc`, one element at a time            |
 
-An infinite query has no RPC form yet. Declaring one stops the app at start with `UnsupportedService`. Use a plain query with a page argument until that is supported.
+The implementation of an infinite query takes the arguments and the cursor, as Effect UI declares it.
+
+```ts no-check
+export class Feed extends Query.InfiniteService<Feed>()("feed/Feed", {
+  args: { room: Schema.String },
+  page: FeedPage,
+  items: (page) => page.items,
+  key: String,
+  cursor: Schema.Finite,
+  next: (page) => Option.fromUndefinedOr(page.next),
+}) {}
+
+export const FeedLive = Feed.toLayer(
+  Effect.succeed(({ room }, cursor) =>
+    store.page(
+      room,
+      Option.getOrElse(cursor, () => 0),
+    ),
+  ),
+);
+```
+
+What each answer means, so a person can read it in the browser's network panel or with curl:
+
+- 200 with JSON: the encoded success. A query also sends `Cache-Control: private, no-cache` and an `ETag`, and a repeat request with `If-None-Match` gets 304 with no body.
+- 422 with JSON: the encoded typed failure.
+- 400 `application/problem+json`: the arguments or the cursor do not fit the schema.
+- 500 `application/problem+json` with `Internal server error`: a defect. The details stay in the Worker's logs.
+
+The browser sends a query again, up to 3 more times with a growing wait from 200 ms, when the network fails or the answer is 408, 429, 502, 503 or 504. It never repeats a command, because a command may change data, and it never repeats a 500, because a defect does not go away on its own. Do not add retries inside the query's implementation for the same failures.
+
+A command answers the queries it invalidates in the same response, so the page refreshes them without a second request. plover does this for every target whose arguments the declaration names: a query that takes no arguments, `Query.entry(args)`, and an optimistic `patch`. A tag or a whole query with arguments is refetched as usual. Nothing in the app changes for it. The browser sends the targets in the `x-plover-refresh` header, and the Worker then answers 200 with `{ value, refreshed }` instead of the plain result. Each refreshed answer is used once, within 10 seconds. A request without the header, such as one from curl, gets the plain answer.
+
+Commands accept only requests from the same origin. Queries and commands are both plain HTTP, so a CDN, a test or curl can call them without a client library.
+
+## Fetch the next page's queries before the click
+
+Declare which queries each route's page watches with `Router.prefetch` in the root component's `subscriptions`. The browser router then calls those queries when the pointer rests on a link, when the link gets focus or is touched, and when the route changes. The page mounts with the data already in the cache.
+
+```ts no-check
+const subscriptions = () => [
+  Router.prefetch(AppRoute, {
+    Home: () => [],
+    Todo: ({ params }) => [Router.page(TodoPage, { id: params.id })],
+  }),
+];
+```
+
+Each prefetched query is the same `GET <base>_api/<key>` as any other call, so the ETag still saves the body when nothing changed. A route with nothing to fetch returns `[]`, and the map must name every route it is given. Pass `AppRoute.subset(...)` to declare only part of the app.
 
 ## Verify
 
@@ -204,4 +253,4 @@ The browser bundle contains the declaration module. Put keys and tokens only in 
 
 ### MEDIUM: Adding fetch calls or API routes for the same work
 
-Effect RPC at `<base>_rpc` already carries every call. A second endpoint is a second source of truth for the same types.
+plover already serves every query and command at `<base>_api/<key>`. A second endpoint is a second source of truth for the same types. When something other than the app's own browser must call the Worker, add an HTTP route to the `http` option of `server` instead.

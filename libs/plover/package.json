@@ -2,7 +2,7 @@
   "name": "@masseater.dev/plover",
   "version": "0.0.0",
   "private": true,
-  "description": "Full-stack Effect UI apps on Cloudflare Workers: server implementations of queries and commands in .server.ts files, called from the browser over Effect RPC.",
+  "description": "Full-stack Effect UI apps on Cloudflare Workers: server implementations of queries and commands in .server.ts files, called from the browser as REST-style URLs, with prerendering and Cloudflare limits checked at build.",
   "keywords": [
     "tanstack-intent"
   ],
@@ -20,12 +20,14 @@
     "#/*": "./src/*"
   },
   "exports": {
+    ".": "./src/app/index.ts",
     "./atom": "./src/app/atom.ts",
     "./client": "./src/app/client.ts",
     "./worker": "./src/app/worker.ts",
     "./vite": "./src/app/vite.ts",
     "./register": "./src/app/register.ts",
-    "./bridge": "./src/app/bridge.ts"
+    "./bridge": "./src/app/bridge.ts",
+    "./stack": "./src/app/stack.ts"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:stack",
@@ -39,6 +41,7 @@
     "@opentelemetry/browser-sdk": "catalog:",
     "@r_masseater/masseater-utils": "catalog:",
     "@rolldown/pluginutils": "catalog:",
+    "@tailwindcss/vite": "catalog:",
     "alchemy": "catalog:stack",
     "effect": "catalog:stack",
     "oxfmt": "catalog:",

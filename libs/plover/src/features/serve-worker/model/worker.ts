@@ -1,4 +1,3 @@
-import type { Router, View } from "@effect/ui";
 import { Layer, Option, pipe } from "effect";
 import type { HttpRouter } from "effect/http";
 
@@ -10,45 +9,46 @@ import { workerOf } from "./declaration.ts";
 import type { PloverWorker } from "./declaration.ts";
 import { frameworkLayer } from "./framework-layer.ts";
 import { pagesLayer } from "./pages.ts";
-import type { Pages } from "./pages.ts";
 
 /** @stability experimental */
-export interface ServerOptions<
-  Name extends string,
-  Model,
-  Msg,
-  Events,
-  Elements extends View.Elements,
-  Routes extends Router.Routes,
-  LayerError,
-  HttpError,
-> {
-  readonly pages?: Pages<Name, Model, Msg, Events, Elements, Routes>;
-  readonly http?: Layer.Layer<never, HttpError, HttpRouter.HttpRouter | Needs>;
-  readonly layer: Layer.Layer<Needs, LayerError>;
+export type ServerProvides<LayerError> = Layer.Layer<Needs, LayerError>;
+
+/** @stability experimental */
+export type ServerRoutes<HttpError> = Layer.Layer<never, HttpError, HttpRouter.HttpRouter | Needs>;
+
+/** @stability experimental */
+export type ServerOptions<LayerError, HttpError> = ([Needs] extends [never]
+  ? { readonly layer?: ServerProvides<LayerError> }
+  : { readonly layer: ServerProvides<LayerError> }) & { readonly http?: ServerRoutes<HttpError> };
+
+interface Parts<LayerError, HttpError> {
+  readonly layer?: ServerProvides<LayerError> | undefined;
+  readonly http?: ServerRoutes<HttpError> | undefined;
 }
 
-/** @stability experimental */
-export const server = <
-  Name extends string,
-  Model,
-  Msg,
-  Events,
-  Elements extends View.Elements,
-  Routes extends Router.Routes,
-  LayerError,
-  HttpError = never,
->(
-  options: ServerOptions<Name, Model, Msg, Events, Elements, Routes, LayerError, HttpError>,
-): PloverWorker => {
-  const pages = pipe(Option.fromNullishOr(options.pages), Option.map(pagesLayer), Option.toArray);
-  const http = Option.toArray(Option.fromNullishOr(options.http));
-  const served = Layer.mergeAll(registryLayer, ...implementations);
-  return workerOf(
-    Layer.mergeAll(frameworkLayer, ...pages, ...http).pipe(
-      Layer.provide(served),
-      Layer.provide(options.layer),
-      Layer.orDie,
-    ),
+const routesOf = <HttpError>(http: ServerRoutes<HttpError> | undefined): ServerRoutes<HttpError> =>
+  pipe(
+    Option.fromUndefinedOr(http),
+    Option.getOrElse((): ServerRoutes<HttpError> => Layer.empty),
   );
+
+const neededOf = <LayerError>(
+  layer: ServerProvides<LayerError> | undefined,
+): Layer.Layer<Needs, LayerError> =>
+  Layer.mergeAll(Layer.empty, ...Option.toArray(Option.fromUndefinedOr(layer)));
+
+const servedLayer = Layer.mergeAll(registryLayer, ...implementations);
+
+const workerFrom = <LayerError, HttpError>({
+  layer,
+  http,
+}: Parts<LayerError, HttpError>): PloverWorker => {
+  const routes = Layer.mergeAll(frameworkLayer, pagesLayer, routesOf(http));
+  const needed = neededOf(layer);
+  return workerOf(routes.pipe(Layer.provide(servedLayer), Layer.provide(needed), Layer.orDie));
 };
+
+/** @stability experimental */
+export const server = <LayerError = never, HttpError = never>(
+  options: ServerOptions<LayerError, HttpError>,
+): PloverWorker => workerFrom(options);

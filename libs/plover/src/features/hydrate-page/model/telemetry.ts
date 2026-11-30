@@ -7,12 +7,22 @@ import {
   createDocumentSpanProcessor,
   createLocationDocumentProvider,
 } from "@opentelemetry/browser-sdk/document";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, String as Str } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { instrumentations } from "#/features/hydrate-page/config/index.ts";
-import { logsPath, tracesPath } from "#/shared/config/index.ts";
+import { apiPath, logsPath, rpcPath, tracesPath } from "#/shared/config/index.ts";
 import { base, service } from "#/shared/remotes/index.ts";
+
+const SPECIAL = /[.*+?^${}()|[\]\\]/gu;
+
+const prefixOf = (url: string): RegExp =>
+  new RegExp(`^${Str.replaceAll(SPECIAL, String.raw`\$&`)(url)}`, "u");
+
+const tracedByEffect = (page: string): readonly RegExp[] => [
+  prefixOf(new URL(apiPath(base), page).href),
+  prefixOf(new URL(rpcPath(base), page).href),
+];
 
 const started = (page: string): WebSdk => {
   const traces = new URL(tracesPath(base), page).href;
@@ -22,7 +32,7 @@ const started = (page: string): WebSdk => {
     serviceName: service,
     traces: { exportConfig: { url: traces }, processors: [createDocumentSpanProcessor(document)] },
     logs: { exportConfig: { url: logs }, processors: [createDocumentLogRecordProcessor(document)] },
-    instrumentations: instrumentations([traces, logs]),
+    instrumentations: instrumentations([traces, logs, ...tracedByEffect(page)]),
   });
 };
 

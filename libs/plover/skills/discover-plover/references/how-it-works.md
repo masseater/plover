@@ -30,16 +30,16 @@ The page uses the query the same way it would use any Effect UI query. It does n
 
 | Side    | Holds                                                                        |
 | ------- | ---------------------------------------------------------------------------- |
-| Browser | The declarations and an RPC client layer that implements each of them        |
-| Worker  | The declarations, the `*.server.ts` layers, an RPC server, the page renderer |
+| Browser | The declarations and an HTTP client layer that implements each of them       |
+| Worker  | The declarations, the `*.server.ts` layers, the derived routes, the renderer |
 
-The browser build and the Worker build are two Vite environments of one project. The `client` environment builds first. plover keeps its `index.html`, when the app has pages, as the page template and removes it from the output. The `ssr` environment then builds the Worker.
+The browser build and the Worker build are two Vite environments of one project. The `client` environment builds first. When the app has `src/app/app.ts`, plover generates the client entry and the page template from the client build manifest. Nothing in `dist/client/` is an HTML file. The `ssr` environment then builds the Worker. After both builds, plover starts the Worker in a Vite preview server, renders every path in `prerender` into `dist/client/`, writes `_headers` with the page security headers that the Worker sends, including the sources the app declares in `csp`, and checks the output against the Cloudflare limits.
 
 ## What plover generates
 
 The Vite plugin owns four generated modules. The app never imports them directly.
 
-- The list of declared services, read from the services that the `*.server.ts` files implement. The browser builds its client from it, and the Worker builds its RPC group from it.
+- The list of declared services, read from the services that the `*.server.ts` files implement. The browser builds its client from it, and the Worker builds its routes from it.
 - The list of server layers, one for each exported `toLayer` constant. Only the Worker build may load it. The browser build fails if it does.
 - The Worker module, which wraps `worker` from `src/app/entry.server.ts` as an Alchemy Effect Worker and exports it as the default export.
 - `src/app/generated/plover.ts`, which augments the `Register` interface of `@masseater.dev/plover/register` with the service and layer types. Commit it. It is what makes the type of `server` know which layers exist.
@@ -50,26 +50,29 @@ The plugin finds a service by reading each `*.server.ts` file. It looks for call
 
 1. The browser requests a page. The Worker's router sends it to the Effect UI HTTP server, which renders the page with the server layers providing every query.
 2. The response holds the HTML in `#app` and the serialized state in `#state`.
-3. The browser runs `hydrate`. It decodes `#state`, starts the OpenTelemetry browser SDK, builds the RPC client layer and hydrates the page.
+3. The generated client entry runs `start(app)`. It decodes `#state`, starts the OpenTelemetry browser SDK, builds the HTTP client layer and hydrates the page.
+
+A page listed in `prerender` skips step 1: Cloudflare serves the HTML file from the static assets, and step 3 runs the same way.
 
 ## The path of a call
 
 1. A click sends a message to a page component. Its update runs a command, for example `AddTodo`.
-2. The command's client implementation sends an Effect RPC request to `<base>_rpc`, using newline-delimited JSON over HTTP.
-3. The Worker's RPC server finds the handler for the command's key. The handler runs the `*.server.ts` implementation.
-4. A success or a typed failure goes back with the schemas that the declaration names. A defect is logged on the Worker, and the browser receives `Internal server error`.
-5. The command's `invalidates` list refreshes the queries it names, so the page shows the new state.
+2. The command's client implementation sends `POST <base>_api/todo/AddTodo` with the arguments as JSON. A query sends `GET` with the arguments in `?args=`.
+3. The Worker's route for that key decodes the arguments and runs the `*.server.ts` implementation inside a span named after the key.
+4. A success goes back as 200 with JSON, and a typed failure as 422, encoded with the schemas that the declaration names. A defect is logged on the Worker, and the browser receives 500 with `Internal server error`.
+5. The command's `invalidates` list refreshes the queries it names, so the page shows the new state. For the targets whose arguments are known, the browser asks for them in the command's own request, and the Worker runs them after the command and returns them with its result, so the refresh costs no second request.
 
 ## The shapes of a service
 
-The RPC form follows the kind of service. The implementation may return an `Effect` or a `Stream`.
+The HTTP form follows the kind of service. The implementation may return an `Effect` or a `Stream`.
 
-| Declaration                               | RPC form                                                        |
-| ----------------------------------------- | --------------------------------------------------------------- |
-| A query or command with one result        | One request, one response                                       |
-| `Query.StreamService` or `stream: true`   | A stream of results                                             |
-| A command whose success schema is a no-op | One request, no result                                          |
-| An infinite query                         | Not supported. The app stops at start with `UnsupportedService` |
+| Declaration                               | HTTP form                                               |
+| ----------------------------------------- | ------------------------------------------------------- |
+| A query with one result                   | `GET <base>_api/<key>?args=`, with an ETag              |
+| An infinite query                         | `GET <base>_api/<key>?args=&cursor=`, one page per call |
+| A command with one result                 | `POST <base>_api/<key>`, 200 with the result            |
+| A command whose success schema is a no-op | `POST <base>_api/<key>`, 204                            |
+| `Query.StreamService` or `stream: true`   | Effect RPC at `<base>_rpc`, a stream of results         |
 
 ## Telemetry
 
@@ -80,9 +83,9 @@ The Worker traces itself through `@r_masseater/masseater-utils/workers-tracing`.
 | Directory                    | Holds                                                                    |
 | ---------------------------- | ------------------------------------------------------------------------ |
 | `src/app/`                   | The four public entries: `vite`, `worker`, `client` and `register`       |
-| `src/features/split-build/`  | The Vite plugin, the scan of `*.server.ts` and the code generation       |
-| `src/features/serve-worker/` | `server`, the RPC server and the Worker's telemetry                      |
-| `src/features/hydrate-page/` | `hydrate`, the RPC client and the browser's telemetry                    |
+| `src/features/split-build/`  | The Vite plugin, code generation, prerender, the limits check            |
+| `src/features/serve-worker/` | `server`, the derived routes and the Worker's telemetry                  |
+| `src/features/hydrate-page/` | `hydrate`, the HTTP client and the browser's telemetry                   |
 | `src/shared/`                | The service shapes, the path rules and the placeholders the plugin fills |
 | `apps/plover-todo/`          | The sample app and its end-to-end test                                   |
 

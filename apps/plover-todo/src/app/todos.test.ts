@@ -3,12 +3,15 @@ import { waitForLogs, waitForSpans } from "@r_masseater/masseater-utils/vitest-o
 import type { ReceivedSpan } from "@r_masseater/masseater-utils/vitest-otlp";
 import { Array as Arr, Duration, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 import type { Cause } from "effect";
+import { SERVER_PAGE_HEADERS } from "security-headers";
 import { expect, test } from "vite-plus/test";
 
 import {
+  browserAdd,
   browserClicks,
   browserRefresh,
   built,
+  policyViolations,
   clickedAndLeft,
   serverCodeIn,
   withMiniflare,
@@ -17,6 +20,7 @@ import {
 } from "./todos.test.support.ts";
 
 const NOT_FOUND = 404;
+const PAGE_POLICY = SERVER_PAGE_HEADERS["Content-Security-Policy"];
 const BROWSER_EXPORT_SECONDS = 20;
 const BROWSER_EXPORT = Duration.seconds(BROWSER_EXPORT_SECONDS);
 const VITALS = ["ttfb", "fcp", "lcp", "inp", "cls"];
@@ -101,10 +105,8 @@ const pageRender = Effect.gen(function* render() {
   return { root, request, query };
 });
 
-const rpcCall = Effect.gen(function* call() {
-  const handler = yield* workerSpan(
-    (span) => span.name === "todo/AddTodo" && span.attributes["rpc.method"] === "todo/AddTodo",
-  );
+const restCall = Effect.gen(function* call() {
+  const handler = yield* workerSpan((span) => span.name === "todo/AddTodo");
   const request = yield* workerSpan(
     (span) => span.name === "POST" && span.spanId === handler.parentSpanId,
   );
@@ -114,17 +116,17 @@ const rpcCall = Effect.gen(function* call() {
 const browserTelemetry = Effect.gen(function* browser() {
   const documentLoad = yield* browserSpan("documentLoad", () => true);
   const command = yield* browserSpan("todo/AddTodo", hasAttribute("message", "ClickedAdd"));
-  const rpcClient = yield* browserSpan("todo/AddTodo", hasAttribute("rpc.method", "todo/AddTodo"));
+  const apiClient = yield* browserSpan("POST", hasAttribute("url.path", "/_api/todo/AddTodo"));
   const click = yield* browserEvent(
     "browser.user_action.click",
     hasAttribute("browser.css_selector", "#add"),
   );
   const atom = yield* browserSpan("count/doubled", () => true);
   const vitals = yield* Effect.forEach(VITALS, webVital, { concurrency: 1 });
-  return { documentLoad, command, rpcClient, click, atom, vitals };
+  return { documentLoad, command, apiClient, click, atom, vitals };
 });
 
-test("a query, a command and an HTTP route written next to the app run in the Worker, and the browser reaches them over RPC", () =>
+test("a query, a command and an HTTP route written next to the app run in the Worker, and the browser reaches them at REST URLs", () =>
   Effect.gen(function* fullStack() {
     yield* built;
     const serverCode = yield* serverCodeIn;
@@ -132,10 +134,17 @@ test("a query, a command and an HTTP route written next to the app run in the Wo
     const url = yield* Effect.promise(() => miniflare.ready);
     const answers = yield* workerAnswers(miniflare);
     const browser = yield* browserClicks(url);
-    expect({ serverCode, answers, browser }).toStrictEqual({
+    expect({ serverCode, answers, browser, violations: policyViolations() }).toStrictEqual({
       serverCode: { client: false, worker: true },
-      answers: { rendered: true, missing: NOT_FOUND, api: ["first"] },
+      answers: {
+        rendered: true,
+        missing: NOT_FOUND,
+        api: ["first"],
+        policy: PAGE_POLICY,
+        prerendered: { file: true, served: true, policy: PAGE_POLICY },
+      },
       browser: { todos: ["first", "second"], doubled: ["4"] },
+      violations: [],
     });
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
 
@@ -145,8 +154,8 @@ test("the framework traces a page load and a click from the browser through the 
     const miniflare = yield* withTracedMiniflare;
     const url = yield* Effect.promise(() => miniflare.ready);
     yield* clickedAndLeft(url);
-    const { render, rpc, browser } = yield* Effect.all(
-      { render: pageRender, rpc: rpcCall, browser: browserTelemetry },
+    const { render, rest, browser } = yield* Effect.all(
+      { render: pageRender, rest: restCall, browser: browserTelemetry },
       { concurrency: 1 },
     );
     expect(render).toMatchObject({
@@ -154,14 +163,16 @@ test("the framework traces a page load and a click from the browser through the 
       request: { attributes: { "http.route": "*", "http.response.status_code": 200 } },
       query: { traceId: render.request.traceId },
     });
-    expect(rpc).toMatchObject({
-      request: { attributes: { "http.route": "/_rpc", "http.response.status_code": 200 } },
-      handler: { traceId: rpc.request.traceId },
+    expect(rest).toMatchObject({
+      request: {
+        attributes: { "http.route": "/_api/todo/AddTodo", "http.response.status_code": 200 },
+      },
+      handler: { traceId: rest.request.traceId },
     });
     expect(browser).toMatchObject({
       documentLoad: { service: "plover-todo" },
       command: { scope: "effect", attributes: { path: "/TodosPage", message: "ClickedAdd" } },
-      rpcClient: { traceId: browser.command["traceId"] },
+      apiClient: { traceId: browser.command["traceId"] },
       click: { service: "plover-todo" },
       atom: { service: "plover-todo", scope: "effect" },
       vitals: pipe(
@@ -169,7 +180,7 @@ test("the framework traces a page load and a click from the browser through the 
         Arr.map((name) => ({ attributes: { "browser.web_vital.name": name } })),
       ),
     });
-    expect(rpc.request.attributes[TRACE_CONTEXT]).toContain(browser.command["traceId"]);
+    expect(rest.request.attributes[TRACE_CONTEXT]).toContain(browser.command["traceId"]);
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
 
 test("invalidating a Reactivity key from a command makes the page's queries fetch again", () =>
@@ -179,4 +190,13 @@ test("invalidating a Reactivity key from a command makes the page's queries fetc
     const url = yield* Effect.promise(() => miniflare.ready);
     const { before, after } = yield* browserRefresh(url);
     expect(after).toBeGreaterThan(before);
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
+test("a command answers the queries it invalidates in its own response, so the page sends no second request", () =>
+  Effect.gen(function* singleFlight() {
+    yield* built;
+    const miniflare = yield* withMiniflare;
+    const url = yield* Effect.promise(() => miniflare.ready);
+    const added = yield* browserAdd(url);
+    expect(added).toStrictEqual({ calls: 0, todos: ["first", "second"] });
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));

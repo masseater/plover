@@ -1,0 +1,167 @@
+import { layerTest } from "@effect/platform-node/NodeHttpServer";
+import { Array as Arr, Effect, Layer, Option, Stream, String as Str, pipe } from "effect";
+import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { expect, test } from "vite-plus/test";
+
+import {
+  Add,
+  Catalog,
+  Feed,
+  Fire,
+  Greeter,
+  Greeting,
+  LAST_PAGE,
+  LIVE,
+  Live,
+  ONE,
+  Probe,
+  REJECTION,
+  SECRET,
+  TWO,
+  fired,
+  implementations,
+} from "#/shared/doubles/index.ts";
+import type { Remote } from "#/shared/model/index.ts";
+import { services } from "#/shared/remotes/index.ts";
+
+import { remoteLayerAt } from "./client.ts";
+import { restLayer, rpcLayer } from "./worker.ts";
+
+interface Failed {
+  readonly error: unknown;
+}
+
+const greeter = Layer.succeed(Greeter)({ name: "test" });
+
+const implemented = implementations.pipe(Layer.provide(greeter));
+
+const requests: string[] = [];
+
+const recorded = HttpRouter.middleware(
+  (effect) =>
+    HttpServerRequest.HttpServerRequest.pipe(
+      Effect.tap((request) => Effect.sync(() => requests.push(`${request.method} ${request.url}`))),
+      Effect.andThen(effect),
+    ),
+  { global: true },
+);
+
+const UNAVAILABLE = 503;
+
+const FLAKY = "flaky";
+
+const refused: string[] = [];
+
+const flaky = HttpRouter.middleware(
+  (effect) =>
+    HttpServerRequest.HttpServerRequest.pipe(
+      Effect.flatMap((request) => {
+        if (Str.includes(FLAKY)(request.url) && Arr.isReadonlyArrayEmpty(refused)) {
+          refused.push(request.url);
+          return Effect.succeed(HttpServerResponse.empty({ status: UNAVAILABLE }));
+        }
+        return effect;
+      }),
+    ),
+  { global: true },
+);
+
+const worker = Layer.mergeAll(restLayer, rpcLayer, flaky, recorded);
+
+const served = HttpRouter.serve(worker).pipe(Layer.provide(implemented));
+
+const remote = Layer.unwrap(
+  HttpServer.addressFormattedWith((origin) => Effect.succeed(remoteLayerAt(origin))),
+);
+
+const environment = Layer.mergeAll(remote, served).pipe(Layer.provideMerge(layerTest));
+
+const failedWith = (error: unknown): Failed => ({ error });
+
+const collected = <Value, Failure>(
+  result: Effect.Effect<Value, Failure> | Stream.Stream<Value, Failure>,
+): Effect.Effect<unknown, Failed> => {
+  if (Stream.isStream(result)) {
+    return Stream.runCollect(result).pipe(Effect.mapError(failedWith));
+  }
+  return result.pipe(Effect.mapError(failedWith));
+};
+
+const called = (
+  { key }: Readonly<{ key: string }>,
+  args: unknown,
+  cursor: Option.Option<unknown> = Option.none(),
+): Effect.Effect<unknown, Failed, Remote> =>
+  pipe(
+    Arr.findFirst(services, (service) => service.key === key),
+    Effect.fromOption,
+    Effect.orDie,
+    Effect.flatten,
+    Effect.flatMap((run) => collected(run(args, cursor))),
+  );
+
+test("a query, an infinite query and a stream called in the browser answer with the Worker's values", () =>
+  Effect.gen(function* queries() {
+    const shelf = yield* called(Catalog, { shelf: "a" });
+    const first = yield* called(Feed, { room: "r" });
+    const last = yield* called(Feed, { room: "r" }, Option.some(LAST_PAGE));
+    const streamed = yield* called(Live, {});
+    expect({ shelf, first, last, streamed }).toStrictEqual({
+      shelf: ["a-1", "a-2"],
+      first: { items: [ONE], next: TWO },
+      last: { items: [LAST_PAGE] },
+      streamed: LIVE,
+    });
+  }).pipe(Effect.scoped, Effect.provide(environment), Effect.runPromise));
+
+test("a command called in the browser returns its message, and a message-free command only runs", () =>
+  Effect.gen(function* commands() {
+    const added = yield* called(Add, { title: "milk" });
+    yield* called(Fire, { title: "from the browser" });
+    expect({ added, fired: fired.includes("from the browser") }).toStrictEqual({
+      added: "MILK",
+      fired: true,
+    });
+  }).pipe(Effect.scoped, Effect.provide(environment), Effect.runPromise));
+
+test("a typed failure reaches the browser as the same error, and a defect arrives without its details", () =>
+  Effect.gen(function* failing() {
+    const rejected = yield* called(Probe, { mode: "fail" }).pipe(
+      Effect.as("answered"),
+      Effect.flip,
+    );
+    const defect = yield* called(Probe, { mode: "die" }).pipe(Effect.as("answered"), Effect.exit);
+    expect(rejected.error).toBe(REJECTION);
+    expect(String(defect)).toContain("Internal server error");
+    expect(String(defect)).not.toContain(SECRET);
+  }).pipe(Effect.scoped, Effect.provide(environment), Effect.runPromise));
+
+test("a command answers the queries it invalidates in the same request, so their refetch sends nothing", () =>
+  Effect.gen(function* singleFlight() {
+    const sent = requests.length;
+    yield* called(Add, { title: "b" });
+    const greeting = yield* called(Greeting, {});
+    const shelf = yield* called(Catalog, { shelf: "b" });
+    expect({ greeting, shelf }).toStrictEqual({ greeting: "hello test", shelf: ["b-1", "b-2"] });
+    expect(requests.slice(sent)).toStrictEqual(["POST /_api/plover/doubles/Add"]);
+  }).pipe(Effect.scoped, Effect.provide(environment), Effect.runPromise));
+
+test("a refreshed answer is used once, and the next fetch of the query goes to the Worker", () =>
+  Effect.gen(function* once() {
+    yield* called(Add, { title: "c" });
+    yield* called(Greeting, {});
+    const sent = requests.length;
+    yield* called(Greeting, {});
+    expect(requests.slice(sent)).toStrictEqual(["GET /_api/plover/doubles/Greeting?args=%7B%7D"]);
+  }).pipe(Effect.scoped, Effect.provide(environment), Effect.runPromise));
+
+test("a query the Worker could not answer for a moment is sent again", () =>
+  Effect.gen(function* retried() {
+    const sent = requests.length;
+    const shelf = yield* called(Catalog, { shelf: FLAKY });
+    expect(shelf).toStrictEqual([`${FLAKY}-1`, `${FLAKY}-2`]);
+    expect({ refused, served: requests.slice(sent) }).toStrictEqual({
+      refused: [expect.stringContaining(FLAKY)],
+      served: [expect.stringContaining(FLAKY)],
+    });
+  }).pipe(Effect.scoped, Effect.provide(environment), Effect.runPromise));

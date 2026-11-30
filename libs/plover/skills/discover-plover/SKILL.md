@@ -22,10 +22,10 @@ plover is the seam between Effect UI and Cloudflare Workers.
 A person writes pages, queries, commands and server logic in TypeScript with Effect.
 plover builds the browser bundle, the Worker, the calls between them and the telemetry.
 
-It does four things and nothing else: it splits server code from browser code, it derives the RPC route from queries and commands, it runs the app as an Alchemy Worker, and it measures both sides.
+It takes over everything apps would otherwise repeat: it splits server code from browser code, serves queries and commands as plain HTTP URLs, renders pages ahead of time into static assets, runs the app as an Alchemy Worker on the same compatibility date in dev and production, stops the build before Cloudflare rejects the output, and measures both sides.
 Everything else on Cloudflare, such as a database, a queue, a cron, a workflow, files, a cache and sign-in, is the official module used directly. The skills of plover carry the owner conventions for each, so the decisions are already made without plover wrapping the API.
 
-The shortest description is a thin Rails for Effect: it decides what you would otherwise have to decide, and it adds what you would otherwise have to remember to add.
+The shortest description is Rails for Effect on Cloudflare: it decides what you would otherwise have to decide, and it adds what you would otherwise have to remember to add.
 
 ## What it does for a person
 
@@ -33,10 +33,11 @@ A full-stack Effect app on Workers needs a lot of plumbing. plover writes or enf
 
 - **Server code stays on the server.** The implementation of a query or command goes in a file named `*.server.ts`. The browser build never contains such a file. Importing one from browser code fails the build with a message that names the file.
 - **The browser calls the server with types.** A query or command is declared once, with its schemas, in a module that both sides import. The browser calls it like any other Effect UI query. The arguments, the result and the typed errors keep their types across the network.
-- **No endpoints to write.** plover exposes every implemented query and command over Effect RPC at `<base>_rpc` and builds the browser client for it.
+- **No endpoints to write.** plover serves every implemented query at `GET <base>_api/<key>` and every command at `POST <base>_api/<key>`, and builds the browser client for them. A query answers with an ETag, so an unchanged result costs a 304. Infinite queries page with a cursor. Streams go over Effect RPC at `<base>_rpc`.
 - **The wiring is generated and checked.** The Vite plugin scans `*.server.ts` and writes `src/app/generated/plover.ts`. The type of `server` then requires the `layer` to provide whatever the server implementations need, so a missing service is a type error.
 - **Cloudflare is already set up.** `plover()` turns the app into an Alchemy Worker. There is no `wrangler` file and no Worker entry to write.
-- **Pages render on the server and hydrate in the browser.**
+- **Pages render on the server and hydrate in the browser.** Pages listed in `prerender` are rendered at build time and served as static assets, without running the Worker.
+- **Cloudflare's pitfalls are handled.** The build fails on any output Cloudflare would reject or misread, such as too many or too large assets, a Worker over 64 MiB, or `_headers` rules whose values Cloudflare would join. A tab open across a deploy gets 404 for a deleted asset instead of HTML. Dev, prerender and production share one compatibility date.
 - **Failures do not leak.** An unexpected failure in a server implementation is logged on the Worker, and the browser only sees `Internal server error`. A typed failure that the declaration names reaches the browser as the same typed value.
 - **Everything is measured with no code.** The Worker and the browser record OpenTelemetry traces and logs by themselves. A click and the Worker's work for it share one trace.
 - **The dev loop follows the files.** Adding, changing or removing a `*.server.ts` file regenerates the registry and reloads the page.
@@ -45,7 +46,7 @@ A full-stack Effect app on Workers needs a lot of plumbing. plover writes or enf
 
 Anything can be built now, so a framework is not valuable for the code it saves. It is valuable because a person can ride its author's philosophy and stop weighing small decisions. plover is that philosophy for Effect on Cloudflare.
 
-There is also a gap to fill. Effect UI describes a screen, its queries and its commands, but it has no server half for Workers, and its own HTML server plugin runs in Node. A query or command in Effect UI declares only a key and schemas, which is exactly what an Effect RPC call needs. plover is the layer that joins them. Without it, each app would hand-write the RPC group, the handlers, the browser client, the split of the two bundles, the Worker entry and the telemetry, and a mistake in any of them fails at run time.
+There is also a gap to fill. Effect UI describes a screen, its queries and its commands, but it has no server half for Workers, and its own HTML server plugin runs in Node. A query or command in Effect UI declares only a key and schemas, which is exactly what an HTTP call needs. plover is the layer that joins them. Without it, each app would hand-write the routes, the handlers, the browser client, the prerender step, the split of the two bundles, the Worker entry and the telemetry, and a mistake in any of them fails at run time.
 
 Measurement is the first requirement. A framework is the one place where tracing can be automatic for every app, so an app that records no spans is a regression in plover.
 
@@ -55,12 +56,12 @@ plover is deliberately opinionated. The owner is its only user and maintainer, s
 
 - Server code lives in a `*.server.ts` file beside the feature that uses it. There is no other place.
 - Every definition has one shape: a declaration in a shared module and an implementation exported from a `*.server.ts` file. Every feature follows it.
-- Official modules are the vocabulary. plover adds its own words only for the split, the RPC and the tracing, and wraps no other Cloudflare or Effect API.
-- Every call between browser and Worker is one Effect RPC route. There are no hand-written endpoints for the app's own screens.
+- Official modules are the vocabulary for Cloudflare resources. plover adds its own words for what every app repeats, and wraps no Cloudflare resource API.
+- Every call between browser and Worker is derived from a query or command. There are no hand-written endpoints for the app's own screens.
 - Measurement is always on. There is no switch to turn tracing off.
 - The runtime is Cloudflare Workers, the UI is Effect UI, the build is Vite, and the deploy is Alchemy. The stack of an app declares its Cloudflare resources with the official Alchemy API and the owner's account helpers.
 - A typed failure that is declared is shown to the browser. Anything else is hidden.
-- The plugin has four options. An app that needs more is a sign that plover should decide, not the app.
+- The plugin has one option, `cloudflare`. An app that needs more is a sign that plover should decide, not the app.
 
 When an app needs something that plover should decide, add the decision to plover as an opinion and abstract it as far as it goes. Do not add a per-app setting. Because there is one user, a change may break the API, and every app moves to the new version together.
 
@@ -69,10 +70,13 @@ When an app needs something that plover should decide, add the decision to plove
 What plover itself provides:
 
 - Effect UI pages with server rendering and hydration.
-- Queries and commands over Effect RPC, implemented in `*.server.ts` files, with plain, streaming and no-result shapes.
+- Queries and commands as REST-style URLs, implemented in `*.server.ts` files, with plain, infinite, streaming and no-result shapes.
+- Prerendering of listed pages into static assets.
+- A build check of every Cloudflare limit, and 404 for missing assets.
+- One compatibility date for dev, prerender and production, from `@masseater.dev/plover/stack`.
 - Generated registry and types in `generated/plover.ts`.
 - The app as an Alchemy Worker, with a dev server and a backend-only form that has no pages.
-- HTTP routes on the `effect/http` router, passed as `http` to `server`, beside the pages and the RPC route.
+- HTTP routes on the `effect/http` router, passed as `http` to `server`, beside the pages and the derived routes.
 - Atoms from `effect/reactivity` with one registry and one `Reactivity` shared with the query cache.
 - Automatic tracing of the browser and the Worker, linked into one trace.
 - An end-to-end test of the sample app on Miniflare and Chrome.
@@ -94,7 +98,6 @@ plover does not provide any of these. Choose another tool or write it yourself.
 - Anything outside Cloudflare Workers. Workers support is mandatory and built in.
 - A wrapper around any Cloudflare resource or Effect module. Use the official module.
 - Email and generator commands. They are out of scope on purpose.
-- Infinite queries. They have no RPC form yet, and the app fails at start with `UnsupportedService`.
 - React. The UI layer is Effect UI.
 - Options for other users. There is one user.
 
@@ -102,17 +105,16 @@ plover does not provide any of these. Choose another tool or write it yourself.
 
 Choose plover when the app runs on Cloudflare Workers, is written with Effect, and should keep server code beside the code that uses it with types across the network and with traces of both sides.
 
-Choose something else when the app needs React, a runtime other than Workers, or an infinite query.
+Choose something else when the app needs React or a runtime other than Workers.
 
 TanStack Start with `createServerFn` has the same idea for React: server functions beside components, deployed to Workers. plover is the same idea for Effect UI, with Effect services instead of server functions, with measurement built in, and with a wider set of decided features.
 
 ## Status
 
 - The API is marked experimental and can change in any version. Every app moves with each change, and the upgrade skill lists how.
-- plover is temporary. The Effect team is building a full-stack Effect framework on the same core, as the Effect UI page announces. When it ships, move every app to it and delete plover. Until then, plover keeps only the seam that the official packages do not cover.
+- plover is temporary. The Effect team is building a full-stack Effect framework on the same core, as the Effect UI page announces. When it ships, move every app to it and delete plover. Until then, plover takes over whatever every app would otherwise repeat.
 - The package is private to the masseater.dev monorepo. It is not on npm.
 - The sample app has an end-to-end test that builds it, runs the Worker in Miniflare, drives it with Chrome and checks the traces.
-- `@effect/ui` is pinned to a preview build, and Alchemy is a beta. Check both before relying on a detail.
 
 ## Explaining it to a person
 
@@ -121,7 +123,7 @@ Use plain words. A person who asks what plover is usually wants to know what the
 - Say what it is: a framework that lets one person build a web app or an API in Effect, where the screen, the server logic and the measurement live in one project and deploy to Cloudflare.
 - Say what they stop doing: writing API endpoints, writing fetch calls and their types, setting up the Worker, and adding tracing.
 - Say how: they put server logic in a file whose name ends in `.server.ts`, and plover keeps it off the browser and lets the screen call it as if it were a local function.
-- Say what they get without asking: pages rendered on the server, calls typed from end to end, and a trace for every click that reaches into the server.
+- Say what they get without asking: pages rendered on the server or ahead of time, calls typed from end to end, and a trace for every click that reaches into the server.
 - Say the limits: Cloudflare only, no email, no wrappers for Cloudflare resources, the API changes, and plover goes away when the official framework ships.
 
 Then give the smallest real example from [how plover works](references/how-it-works.md), and offer to start building.
@@ -131,5 +133,5 @@ Then give the smallest real example from [how plover works](references/how-it-wo
 - **Is it like Next.js or Rails?** It is closest to Rails in spirit and to TanStack Start in shape. It has conventions that remove decisions.
 - **Do I need to know Effect?** Yes. The screens, services and layers are all Effect.
 - **Can it run without Cloudflare?** No.
-- **What does the browser download?** The shared declarations and the generated RPC client. Server implementations and their dependencies are not in the bundle, and the sample app's test checks this.
-- **How is it known to work?** The sample app's test proves the split, the RPC call and the traces from both sides.
+- **What does the browser download?** The shared declarations and the generated HTTP client. Server implementations and their dependencies are not in the bundle, and the sample app's test checks this.
+- **How is it known to work?** plover is built test first. The sample app's test proves the split, the calls, prerendering and the traces from both sides.

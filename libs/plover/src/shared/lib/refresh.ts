@@ -1,0 +1,91 @@
+import { Query } from "@effect/ui";
+import { Array as Arr, Option, Predicate, Schema, pipe } from "effect";
+
+import { plainQueryOf } from "./remote.ts";
+import type { RemoteService } from "./remote.ts";
+
+/** @internal */
+export const REFRESH_HEADER = "x-plover-refresh";
+
+/** @internal */
+export const Wanted = Schema.Struct({ key: Schema.String, args: Schema.String });
+
+/** @internal */
+export const Refresh = Schema.Array(Wanted);
+
+/** @internal */
+export const Refreshed = Schema.Struct({
+  value: Schema.String,
+  refreshed: Schema.Array(Schema.Struct({ ...Wanted.fields, body: Schema.String })),
+});
+
+/** @internal */
+export interface Target {
+  readonly query: RemoteService<unknown, unknown, unknown>;
+  readonly args: unknown;
+}
+
+interface Issuer {
+  readonly make: (args: unknown) => unknown;
+}
+
+const isIssuer = (service: unknown): service is Issuer =>
+  Predicate.hasProperty(service, "make") && Predicate.isFunction(service.make);
+
+const Declared = Schema.Struct({
+  invalidates: Schema.Array(Schema.Unknown),
+  optimistic: Schema.Array(Schema.Unknown),
+});
+
+const decodeDeclared = Schema.decodeUnknownOption(Declared);
+
+const declaredOf = (service: unknown, args: unknown): readonly unknown[] =>
+  pipe(
+    Option.liftPredicate(service, isIssuer),
+    Option.flatMap((issuer) => decodeDeclared(issuer.make(args))),
+    Option.match({
+      onNone: () => [],
+      onSome: ({ invalidates, optimistic }) => [...invalidates, ...optimistic],
+    }),
+  );
+
+const wholeQuery = (declared: unknown): Option.Option<Target> =>
+  pipe(
+    plainQueryOf(declared),
+    Option.flatMap((query) =>
+      pipe(
+        Schema.decodeOption(query.args)({}),
+        Option.map((args) => ({ query, args })),
+      ),
+    ),
+  );
+
+interface Entry {
+  readonly query: unknown;
+  readonly args: unknown;
+}
+
+const isEntry = (declared: unknown): declared is Entry =>
+  (Predicate.isTagged(declared, "Entry") || Predicate.isTagged(declared, "Patch")) &&
+  Predicate.hasProperty(declared, "query") &&
+  Predicate.hasProperty(declared, "args");
+
+const entryTarget = ({ query, args }: Entry): Option.Option<Target> =>
+  pipe(
+    plainQueryOf(query),
+    Option.map((plain) => ({ query: plain, args })),
+  );
+
+const oneEntry = (declared: unknown): Option.Option<Target> =>
+  pipe(Option.liftPredicate(declared, isEntry), Option.flatMap(entryTarget));
+
+const targetOf = (declared: unknown): Option.Option<Target> => {
+  if (Predicate.hasProperty(declared, Query.TypeId)) {
+    return wholeQuery(declared);
+  }
+  return oneEntry(declared);
+};
+
+/** @internal */
+export const targetsOf = (service: unknown, args: unknown): readonly Target[] =>
+  pipe(declaredOf(service, args), Arr.map(targetOf), Arr.getSomes);
