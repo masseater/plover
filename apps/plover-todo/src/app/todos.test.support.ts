@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { tailWorker } from "@r_masseater/masseater-utils/vitest-otlp/workers";
 import { Array as Arr, Effect, FileSystem, Path, String as Str, pipe } from "effect";
-import type { PlatformError } from "effect";
+import type { PlatformError, Scope } from "effect";
 import { Miniflare } from "miniflare";
 import type { WorkerOptions } from "miniflare";
 import { chromium } from "playwright-core";
@@ -139,14 +139,16 @@ export const browserClicks = (
   }).pipe(Effect.scoped);
 
 /** @internal */
-export const clickedAndLeft = (url: URL): Effect.Effect<void> =>
+export const clickedAndLeft = (url: URL): Effect.Effect<void, never, Scope.Scope> =>
   Effect.gen(function* clickOnce() {
     const browser = yield* withBrowser;
     const page = yield* opened(browser, url);
     yield* clicked(page);
     yield* bumpedTwice(page);
-    yield* Effect.promise(() => page.close({ runBeforeUnload: true }));
-  }).pipe(Effect.scoped);
+    yield* Effect.promise(() =>
+      Promise.all([page.waitForEvent("close"), page.close({ runBeforeUnload: true })]),
+    );
+  });
 
 const LIST_CALL = "todo/ListTodos";
 
