@@ -52,6 +52,19 @@ export const worker = server({
 
 Services are resolved when the layer is built, and a route handles its own errors. An error that escapes a route is not answered as a typed failure, so turn each failure into a response or end it with `Effect.orDie`, which answers a 500 with no detail.
 
+## Serve a web handler
+
+A library that answers with `(request: Request) => Promise<Response>`, such as an auth library or an MCP server, is mounted with `webRoutes`. Each endpoint lists its methods, its path and the handler. A rejected promise answers a 500.
+
+```ts no-check
+import { webRoutes } from "@masseater.dev/plover/worker";
+
+export const authApi = webRoutes([
+  { methods: ["GET", "POST"], path: "/api/auth/*", serve: (request) => auth.handler(request) },
+  { methods: ["GET", "POST", "DELETE"], path: "/mcp", serve: serveMcp },
+]);
+```
+
 ## Validate the body
 
 Decode the body with a schema before the handler trusts it. A body that does not match fails with a `SchemaError`, which the route turns into a 400.
