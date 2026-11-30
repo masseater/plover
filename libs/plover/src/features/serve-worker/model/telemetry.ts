@@ -1,6 +1,6 @@
-import { browserLogs } from "@r_masseater/workers-tracing/browser-logs";
-import { browserSpans } from "@r_masseater/workers-tracing/browser-spans";
-import { layer as workersTracing } from "@r_masseater/workers-tracing/effect";
+import { browserLogs } from "@r_masseater/masseater-utils/workers-tracing/browser-logs";
+import { browserSpans } from "@r_masseater/masseater-utils/workers-tracing/browser-spans";
+import { layer as workersTracing } from "@r_masseater/masseater-utils/workers-tracing/effect";
 import { layer as telemetry } from "alchemy/Telemetry";
 import { Array as Arr, Effect, Layer, Option, pipe } from "effect";
 import type { Scope } from "effect";

@@ -4,7 +4,7 @@ The Worker is deployed by an Alchemy stack inside the app. Use one Vite website 
 
 ```ts no-check
 import { Website, providers, state } from "@alchemy.run/cloudflare";
-import { withWorkersTracing } from "@r_masseater/workers-tracing/alchemy";
+import { withWorkersTracing } from "@r_masseater/masseater-utils/workers-tracing/alchemy";
 import { Stack } from "alchemy";
 import { Effect } from "effect";
 

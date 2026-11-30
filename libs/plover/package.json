@@ -37,7 +37,7 @@
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/browser-instrumentation": "catalog:",
     "@opentelemetry/browser-sdk": "catalog:",
-    "@r_masseater/workers-tracing": "workspace:*",
+    "@r_masseater/masseater-utils": "catalog:",
     "@rolldown/pluginutils": "catalog:",
     "alchemy": "catalog:stack",
     "effect": "catalog:stack",

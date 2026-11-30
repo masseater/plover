@@ -4,7 +4,7 @@ description: >
   Use when the automatic measurement of a plover app must be stated, the Worker trace that belongs
   to a browser click must be found, traces and logs must be kept by deploying with
   withWorkersTracing, or a change to plover or to an app must be checked for a lost span. Adding an
-  app's own spans belongs to @r_masseater/workers-tracing.
+  app's own spans belongs to @r_masseater/masseater-utils/workers-tracing.
 metadata:
   purpose: >
     Make the automatic measurement of a plover app something an AI can state, find in production,
@@ -51,7 +51,7 @@ The Worker's request span records the browser's `traceparent` header as `http.re
 Traces and logs are kept only if the app's Alchemy stack wraps its providers with `withWorkersTracing`. Without it the Worker still runs, but nothing is stored.
 
 ```ts no-check
-import { withWorkersTracing } from "@r_masseater/workers-tracing/alchemy";
+import { withWorkersTracing } from "@r_masseater/masseater-utils/workers-tracing/alchemy";
 
 export default Stack(
   "my-app",
@@ -60,7 +60,7 @@ export default Stack(
 );
 ```
 
-After a deploy, check that spans really arrive. The sink check of `@r_masseater/workers-tracing` does this. Traces are kept only on the Workers Paid plan.
+After a deploy, check that spans really arrive. The sink check of `@r_masseater/masseater-utils/workers-tracing` does this. Traces are kept only on the Workers Paid plan.
 
 ## Check that nothing was lost
 

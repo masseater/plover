@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { tailWorker } from "@r_masseater/vitest-otlp/workers";
+import { tailWorker } from "@r_masseater/masseater-utils/vitest-otlp/workers";
 import { Array as Arr, Effect, FileSystem, Path, String as Str, pipe } from "effect";
 import type { PlatformError } from "effect";
 import { Miniflare } from "miniflare";

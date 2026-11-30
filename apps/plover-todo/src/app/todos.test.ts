@@ -1,6 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { waitForLogs, waitForSpans } from "@r_masseater/vitest-otlp";
-import type { ReceivedSpan } from "@r_masseater/vitest-otlp";
+import { waitForLogs, waitForSpans } from "@r_masseater/masseater-utils/vitest-otlp";
+import type { ReceivedSpan } from "@r_masseater/masseater-utils/vitest-otlp";
 import { Array as Arr, Duration, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 import type { Cause } from "effect";
 import { expect, test } from "vite-plus/test";

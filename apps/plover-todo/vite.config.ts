@@ -1,5 +1,5 @@
 import { plover } from "@masseater.dev/plover/vite";
-import { otlp } from "@r_masseater/vitest-otlp";
+import { otlp } from "@r_masseater/masseater-utils/vitest-otlp";
 import { defineConfig } from "vite-plus";
 import type { PluginOption } from "vite-plus";
 
