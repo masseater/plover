@@ -79,7 +79,7 @@ D1 has no interactive transaction, so `sql.withTransaction` is unavailable. Use 
 
 ## Test it
 
-Test against a real migrated D1 from Miniflare with the d1-test workspace, and do not mock `cloudflare:workers`. A table or column that the migrations lack then fails the test.
+Test against a real migrated D1 from Miniflare with the d1-test workspace. A table or column that the migrations lack then fails the test.
 
 ## Common mistakes
 

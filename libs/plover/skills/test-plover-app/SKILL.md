@@ -40,7 +40,7 @@ The sample app's test and its support module are the model. Copy their structure
 - Match parent and child spans by `spanId`, `parentSpanId` and `traceId`. Never match by time.
 - Dispose every Miniflare and browser with `Effect.acquireRelease`, so a failed test leaves no process.
 - Set a long `testTimeout`, such as `120_000`. One browser run takes tens of seconds.
-- Test server code that uses D1 or R2 against the real bindings that Miniflare gives, from the d1-test workspace. Never mock `cloudflare:workers`.
+- Test server code that uses D1 or R2 against the real bindings that Miniflare gives, from the d1-test workspace.
 - Report which assertions ran. If Chrome or Miniflare cannot run in the environment, say that the end-to-end check is not verified. A build does not replace it.
 
 ## Use cases
