@@ -12,12 +12,12 @@ import {
 import type { PlatformError } from "effect";
 import type { ResolvedConfig, ViteBuilder, ViteDevServer } from "vite-plus";
 
-import { REGISTER_MODULE } from "#/shared/config/index.ts";
-
-import { serverModule, servicesModule, typesModule, workerModule } from "./codegen.ts";
-import type { LayerExport, ResolvedService } from "./codegen.ts";
+import { BuildError } from "./build-error.ts";
+import { serverModule, servicesModule, workerModule } from "./codegen.ts";
+import type { ResolvedService } from "./codegen.ts";
 import { scanServerFiles } from "./server-files.ts";
 import type { ServerFile, ServerFileError } from "./server-files.ts";
+import { layersOf, writeTypes } from "./types-file.ts";
 
 /** @internal */
 export interface Sources {
@@ -34,15 +34,6 @@ export interface Resolver {
   readonly resolve: (source: string, importer: string) => Promise<Readonly<{ id: string }> | null>;
   readonly addWatchFile: (id: string) => void;
 }
-
-const taggedError = Schema.TaggedError;
-
-/** @internal */
-export class BuildError extends taggedError<BuildError, { readonly brand: unique symbol }>()(
-  "BuildError",
-  { message: Schema.String },
-  { identifier: "BuildError" },
-) {}
 
 /** @internal */
 export type Failure =
@@ -118,65 +109,6 @@ const resolveAll = (
     Effect.map((found) => Arr.sort(Arr.dedupeWith(Arr.flatten(found), sameService), byKey)),
   );
 
-const layersOf = (files: readonly ServerFile[]): readonly LayerExport[] =>
-  pipe(
-    files,
-    Arr.flatMap(({ file, layers }) =>
-      pipe(
-        layers,
-        Arr.map((name) => ({ file, name })),
-      ),
-    ),
-  );
-
-const specifier =
-  (path: Path.Path, from: string) =>
-  (to: string): string => {
-    const relative = path.relative(path.dirname(from), to);
-    if (Str.startsWith(".")(relative)) {
-      return relative;
-    }
-    return `./${relative}`;
-  };
-
-const typeSource =
-  (relative: (to: string) => string) =>
-  (service: ResolvedService): ResolvedService => {
-    if (Str.startsWith(".")(service.source)) {
-      return { ...service, id: relative(service.id) };
-    }
-    return { ...service, id: service.source };
-  };
-
-const writeTypes = (
-  types: string,
-  services: readonly ResolvedService[],
-  files: readonly ServerFile[],
-): Effect.Effect<
-  void,
-  PlatformError.PlatformError | Schema.SchemaError,
-  FileSystem.FileSystem | Path.Path
-> =>
-  Effect.gen(function* write() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const relative = specifier(path, types);
-    const relativeLayer = ({ file, name }: LayerExport): LayerExport => ({
-      file: relative(file),
-      name,
-    });
-    const typed = typeSource(relative);
-    const code = yield* typesModule({
-      services: pipe(services, Arr.map(typed)),
-      layers: pipe(layersOf(files), Arr.map(relativeLayer)),
-      register: REGISTER_MODULE,
-    });
-    const current = yield* fs.readFileString(types).pipe(Effect.orElseSucceed(() => ""));
-    if (current !== code) {
-      yield* fs.writeFileString(types, code);
-    }
-  });
-
 const serverFilesOf = (
   sources: Sources,
   config: ResolvedConfig,
@@ -218,7 +150,12 @@ export const servicesSource = ({
     const files = yield* serverFilesOf(sources, config);
     const resolved = yield* resolveAll(resolver, files);
     const service = yield* serviceNameOf(config.root);
-    yield* writeTypes(path.resolve(config.root, sources.types), resolved, files);
+    yield* writeTypes({
+      types: path.resolve(config.root, sources.types),
+      directory: path.resolve(config.root, sources.source),
+      services: resolved,
+      files,
+    });
     for (const { file } of files) {
       resolver.addWatchFile(file);
     }

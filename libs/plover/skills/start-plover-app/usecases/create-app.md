@@ -104,7 +104,7 @@ vp check
 The build produces two results.
 
 - `dist/ssr/index.js` is the Worker. `dist/client/` holds the browser assets and has no `index.html`, because the Worker keeps it as the page template.
-- `src/app/plover.gen.ts` exists. Commit it.
+- `src/app/generated/plover.ts` exists. Commit it.
 
 A type error in `server` that names a missing service means a `*.server.ts` file requires something that `layer` does not provide.
 

@@ -38,7 +38,7 @@ A plover app is a Vite project with two entries and a few conventions. The conve
 | `src/app/<name>.server.ts`                 | The `toLayer` implementations                                                                            |
 | `src/app/entry.server.ts`                  | `export const worker = server({ pages: { root, routes }, layer })`                                       |
 | `src/app/entry.client.ts`                  | For an app with pages: `Effect.runFork(hydrate({ app, routes }))`                                        |
-| `src/app/plover.gen.ts`                    | Written by the plugin. Commit it                                                                         |
+| `src/app/generated/plover.ts`              | Written by the plugin. Commit it                                                                         |
 
 The layers follow the monorepo's feature-sliced layout: `app`, `pages`, `entities` and `shared`.
 
@@ -84,6 +84,6 @@ The server cannot place the page, or `hydrate` fails with `NoSuchElementError` b
 
 Alchemy is not compatible with `@cloudflare/vite-plugin`, and plover already runs the app as an Alchemy Worker.
 
-### MEDIUM: Not committing plover.gen.ts
+### MEDIUM: Not committing generated/plover.ts
 
 The generated file carries the types of `server`. Without it, a fresh checkout cannot type-check until the first build.

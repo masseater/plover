@@ -34,7 +34,7 @@ A full-stack Effect app on Workers needs a lot of plumbing. plover writes or enf
 - **Server code stays on the server.** The implementation of a query or command goes in a file named `*.server.ts`. The browser build never contains such a file. Importing one from browser code fails the build with a message that names the file.
 - **The browser calls the server with types.** A query or command is declared once, with its schemas, in a module that both sides import. The browser calls it like any other Effect UI query. The arguments, the result and the typed errors keep their types across the network.
 - **No endpoints to write.** plover exposes every implemented query and command over Effect RPC at `<base>_rpc` and builds the browser client for it.
-- **The wiring is generated and checked.** The Vite plugin scans `*.server.ts` and writes `src/app/plover.gen.ts`. The type of `server` then requires the `layer` to provide whatever the server implementations need, so a missing service is a type error.
+- **The wiring is generated and checked.** The Vite plugin scans `*.server.ts` and writes `src/app/generated/plover.ts`. The type of `server` then requires the `layer` to provide whatever the server implementations need, so a missing service is a type error.
 - **Cloudflare is already set up.** `plover()` turns the app into an Alchemy Worker. There is no `wrangler` file and no Worker entry to write.
 - **Pages render on the server and hydrate in the browser.**
 - **Failures do not leak.** An unexpected failure in a server implementation is logged on the Worker, and the browser only sees `Internal server error`. A typed failure that the declaration names reaches the browser as the same typed value.
@@ -70,7 +70,7 @@ What plover itself provides:
 
 - Effect UI pages with server rendering and hydration.
 - Queries and commands over Effect RPC, implemented in `*.server.ts` files, with plain, streaming and no-result shapes.
-- Generated registry and types in `plover.gen.ts`.
+- Generated registry and types in `generated/plover.ts`.
 - The app as an Alchemy Worker, with a dev server and a backend-only form that has no pages.
 - HTTP routes on the `effect/http` router, passed as `http` to `server`, beside the pages and the RPC route.
 - Atoms from `effect/reactivity` with one registry and one `Reactivity` shared with the query cache.

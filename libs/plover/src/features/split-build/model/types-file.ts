@@ -1,0 +1,79 @@
+import { Array as Arr, Effect, FileSystem, Path, String as Str, pipe } from "effect";
+import type { PlatformError, Schema } from "effect";
+import { format } from "oxfmt";
+
+import { REGISTER_MODULE } from "#/shared/config/index.ts";
+
+import { BuildError } from "./build-error.ts";
+import { typesModule } from "./codegen.ts";
+import type { LayerExport, ResolvedService } from "./codegen.ts";
+import type { ServerFile } from "./server-files.ts";
+
+/** @internal */
+export const layersOf = (files: readonly ServerFile[]): readonly LayerExport[] =>
+  pipe(
+    files,
+    Arr.flatMap(({ file, layers }) =>
+      pipe(
+        layers,
+        Arr.map((name) => ({ file, name })),
+      ),
+    ),
+  );
+
+const formatted = (file: string, code: string): Effect.Effect<string, BuildError> =>
+  Effect.tryPromise({
+    try: () => format(file, code),
+    catch: (cause) =>
+      BuildError.make({ message: `plover could not format ${file}: ${String(cause)}` }),
+  }).pipe(Effect.map((result) => result.code));
+
+const specifier =
+  (path: Path.Path, directory: string) =>
+  (to: string): string =>
+    `#/${path.relative(directory, to)}`;
+
+const typeSource =
+  (internal: (to: string) => string) =>
+  (service: ResolvedService): ResolvedService => {
+    if (Str.startsWith(".")(service.source)) {
+      return { ...service, id: internal(service.id) };
+    }
+    return { ...service, id: service.source };
+  };
+
+/** @internal */
+export const writeTypes = ({
+  types,
+  directory,
+  services,
+  files,
+}: Readonly<{
+  types: string;
+  directory: string;
+  services: readonly ResolvedService[];
+  files: readonly ServerFile[];
+}>): Effect.Effect<
+  void,
+  BuildError | PlatformError.PlatformError | Schema.SchemaError,
+  FileSystem.FileSystem | Path.Path
+> =>
+  Effect.gen(function* write() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const internal = specifier(path, directory);
+    const internalLayer = ({ file, name }: LayerExport): LayerExport => ({
+      file: internal(file),
+      name,
+    });
+    const typed = typeSource(internal);
+    const code = yield* typesModule({
+      services: pipe(services, Arr.map(typed)),
+      layers: pipe(layersOf(files), Arr.map(internalLayer)),
+      register: REGISTER_MODULE,
+    }).pipe(Effect.flatMap((text) => formatted(types, text)));
+    const current = yield* fs.readFileString(types).pipe(Effect.orElseSucceed(() => ""));
+    if (current !== code) {
+      yield* fs.writeFileString(types, code);
+    }
+  });

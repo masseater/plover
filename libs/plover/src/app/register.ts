@@ -1,2 +1,2 @@
 /** @stability experimental */
-export type { Register } from "#/shared/model/index.ts";
+export type { Register, Remote } from "#/shared/model/index.ts";

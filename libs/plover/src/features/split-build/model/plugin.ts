@@ -24,9 +24,9 @@ import type {
   ViteDevServer,
 } from "vite-plus";
 
+import { BuildError } from "./build-error.ts";
 import { SERVER_FILE } from "./server-files.ts";
 import {
-  BuildError,
   serverSource,
   serviceNameOf,
   servicesSource,
@@ -52,7 +52,7 @@ const GENERATED = [REMOTES, IMPLEMENTATIONS, WORKER_ID];
 const ALCHEMY_INJECTED = "ALCHEMY_CLOUDFLARE_VITE_INJECTED";
 const WORKER = "ssr";
 const DEFAULT_ENTRY = "/src/app/entry.server.ts";
-const DEFAULT_TYPES = "src/app/plover.gen.ts";
+const DEFAULT_TYPES = "src/app/generated/plover.ts";
 const CLIENT = "client";
 const WORKER_PATHS = ["/*", "!/@*", "!/src/*", "!/node_modules/*", "!/*.*"];
 const RUNTIME_FLAG = "globalThis.__ALCHEMY_RUNTIME__";

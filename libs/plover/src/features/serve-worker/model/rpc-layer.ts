@@ -17,6 +17,8 @@ import type {
 import type { Remote } from "#/shared/model/index.ts";
 import { base, services } from "#/shared/remotes/index.ts";
 
+import { sameOriginOnly } from "./same-origin.ts";
+
 const INTERNAL = "Internal server error";
 
 type Handler<Self> = Layer.Layer<Rpc.Handler<string>, never, Self>;
@@ -133,6 +135,7 @@ const serverOf = (
     ),
   );
   return RpcServer.layerHttp({ group, path: rpcPath(base), protocol: "http" }).pipe(
+    Layer.provide(sameOriginOnly.layer),
     Layer.provide(handlersOf(served)),
     Layer.provide(RpcSerialization.layerNdjson),
   );

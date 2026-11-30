@@ -92,7 +92,7 @@ The plugin reads every `*.server.ts` and `*.server.tsx` file under `src/` except
 - The service is imported by name, as in `import { AddTodo } from ...`. A namespace import does not work.
 - The `toLayer` call sits inside an exported `const`.
 
-You write no registration. The plugin writes `src/app/plover.gen.ts` and the Worker uses it.
+You write no registration. The plugin writes `src/app/generated/plover.ts` and the Worker uses it.
 
 ## Give the Worker what the implementation needs
 
@@ -153,7 +153,7 @@ An infinite query has no RPC form yet. Declaring one stops the app at start with
 
 ## Verify
 
-Run `vp build`, then `vp check`. The build must pass and `plover.gen.ts` must list the new service and layer. For a change that touches the call itself, run the app's end-to-end test. It proves that the server code is absent from the browser bundle and that the call works.
+Run `vp build`, then `vp check`. The build must pass and `generated/plover.ts` must list the new service and layer. For a change that touches the call itself, run the app's end-to-end test. It proves that the server code is absent from the browser bundle and that the call works.
 
 For every message the build can print, [errors](references/errors.md) gives the cause and the fix.
 
