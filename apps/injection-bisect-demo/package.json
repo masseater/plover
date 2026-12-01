@@ -24,6 +24,7 @@
     "@effect/vitest": "catalog:",
     "@masseater.dev/cloudflare-account": "workspace:*",
     "@masseater.dev/start-site": "workspace:*",
+    "@r_masseater/masseater-utils": "catalog:",
     "alchemy": "catalog:stack",
     "lapse": "workspace:*",
     "typescript": "catalog:stack",
