@@ -12,7 +12,7 @@ const Page = Schema.Struct({
 export const LAST_PAGE = THREE;
 
 /** @stability experimental */
-export class Feed extends Query.InfiniteService<Feed>()("plover/doubles/Feed", {
+export class Feed extends Query.InfiniteService<Feed>()("Feed", {
   args: { room: Schema.String },
   page: Page,
   items: (page) => page.items,

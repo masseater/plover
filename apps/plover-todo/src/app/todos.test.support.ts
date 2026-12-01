@@ -196,7 +196,7 @@ export const clickedAndLeft = (url: URL): Effect.Effect<void, never, Scope.Scope
     );
   });
 
-const LIST_CALL = "/_api/todo/ListTodos";
+const LIST_CALL = "/_api/ListTodos";
 
 const SETTLE_MILLISECONDS = 1500;
 

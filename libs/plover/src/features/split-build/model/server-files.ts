@@ -10,8 +10,10 @@ import {
   pipe,
 } from "effect";
 import type { PlatformError } from "effect";
-import { Visitor, parse } from "vite/rolldown/utils";
+import { Visitor } from "vite/rolldown/utils";
 import type { ESTree } from "vite/rolldown/utils";
+
+import { parseSource } from "./parse-source.ts";
 
 /** @internal */
 export const SERVER_FILE = /\.server\.tsx?$/u;
@@ -178,13 +180,6 @@ const serverFileOf = (file: string, scanned: Scanned): Effect.Effect<ServerFile,
     { concurrency: 1 },
   ).pipe(Effect.map(({ layers, services }) => ({ file, layers: Arr.dedupe(layers), services })));
 
-const langOf = (file: string): "ts" | "tsx" => {
-  if (Str.endsWith(".tsx")(file)) {
-    return "tsx";
-  }
-  return "ts";
-};
-
 const parseFailure = (file: string, messages: readonly string[]): ServerFileError =>
   failure(file, pipe(messages, Arr.join("\n")));
 
@@ -193,7 +188,7 @@ export const parseServerFile = ({
   file,
   code,
 }: Readonly<{ file: string; code: string }>): Effect.Effect<ServerFile, ServerFileError> =>
-  Effect.promise(() => parse(file, code, { lang: langOf(file), sourceType: "module" })).pipe(
+  parseSource(file, code).pipe(
     Effect.flatMap((parsed) => {
       if (Arr.isReadonlyArrayNonEmpty(parsed.errors)) {
         const messages = pipe(

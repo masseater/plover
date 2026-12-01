@@ -22,6 +22,7 @@ import type { ServerFile } from "./server-files.ts";
 import { configOf } from "./source-context.ts";
 import type { Failure, Generated, Sources } from "./source-context.ts";
 import { layersOf, writeTypes } from "./types-file.ts";
+import { uniqueKeys } from "./unique-keys.ts";
 
 const SERVER_RUNTIME = "@masseater.dev/plover/worker";
 
@@ -79,9 +80,10 @@ const servicesOf =
 const resolveAll = (
   resolver: Resolver,
   files: readonly ServerFile[],
-): Effect.Effect<readonly ResolvedService[]> =>
+): Effect.Effect<readonly ResolvedService[], BuildError> =>
   Effect.forEach(files, servicesOf(resolver), { concurrency: 1 }).pipe(
     Effect.map((found) => Arr.sort(Arr.dedupeWith(Arr.flatten(found), sameService), byKey)),
+    Effect.tap(uniqueKeys),
   );
 
 const serverFilesOf = (

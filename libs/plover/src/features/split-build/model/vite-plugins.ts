@@ -8,7 +8,7 @@ import type { Plugin, PluginOption } from "vite-plus";
 import { toolingCompatibility } from "#/shared/config/index.ts";
 
 import { STYLES, exists } from "./app-files.ts";
-import { clientGuard, plover } from "./plugin.ts";
+import { clientGuard, keys, plover } from "./plugin.ts";
 import { serviceNameOf } from "./sources.ts";
 
 export interface PloverOptions {
@@ -91,6 +91,6 @@ export const plugin = (options: PloverOptions = {}): Promise<Plugin[]> =>
         clientGuard(),
         ...workerPlugins(options, alchemy, name),
       ]);
-      return pipe(found, Arr.map(outsideTests));
+      return [keys(), ...pipe(found, Arr.map(outsideTests))];
     }).pipe(Effect.provide(nodeServices)),
   );

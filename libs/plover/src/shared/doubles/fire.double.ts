@@ -4,7 +4,7 @@ import { Effect, Schema } from "effect";
 export const fired: string[] = [];
 
 /** @stability experimental */
-export class Fire extends Command.Service<Fire>()("plover/doubles/Fire", {
+export class Fire extends Command.Service<Fire>()("Fire", {
   args: { title: Schema.String },
 }) {}
 

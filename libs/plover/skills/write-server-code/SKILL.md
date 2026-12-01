@@ -34,10 +34,10 @@ Split the work into two files.
 ## Declare it
 
 ```ts no-check
-import { Query } from "@effect/ui";
+import { Query } from "@masseater.dev/plover";
 import { Schema } from "effect";
 
-export class ListTodos extends Query.Service<ListTodos>()("todo/ListTodos", {
+export class ListTodos extends Query.Service<ListTodos>()({
   success: Schema.Array(Schema.String),
   staleTime: 0,
 }) {}
@@ -46,17 +46,17 @@ export class ListTodos extends Query.Service<ListTodos>()("todo/ListTodos", {
 A command takes `args` and may list the queries it invalidates.
 
 ```ts no-check
-import { Command } from "@effect/ui";
+import { Command } from "@masseater.dev/plover";
 import { Schema } from "effect";
 
-export class AddTodo extends Command.Service<AddTodo>()("todo/AddTodo", {
+export class AddTodo extends Command.Service<AddTodo>()({
   args: { title: Schema.String },
   success: TodoMessage,
   invalidates: () => [ListTodos],
 }) {}
 ```
 
-The key, such as `"todo/AddTodo"`, is the last part of the call's URL, `<base>_api/todo/AddTodo`, and the name of the Worker's span. Keep it unique in the app.
+The class name is the key. plover writes it in at build time, so the declaration has no key string. The key is the last part of the call's URL, `<base>_api/AddTodo`, and the name of the Worker's span. Two queries or commands with one class name fail the build.
 
 Never name this module `*.server.ts`. The browser must be able to import it.
 
@@ -129,7 +129,7 @@ export class TitleTaken extends Schema.TaggedError<TitleTaken>()("TitleTaken", {
   title: Schema.String,
 }) {}
 
-export class AddTodo extends Command.Service<AddTodo>()("todo/AddTodo", {
+export class AddTodo extends Command.Service<AddTodo>()({
   args: { title: Schema.String },
   success: TodoMessage,
   error: TitleTaken,
@@ -153,7 +153,7 @@ The shape follows the declaration. You do not choose it anywhere else.
 The implementation of an infinite query takes the arguments and the cursor, as Effect UI declares it.
 
 ```ts no-check
-export class Feed extends Query.InfiniteService<Feed>()("feed/Feed", {
+export class Feed extends Query.InfiniteService<Feed>()({
   args: { room: Schema.String },
   page: FeedPage,
   items: (page) => page.items,

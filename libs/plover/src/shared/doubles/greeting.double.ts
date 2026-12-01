@@ -4,7 +4,7 @@ import { Effect, Schema } from "effect";
 import { Greeter } from "./greeter.double.ts";
 
 /** @stability experimental */
-export class Greeting extends Query.Service<Greeting>()("plover/doubles/Greeting", {
+export class Greeting extends Query.Service<Greeting>()("Greeting", {
   success: Schema.String,
   staleTime: 0,
 }) {}

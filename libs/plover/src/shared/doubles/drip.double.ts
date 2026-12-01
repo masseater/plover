@@ -5,7 +5,7 @@ import { ONE } from "./numbers.double.ts";
 import { Mode, REJECTION, SECRET } from "./probe.double.ts";
 
 /** @stability experimental */
-export class Drip extends Query.StreamService<Drip>()("plover/doubles/Drip", {
+export class Drip extends Query.StreamService<Drip>()("Drip", {
   args: { mode: Mode },
   success: Schema.Finite,
   error: Schema.String,

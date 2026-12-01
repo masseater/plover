@@ -143,7 +143,7 @@ test("a command answers the queries it invalidates in the same request, so their
     const greeting = yield* called(Greeting, {});
     const shelf = yield* called(Catalog, { shelf: "b" });
     expect({ greeting, shelf }).toStrictEqual({ greeting: "hello test", shelf: ["b-1", "b-2"] });
-    expect(requests.slice(sent)).toStrictEqual(["POST /_api/plover/doubles/Add"]);
+    expect(requests.slice(sent)).toStrictEqual(["POST /_api/Add"]);
   }).pipe(Effect.scoped, Effect.provide(environment), Effect.runPromise));
 
 test("a refreshed answer is used once, and the next fetch of the query goes to the Worker", () =>
@@ -152,7 +152,7 @@ test("a refreshed answer is used once, and the next fetch of the query goes to t
     yield* called(Greeting, {});
     const sent = requests.length;
     yield* called(Greeting, {});
-    expect(requests.slice(sent)).toStrictEqual(["GET /_api/plover/doubles/Greeting?args=%7B%7D"]);
+    expect(requests.slice(sent)).toStrictEqual(["GET /_api/Greeting?args=%7B%7D"]);
   }).pipe(Effect.scoped, Effect.provide(environment), Effect.runPromise));
 
 test("a query the Worker could not answer for a moment is sent again", () =>

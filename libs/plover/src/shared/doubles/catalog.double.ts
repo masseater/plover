@@ -2,7 +2,7 @@ import { Query } from "@effect/ui";
 import { Effect, Schema } from "effect";
 
 /** @stability experimental */
-export class Catalog extends Query.Service<Catalog>()("plover/doubles/Catalog", {
+export class Catalog extends Query.Service<Catalog>()("Catalog", {
   args: { shelf: Schema.String },
   success: Schema.Array(Schema.String),
   staleTime: "1 minute",

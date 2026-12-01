@@ -9,7 +9,7 @@ export const REJECTION = "no such thing";
 export const Mode = Schema.Literals(["ok", "fail", "die"]);
 
 /** @stability experimental */
-export class Probe extends Query.Service<Probe>()("plover/doubles/Probe", {
+export class Probe extends Query.Service<Probe>()("Probe", {
   args: { mode: Mode },
   success: Schema.String,
   error: Schema.String,

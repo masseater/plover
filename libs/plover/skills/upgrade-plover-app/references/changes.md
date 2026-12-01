@@ -2,6 +2,36 @@
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## Queries and commands take no key
+
+A query's or command's key is its class name. plover's Vite plugin writes it in at build and test time, so `Query` and `Command` come from `@masseater.dev/plover` and the declaration has no key string. The call URL becomes `<base>_api/<ClassName>`, and two queries or commands with one class name fail the build.
+
+Old form:
+
+```ts no-check
+import { Query } from "@effect/ui";
+
+export class ListTodos extends Query.Service<ListTodos>()("todo/ListTodos", {
+  success: Schema.Array(Schema.String),
+  staleTime: 0,
+}) {}
+```
+
+New form:
+
+```ts no-check
+import { Query } from "@masseater.dev/plover";
+
+export class ListTodos extends Query.Service<ListTodos>()({
+  success: Schema.Array(Schema.String),
+  staleTime: 0,
+}) {}
+```
+
+Tests and trace queries that expect `/_api/todo/ListTodos` or a span named `todo/ListTodos` expect `/_api/ListTodos` and `ListTodos`.
+
+Find it: search for `.Service<` with a string as the first argument, and for `from "@effect/ui"` imports of `Query` or `Command` in files that declare one.
+
 ## The website takes plover's compatibility settings
 
 `vp dev`, the prerender run and the deployed Worker use one compatibility date. A stack that creates the website with `Website.Vite` passes `compatibility` from `@masseater.dev/plover/stack`. `authSite` already does.

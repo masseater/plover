@@ -100,13 +100,13 @@ const pageRender = Effect.gen(function* render() {
     (span) => span.name === "fetch" && span.spanId === request.parentSpanId,
   );
   const query = yield* workerSpan(
-    (span) => span.name === "todo/ListTodos" && span.parentSpanId === request.spanId,
+    (span) => span.name === "ListTodos" && span.parentSpanId === request.spanId,
   );
   return { root, request, query };
 });
 
 const restCall = Effect.gen(function* call() {
-  const handler = yield* workerSpan((span) => span.name === "todo/AddTodo");
+  const handler = yield* workerSpan((span) => span.name === "AddTodo");
   const request = yield* workerSpan(
     (span) => span.name === "POST" && span.spanId === handler.parentSpanId,
   );
@@ -115,8 +115,8 @@ const restCall = Effect.gen(function* call() {
 
 const browserTelemetry = Effect.gen(function* browser() {
   const documentLoad = yield* browserSpan("documentLoad", () => true);
-  const command = yield* browserSpan("todo/AddTodo", hasAttribute("message", "ClickedAdd"));
-  const apiClient = yield* browserSpan("POST", hasAttribute("url.path", "/_api/todo/AddTodo"));
+  const command = yield* browserSpan("AddTodo", hasAttribute("message", "ClickedAdd"));
+  const apiClient = yield* browserSpan("POST", hasAttribute("url.path", "/_api/AddTodo"));
   const click = yield* browserEvent(
     "browser.user_action.click",
     hasAttribute("browser.css_selector", "#add"),
@@ -165,7 +165,7 @@ test("the framework traces a page load and a click from the browser through the 
     });
     expect(rest).toMatchObject({
       request: {
-        attributes: { "http.route": "/_api/todo/AddTodo", "http.response.status_code": 200 },
+        attributes: { "http.route": "/_api/AddTodo", "http.response.status_code": 200 },
       },
       handler: { traceId: rest.request.traceId },
     });

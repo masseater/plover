@@ -1,9 +1,19 @@
 import { exactRegex } from "@rolldown/pluginutils";
-import { Array as Arr, MutableRef, Option, Record as Rec, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  MutableRef,
+  Option,
+  Record as Rec,
+  String as Str,
+  pipe,
+} from "effect";
 import type { Plugin, ResolvedConfig, UserConfig, ViteDevServer } from "vite-plus";
 
 import { APP, CLIENT_ENTRY } from "./app-files.ts";
 import { CLIENT, WORKER, buildBoth } from "./build-app.ts";
+import { deriveKeys } from "./derive-keys.ts";
+import type { DerivedKeys } from "./derive-keys.ts";
 import {
   CLIENT_ID,
   GENERATED,
@@ -54,6 +64,23 @@ const watch =
     server.watcher.on("unlink", onChange);
     server.watcher.on("change", onChange);
   };
+
+const TYPESCRIPT = /\.tsx?$/u;
+
+const NODE_MODULES = /\/node_modules\//u;
+
+const IMPORTS_PLOVER = /["']@masseater\.dev\/plover["']/u;
+
+/** @internal */
+export const keys = (): Plugin => ({
+  name: "plover:keys",
+  enforce: "pre",
+  transform: {
+    filter: { id: { include: TYPESCRIPT, exclude: NODE_MODULES }, code: IMPORTS_PLOVER },
+    handler: (code, id): Promise<DerivedKeys | null> =>
+      Effect.runPromise(deriveKeys({ file: id, code }).pipe(Effect.map(Option.getOrNull))),
+  },
+});
 
 /** @internal */
 export const clientGuard = (): Plugin => ({

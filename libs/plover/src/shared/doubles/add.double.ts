@@ -5,7 +5,7 @@ import { Catalog } from "./catalog.double.ts";
 import { Greeting } from "./greeting.double.ts";
 
 /** @stability experimental */
-export class Add extends Command.Service<Add>()("plover/doubles/Add", {
+export class Add extends Command.Service<Add>()("Add", {
   args: { title: Schema.String },
   success: Schema.String,
   invalidates: ({ title }) => [Greeting, Catalog.entry({ shelf: title })],

@@ -6,7 +6,7 @@ import { ONE, THREE, TWO } from "./numbers.double.ts";
 export const LIVE = [ONE, TWO, THREE];
 
 /** @stability experimental */
-export class Live extends Query.StreamService<Live>()("plover/doubles/Live", {
+export class Live extends Query.StreamService<Live>()("Live", {
   success: Schema.Finite,
 }) {}
 
