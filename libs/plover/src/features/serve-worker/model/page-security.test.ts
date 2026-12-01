@@ -6,6 +6,7 @@ import { pageSecurityFor, pageSourcesOf } from "./page-security.ts";
 
 const VIDEO = "https://embed.example";
 const THUMBNAILS = "https://i.example";
+const REPORTS = "/_reports";
 
 const page = HttpRouter.add("GET", "/*", HttpServerResponse.html("<p>page</p>"));
 
@@ -24,7 +25,7 @@ const policyOf = (
 test("the sources every app declares are joined into one set", () => {
   expect(
     pageSourcesOf([{ csp: { image: [THUMBNAILS] } }, { csp: { frame: [VIDEO] } }, {}]),
-  ).toStrictEqual({ image: [THUMBNAILS], frame: [VIDEO] });
+  ).toStrictEqual({ image: [THUMBNAILS], frame: [VIDEO], report: REPORTS });
 });
 
 test("a page of an app that embeds a video is allowed to frame it and is not cross-origin isolated", () =>
@@ -45,8 +46,15 @@ test("a page of an app that declares nothing keeps the strict policy with creden
   }).pipe(Effect.runPromise));
 
 test("apps that declare no sources leave every directive to the strict default", () => {
-  expect(pageSourcesOf([{}, { csp: {} }])).toStrictEqual({});
+  expect(pageSourcesOf([{}, { csp: {} }])).toStrictEqual({ report: REPORTS });
 });
+
+test("every page tells the browser to send its reports, CSP violations included, to plover", () =>
+  Effect.gen(function* reporting() {
+    const headers = yield* policyOf(pageSecurityFor([{}]));
+    expect(headers.get("reporting-endpoints")).toBe(`default="${REPORTS}"`);
+    expect(headers.get("content-security-policy")).toContain("report-to default");
+  }).pipe(Effect.runPromise));
 
 const MISSING = 404;
 

@@ -1,9 +1,18 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { waitForLogs, waitForSpans } from "@r_masseater/masseater-utils/vitest-otlp";
 import type { ReceivedSpan } from "@r_masseater/masseater-utils/vitest-otlp";
-import { Array as Arr, Duration, Effect, Option, Record as Rec, Schema, pipe } from "effect";
+import {
+  Array as Arr,
+  Duration,
+  Effect,
+  Option,
+  Predicate,
+  Record as Rec,
+  Schema,
+  pipe,
+} from "effect";
 import type { Cause } from "effect";
-import { SERVER_PAGE_HEADERS } from "security-headers";
+import { serverPageHeaders } from "security-headers";
 import { expect, test } from "vite-plus/test";
 
 import {
@@ -20,7 +29,7 @@ import {
 } from "./todos.test.support.ts";
 
 const NOT_FOUND = 404;
-const PAGE_POLICY = SERVER_PAGE_HEADERS["Content-Security-Policy"];
+const PAGE_POLICY = serverPageHeaders({ report: "/_reports" })["Content-Security-Policy"];
 const BROWSER_EXPORT_SECONDS = 20;
 const BROWSER_EXPORT = Duration.seconds(BROWSER_EXPORT_SECONDS);
 const VITALS = ["ttfb", "fcp", "lcp", "inp", "cls"];
@@ -123,7 +132,31 @@ const browserTelemetry = Effect.gen(function* browser() {
   );
   const atom = yield* browserSpan("count/doubled", () => true);
   const vitals = yield* Effect.forEach(VITALS, webVital, { concurrency: 1 });
-  return { documentLoad, command, apiClient, click, atom, vitals };
+  const script = yield* browserEvent(
+    "browser.resource_timing",
+    hasAttribute("browser.resource_timing.initiator_type", "script"),
+  );
+  const hydrated = yield* browserSpan("plover.hydrate", () => true);
+  return { documentLoad, command, apiClient, click, atom, vitals, script, hydrated };
+});
+
+const EVERY_VITAL = pipe(
+  VITALS,
+  Arr.map(() => true),
+);
+
+const measured = ({
+  vitals,
+  hydrated,
+}: Readonly<{ vitals: readonly Annotations[]; hydrated: Annotations }>): Readonly<{
+  attributed: readonly boolean[];
+  sized: boolean;
+}> => ({
+  attributed: pipe(
+    vitals,
+    Arr.map((vital) => Predicate.isString(vital["body"])),
+  ),
+  sized: pipe(attributeOf("plover.ssr.state_bytes")(hydrated), Option.exists(Predicate.isNumber)),
 });
 
 test("a query, a command and an HTTP route written next to the app run in the Worker, and the browser reaches them at REST URLs", () =>
@@ -179,7 +212,15 @@ test("the framework traces a page load and a click from the browser through the 
         VITALS,
         Arr.map((name) => ({ attributes: { "browser.web_vital.name": name } })),
       ),
+      script: { service: "plover-todo" },
+      hydrated: {
+        attributes: {
+          "plover.ssr.deferred_query_count": 0,
+          "plover.ssr.static": false,
+        },
+      },
     });
+    expect(measured(browser)).toStrictEqual({ attributed: EVERY_VITAL, sized: true });
     expect(rest.request.attributes[TRACE_CONTEXT]).toContain(browser.command["traceId"]);
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
 

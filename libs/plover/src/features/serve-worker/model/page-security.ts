@@ -4,7 +4,9 @@ import type { HttpRouter } from "effect/http";
 import type { PageSources } from "security-headers";
 import { securityHeadersFor } from "security-headers/http";
 
+import { reportsPath } from "#/shared/config/index.ts";
 import type { AnyApp } from "#/shared/model/index.ts";
+import { base } from "#/shared/remotes/index.ts";
 
 type Declared = Pick<AnyApp, "csp">;
 
@@ -28,11 +30,14 @@ const joined =
 /** @internal */
 export const pageSourcesOf = (apps: readonly Pick<AnyApp, "csp">[]): PageSources => {
   const all = joined(apps);
-  return Rec.getSomes({
-    image: all((sources) => sources.image),
-    frame: all((sources) => sources.frame),
-    font: all((sources) => sources.font),
-  });
+  return {
+    ...Rec.getSomes({
+      image: all((sources) => sources.image),
+      frame: all((sources) => sources.frame),
+      font: all((sources) => sources.font),
+    }),
+    report: reportsPath(base),
+  };
 };
 
 /** @internal */

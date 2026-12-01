@@ -14,6 +14,8 @@ import { instrumentations } from "#/features/hydrate-page/config/index.ts";
 import { apiPath, logsPath, rpcPath, tracesPath } from "#/shared/config/index.ts";
 import { base, service } from "#/shared/remotes/index.ts";
 
+import { diagnosticsLayer } from "./diagnostics.ts";
+
 const SPECIAL = /[.*+?^${}()|[\]\\]/gu;
 
 const prefixOf = (url: string): RegExp =>
@@ -32,7 +34,7 @@ const started = (page: string): WebSdk => {
     serviceName: service,
     traces: { exportConfig: { url: traces }, processors: [createDocumentSpanProcessor(document)] },
     logs: { exportConfig: { url: logs }, processors: [createDocumentLogRecordProcessor(document)] },
-    instrumentations: instrumentations([traces, logs, ...tracedByEffect(page)]),
+    instrumentations: instrumentations([traces, logs], tracedByEffect(page)),
   });
 };
 
@@ -51,6 +53,6 @@ const atomTracing = Layer.effectDiscard(
 
 /** @internal */
 export const telemetryLayer: Layer.Layer<OtelTracer> = Layer.provide(
-  Layer.mergeAll(layerGlobal, atomTracing),
+  Layer.mergeAll(layerGlobal, atomTracing, diagnosticsLayer),
   sdkLayer,
 );

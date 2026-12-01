@@ -6,8 +6,10 @@ import { Array as Arr, Effect, Layer, Option, pipe } from "effect";
 import type { Scope } from "effect";
 import { HttpMiddleware, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
-import { logsPath, tracesPath } from "#/shared/config/index.ts";
+import { logsPath, reportsPath, tracesPath } from "#/shared/config/index.ts";
 import { base, service } from "#/shared/remotes/index.ts";
+
+import { browserReports } from "./browser-reports.ts";
 
 type Receive = (request: Request) => Promise<Response>;
 
@@ -15,7 +17,7 @@ const TRACE_CONTEXT = "traceparent";
 
 const BAD_REQUEST = 400;
 
-const RECEIVED = [tracesPath(base), logsPath(base)];
+const RECEIVED = [tracesPath(base), logsPath(base), reportsPath(base)];
 
 const forward =
   (receive: Receive) =>
@@ -44,6 +46,7 @@ const receiveLogs = forward(browserLogs({ service }));
 const receivers = Layer.mergeAll(
   HttpRouter.add("POST", tracesPath(base), receiveSpans),
   HttpRouter.add("POST", logsPath(base), receiveLogs),
+  browserReports(reportsPath(base)),
 );
 
 const tracingLayer: Layer.Layer<never> = Layer.mergeAll(

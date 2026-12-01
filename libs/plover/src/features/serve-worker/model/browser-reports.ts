@@ -1,0 +1,35 @@
+import type { Layer } from "effect";
+import { Effect, Schema } from "effect";
+import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+
+const NO_CONTENT = 204;
+
+const BAD_REQUEST = 400;
+
+const Report = Schema.Struct({
+  type: Schema.String,
+  url: Schema.String,
+  body: Schema.optional(Schema.Unknown),
+});
+
+const decodeReports = Schema.decodeUnknownEffect(Schema.Array(Report));
+
+const logged = ({ type, url, body }: typeof Report.Type): Effect.Effect<void> =>
+  Effect.logWarning("browser.report").pipe(Effect.annotateLogs({ type, url, body }));
+
+const receive: Effect.Effect<
+  HttpServerResponse.HttpServerResponse,
+  never,
+  HttpServerRequest.HttpServerRequest
+> = HttpServerRequest.HttpServerRequest.pipe(
+  Effect.flatMap((request) => request.json),
+  Effect.flatMap(decodeReports),
+  Effect.flatMap((reports) => Effect.forEach(reports, logged, { concurrency: 1, discard: true })),
+  Effect.as(HttpServerResponse.empty({ status: NO_CONTENT })),
+  Effect.orElseSucceed(() => HttpServerResponse.empty({ status: BAD_REQUEST })),
+);
+
+/** @internal */
+export const browserReports = (
+  path: `/${string}`,
+): Layer.Layer<never, never, HttpRouter.HttpRouter> => HttpRouter.add("POST", path, receive);

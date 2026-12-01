@@ -1,7 +1,5 @@
-import { Router } from "@effect/ui";
-import type { View } from "@effect/ui";
+import type { Router, View } from "@effect/ui";
 import { BrowserRouter } from "@effect/ui/html";
-import { hydration } from "@masseater.dev/effect-ui/site-client";
 import { Effect, Layer, pipe } from "effect";
 import type { Cause, Fiber, Schema } from "effect";
 
@@ -10,6 +8,7 @@ import type { UnsupportedService } from "#/shared/lib/remote.ts";
 import type { App } from "#/shared/model/index.ts";
 import { base } from "#/shared/remotes/index.ts";
 
+import { hydrated } from "./hydration.ts";
 import { remoteLayer } from "./remote-layer.ts";
 import { telemetryLayer } from "./telemetry.ts";
 
@@ -29,7 +28,7 @@ export const hydrate = <
   routes,
 }: App<Name, Model, Msg, Events, Elements, Routes>): Effect.Effect<never, StartFailure> =>
   pipe(
-    hydration(root, Router.props(routes)),
+    hydrated({ root, routes }),
     Layer.provide(registryLayer),
     Layer.provide(remoteLayer),
     Layer.provide(BrowserRouter.layer({ routes, base })),
