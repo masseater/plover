@@ -7,6 +7,7 @@ import { pageSecurityFor } from "./page-security.ts";
 import { prerenderLayer } from "./prerender-route.ts";
 import { restLayer } from "./rest-layer.ts";
 import { rpcLayer } from "./rpc-layer.ts";
+import { speculationRulesFor } from "./speculation-rules.ts";
 import { telemetryLayer } from "./telemetry.ts";
 
 /** @internal */
@@ -15,6 +16,7 @@ export const frameworkLayer = Layer.mergeAll(
   rpcLayer,
   telemetryLayer,
   pageSecurityFor(apps),
+  speculationRulesFor(apps),
   prerenderLayer,
   missingAssetsLayer,
 );

@@ -8,6 +8,8 @@ const VIDEO = "https://embed.example";
 const THUMBNAILS = "https://i.example";
 const REPORTS = "/_reports";
 
+const RULES = "/_speculation-rules";
+
 const page = HttpRouter.add("GET", "/*", HttpServerResponse.html("<p>page</p>"));
 
 const policyOf = (
@@ -78,17 +80,18 @@ test("a path no route answers still carries the page policy with its 404", () =>
     expect(response.headers.has("permissions-policy")).toBe(true);
   }).pipe(Effect.runPromise));
 
-test("a published app's pages may carry inline speculation rules and other apps' may not", () => {
+test("a published app's pages name the speculation rules file and other apps' do not", () => {
   expect(pageSourcesOf([{ published: true }])).toStrictEqual({
-    script: ["'inline-speculation-rules'"],
+    speculationRules: RULES,
     report: REPORTS,
   });
   expect(pageSourcesOf([{ published: false }])).toStrictEqual({ report: REPORTS });
 });
 
-test("the headers for a published app's pages sent outside plover let its speculation rules run", () => {
+test("the headers for a published app's pages sent outside plover point at its speculation rules", () => {
   const headers = pageHeadersOf([{ csp: { frame: [VIDEO] }, published: true }]);
-  expect(headers["Content-Security-Policy"]).toContain("'inline-speculation-rules'");
+  expect(headers["Speculation-Rules"]).toBe(`"${RULES}"`);
+  expect(headers["Content-Security-Policy"]).not.toContain("speculation");
   expect(headers["Content-Security-Policy"]).toContain(`frame-src ${VIDEO}`);
   expect(headers["Reporting-Endpoints"]).toBe(`default="${REPORTS}"`);
 });

@@ -1,11 +1,11 @@
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { Layer } from "effect";
 import type { HttpRouter } from "effect/http";
-import { SPECULATION_RULES_SOURCE, serverPageHeaders } from "security-headers";
+import { serverPageHeaders } from "security-headers";
 import type { PageSources } from "security-headers";
 import { securityHeadersFor } from "security-headers/http";
 
-import { reportsPath } from "#/shared/config/index.ts";
+import { reportsPath, speculationRulesPath } from "#/shared/config/index.ts";
 import type { AnyApp } from "#/shared/model/index.ts";
 import { base } from "#/shared/remotes/index.ts";
 
@@ -29,16 +29,15 @@ const joined =
     );
   };
 
-const speculating = (apps: readonly Declared[]): Option.Option<readonly string[]> =>
+/** @internal */
+export const anyPublished = (apps: readonly Declared[]): boolean =>
   pipe(
-    [SPECULATION_RULES_SOURCE],
-    Option.liftPredicate(() =>
-      pipe(
-        apps,
-        Arr.some(({ published }) => published === true),
-      ),
-    ),
+    apps,
+    Arr.some(({ published }) => published === true),
   );
+
+const speculating = (apps: readonly Declared[]): Option.Option<string> =>
+  Option.liftPredicate(speculationRulesPath(base), () => anyPublished(apps));
 
 /** @internal */
 export const pageSourcesOf = (apps: readonly Declared[]): PageSources => {
@@ -48,8 +47,8 @@ export const pageSourcesOf = (apps: readonly Declared[]): PageSources => {
       image: all((sources) => sources.image),
       frame: all((sources) => sources.frame),
       font: all((sources) => sources.font),
-      script: speculating(apps),
     }),
+    ...Rec.getSomes({ speculationRules: speculating(apps) }),
     report: reportsPath(base),
   };
 };

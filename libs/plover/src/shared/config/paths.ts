@@ -1,3 +1,5 @@
+import { SPECULATION_RULES_FILE } from "security-headers";
+
 /** @internal */
 export type Path = `/${string}`;
 
@@ -15,3 +17,6 @@ export const apiPath = (base: Path): Path => `${base}_api/`;
 
 /** @internal */
 export const reportsPath = (base: Path): Path => `${base}_reports`;
+
+/** @internal */
+export const speculationRulesPath = (base: Path): Path => `${base}${SPECULATION_RULES_FILE}`;

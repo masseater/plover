@@ -22,7 +22,7 @@ test("the listing of apps that declare nothing carries the strict page headers",
   expect(page).toHaveProperty("Cross-Origin-Embedder-Policy", "credentialless");
 });
 
-test("the listing of a published app lets the prerendered pages run its speculation rules", () => {
+test("the listing of a published app points the prerendered pages at its speculation rules", () => {
   const { page } = listingOf([{ prerender: ["/"], published: true }]);
-  expect(page["Content-Security-Policy"]).toContain("'inline-speculation-rules'");
+  expect(page).toHaveProperty("Speculation-Rules", `"/_speculation-rules"`);
 });
