@@ -1,6 +1,7 @@
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { Layer } from "effect";
 import type { HttpRouter } from "effect/http";
+import { SPECULATION_RULES_SOURCE, serverPageHeaders } from "security-headers";
 import type { PageSources } from "security-headers";
 import { securityHeadersFor } from "security-headers/http";
 
@@ -8,7 +9,8 @@ import { reportsPath } from "#/shared/config/index.ts";
 import type { AnyApp } from "#/shared/model/index.ts";
 import { base } from "#/shared/remotes/index.ts";
 
-type Declared = Pick<AnyApp, "csp">;
+/** @internal */
+export type Declared = Pick<AnyApp, "csp" | "published">;
 
 type Choose = (sources: PageSources) => readonly string[] | undefined;
 
@@ -27,14 +29,26 @@ const joined =
     );
   };
 
+const speculating = (apps: readonly Declared[]): Option.Option<readonly string[]> =>
+  pipe(
+    [SPECULATION_RULES_SOURCE],
+    Option.liftPredicate(() =>
+      pipe(
+        apps,
+        Arr.some(({ published }) => published === true),
+      ),
+    ),
+  );
+
 /** @internal */
-export const pageSourcesOf = (apps: readonly Pick<AnyApp, "csp">[]): PageSources => {
+export const pageSourcesOf = (apps: readonly Declared[]): PageSources => {
   const all = joined(apps);
   return {
     ...Rec.getSomes({
       image: all((sources) => sources.image),
       frame: all((sources) => sources.frame),
       font: all((sources) => sources.font),
+      script: speculating(apps),
     }),
     report: reportsPath(base),
   };
@@ -42,5 +56,9 @@ export const pageSourcesOf = (apps: readonly Pick<AnyApp, "csp">[]): PageSources
 
 /** @internal */
 export const pageSecurityFor = (
-  apps: readonly Pick<AnyApp, "csp">[],
+  apps: readonly Declared[],
 ): Layer.Layer<never, never, HttpRouter.HttpRouter> => securityHeadersFor(pageSourcesOf(apps));
+
+/** @internal */
+export const pageHeadersOf = (apps: readonly Declared[]): Readonly<Record<string, string>> =>
+  serverPageHeaders(pageSourcesOf(apps));

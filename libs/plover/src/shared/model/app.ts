@@ -31,6 +31,7 @@ export interface App<
     BrowserHost.HtmlRoot<Elements>;
   readonly routes: Routes;
   readonly prerender?: readonly string[];
+  readonly published?: boolean;
   readonly csp?: PageSources;
 }
 
