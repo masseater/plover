@@ -118,7 +118,7 @@ export const ListTodosLive = ListTodos.toLayer(
 );
 ```
 
-Declare the binding in the app's Alchemy stack, in the deploy use case of a new app. Check the cost of any new binding with `cloudflare-caution` before you use it.
+Declare the binding in the app's Alchemy stack, in the deploy use case of a new app. Check the cost of any new binding against the Cloudflare cost rules before you use it.
 
 ## Return a typed error
 
