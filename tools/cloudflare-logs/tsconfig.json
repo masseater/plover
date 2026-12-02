@@ -1,6 +1,6 @@
 {
   "extends": "../../tsconfig.json",
-  "include": ["bin", "*.ts"],
+  "include": ["src", "bin", "*.ts"],
   "compilerOptions": {
     "lib": ["ESNext", "DOM", "DOM.Iterable"]
   }

@@ -4,6 +4,9 @@
   "private": true,
   "description": "Reads the run logs of Cloudflare Workers.",
   "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
   "dependencies": {
     "@distilled.cloud/cloudflare": "catalog:stack",
     "@r_masseater/masseater-utils": "catalog:",
