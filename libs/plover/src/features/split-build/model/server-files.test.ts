@@ -21,6 +21,7 @@ const parsed = (
 test("an exported toLayer call names the layer and the imported service it implements", () =>
   Effect.gen(function* exported() {
     const found = yield* parsed([IMPORT, "export const ListTodosLive = ListTodos.toLayer(build);"]);
+
     expect(found).toStrictEqual({
       file: FILE,
       layers: ["ListTodosLive"],
@@ -32,6 +33,7 @@ test("a toLayer call outside an exported const or on a service that is not impor
   Effect.gen(function* rejected() {
     const hidden = yield* parsed([IMPORT, "const ListTodosLive = ListTodos.toLayer(build);"]);
     const local = yield* parsed(["export const ListTodosLive = ListTodos.toLayer(build);"]);
+
     expect({ hidden, local }).toStrictEqual({
       hidden: {
         message:
@@ -50,6 +52,7 @@ test("a .server.ts file is parsed as TypeScript, so a type assertion with angle 
       IMPORT,
       "export const ListTodosLive = ListTodos.toLayer(<never>build);",
     ]);
+
     expect(found).toStrictEqual({
       file: FILE,
       layers: ["ListTodosLive"],

@@ -25,6 +25,7 @@ test("a query declared without a key gets its class name as the key", () =>
       ],
       Arr.join("\n"),
     );
+
     expect(code).toStrictEqual(Option.some(expected));
   }).pipe(Effect.runPromise));
 
@@ -36,6 +37,7 @@ test("commands, infinite queries and stream queries get their class names too", 
       "class Feed extends Query.InfiniteService<Feed>()({ page }) {}",
       "class Live extends Query.StreamService<Live>()({ success }) {}",
     ]);
+
     expect(
       pipe(
         code,
@@ -56,6 +58,7 @@ test("commands, infinite queries and stream queries get their class names too", 
 test("a command declared without options gets its class name as the only argument", () =>
   Effect.gen(function* bare() {
     const code = yield* derived([PLOVER, "export class Ping extends Command.Service<Ping>()() {}"]);
+
     expect(
       pipe(
         code,
@@ -71,6 +74,7 @@ test("a renamed import of plover's Query is followed", () =>
       "// 日本語のコメントの後でも位置がずれない",
       "export class ReadMemo extends Remote.Service<ReadMemo>()({ success }) {}",
     ]);
+
     expect(
       pipe(
         code,
@@ -87,5 +91,6 @@ test("a Query that is not plover's is left alone", () =>
       'import { Query } from "@effect/ui";',
       'export class ListTodos extends Query.Service<ListTodos>()("todo/ListTodos", { success }) {}',
     ]);
+
     expect(code).toStrictEqual(Option.none());
   }).pipe(Effect.runPromise));

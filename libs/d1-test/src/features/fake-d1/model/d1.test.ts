@@ -24,6 +24,7 @@ const opensAgainAfterClose = Effect.gen(function* opensAgainAfterClose() {
   yield* Effect.promise(() => database.prepare("INSERT INTO notes (body) VALUES ('gone')").run());
   yield* d1.closeDatabase;
   const count = yield* noteCount;
+
   expect(count).toBe(FRESH_NOTES);
 });
 

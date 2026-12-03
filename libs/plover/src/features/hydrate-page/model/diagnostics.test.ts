@@ -104,6 +104,7 @@ const PROBLEM = {
 test("a child that one message mounts again under a new key is recorded with its path and component", () =>
   Effect.gen(function* rekeyed() {
     const events = yield* emittedBy(clicking("rekey"));
+
     expect(events).toStrictEqual([
       {
         eventName: "plover.component.remounted",
@@ -118,6 +119,7 @@ test("a child that one message mounts again under a new key is recorded with its
 test("a message that only updates the page records nothing", () =>
   Effect.gen(function* updated() {
     const events = yield* emittedBy(clicking("count"));
+
     expect(events).toStrictEqual([]);
   }).pipe(Effect.runPromise));
 
@@ -128,6 +130,7 @@ test("a query cache problem is recorded with the query and entry it names", () =
         problems(PROBLEM);
       }),
     );
+
     expect(events).toStrictEqual([
       {
         eventName: "plover.query.problem",

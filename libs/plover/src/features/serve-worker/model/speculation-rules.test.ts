@@ -24,9 +24,12 @@ const fetched = (published: boolean): Effect.Effect<Response> =>
 test("serves the prerender rules of a published app as a speculation rules file", () =>
   Effect.gen(function* published() {
     const response = yield* fetched(true);
+
     expect(response.status).toBe(OK);
     expect(response.headers.get("content-type")).toBe("application/speculationrules+json");
+
     const rules: unknown = yield* Effect.promise(() => response.json());
+
     expect(rules).toStrictEqual({
       prerender: [{ where: { href_matches: "/*" }, eagerness: "moderate" }],
     });
@@ -35,5 +38,6 @@ test("serves the prerender rules of a published app as a speculation rules file"
 test("serves no rules file when no app is published", () =>
   Effect.gen(function* unpublished() {
     const response = yield* fetched(false);
+
     expect(response.status).toBe(MISSING);
   }).pipe(Effect.runPromise));

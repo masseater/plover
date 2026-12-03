@@ -23,5 +23,6 @@ test("registered services are what the browser calls, and the Worker only provid
   expectTypeOf<ServerLayer>().toEqualTypeOf<typeof implementations>();
   expectTypeOf<ServerOut>().toEqualTypeOf<Registered>();
   expectTypeOf<Needs>().toEqualTypeOf<Greeter>();
+
   expect(Greeting.key).toBe("Greeting");
 });

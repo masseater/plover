@@ -43,5 +43,6 @@ export const reopenable = <Binding>({ make, prepare }: Opening<Binding>): Reopen
 
 export const heldBySuite = <Binding>({ current, close }: Reopenable<Binding>): void => {
   beforeAll(() => Effect.runPromise(current), OPEN_TIMEOUT_MS);
+
   afterAll(() => Effect.runPromise(close));
 };

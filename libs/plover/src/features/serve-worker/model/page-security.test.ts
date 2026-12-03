@@ -35,6 +35,7 @@ test("a page of an app that embeds a video is allowed to frame it and is not cro
     const headers = yield* policyOf(
       pageSecurityFor([{ csp: { frame: [VIDEO], image: [THUMBNAILS] } }]),
     );
+
     expect(headers.get("content-security-policy")).toContain(`frame-src ${VIDEO}`);
     expect(headers.get("content-security-policy")).toContain(THUMBNAILS);
     expect(headers.has("cross-origin-embedder-policy")).toBe(false);
@@ -43,6 +44,7 @@ test("a page of an app that embeds a video is allowed to frame it and is not cro
 test("a page of an app that declares nothing keeps the strict policy with credentialless isolation", () =>
   Effect.gen(function* strict() {
     const headers = yield* policyOf(pageSecurityFor([{}]));
+
     expect(headers.get("content-security-policy")).not.toContain("frame-src");
     expect(headers.get("cross-origin-embedder-policy")).toBe("credentialless");
   }).pipe(Effect.runPromise));
@@ -54,6 +56,7 @@ test("apps that declare no sources leave every directive to the strict default",
 test("every page tells the browser to send its reports, CSP violations included, to plover", () =>
   Effect.gen(function* reporting() {
     const headers = yield* policyOf(pageSecurityFor([{}]));
+
     expect(headers.get("reporting-endpoints")).toBe(`default="${REPORTS}"`);
     expect(headers.get("content-security-policy")).toContain("report-to default");
   }).pipe(Effect.runPromise));
@@ -74,6 +77,7 @@ test("a path no route answers still carries the page policy with its 404", () =>
       handler(new Request("https://app.example/missing")),
     );
     yield* Effect.promise(dispose);
+
     expect(response.status).toBe(MISSING);
     expect(response.headers.has("content-security-policy")).toBe(true);
     expect(response.headers.has("strict-transport-security")).toBe(true);
@@ -90,6 +94,7 @@ test("a published app's pages name the speculation rules file and other apps' do
 
 test("the headers for a published app's pages sent outside plover point at its speculation rules", () => {
   const headers = pageHeadersOf([{ csp: { frame: [VIDEO] }, published: true }]);
+
   expect(headers["Speculation-Rules"]).toBe(`"${RULES}"`);
   expect(headers["Content-Security-Policy"]).not.toContain("speculation");
   expect(headers["Content-Security-Policy"]).toContain(`frame-src ${VIDEO}`);

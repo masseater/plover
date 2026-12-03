@@ -91,6 +91,7 @@ const command = (key: string, body: string, headers: Search = {}): Effect.Effect
 test("a query answers GET with its encoded value, which the browser keeps but asks about again each time", () =>
   Effect.gen(function* queries() {
     const catalog = yield* query(Catalog.key, { args: '{"shelf":"a"}' });
+
     expect({ ...catalog, tag: Option.isSome(catalog.tag) }).toStrictEqual({
       status: OK,
       cache: Option.some("private, no-cache"),
@@ -105,6 +106,7 @@ test("a query whose value has not changed since the browser's copy answers 304 w
     const held = { "if-none-match": Option.getOrElse(first.tag, () => "") };
     const again = yield* query(Catalog.key, { args: '{"shelf":"a"}' }, held);
     const other = yield* query(Catalog.key, { args: '{"shelf":"b"}' }, held);
+
     expect([again.status, Option.isNone(again.body), other.status]).toStrictEqual([
       UNCHANGED,
       true,
@@ -116,6 +118,7 @@ test("an infinite query answers the first page without a cursor and the page a c
   Effect.gen(function* pages() {
     const first = yield* query(Feed.key, { args: '{"room":"r"}' });
     const last = yield* query(Feed.key, { args: '{"room":"r"}', cursor: String(LAST_PAGE) });
+
     expect({ first: first.body, last: last.body }).toStrictEqual({
       first: Option.some({ items: [ONE], next: TWO }),
       last: Option.some({ items: [LAST_PAGE] }),
@@ -126,6 +129,7 @@ test("a command answers POST with its message, or 204 when it has none, and is n
   Effect.gen(function* commands() {
     const added = yield* command(Add.key, '{"title":"milk"}');
     const logged = yield* command(Fire.key, '{"title":"rest"}');
+
     expect({ added, logged, fired: fired.includes("rest") }).toStrictEqual({
       added: {
         status: OK,
@@ -147,6 +151,7 @@ test("a typed failure answers 422 with the encoded error, and a defect answers 5
   Effect.gen(function* failing() {
     const rejected = yield* query(Probe.key, { args: '{"mode":"fail"}' });
     const defect = yield* query(Probe.key, { args: '{"mode":"die"}' });
+
     expect(rejected).toStrictEqual({
       status: REJECTED,
       cache: Option.some("no-store"),
@@ -161,6 +166,7 @@ test("arguments that do not fit the service's schema answer 400 before the imple
   Effect.gen(function* invalid() {
     const wrong = yield* query(Probe.key, { args: '{"mode":"explode"}' });
     const garbled = yield* query(Probe.key, { args: "{" });
+
     expect([wrong.status, garbled.status]).toStrictEqual([BAD, BAD]);
   }).pipe(Effect.runPromise));
 
@@ -169,6 +175,7 @@ test("a command sent from another site is refused, and streams and wrong methods
     const foreign = yield* command(Add.key, '{"title":"x"}', { origin: "https://evil.example" });
     const stream = yield* query(Live.key, {});
     const posted = yield* command(Catalog.key, '{"shelf":"a"}');
+
     expect([foreign.status, stream.status, posted.status]).toStrictEqual([
       FORBIDDEN,
       MISSING,

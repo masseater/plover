@@ -106,6 +106,7 @@ test("a query, an infinite query and a stream called in the browser answer with 
     const first = yield* called(Feed, { room: "r" });
     const last = yield* called(Feed, { room: "r" }, Option.some(LAST_PAGE));
     const streamed = yield* called(Live, {});
+
     expect({ shelf, first, last, streamed }).toStrictEqual({
       shelf: ["a-1", "a-2"],
       first: { items: [ONE], next: TWO },
@@ -118,6 +119,7 @@ test("a command called in the browser returns its message, and a message-free co
   Effect.gen(function* commands() {
     const added = yield* called(Add, { title: "milk" });
     yield* called(Fire, { title: "from the browser" });
+
     expect({ added, fired: fired.includes("from the browser") }).toStrictEqual({
       added: "MILK",
       fired: true,
@@ -131,6 +133,7 @@ test("a typed failure reaches the browser as the same error, and a defect arrive
       Effect.flip,
     );
     const defect = yield* called(Probe, { mode: "die" }).pipe(Effect.as("answered"), Effect.exit);
+
     expect(rejected.error).toBe(REJECTION);
     expect(String(defect)).toContain("Internal server error");
     expect(String(defect)).not.toContain(SECRET);
@@ -142,6 +145,7 @@ test("a command answers the queries it invalidates in the same request, so their
     yield* called(Add, { title: "b" });
     const greeting = yield* called(Greeting, {});
     const shelf = yield* called(Catalog, { shelf: "b" });
+
     expect({ greeting, shelf }).toStrictEqual({ greeting: "hello test", shelf: ["b-1", "b-2"] });
     expect(requests.slice(sent)).toStrictEqual(["POST /_api/Add"]);
   }).pipe(Effect.scoped, Effect.provide(environment), Effect.runPromise));
@@ -152,6 +156,7 @@ test("a refreshed answer is used once, and the next fetch of the query goes to t
     yield* called(Greeting, {});
     const sent = requests.length;
     yield* called(Greeting, {});
+
     expect(requests.slice(sent)).toStrictEqual(["GET /_api/Greeting?args=%7B%7D"]);
   }).pipe(Effect.scoped, Effect.provide(environment), Effect.runPromise));
 
@@ -159,6 +164,7 @@ test("a query the Worker could not answer for a moment is sent again", () =>
   Effect.gen(function* retried() {
     const sent = requests.length;
     const shelf = yield* called(Catalog, { shelf: FLAKY });
+
     expect(shelf).toStrictEqual([`${FLAKY}-1`, `${FLAKY}-2`]);
     expect({ refused, served: requests.slice(sent) }).toStrictEqual({
       refused: [expect.stringContaining(FLAKY)],

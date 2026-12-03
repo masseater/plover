@@ -48,6 +48,7 @@ const posted = (
 test("a report the browser sends, such as a CSP violation, is logged with its type and page", () =>
   Effect.gen(function* reported() {
     const { status, logged } = yield* posted([violation]);
+
     expect(status).toBe(NO_CONTENT);
     expect(logged).toMatchObject([
       {
@@ -64,6 +65,7 @@ test("a report the browser sends, such as a CSP violation, is logged with its ty
 test("a body that is not a list of reports is refused", () =>
   Effect.gen(function* refused() {
     const { status, logged } = yield* posted({});
+
     expect(status).toBe(BAD);
     expect(logged).toStrictEqual([]);
   }).pipe(Effect.runPromise));

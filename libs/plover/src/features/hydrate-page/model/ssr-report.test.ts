@@ -13,6 +13,7 @@ test("a query the server did not answer within its budget is reported with its c
     "~deferred": ["/Page/Feature"],
     "~query": { Fast: CACHED },
   };
+
   expect(ssrReport(state)).toStrictEqual({
     deferredQueries: ["/Page.slow", "/Page/Child[a].late"],
     deferredLayers: ["/Page/Feature"],
@@ -22,5 +23,6 @@ test("a query the server did not answer within its budget is reported with its c
 
 test("a page whose data all arrived reports nothing deferred", () => {
   const state = { "/Page": { model: {}, queries: { fast: ANSWERED } }, "~static": true };
+
   expect(ssrReport(state)).toStrictEqual({ deferredQueries: [], deferredLayers: [], static: true });
 });

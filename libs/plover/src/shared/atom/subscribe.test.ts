@@ -29,11 +29,13 @@ test("a component hears the current value of an atom first, then every change as
     yield* Effect.yieldNow;
     registry.set(count, THIRD);
     const received = yield* Fiber.join(messages);
+
     expect(received).toStrictEqual([FIRST, SECOND, THIRD]);
   }).pipe(Effect.scoped, Effect.provide(AtomRegistry.layer), Effect.runPromise));
 
 test("the key of a subscription is its name, so the runtime starts it once", () => {
   const subscription = subscribe(Atom.make(FIRST), "count", (value) => value);
+
   expect(subscription.key).toBe("count");
 });
 
@@ -50,6 +52,7 @@ test("a subscription to one atom does not hear another atom in the same registry
     registry.set(second, "z");
     registry.set(first, "c");
     const received = yield* Fiber.join(heard);
+
     expect(received).toStrictEqual(["a", "c"]);
   }).pipe(Effect.scoped, Effect.provide(AtomRegistry.layer), Effect.runPromise));
 
@@ -59,5 +62,6 @@ test("a message is built from each value by the function the component gives", (
     const messages = yield* subscribe(count, "count", (value) => ({
       doubled: value * SECOND,
     })).stream.pipe(Stream.take(FIRST), Stream.runCollect);
+
     expect(messages).toStrictEqual([{ doubled: SECOND }]);
   }).pipe(Effect.scoped, Effect.provide(AtomRegistry.layer), Effect.runPromise));

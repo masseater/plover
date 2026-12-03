@@ -105,7 +105,7 @@ const remountLog = (onRemount: (mounted: MessageLog.Mounted) => void): MessageLo
   const state = { watch: Option.none<Watch>() };
   return {
     enabled: true,
-    record: (entry) => {
+    record: (entry): void => {
       const lifecycle = lifecycleOf(entry);
       const fact = pipe(
         lifecycle,

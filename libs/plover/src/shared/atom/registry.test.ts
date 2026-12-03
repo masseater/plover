@@ -13,6 +13,7 @@ test("an atom runtime and the host that mounts the app read the same Reactivity"
     const registry = yield* AtomRegistry.AtomRegistry;
     const host = yield* Reactivity.Reactivity;
     const fromAtom = yield* AtomRegistry.getResult(registry, reactivityOfRuntime);
+
     expect(fromAtom).toBe(host);
   }).pipe(Effect.scoped, Effect.provide(registryLayer), Effect.runPromise));
 
@@ -36,5 +37,6 @@ test("a write through an atom invalidates the keys that the host's queries regis
     registry.mount(mutates);
     registry.set(mutates, "go");
     const key = yield* Deferred.await(invalidated);
+
     expect(key).toBe(KEY);
   }).pipe(Effect.scoped, Effect.provide(registryLayer), Effect.runPromise));

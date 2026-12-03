@@ -53,6 +53,7 @@ test("a streaming query and a streaming command deliver every element over the W
     const call = yield* client;
     const live = yield* Stream.runCollect(call(Live.key, {}));
     const watched = yield* Stream.runCollect(call(Watch.key, {}));
+
     expect({ live, watched }).toStrictEqual({ live: LIVE, watched: WATCHED });
   }).pipe(Effect.scoped, Effect.provide(environment), Effect.runPromise));
 
@@ -61,6 +62,7 @@ test("a stream's typed failure reaches the caller unchanged, and its defect is h
     const call = yield* client;
     const rejected = yield* Stream.runCollect(call(Drip.key, { mode: "fail" })).pipe(Effect.flip);
     const defect = yield* Stream.runCollect(call(Drip.key, { mode: "die" })).pipe(Effect.exit);
+
     expect(rejected).toBe(REJECTION);
     expect(String(defect)).toContain("Internal server error");
     expect(String(defect)).not.toContain(SECRET);

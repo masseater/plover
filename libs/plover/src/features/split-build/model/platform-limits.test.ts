@@ -37,6 +37,7 @@ test("an asset over 25 MiB and a Worker over 64 MiB are named with their size", 
     assets: [{ path: "video/intro.mp4", bytes: ASSET_MIB * MIB + OVER }],
     worker: [{ path: "index.js", bytes: WORKER_MIB * MIB + OVER }],
   });
+
   expect(problems).toHaveLength(TWO_PROBLEMS);
   expect(problems[FIRST]).toContain("video/intro.mp4");
   expect(problems[SECOND]).toContain("64 MiB");
@@ -44,6 +45,7 @@ test("an asset over 25 MiB and a Worker over 64 MiB are named with their size", 
 
 test("more than 100,000 assets is a problem", () => {
   const assets = Arr.makeBy(ASSET_FILES + OVER, (index) => ({ path: `a/${index}`, bytes: OVER }));
+
   expect(limitProblems({ ...fits, assets })).toHaveLength(ONE_PROBLEM);
 });
 
@@ -54,6 +56,7 @@ test("_headers over 100 rules or with a line over 2,000 characters is a problem,
     ...fits,
     headers: `/*\n  Content-Security-Policy: ${Str.repeat(LINE_CHARACTERS)("a")}\n`,
   });
+
   expect([many.length, exact.length, long.length]).toStrictEqual([ONE_PROBLEM, NONE, ONE_PROBLEM]);
   expect(long[FIRST]).toContain("line 2");
 });
@@ -69,6 +72,7 @@ test("two rules that both set Cache-Control for the same pattern are a problem, 
     headers:
       "/assets/*\n  Cache-Control: public, max-age=31536000\n/assets/*\n  ! Cache-Control\n  Cache-Control: no-cache\n",
   });
+
   expect([joined.length, detached.length]).toStrictEqual([ONE_PROBLEM, NONE]);
 });
 
@@ -83,6 +87,7 @@ test("only the Worker's modules count toward its size, not source maps or the Vi
       { path: "chunk.mjs", bytes: OVER },
     ],
   });
+
   expect(problems).toStrictEqual([]);
 });
 
@@ -95,5 +100,6 @@ test("modules in subdirectories and Wasm count toward the Worker size", () => {
       { path: "wasm/engine.wasm", bytes: half + OVER },
     ],
   });
+
   expect(problems).toHaveLength(ONE_PROBLEM);
 });

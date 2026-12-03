@@ -167,6 +167,7 @@ test("a query, a command and an HTTP route written next to the app run in the Wo
     const url = yield* Effect.promise(() => miniflare.ready);
     const answers = yield* workerAnswers(miniflare);
     const browser = yield* browserClicks(url);
+
     expect({ serverCode, answers, browser, violations: policyViolations() }).toStrictEqual({
       serverCode: { client: false, worker: true },
       answers: {
@@ -191,6 +192,7 @@ test("the framework traces a page load and a click from the browser through the 
       { render: pageRender, rest: restCall, browser: browserTelemetry },
       { concurrency: 1 },
     );
+
     expect(render).toMatchObject({
       root: { traceId: render.request.traceId },
       request: { attributes: { "http.route": "*", "http.response.status_code": 200 } },
@@ -230,6 +232,7 @@ test("invalidating a Reactivity key from a command makes the page's queries fetc
     const miniflare = yield* withMiniflare;
     const url = yield* Effect.promise(() => miniflare.ready);
     const { before, after } = yield* browserRefresh(url);
+
     expect(after).toBeGreaterThan(before);
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
 
@@ -239,5 +242,6 @@ test("a command answers the queries it invalidates in its own response, so the p
     const miniflare = yield* withMiniflare;
     const url = yield* Effect.promise(() => miniflare.ready);
     const added = yield* browserAdd(url);
+
     expect(added).toStrictEqual({ calls: 0, todos: ["first", "second"] });
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));

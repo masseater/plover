@@ -30,11 +30,13 @@ const answer = (
 test("a build asset that the serving version does not have answers 404 instead of a page, so an old tab fails fast", () =>
   Effect.gen(function* missing() {
     const chunk = yield* answer("/assets/app-a1b2c3.js");
+
     expect(chunk).toStrictEqual({ status: MISSING, type: "text/plain", cache: "no-store" });
   }).pipe(Effect.runPromise));
 
 test("a page whose path only starts like the assets folder still renders", () =>
   Effect.gen(function* rendered() {
     const other = yield* answer("/assets-guide");
+
     expect(other.status).toBe(OK);
   }).pipe(Effect.runPromise));

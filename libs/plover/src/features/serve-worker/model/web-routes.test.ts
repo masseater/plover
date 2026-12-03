@@ -40,6 +40,7 @@ test("serves each listed method with the web handler and leaves the others unrou
     const get = yield* answer("GET", "/echo/a/b");
     const post = yield* answer("POST", "/echo/a");
     const put = yield* answer("PUT", "/echo/a");
+
     expect({ get, post, put: put.status }).toStrictEqual({
       get: { status: 200, body: "GET /echo/a/b" },
       post: { status: 200, body: "POST /echo/a" },
@@ -50,5 +51,6 @@ test("serves each listed method with the web handler and leaves the others unrou
 test("answers a rejected web handler with a 500", () =>
   Effect.gen(function* down() {
     const { status } = yield* answer("GET", "/down");
+
     expect(status).toBe(DEFECT);
   }).pipe(Effect.runPromise));

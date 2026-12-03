@@ -15,6 +15,7 @@ test("the generated types file groups imports as packages, then # aliases, then 
       entry: true,
       app: false,
     });
+
     expect(code).toBe(
       pipe(
         [
