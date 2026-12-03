@@ -2,7 +2,6 @@
 
 This workspace is a full-stack framework for Effect UI apps that run on Cloudflare Workers.
 
-- Every feature and fix starts with a failing test. Behavior that has no test gets one before it changes.
 - plover owns every Cloudflare pitfall an app could fall into: handle it by design, or fail the build or the start with a message that says the fix.
 - Cloudflare Workers support is mandatory. Test every change by building `apps/plover-todo` and running it in Miniflare.
 - The framework traces every app by itself in the Worker and the browser. A change that stops any of those signals is a regression, and `apps/plover-todo` checks them end to end.
@@ -12,5 +11,4 @@ This workspace is a full-stack framework for Effect UI apps that run on Cloudfla
 - The bundled skills in `skills/` cover only the API plover itself adds. How to use Effect, Effect UI, Alchemy or Cloudflare as they are is not a plover skill. When a procedure is frequent enough to need a skill, make it a feature of plover instead and delete the skill.
 - Apps run on Effect UI and plover only, with no React runtime. Shared Effect UI parts live in `libs/ui`.
 - plover must do everything TanStack Start, Elysia and TanStack Query did for the apps: prerendering to static assets, REST URLs and infinite queries. Static sites are plover apps too.
-- A breaking API change is fine. Change every app in the same flow and write the migration procedure as a skill.
-- Measure performance before and after every change that could move it.
+- Write the migration procedure of a breaking API change as a skill.
