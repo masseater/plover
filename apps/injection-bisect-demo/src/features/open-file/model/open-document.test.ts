@@ -42,6 +42,7 @@ it.effect("ends as failed instead of reading when the read dies", () =>
       picked: { name: "a.txt", load: (): Promise<ArrayBuffer> => Promise.resolve(detached()) },
       read,
     });
+
     expect(Opened.guards.Failed(opened)).toBe(true);
   }),
 );
@@ -56,6 +57,7 @@ it.effect("keeps only the first MAX_CHARS characters of a long file and says so"
       Read: ({ text, unreadable }) => [text.length, unreadable.length],
       Failed: () => [],
     });
+
     expect(kept).toStrictEqual([MAX_CHARS, ONE_NOTE]);
   }),
 );
