@@ -6,21 +6,11 @@ description: >
   Worker the services the implementation needs through the layer of server, reading Cloudflare
   bindings, returning typed errors, and choosing between a plain, an infinite, a streaming and a
   no-result call, with the URL and status codes each one uses. A new app is created first.
-metadata:
-  purpose: >
-    Let an AI put server logic beside the screen that uses it, keep it out of the browser bundle,
-    and call it from the browser with types, without writing an endpoint or a fetch call.
-  type: core
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-sources:
-  - "masseater/masseater.dev:libs/plover/src/features/split-build/**"
-  - "masseater/masseater.dev:libs/plover/src/features/serve-worker/**"
-  - "masseater/masseater.dev:libs/plover/src/shared/lib/remote.ts"
-  - "masseater/masseater.dev:apps/plover-todo/src/**"
 ---
 
 # write-server-code
+
+This skill exists to let an AI put server logic beside the screen that uses it, keep it out of the browser bundle, and call it from the browser with types, without writing an endpoint or a fetch call.
 
 A query reads data and a command changes it. Both are Effect UI services. The browser and the Worker share the declaration, and only the Worker holds the implementation.
 
@@ -254,3 +244,5 @@ The browser bundle contains the declaration module. Put keys and tokens only in 
 ### MEDIUM: Adding fetch calls or API routes for the same work
 
 plover already serves every query and command at `<base>_api/<key>`. A second endpoint is a second source of truth for the same types. When something other than the app's own browser must call the Worker, add an HTTP route to the `http` option of `server` instead.
+
+This skill describes [`libs/plover/src/features/split-build`](../../src/features/split-build), [`libs/plover/src/features/serve-worker`](../../src/features/serve-worker), [`libs/plover/src/shared/lib/remote.ts`](../../src/shared/lib/remote.ts) and [`apps/plover-todo/src`](../../../../apps/plover-todo/src).

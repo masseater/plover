@@ -5,20 +5,17 @@ description: >
   for a person or a sequence of steps that must not repeat: effect/workflow definitions, activities,
   durable sleeps and signals, the Cloudflare Workflows engine of Alchemy, and starting a run from
   server code.
-metadata:
-  purpose: >
-    Let an AI write a durable process with the official Effect workflow module and run it on
-    Cloudflare, with the same code in tests and in production.
-  type: core
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-requires:
-  - declare-plover-stack
 ---
 
 # write-workflows
 
+This skill exists to let an AI write a durable process with the official Effect workflow module and run it on Cloudflare, with the same code in tests and in production.
+
 A workflow is a series of steps whose results are stored, so a run that is interrupted resumes after its last finished step. The definition is `effect/workflow`. Alchemy runs it on Cloudflare Workflows with `Cloudflare.Workflows.NativeEngine`, and the same code runs in memory in tests. plover adds no workflow type. The workflow lives in a second Worker of the same stack.
+
+## 前提
+
+- <skill:@masseater.dev/plover#declare-plover-stack>
 
 ## Define it
 

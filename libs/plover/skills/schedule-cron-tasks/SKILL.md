@@ -4,20 +4,11 @@ description: >
   Use when a plover app must run a task on a schedule, such as a nightly cleanup or a periodic
   sync: a cron trigger declared with Cloudflare.Workers.cron in a second Alchemy Worker of the
   same stack, expressed in UTC, with the run reported through logs.
-metadata:
-  purpose: >
-    Let an AI add a scheduled task with the official Alchemy cron API, and keep its schedule and
-    its handler in one place.
-  type: core
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-requires:
-  - declare-plover-stack
-sources:
-  - "masseater/masseater.dev:apps/task-cache/alchemy.run.ts"
 ---
 
 # schedule-cron-tasks
+
+This skill exists to let an AI add a scheduled task with the official Alchemy cron API, and keep its schedule and its handler in one place.
 
 One call declares both halves of a scheduled Worker: `Cloudflare.Workers.cron(expression, handler)` attaches the expression at deploy time and registers the `scheduled` listener that runs the handler. plover adds no cron type. The task lives in a second Worker of the same stack.
 
@@ -39,6 +30,10 @@ export default class Nightly extends Cloudflare.Worker<Nightly>()(
 ```
 
 Register `cron` once for each schedule. Each handler runs only for fires of its own expression.
+
+## 前提
+
+- <skill:@masseater.dev/plover#declare-plover-stack>
 
 ## Write the expression in UTC
 
@@ -64,3 +59,5 @@ Test the handler as an Effect with its dependencies provided, and read the stack
 ### MEDIUM: Doing a long job inside the handler
 
 A handler has the Worker's limits. Hand the job to a queue or a workflow.
+
+This skill describes [`apps/task-cache/alchemy.run.ts`](../../../../apps/task-cache/alchemy.run.ts).

@@ -5,25 +5,19 @@ description: >
   Worker runs in Miniflare, Chrome drives it through Playwright, server code is absent from the
   browser bundle, and the traces of both sides are asserted with tailWorker. Applies before any
   plover change is called done.
-metadata:
-  purpose: >
-    Give an AI the one test shape that proves the split, the calls and the measurement of a
-    plover app on the real Workers runtime, so a green build is never taken as proof.
-  type: core
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-requires:
-  - start-plover-app
-sources:
-  - "masseater/masseater.dev:apps/plover-todo/src/app/todos.test.ts"
-  - "masseater/masseater.dev:apps/plover-todo/src/app/todos.test.support.ts"
 ---
 
 # test-plover-app
 
+This skill exists to give an AI the one test shape that proves the split, the calls and the measurement of a plover app on the real Workers runtime, so a green build is never taken as proof.
+
 A plover app is correct only when it works on the Workers runtime. A mock of the Worker or of its routes does not prove that, and a build does not either, because the build passes even when the Worker fails to load. The test therefore builds the app, runs the built output in Miniflare, and drives it with a real browser.
 
 The sample app's test and its support module are the model. Copy their structure for another app and change the names.
+
+## 前提
+
+- <skill:@masseater.dev/plover#start-plover-app>
 
 ## What the test proves
 
@@ -60,3 +54,5 @@ A page that renders on the Worker can still fail to hydrate. Drive a real browse
 ### MEDIUM: Closing the page without `runBeforeUnload`
 
 The browser exports its spans when the page unloads. Closing it abruptly can drop the last spans, and the assertion waits until its timeout.
+
+This skill describes [`apps/plover-todo/src/app/todos.test.ts`](../../../../apps/plover-todo/src/app/todos.test.ts) and [`apps/plover-todo/src/app/todos.test.support.ts`](../../../../apps/plover-todo/src/app/todos.test.support.ts).

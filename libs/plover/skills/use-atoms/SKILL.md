@@ -4,26 +4,19 @@ description: >
   Use when a plover app needs browser state that components read and commands write, state derived
   from query results, or an atom that runs an effect: atoms from effect/reactivity, subscribe from
   @masseater.dev/plover/atom, and the AtomRegistry and Reactivity that plover already provides.
-metadata:
-  purpose: >
-    Let an AI add atoms to a plover app with no registry, no Reactivity layer and no tracer, and keep
-    atoms and Effect UI queries on one Reactivity.
-  type: core
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-requires:
-  - write-server-code
-sources:
-  - "masseater/masseater.dev:libs/plover/src/shared/atom/**"
-  - "masseater/masseater.dev:libs/plover/src/app/atom.ts"
-  - "masseater/masseater.dev:apps/plover-todo/src/entities/count/**"
 ---
 
 # use-atoms
 
+This skill exists to let an AI add atoms to a plover app with no registry, no Reactivity layer and no tracer, and keep atoms and Effect UI queries on one Reactivity.
+
 effect-atom lives in `effect/reactivity` (`Atom`, `AtomRegistry`, `Reactivity`). `@effect/atom-react` is for React, so a plover app does not use it.
 
 plover provides one `AtomRegistry` and one `Reactivity` in the browser and in the Worker. An app provides nothing.
+
+## 前提
+
+- <skill:@masseater.dev/plover#write-server-code>
 
 ## Read an atom in a component
 
@@ -46,3 +39,5 @@ Build them with `Atom.runtime(layer)`. plover adds the browser's tracer to every
 - Providing `AtomRegistry` or `Reactivity` in the app, or using `@effect/atom-react`. plover already provides one registry and one `Reactivity`, and a second one splits the invalidations.
 - Adding a tracer to an atom runtime. plover already registers one.
 - Reading an atom on the server. A subscription does not run there.
+
+This skill describes [`libs/plover/src/shared/atom`](../../src/shared/atom), [`libs/plover/src/app/atom.ts`](../../src/app/atom.ts) and [`apps/plover-todo/src/entities/count`](../../../../apps/plover-todo/src/entities/count).

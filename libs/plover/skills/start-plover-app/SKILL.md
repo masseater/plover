@@ -6,24 +6,17 @@ description: >
   first query and command, the *.server.ts file, app.ts, the optional server entry, the first build
   and the Alchemy stack that deploys it. For what plover is and whether to use it, the discovery
   skill answers.
-metadata:
-  purpose: >
-    Give an AI the exact files and order to create a working plover app and to check that it built,
-    so a new app needs no copying from another app by guesswork.
-  type: lifecycle
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-requires:
-  - discover-plover
-sources:
-  - "masseater/masseater.dev:libs/plover/src/app/**"
-  - "masseater/masseater.dev:libs/plover/src/features/split-build/**"
-  - "masseater/masseater.dev:apps/plover-todo/**"
 ---
 
 # start-plover-app
 
+This skill exists to give an AI the exact files and order to create a working plover app and to check that it built, so a new app needs no copying from another app by guesswork.
+
 A plover app is a Vite project with a few file conventions. plover generates the browser entry, the HTML page and the Worker from them, so an app that follows the conventions needs no further setup. The smallest working app is the sample app of the framework, and every file below has a counterpart there.
+
+## 前提
+
+- <skill:@masseater.dev/plover#discover-plover>
 
 ## The files of an app
 
@@ -96,3 +89,5 @@ Alchemy is not compatible with `@cloudflare/vite-plugin`, and plover already run
 ### MEDIUM: Not committing generated/plover.ts
 
 The generated file carries the types of `server`. Without it, a fresh checkout cannot type-check until the first build.
+
+This skill describes [`libs/plover/src/app`](../../src/app), [`libs/plover/src/features/split-build`](../../src/features/split-build) and [`apps/plover-todo`](../../../../apps/plover-todo).

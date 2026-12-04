@@ -5,22 +5,17 @@ description: >
   update, or when every app that uses plover must move to a new version together: the list of
   breaking changes with the edit each one needs, and how to add an entry in the same change that
   breaks the API.
-metadata:
-  purpose: >
-    Let an AI move any plover app to the current plover in one pass, and make the author of a
-    breaking change leave the migration beside it.
-  type: lifecycle
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-requires:
-  - discover-plover
-sources:
-  - "masseater/masseater.dev:libs/plover/src/app/**"
 ---
 
 # upgrade-plover-app
 
+This skill exists to let an AI move any plover app to the current plover in one pass, and make the author of a breaking change leave the migration beside it.
+
 The owner is the only user and maintainer of plover, and every app that uses it is the owner's. plover therefore breaks its API whenever that is the better design, with no alias, no deprecation period and no compatibility layer. Every app moves to the new version together, in the same change when it can.
+
+## 前提
+
+- <skill:@masseater.dev/plover#discover-plover>
 
 ## Move an app
 
@@ -47,3 +42,5 @@ Delete it. The apps move now, and an alias hides the apps that were missed.
 ### HIGH: Breaking the API without an entry
 
 The next AI that opens an app finds a build error with no explanation. Write the entry in the same change.
+
+This skill describes [`libs/plover/src/app`](../../src/app).

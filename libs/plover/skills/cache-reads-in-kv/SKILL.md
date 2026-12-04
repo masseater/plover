@@ -4,20 +4,17 @@ description: >
   Use when an expensive read in a plover app must be cached and dropped when the data changes: a KV
   namespace in the stack, reading and writing through the KV binding in server code, expiry with a
   TTL, and what eventual consistency means for a cache.
-metadata:
-  purpose: >
-    Let an AI cache a read with the official Alchemy KV API, and choose between KV and a database
-    read by how stale the value may be.
-  type: core
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-requires:
-  - declare-plover-stack
 ---
 
 # cache-reads-in-kv
 
+This skill exists to let an AI cache a read with the official Alchemy KV API, and choose between KV and a database read by how stale the value may be.
+
 KV is copied to every city. A read is fast everywhere, and a write reaches the other cities within about a minute. Until then a read elsewhere can return the old value or nothing. plover adds no cache type. Declare a namespace in the stack, bind it to the website, and use the native binding.
+
+## 前提
+
+- <skill:@masseater.dev/plover#declare-plover-stack>
 
 ## Decide whether KV fits
 

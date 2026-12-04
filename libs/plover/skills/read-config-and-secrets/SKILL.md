@@ -4,22 +4,17 @@ description: >
   Use when server code in a plover app reads configuration or a secret, such as an API key, a
   public setting that differs by stage, or a token shared by several apps: Effect Config in the
   stack, the website env, Redacted values in server code, and the shared secrets store.
-metadata:
-  purpose: >
-    Let an AI give server code a typed setting or secret with the official Effect Config and
-    Alchemy binding, and keep it out of the browser bundle and the logs.
-  type: core
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-requires:
-  - declare-plover-stack
-sources:
-  - "masseater/masseater.dev:apps/kikite/alchemy.run.ts"
 ---
 
 # read-config-and-secrets
 
+This skill exists to let an AI give server code a typed setting or secret with the official Effect Config and Alchemy binding, and keep it out of the browser bundle and the logs.
+
 A setting is read in the stack with `effect/Config`, and Alchemy binds it to the Worker as a secret. plover adds no config API. The value comes from the environment of whoever runs the deploy, so it differs by stage and by profile without any code.
+
+## 前提
+
+- <skill:@masseater.dev/plover#declare-plover-stack>
 
 ## Bind it in the stack
 
@@ -74,3 +69,5 @@ A `string` secret appears in traces and logs. Wrap it in `Redacted` at the point
 ### HIGH: Reading a secret in a shared module
 
 The browser build includes shared modules. Read it in a `*.server.ts` file.
+
+This skill describes [`apps/kikite/alchemy.run.ts`](../../../../apps/kikite/alchemy.run.ts).

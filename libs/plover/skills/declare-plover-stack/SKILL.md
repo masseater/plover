@@ -4,21 +4,11 @@ description: >
   Use when a plover app needs a Cloudflare resource such as D1, R2, KV or a Queue, a second Worker
   for background work, a custom domain, Cloudflare Access in front of the app, or a secret: the
   Alchemy stack of the app, the env of its website, and how server code reads the bindings.
-metadata:
-  purpose: >
-    Let an AI add a Cloudflare resource to a plover app with the official Alchemy API and the
-    owner's account helpers, and read it in server code, without a plover wrapper.
-  type: lifecycle
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-requires:
-  - start-plover-app
-sources:
-  - "masseater/masseater.dev:apps/portfolio/alchemy.run.ts"
-  - "masseater/masseater.dev:infra/cloudflare-account/AGENTS.md"
 ---
 
 # declare-plover-stack
+
+This skill exists to let an AI add a Cloudflare resource to a plover app with the official Alchemy API and the owner's account helpers, and read it in server code, without a plover wrapper.
 
 plover owns the `*.server.ts` split, the HTTP routes derived from queries and commands, the Worker entry, prerendering, the Cloudflare limits and the tracing. Everything else on Cloudflare is the official Alchemy API, used directly. plover adds no binding layer and no wrapper for any resource.
 
@@ -52,6 +42,10 @@ export default Stack(
   }),
 );
 ```
+
+## 前提
+
+- <skill:@masseater.dev/plover#start-plover-app>
 
 ## Read a binding in server code
 
@@ -101,3 +95,5 @@ A binding exists only while a request runs. Read it inside a layer or an effect 
 ### MEDIUM: Hand-writing a wrangler file
 
 Alchemy generates the Worker's configuration from the stack. A `wrangler` file is a second source of truth.
+
+This skill describes [`apps/portfolio/alchemy.run.ts`](../../../../apps/portfolio/alchemy.run.ts) and [`infra/cloudflare-account/AGENTS.md`](../../../../infra/cloudflare-account/AGENTS.md).

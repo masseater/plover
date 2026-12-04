@@ -4,22 +4,17 @@ description: >
   Use when a plover app must store files in R2 or accept a file from the browser: a Japan bucket in
   the stack, reading and writing through the bucket binding in server code, presigned URLs for
   direct browser uploads and downloads, public hosts, and lifecycle rules that expire objects.
-metadata:
-  purpose: >
-    Let an AI store and serve files with the official Alchemy R2 API, and let the browser upload
-    without sending the bytes through the Worker.
-  type: core
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-requires:
-  - declare-plover-stack
-sources:
-  - "masseater/masseater.dev:infra/cloudflare-account/AGENTS.md"
 ---
 
 # store-files-in-r2
 
+This skill exists to let an AI store and serve files with the official Alchemy R2 API, and let the browser upload without sending the bytes through the Worker.
+
 R2 stores objects under keys with no egress fees. plover adds no storage type. Declare a bucket in the stack, bind it to the website, and use the native R2 binding in server code.
+
+## 前提
+
+- <skill:@masseater.dev/plover#declare-plover-stack>
 
 ## Declare the bucket
 
@@ -88,3 +83,5 @@ Presign the URL and let the browser upload directly.
 ### HIGH: Signing a key the caller chose
 
 Build the key on the server from the user's identity.
+
+This skill describes [`infra/cloudflare-account/AGENTS.md`](../../../../infra/cloudflare-account/AGENTS.md).

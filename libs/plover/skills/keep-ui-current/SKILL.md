@@ -4,20 +4,17 @@ description: >
   Use when data shown in a plover app must stay current after a change: reactivityKeys on queries,
   invalidates and optimistic on commands, how a write reaches the screens of the same browser, and
   how to reach other open browsers with staleTime or a push channel.
-metadata:
-  purpose: >
-    Let an AI write queries and commands with keys so that every screen of a browser that shows the
-    data stays current, and choose a way to reach other browsers.
-  type: core
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-requires:
-  - write-server-code
 ---
 
 # keep-ui-current
 
+This skill exists to let an AI write queries and commands with keys so that every screen of a browser that shows the data stays current, and choose a way to reach other browsers.
+
 There is no client store to sync by hand. Server state reaches the UI only through queries, and keys decide which queries refetch. Effect UI gives `reactivityKeys` on queries and `invalidates` and `optimistic` on commands, all on `effect/reactivity`, and plover provides the one `Reactivity` that the browser uses.
+
+## 前提
+
+- <skill:@masseater.dev/plover#write-server-code>
 
 ## Name the keys
 

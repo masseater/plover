@@ -4,23 +4,17 @@ description: >
   Use when a plover app must store and read relational data in D1: a Japan database with committed
   SQL migrations in the stack, the D1 client of Effect SQL in server code, schemas decoded with
   Effect Schema, atomic writes with batch, and a test against a real migrated database.
-metadata:
-  purpose: >
-    Let an AI add a table and read and write it from server code with the official Effect SQL D1
-    client, with migrations that deploy by themselves.
-  type: core
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-requires:
-  - declare-plover-stack
-sources:
-  - "masseater/masseater.dev:infra/cloudflare-account/src/features/relocate-database/**"
-  - "masseater/masseater.dev:libs/d1-test/AGENTS.md"
 ---
 
 # store-data-in-d1
 
+This skill exists to let an AI add a table and read and write it from server code with the official Effect SQL D1 client, with migrations that deploy by themselves.
+
 D1 is used through `@effect/sql-d1`, the official Effect SQL driver. plover wraps nothing. Queries are Effects with `SqlError` in the error channel, and each one is a span.
+
+## 前提
+
+- <skill:@masseater.dev/plover#declare-plover-stack>
 
 ## Declare the database and its migrations
 
@@ -94,3 +88,5 @@ A bare `D1.Database` is placed by Cloudflare. Use `japanDatabase`.
 ### MEDIUM: Using a transaction
 
 `withTransaction` does not exist on this driver. Use `batch`.
+
+This skill describes [`infra/cloudflare-account/src/features/relocate-database`](../../../../infra/cloudflare-account/src/features/relocate-database) and [`libs/d1-test/AGENTS.md`](../../../d1-test/AGENTS.md).

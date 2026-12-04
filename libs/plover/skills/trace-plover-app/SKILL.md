@@ -5,20 +5,11 @@ description: >
   to a browser click must be found, traces and logs must be kept by deploying with
   withWorkersTracing, or a change to plover or to an app must be checked for a lost span. Adding an
   app's own spans belongs to @r_masseater/masseater-utils/workers-tracing.
-metadata:
-  purpose: >
-    Make the automatic measurement of a plover app something an AI can state, find in production,
-    and protect against regressions.
-  type: core
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-sources:
-  - "masseater/masseater.dev:libs/plover/src/features/serve-worker/model/telemetry.ts"
-  - "masseater/masseater.dev:libs/plover/src/features/hydrate-page/**"
-  - "masseater/masseater.dev:apps/plover-todo/src/app/todos.test.ts"
 ---
 
 # trace-plover-app
+
+This skill exists to make the automatic measurement of a plover app something an AI can state, find in production, and protect against regressions.
 
 Measurement is the first requirement of plover. The framework starts the tracing of the Worker and of the browser by itself. An app writes no tracer, no exporter and no instrumentation.
 
@@ -92,3 +83,5 @@ Use the trace ID of the browser span. Requests from many clicks overlap in time.
 ### MEDIUM: Treating a missing browser span as a browser bug
 
 Check the `_otlp` paths first. The Worker must serve `POST <base>_otlp/v1/traces` and `<base>_otlp/v1/logs`, and the Worker accepts only same-origin `POST` requests on them.
+
+This skill describes [`libs/plover/src/features/serve-worker/model/telemetry.ts`](../../src/features/serve-worker/model/telemetry.ts), [`libs/plover/src/features/hydrate-page`](../../src/features/hydrate-page) and [`apps/plover-todo/src/app/todos.test.ts`](../../../../apps/plover-todo/src/app/todos.test.ts).

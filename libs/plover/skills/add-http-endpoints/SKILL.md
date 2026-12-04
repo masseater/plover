@@ -5,23 +5,17 @@ description: >
   a public JSON API or an OAuth callback: routes on the effect/http HttpRouter passed as the http
   option of server, body validation with Schema, typed failures answered as responses, and a
   schema-first effect/http-api in a second Worker when callers want a contract.
-metadata:
-  purpose: >
-    Let an AI add an HTTP endpoint beside the pages and the derived routes with the official Effect
-    HTTP router, and keep the app's own screens on queries and commands.
-  type: core
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-requires:
-  - write-server-code
-sources:
-  - "masseater/masseater.dev:apps/plover-todo/src/app/todos-api.ts"
-  - "masseater/masseater.dev:libs/plover/src/features/serve-worker/model/worker.ts"
 ---
 
 # add-http-endpoints
 
+This skill exists to let an AI add an HTTP endpoint beside the pages and the derived routes with the official Effect HTTP router, and keep the app's own screens on queries and commands.
+
 plover serves the pages and the `<base>_api` routes for the app's own screens. Anything else that speaks HTTP is a route on the official `effect/http` router. `server` takes it as `http`, and it runs beside the pages and the `<base>_api` routes in the same Worker. A screen never calls these routes, because `<base>_api` already carries every query and command with the same types.
+
+## 前提
+
+- <skill:@masseater.dev/plover#write-server-code>
 
 ## Add a route
 
@@ -111,3 +105,5 @@ A schema proves the shape, not the sender.
 ### MEDIUM: Letting a typed error escape a route
 
 A route is not a query or command handler. Catch the error and answer it, or the caller sees a 500.
+
+This skill describes [`apps/plover-todo/src/app/todos-api.ts`](../../../../apps/plover-todo/src/app/todos-api.ts) and [`libs/plover/src/features/serve-worker/model/worker.ts`](../../src/features/serve-worker/model/worker.ts).

@@ -4,23 +4,18 @@ description: >
   Use when people must sign in to a plover app and when server code must know who is calling:
   Cloudflare Access in front of an owner-only app, the owner passkey package, or Better Auth with
   passkeys and D1 for an app that has its own users, and reading the session in server code.
-metadata:
-  purpose: >
-    Let an AI choose the right sign-in for an app and wire it with the official pieces, so server
-    code checks a user in one place.
-  type: core
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-requires:
-  - declare-plover-stack
-  - store-data-in-d1
-sources:
-  - "masseater/masseater.dev:libs/owner-auth/AGENTS.md"
 ---
 
 # sign-in-users
 
+This skill exists to let an AI choose the right sign-in for an app and wire it with the official pieces, so server code checks a user in one place.
+
 plover adds no authentication. Pick the sign-in by who uses the app, and read the result in server code.
+
+## 前提
+
+- <skill:@masseater.dev/plover#declare-plover-stack>
+- <skill:@masseater.dev/plover#store-data-in-d1>
 
 ## Pick by who uses the app
 
@@ -74,3 +69,5 @@ The browser is not a boundary. Check in the `*.server.ts` implementation.
 ### HIGH: Serving the auth handler on another host
 
 The session cookie then belongs to that host, and the app does not see it.
+
+This skill describes [`libs/owner-auth/AGENTS.md`](../../../owner-auth/AGENTS.md).

@@ -4,20 +4,17 @@ description: >
   Use when slow or retryable work must leave a request in a plover app: a Cloudflare Queue and its
   dead-letter queue in the stack, sending from server code through the queue binding, and a
   consumer Worker that handles batches with retries.
-metadata:
-  purpose: >
-    Let an AI move work out of a request with the official Alchemy Queue API, and make the work
-    safe to repeat.
-  type: core
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-requires:
-  - declare-plover-stack
 ---
 
 # run-background-jobs
 
+This skill exists to let an AI move work out of a request with the official Alchemy Queue API, and make the work safe to repeat.
+
 A Cloudflare Queue delivers each message at least once, in batches, so the work must be safe to repeat. plover adds no job type. The website sends, and a second Worker of the same stack consumes.
+
+## 前提
+
+- <skill:@masseater.dev/plover#declare-plover-stack>
 
 ## Declare the queues
 

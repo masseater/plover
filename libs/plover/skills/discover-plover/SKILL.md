@@ -4,19 +4,11 @@ description: >
   Use when someone asks what plover is, what it does for the person who uses it, why it exists, how
   it differs from TanStack Start or from Effect UI alone, which features it has, or whether a new app should be built with it, and when plover must be explained to a
   person who has never heard of it.
-metadata:
-  purpose: >
-    Let an AI with no context explain to a person what plover does for them, which decisions it
-    makes on their behalf, where it stops, and which features it has.
-  type: lifecycle
-  library: "@masseater.dev/plover"
-  library_version: "0.0.0"
-sources:
-  - "masseater/masseater.dev:libs/plover/src/**"
-  - "masseater/masseater.dev:apps/plover-todo/src/**"
 ---
 
 # discover-plover
+
+This skill exists to let an AI with no context explain to a person what plover does for them, which decisions it makes on their behalf, where it stops, and which features it has.
 
 plover is the seam between Effect UI and Cloudflare Workers.
 A person writes pages, queries, commands and server logic in TypeScript with Effect.
@@ -135,3 +127,5 @@ Then give the smallest real example from [how plover works](references/how-it-wo
 - **Can it run without Cloudflare?** No.
 - **What does the browser download?** The shared declarations and the generated HTTP client. Server implementations and their dependencies are not in the bundle, and the sample app's test checks this.
 - **How is it known to work?** plover is built test first. The sample app's test proves the split, the calls, prerendering and the traces from both sides.
+
+This skill describes [`libs/plover/src`](../../src) and [`apps/plover-todo/src`](../../../../apps/plover-todo/src).
