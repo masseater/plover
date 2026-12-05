@@ -90,7 +90,7 @@ export const plugin = (options: PloverOptions = {}): Promise<Plugin[]> =>
         ...styled(styles),
         plover(),
         clientGuard(),
-        shownOnly(root),
+        shownOnly(),
         ...workerPlugins(options, alchemy, name),
       ]);
       return [keys(), ...pipe(found, Arr.map(outsideTests))];

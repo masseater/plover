@@ -47,13 +47,13 @@ const message = (file: string): string =>
   `${file} imports AsyncResult from effect/reactivity as a value. A plover app shows a query with shown or shownList from @masseater.dev/plover, which require the loading, failed and empty states. Use settled for the value alone and together to wait for several queries, and import AsyncResult only as a type.`;
 
 /** @internal */
-export const shownOnly = (root: string): Plugin => ({
+export const shownOnly = (): Plugin => ({
   name: "plover:shown-only",
   enforce: "pre",
   transform: {
     filter: { id: { include: TYPESCRIPT, exclude: NODE_MODULES }, code: MENTIONS },
     handler(code, id): Promise<void> {
-      const inApp = Effect.succeed(Str.startsWith(`${root}/`)(id));
+      const inApp = Effect.succeed(Str.startsWith(`${this.environment.config.root}/`)(id));
       const found = usesAsyncResult(id, code).pipe(
         Effect.when(inApp),
         Effect.map(Option.getOrElse(() => false)),
