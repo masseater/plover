@@ -192,6 +192,13 @@ export const browserClicks = (
     return { todos, doubled };
   }).pipe(Effect.scoped);
 
+const LOGS_SENT = /\/_otlp\/v1\/logs/u;
+
+const HIDDEN = `
+Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+document.dispatchEvent(new Event("visibilitychange"));
+`;
+
 /** @internal */
 export const clickedAndLeft = (url: URL): Effect.Effect<void, never, Scope.Scope> =>
   Effect.gen(function* clickOnce() {
@@ -200,8 +207,9 @@ export const clickedAndLeft = (url: URL): Effect.Effect<void, never, Scope.Scope
     yield* clicked(page);
     yield* bumpedTwice(page);
     yield* Effect.promise(() =>
-      Promise.all([page.waitForEvent("close"), page.close({ runBeforeUnload: true })]),
+      Promise.all([page.waitForResponse(LOGS_SENT), page.evaluate(HIDDEN)]),
     );
+    yield* Effect.promise(() => page.goto("about:blank"));
   });
 
 const LIST_CALL = "/_api/ListTodos";

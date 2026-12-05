@@ -7,7 +7,7 @@ import { BatchLogRecordProcessor } from "@opentelemetry/sdk-logs";
 import type { LogRecordExporter, LogRecordProcessor } from "@opentelemetry/sdk-logs";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
 import type { SpanExporter, SpanProcessor } from "@opentelemetry/sdk-trace";
-import { Array as Arr, Effect, Exit, Option, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 
 const KEEPALIVE_BUDGET_BYTES = 61_440;
 
@@ -22,8 +22,6 @@ const SINGLE = 1;
 const NO_BYTES = 0;
 
 const SUCCEEDED: ExportResult = { code: ExportResultCode.SUCCESS };
-
-const FAILED: ExportResult = { code: ExportResultCode.FAILED };
 
 /** @internal */
 export type Bytes<Item> = (items: readonly Item[]) => number;
@@ -47,38 +45,21 @@ export const chunksOf = <Item>(
   return [...chunksOf(left, bytes), ...chunksOf(right, bytes)];
 };
 
-const sent = (start: Start): Effect.Effect<ExportResult> =>
-  Effect.callback<ExportResult>((resume) => {
-    start((result) => {
-      resume(Effect.succeed(result));
-    });
-  });
-
-const isFailed = ({ code }: ExportResult): boolean => code !== ExportResultCode.SUCCESS;
-
-const combined = (results: readonly ExportResult[]): ExportResult =>
-  pipe(
-    Arr.findFirst(results, isFailed),
-    Option.getOrElse(() => SUCCEEDED),
-  );
-
-const resultOf = (exit: Exit.Exit<ExportResult>): ExportResult =>
-  Exit.match(exit, { onSuccess: (result) => result, onFailure: () => FAILED });
-
-const sendEach =
-  <Item>(send: (chunk: readonly Item[]) => Start) =>
-  (chunk: readonly Item[]): Effect.Effect<ExportResult> =>
-    sent(send(chunk));
-
-const exportInChunks =
-  <Item>(chunks: readonly (readonly Item[])[], send: (chunk: readonly Item[]) => Start): Start =>
+const sentInOrder =
+  (starts: readonly Start[]): Start =>
   (done): void => {
-    const all = Effect.forEach(chunks, sendEach(send), { concurrency: 1 }).pipe(
-      Effect.map(combined),
-    );
-    Effect.runCallback(all, {
-      onExit: (exit) => {
-        done(resultOf(exit));
+    Arr.match(starts, {
+      onEmpty: () => {
+        done(SUCCEEDED);
+      },
+      onNonEmpty: ([first, ...rest]) => {
+        first((result) => {
+          if (result.code === ExportResultCode.SUCCESS) {
+            sentInOrder(rest)(done);
+          } else {
+            done(result);
+          }
+        });
       },
     });
   };
@@ -98,9 +79,14 @@ const splitExport =
   <Item>(send: Send<Item>, serialize: Serialize<Item>) =>
   (items: readonly Item[], done: Done): void => {
     const chunks = chunksOf(items, (chunk) => byteLengthOf(serialize(chunk)));
-    exportInChunks(chunks, (chunk): Start => (finish): void => {
-      send(chunk, finish);
-    })(done);
+    sentInOrder(
+      pipe(
+        chunks,
+        Arr.map((chunk): Start => (finish): void => {
+          send(chunk, finish);
+        }),
+      ),
+    )(done);
   };
 
 const splitLogs = (inner: OTLPLogExporter): LogRecordExporter => ({

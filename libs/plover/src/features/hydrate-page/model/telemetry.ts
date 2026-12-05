@@ -22,16 +22,31 @@ const tracedByEffect = (page: string): readonly RegExp[] => [
   prefixOf(new URL(rpcPath(base), page).href),
 ];
 
+type Flushed = Readonly<{
+  spans: readonly Readonly<{ forceFlush: () => Promise<void> }>[];
+  logs: readonly Readonly<{ forceFlush: () => Promise<void> }>[];
+}>;
+
+const flushedOnHide = ({ spans, logs }: Flushed): void => {
+  globalThis.addEventListener("pagehide", () => {
+    for (const processor of [...spans, ...logs]) {
+      Effect.runFork(Effect.promise(() => processor.forceFlush()));
+    }
+  });
+};
+
 const started = (page: string): WebSdk => {
   const traces = new URL(tracesPath(base), page).href;
   const logs = new URL(logsPath(base), page).href;
   const processors = processorsOf(traces, logs);
-  return startBrowserSdk({
+  const sdk = startBrowserSdk({
     serviceName: service,
     traces: { processors: processors.spans },
     logs: { processors: processors.logs },
     instrumentations: instrumentations([traces, logs], tracedByEffect(page)),
   });
+  flushedOnHide(processors);
+  return sdk;
 };
 
 const sdkLayer = Layer.effectDiscard(
