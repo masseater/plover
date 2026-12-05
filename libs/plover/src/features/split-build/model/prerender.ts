@@ -3,6 +3,7 @@ import {
   Array as Arr,
   Effect,
   FileSystem,
+  HashMap,
   HashSet,
   Option,
   Path,
@@ -19,9 +20,10 @@ import type { PreviewServer } from "vite-plus";
 import { toolingCompatibility } from "#/shared/config/index.ts";
 import { Listing } from "#/shared/model/index.ts";
 
-import { accessibilityProblems } from "./accessibility.ts";
+import { audited, sampled } from "./audited-pages.ts";
+import type { Audits, Sampled } from "./audited-pages.ts";
 import { BuildError } from "./build-error.ts";
-import { checkedPage, pageProblems } from "./page-checks.ts";
+import { pageProblems } from "./page-checks.ts";
 import type { Checked } from "./page-checks.ts";
 import { PRERENDER_HEADER, PRERENDER_LIST, fileOf, linksOf, pagePath } from "./prerender-paths.ts";
 
@@ -55,6 +57,7 @@ interface Crawl {
   readonly seen: HashSet.HashSet<string>;
   readonly written: readonly string[];
   readonly checked: readonly Checked[];
+  readonly audits: Audits;
 }
 
 const decodeListing = Schema.decodeUnknownEffect(Listing);
@@ -185,14 +188,6 @@ const written = (
 ): Effect.Effect<void, PlatformError.PlatformError, Files> =>
   writtenFile(target, fileOf(target.base, page), html);
 
-const audited = (page: string, html: string): Effect.Effect<Checked> =>
-  accessibilityProblems(page, html).pipe(
-    Effect.map((found) => {
-      const checked = checkedPage(page, html);
-      return { ...checked, problems: [...checked.problems, ...found] };
-    }),
-  );
-
 const MISSING_FILE = "404.html";
 
 interface Missing {
@@ -228,7 +223,7 @@ const checkedPages = (
   return Effect.void;
 };
 
-const followed = (state: Crawl, checked: Checked, links: readonly string[]): Crawl => {
+const followed = (state: Crawl, { checked, audits }: Sampled, links: readonly string[]): Crawl => {
   const found = pipe(
     links,
     Arr.filter((link) => !HashSet.has(state.seen, link)),
@@ -238,14 +233,15 @@ const followed = (state: Crawl, checked: Checked, links: readonly string[]): Cra
     seen: HashSet.union(state.seen, HashSet.fromIterable(found)),
     written: [...state.written, checked.page],
     checked: [...state.checked, checked],
+    audits,
   };
 };
 
 const recorded =
   (target: PrerenderTarget, state: Crawl, page: string) =>
   (html: string): Effect.Effect<Crawl, PlatformError.PlatformError, Files> =>
-    audited(page, html).pipe(
-      Effect.map((checked) => followed(state, checked, linksOf(target.base)(html))),
+    sampled(state.audits, page, html).pipe(
+      Effect.map((found) => followed(state, found, linksOf(target.base)(html))),
       Effect.tap(() => written(target, page, html)),
     );
 
@@ -285,7 +281,13 @@ export const prerender = (
       const rendered = yield* crawl(
         site,
         target,
-      )({ queue: paths, seen: HashSet.fromIterable(paths), written: [], checked: [] });
+      )({
+        queue: paths,
+        seen: HashSet.fromIterable(paths),
+        written: [],
+        checked: [],
+        audits: HashMap.empty(),
+      });
       const missing = yield* missingPage(site, target.base);
       yield* checkedPages(rendered.checked, missing);
       if (published) {
