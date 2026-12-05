@@ -11,8 +11,8 @@
     "@effect/ui": "catalog:",
     "@effect/ui-kit": "catalog:",
     "@masseater.dev/effect-ui": "workspace:*",
-    "@masseater.dev/ui": "workspace:*",
     "@r_masseater/injection-bisect": "workspace:*",
+    "@r_masseater/masseater-utils": "catalog:",
     "effect": "catalog:stack",
     "lucide": "catalog:",
     "tailwindcss": "catalog:stack"
@@ -24,9 +24,7 @@
     "@effect/vitest": "catalog:",
     "@masseater.dev/cloudflare-account": "workspace:*",
     "@masseater.dev/start-site": "workspace:*",
-    "@r_masseater/masseater-utils": "catalog:",
     "alchemy": "catalog:stack",
-    "lapse": "workspace:*",
     "typescript": "catalog:stack",
     "vite": "catalog:",
     "vite-plus": "catalog:stack"

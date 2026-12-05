@@ -1,6 +1,6 @@
 import { effectUiSiteConfig } from "@masseater.dev/start-site/vite";
+import { lapse } from "@r_masseater/masseater-utils/lapse";
 import { LOCKED } from "@r_masseater/msch/locked-inputs";
-import { lapse } from "lapse";
 import { mergeConfig } from "vite-plus";
 
 import { BASE_PATH } from "./src/shared/config/base-path.ts";
