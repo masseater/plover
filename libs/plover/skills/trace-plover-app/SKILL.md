@@ -33,7 +33,7 @@ Every span of the browser carries the app's `service.name`, which is the `name` 
 
 ## Where it goes
 
-The browser posts its spans and logs to `<base>_otlp/v1/traces` and `<base>_otlp/v1/logs` on the app's own Worker. The Worker passes them to Workers Logs. The two paths are not traced themselves, so telemetry does not create telemetry.
+The browser posts its spans and logs to `<base>_otlp/v1/traces` and `<base>_otlp/v1/logs` on the app's own Worker, in requests of at most 60 KiB and 256 items, so that the Worker accepts every one and a request sent while the page closes still fits the keepalive budget. The Worker passes them to Workers Logs. The two paths are not traced themselves, so telemetry does not create telemetry.
 
 The Worker's request span records the browser's `traceparent` header as `http.request.header.traceparent`. To find the Worker's work for a click, search the logs for the trace ID of the browser span. The Worker trace that holds that ID is the one you want.
 

@@ -14,6 +14,7 @@ import { instrumentations } from "#/features/hydrate-page/config/index.ts";
 import { apiPath, logsPath, rpcPath, tracesPath } from "#/shared/config/index.ts";
 import { base, service } from "#/shared/remotes/index.ts";
 
+import { logProcessor, spanProcessor } from "./browser-export.ts";
 import { diagnosticsLayer } from "./diagnostics.ts";
 
 const SPECIAL = /[.*+?^${}()|[\]\\]/gu;
@@ -32,8 +33,8 @@ const started = (page: string): WebSdk => {
   const document = createLocationDocumentProvider();
   return startBrowserSdk({
     serviceName: service,
-    traces: { exportConfig: { url: traces }, processors: [createDocumentSpanProcessor(document)] },
-    logs: { exportConfig: { url: logs }, processors: [createDocumentLogRecordProcessor(document)] },
+    traces: { processors: [createDocumentSpanProcessor(document), spanProcessor(traces)] },
+    logs: { processors: [createDocumentLogRecordProcessor(document), logProcessor(logs)] },
     instrumentations: instrumentations([traces, logs], tracedByEffect(page)),
   });
 };
