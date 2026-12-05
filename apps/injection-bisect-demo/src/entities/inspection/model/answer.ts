@@ -55,10 +55,11 @@ export const answerOf = (text: string): readonly Span[] =>
 const visibleIn = (text: string, { start, end }: Span): number =>
   pipe(text, Str.slice(start, end), Str.replaceAll(/\s/gu, "")).length;
 
-const overlapOf = (left: Span, right: Span): Span => ({
-  start: Math.max(left.start, right.start),
-  end: Math.max(Math.max(left.start, right.start), Math.min(left.end, right.end)),
-});
+const overlapOf = (left: Span, right: Span): Span => {
+  const start = Math.max(left.start, right.start);
+  const end = Math.min(left.end, right.end);
+  return { start, end: Math.max(start, end) };
+};
 
 const foundGrade = (text: string, answers: readonly Span[], regions: readonly Region[]): Grade => {
   let hit = 0;
