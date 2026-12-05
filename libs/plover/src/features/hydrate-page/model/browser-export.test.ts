@@ -5,7 +5,7 @@ import { chunksOf } from "./browser-export.ts";
 
 const ITEM_BYTES = 1000;
 
-const PER_REQUEST = 61;
+const PER_REQUEST = 30;
 
 const MANY = 300;
 
@@ -15,7 +15,7 @@ const ONE = [FIRST];
 
 const bytes = (items: readonly number[]): number => items.length * ITEM_BYTES;
 
-test("1 回の送信が keepalive の 60 KiB と受け口の 256 件に収まるように分ける", () => {
+test("続けて送る 2 回が keepalive の 60 KiB に一緒に収まるよう、1 回を 30 KiB と受け口の 256 件に分ける", () => {
   const chunks = chunksOf(Arr.range(FIRST, MANY), bytes);
 
   expect(Arr.flatten(chunks)).toStrictEqual(Arr.range(FIRST, MANY));

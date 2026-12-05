@@ -9,11 +9,13 @@ import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
 import type { SpanExporter, SpanProcessor } from "@opentelemetry/sdk-trace";
 import { Array as Arr, Effect, Exit, Option, pipe } from "effect";
 
-const KEEPALIVE_BYTES = 61_440;
+const KEEPALIVE_BUDGET_BYTES = 61_440;
 
 const MAX_ITEMS = 256;
 
 const HALF = 2;
+
+const CHUNK_BYTES = KEEPALIVE_BUDGET_BYTES / HALF;
 
 const SINGLE = 1;
 
@@ -31,7 +33,7 @@ type Done = (result: ExportResult) => void;
 type Start = (done: Done) => void;
 
 const isTooBig = <Item>(items: readonly Item[], bytes: Bytes<Item>): boolean =>
-  items.length > MAX_ITEMS || bytes(items) > KEEPALIVE_BYTES;
+  items.length > MAX_ITEMS || bytes(items) > CHUNK_BYTES;
 
 /** @internal */
 export const chunksOf = <Item>(
