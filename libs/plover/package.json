@@ -51,7 +51,6 @@
     "alchemy": "catalog:stack",
     "effect": "catalog:stack",
     "oxfmt": "catalog:",
-    "security-headers": "workspace:*",
     "vite": "catalog:"
   },
   "devDependencies": {

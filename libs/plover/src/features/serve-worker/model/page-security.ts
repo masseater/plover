@@ -1,9 +1,9 @@
+import { serverPageHeaders } from "@r_masseater/masseater-utils/security-headers";
+import type { PageSources } from "@r_masseater/masseater-utils/security-headers";
+import { securityHeadersFor } from "@r_masseater/masseater-utils/security-headers/http";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { Layer } from "effect";
 import type { HttpRouter } from "effect/http";
-import { serverPageHeaders } from "security-headers";
-import type { PageSources } from "security-headers";
-import { securityHeadersFor } from "security-headers/http";
 
 import { reportsPath, speculationRulesPath } from "#/shared/config/index.ts";
 import type { AnyApp } from "#/shared/model/index.ts";

@@ -1,6 +1,6 @@
+import { writesFromAnotherSite } from "@r_masseater/masseater-utils/security-headers/request";
 import { Effect, Option, pipe } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
-import { writesFromAnotherSite } from "security-headers/request";
 
 const FORBIDDEN = 403;
 

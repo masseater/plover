@@ -1,6 +1,6 @@
 import type { Component, Router, View } from "@effect/ui";
 import type { BrowserHost, Html } from "@effect/ui/html";
-import type { PageSources } from "security-headers";
+import type { PageSources } from "@r_masseater/masseater-utils/security-headers";
 
 import type { ReactiveServices } from "#/shared/atom/index.ts";
 

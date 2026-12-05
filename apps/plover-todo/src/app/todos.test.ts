@@ -1,4 +1,5 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { serverPageHeaders } from "@r_masseater/masseater-utils/security-headers";
 import { waitForLogs, waitForSpans } from "@r_masseater/masseater-utils/vitest-otlp";
 import type { ReceivedSpan } from "@r_masseater/masseater-utils/vitest-otlp";
 import {
@@ -12,7 +13,6 @@ import {
   pipe,
 } from "effect";
 import type { Cause } from "effect";
-import { serverPageHeaders } from "security-headers";
 import { expect, test } from "vite-plus/test";
 
 import {

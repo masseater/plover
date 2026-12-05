@@ -19,7 +19,6 @@
     "@types/node": "catalog:",
     "miniflare": "catalog:",
     "playwright-core": "catalog:",
-    "security-headers": "workspace:*",
     "typescript": "catalog:stack",
     "vite-plus": "catalog:stack"
   }
