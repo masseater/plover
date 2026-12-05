@@ -140,10 +140,13 @@ export const plainQueryOf = (
 export const shapeOf = <Self, Value, Failure>(
   service: RemoteService<Self, Value, Failure>,
 ): Effect.Effect<Shape, UnsupportedService> =>
-  Option.match(unsupportedReason(service), {
-    onNone: () => Effect.sync(() => supportedShape(service)),
-    onSome: (reason) => unsupported(service.key, reason),
-  });
+  service.pipe(
+    unsupportedReason,
+    Option.match({
+      onNone: () => Effect.sync(() => supportedShape(service)),
+      onSome: (reason) => unsupported(service.key, reason),
+    }),
+  );
 
 /** @internal */
 export type Method = "GET" | "POST";

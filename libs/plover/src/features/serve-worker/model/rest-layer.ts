@@ -55,7 +55,10 @@ const argsText = <Value, Failure>(
   request: Request,
 ): Effect.Effect<string, BadArgs> => {
   if (methodOf(endpoint.service) === "GET") {
-    return Effect.succeed(Option.getOrElse(paramOf(request, "args"), () => NO_ARGS));
+    return paramOf(request, "args").pipe(
+      Option.getOrElse(() => NO_ARGS),
+      Effect.succeed,
+    );
   }
   return request.text.pipe(
     Effect.mapBoth({ onFailure: () => BadArgs.make(), onSuccess: nonEmpty }),
@@ -74,10 +77,13 @@ const cursorText = <Value, Failure>(
   endpoint: Endpoint<Value, Failure>,
   request: Request,
 ): Effect.Effect<Option.Option<unknown>, BadArgs> =>
-  Option.match(cursorOf(endpoint.service), {
-    onNone: () => Effect.succeedNone,
-    onSome: decodedCursor(request),
-  });
+  endpoint.service.pipe(
+    cursorOf,
+    Option.match({
+      onNone: () => Effect.succeedNone,
+      onSome: decodedCursor(request),
+    }),
+  );
 
 const inputOf = <Value, Failure>(
   endpoint: Endpoint<Value, Failure>,

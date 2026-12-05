@@ -77,10 +77,14 @@ const cursorParams = <Self, Failure>(
   service: Service<Self, Failure>,
   cursor: Option.Option<unknown>,
 ): Effect.Effect<readonly Param[]> =>
-  Option.match(Option.zipWith(cursorOf(service), cursor, cursorParam), {
-    onNone: () => Effect.succeed([]),
-    onSome: Effect.map((param) => [param]),
-  });
+  service.pipe(
+    cursorOf,
+    Option.zipWith(cursor, cursorParam),
+    Option.match({
+      onNone: () => Effect.succeed([]),
+      onSome: Effect.map((param) => [param]),
+    }),
+  );
 
 const urlOf = <Self, Failure>(origin: string, service: Service<Self, Failure>): string =>
   `${origin}${apiPath(base)}${service.key}`;
