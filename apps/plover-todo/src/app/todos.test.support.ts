@@ -11,7 +11,8 @@ import { createBuilder } from "vite-plus";
 
 import { TodoStore } from "./todo-store.ts";
 
-const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+/** @internal */
+export const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const COMPATIBILITY_DATE = "2026-11-01";
 const RENDERED = '<ul id="todos"><li>first</li></ul>';
 const PRERENDERED = "plover-todo prerendered at build time";
@@ -22,7 +23,8 @@ const prerenderedFile = Effect.gen(function* prerendered() {
   return yield* fs.exists(path.join(ROOT, "dist", "client", "about.html"));
 });
 
-type Answer = Awaited<ReturnType<Miniflare["dispatchFetch"]>>;
+/** @internal */
+export type Answer = Awaited<ReturnType<Miniflare["dispatchFetch"]>>;
 
 /** @internal */
 export const built = Effect.promise(() =>
@@ -89,7 +91,9 @@ export const withTracedMiniflare = Effect.acquireRelease(
 const fetched = (miniflare: Miniflare, url: URL): Effect.Effect<Answer> =>
   Effect.promise(() => miniflare.dispatchFetch(url));
 
-const textOf = (answer: Answer): Effect.Effect<string> => Effect.promise(() => answer.text());
+/** @internal */
+export const textOf = (answer: Answer): Effect.Effect<string> =>
+  Effect.promise(() => answer.text());
 
 /** @internal */
 export const workerAnswers = (
@@ -98,6 +102,7 @@ export const workerAnswers = (
   Readonly<{
     rendered: boolean;
     missing: number;
+    missingPage: boolean;
     api: unknown;
     policy: string | null;
     prerendered: Readonly<{ file: boolean; served: boolean; policy: string | null }>;
@@ -110,6 +115,7 @@ export const workerAnswers = (
     const answer = yield* fetched(miniflare, url);
     const page = yield* textOf(answer);
     const missing = yield* fetched(miniflare, new URL("/nope", url));
+    const missingPage = yield* textOf(missing);
     const api = yield* fetched(miniflare, new URL("/api/todos", url)).pipe(
       Effect.flatMap((response) => Effect.promise(() => response.json())),
     );
@@ -124,6 +130,7 @@ export const workerAnswers = (
       },
       rendered: pipe(page, Str.includes(RENDERED)),
       missing: missing.status,
+      missingPage: pipe(missingPage, Str.includes('<h1 id="missing">Not found</h1>')),
       api,
       policy: answer.headers.get("content-security-policy"),
     };

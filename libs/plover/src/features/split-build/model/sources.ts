@@ -1,5 +1,6 @@
 import {
   Array as Arr,
+  Config,
   Effect,
   FileSystem,
   Option,
@@ -12,9 +13,9 @@ import {
 import type { PlatformError } from "effect";
 import type { ResolvedConfig } from "vite-plus";
 
-import { APP, ENTRY, SOURCE, TYPES, asId, exists, presentIds } from "./app-files.ts";
+import { APP, ENTRY, SOURCE, TYPES, exists, presentIds } from "./app-files.ts";
 import { BuildError } from "./build-error.ts";
-import { serverModule, servicesModule, workerModule } from "./codegen.ts";
+import { serverModule, servicesModule } from "./codegen.ts";
 import type { ResolvedService } from "./codegen.ts";
 import { NO_PAGES, devTemplate } from "./page-template.ts";
 import { scanServerFiles } from "./server-files.ts";
@@ -23,8 +24,6 @@ import { configOf } from "./source-context.ts";
 import type { Failure, Generated, Sources } from "./source-context.ts";
 import { layersOf, writeTypes } from "./types-file.ts";
 import { uniqueKeys } from "./unique-keys.ts";
-
-const SERVER_RUNTIME = "@masseater.dev/plover/worker";
 
 /** @internal */
 export interface Resolver {
@@ -37,8 +36,6 @@ const PACKAGE_JSON = "package.json";
 const decodePackage = Schema.decodeUnknownEffect(
   Schema.fromJsonString(Schema.Struct({ name: Schema.String })),
 );
-
-const BRIDGE = "@masseater.dev/plover/bridge";
 
 const absoluteBase = (base: string): Effect.Effect<string, BuildError> => {
   if (Str.startsWith("/")(base)) {
@@ -180,6 +177,12 @@ const templateOf = (
     });
   });
 
+const builtVersion = Config.String("WORKERS_CI_COMMIT_SHA").pipe(
+  Config.orElse(() => Config.String("GITHUB_SHA")),
+  Config.withDefault("dev"),
+  Effect.orDie,
+);
+
 /** @internal */
 export const serverSource = (sources: Sources): Generated =>
   Effect.gen(function* server() {
@@ -187,25 +190,11 @@ export const serverSource = (sources: Sources): Generated =>
     const files = yield* serverFilesOf(config);
     const template = yield* templateOf(sources, config.root);
     const hasApp = yield* exists(config.root, APP);
+    const version = yield* builtVersion;
     return yield* serverModule({
       layers: layersOf(files),
       apps: presentIds(APP, hasApp),
       template,
-    });
-  });
-
-/** @internal */
-export const workerSource = (sources: Sources): Generated =>
-  Effect.gen(function* worker() {
-    const config = yield* configOf(sources);
-    const service = yield* serviceNameOf(config.root);
-    const entry = yield* exists(config.root, ENTRY);
-    const entryId = Option.filter(Option.some(asId(ENTRY)), () => entry);
-    return yield* workerModule({
-      entry: entryId,
-      server: SERVER_RUNTIME,
-      bridge: BRIDGE,
-      service,
-      stage: config.mode,
+      version,
     });
   });

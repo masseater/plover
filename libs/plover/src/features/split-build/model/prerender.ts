@@ -20,6 +20,8 @@ import { toolingCompatibility } from "#/shared/config/index.ts";
 import { Listing } from "#/shared/model/index.ts";
 
 import { BuildError } from "./build-error.ts";
+import { checkedPage, pageProblems } from "./page-checks.ts";
+import type { Checked } from "./page-checks.ts";
 import { PRERENDER_HEADER, PRERENDER_LIST, fileOf, linksOf, pagePath } from "./prerender-paths.ts";
 
 const OK = 200;
@@ -51,6 +53,7 @@ interface Crawl {
   readonly queue: readonly string[];
   readonly seen: HashSet.HashSet<string>;
   readonly written: readonly string[];
+  readonly checked: readonly Checked[];
 }
 
 const decodeListing = Schema.decodeUnknownEffect(Listing);
@@ -62,6 +65,8 @@ export interface Prerendered {
   readonly written: readonly string[];
   readonly page: Readonly<Record<string, string>>;
 }
+
+const MISSING_PROBE = "plover-missing-page";
 
 const started = (target: PrerenderTarget, path: Path.Path): Promise<PreviewServer> =>
   preview({
@@ -130,7 +135,11 @@ const listingFrom = (site: Site, base: string): Effect.Effect<typeof Listing.Typ
   fetched(site, `${base}${PRERENDER_LIST}`).pipe(
     Effect.flatMap(jsonOf),
     Effect.flatMap(decodeListing),
-    Effect.map(({ paths, page }) => ({ paths: pipe(paths, Arr.map(pagePath(base))), page })),
+    Effect.map(({ paths, page, published }) => ({
+      paths: pipe(paths, Arr.map(pagePath(base))),
+      page,
+      published,
+    })),
   );
 
 const htmlOf = (site: Site, page: string): Effect.Effect<Option.Option<string>, Failure> =>
@@ -154,20 +163,62 @@ const htmlOf = (site: Site, page: string): Effect.Effect<Option.Option<string>, 
     }),
   );
 
-const written = (
+const writtenFile = (
   target: PrerenderTarget,
-  page: string,
+  name: string,
   html: string,
 ): Effect.Effect<void, PlatformError.PlatformError, Files> =>
   Effect.gen(function* write() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const file = path.join(target.client, fileOf(target.base, page));
+    const file = path.join(target.client, name);
     yield* fs.makeDirectory(path.dirname(file), { recursive: true });
     yield* fs.writeFileString(file, html);
   });
 
-const followed = (state: Crawl, page: string, links: readonly string[]): Crawl => {
+const written = (
+  target: PrerenderTarget,
+  page: string,
+  html: string,
+): Effect.Effect<void, PlatformError.PlatformError, Files> =>
+  writtenFile(target, fileOf(target.base, page), html);
+
+const MISSING_FILE = "404.html";
+
+interface Missing {
+  readonly html: string;
+  readonly checked: Checked;
+}
+
+const missingPage = (site: Site, base: string): Effect.Effect<Missing, BuildError> =>
+  Effect.gen(function* missing() {
+    const page = `${base}${MISSING_PROBE}`;
+    const answer = yield* fetched(site, page);
+    const html = yield* answer.text.pipe(Effect.orDie);
+    const typed = pipe(
+      Headers.get(answer.headers, "content-type"),
+      Option.exists(Str.startsWith(HTML)),
+    );
+    if (answer.status !== MISSING || !typed) {
+      return yield* BuildError.make({
+        message: `plover renders ${page} to check the 404 page, and it answered ${answer.status.toString()} instead of the NotFound page with 404. Route "/*" to a NotFound page.`,
+      });
+    }
+    return { html, checked: checkedPage(page, html) };
+  });
+
+const checkedPages = (
+  checked: readonly Checked[],
+  missing: Missing,
+): Effect.Effect<void, BuildError> => {
+  const problems = pageProblems([...checked, missing.checked]);
+  if (Arr.isReadonlyArrayNonEmpty(problems)) {
+    return Effect.fail(BuildError.make({ message: Arr.join(problems, "\n") }));
+  }
+  return Effect.void;
+};
+
+const followed = (state: Crawl, checked: Checked, links: readonly string[]): Crawl => {
   const found = pipe(
     links,
     Arr.filter((link) => !HashSet.has(state.seen, link)),
@@ -175,14 +226,15 @@ const followed = (state: Crawl, page: string, links: readonly string[]): Crawl =
   return {
     queue: [...state.queue, ...found],
     seen: HashSet.union(state.seen, HashSet.fromIterable(found)),
-    written: [...state.written, page],
+    written: [...state.written, checked.page],
+    checked: [...state.checked, checked],
   };
 };
 
 const recorded =
   (target: PrerenderTarget, state: Crawl, page: string) =>
   (html: string): Effect.Effect<Crawl, PlatformError.PlatformError, Files> => {
-    const next = followed(state, page, linksOf(target.base)(html));
+    const next = followed(state, checkedPage(page, html), linksOf(target.base)(html));
     return written(target, page, html).pipe(Effect.as(next));
   };
 
@@ -198,9 +250,9 @@ const visit =
 
 const crawl =
   (site: Site, target: PrerenderTarget) =>
-  (state: Crawl): Effect.Effect<readonly string[], Failure, Files> =>
+  (state: Crawl): Effect.Effect<Crawl, Failure, Files> =>
     Arr.match(state.queue, {
-      onEmpty: () => Effect.succeed(state.written),
+      onEmpty: () => Effect.succeed(state),
       onNonEmpty: ([page, ...rest]) =>
         visit(site, target)({ ...state, queue: rest }, page).pipe(
           Effect.flatMap(crawl(site, target)),
@@ -218,11 +270,16 @@ export const prerender = (
   Effect.scoped(
     Effect.gen(function* pages() {
       const site = yield* running(target);
-      const { paths, page } = yield* listingFrom(site, target.base);
+      const { paths, page, published } = yield* listingFrom(site, target.base);
       const rendered = yield* crawl(
         site,
         target,
-      )({ queue: paths, seen: HashSet.fromIterable(paths), written: [] });
-      return { written: rendered, page };
+      )({ queue: paths, seen: HashSet.fromIterable(paths), written: [], checked: [] });
+      const missing = yield* missingPage(site, target.base);
+      yield* checkedPages(rendered.checked, missing);
+      if (published) {
+        yield* writtenFile(target, MISSING_FILE, missing.html);
+      }
+      return { written: rendered.written, page };
     }),
   );

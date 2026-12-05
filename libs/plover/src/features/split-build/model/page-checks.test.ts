@@ -1,0 +1,34 @@
+import { expect, test } from "vite-plus/test";
+
+import { checkedPage, pageProblems } from "./page-checks.ts";
+
+const ONE_HEADING = "<h1>Heading</h1>";
+
+const page = (title: string): string =>
+  `<html><head><title data-eui>${title}</title><meta name="description" content="About" data-eui></head><body>${ONE_HEADING}</body></html>`;
+
+const home = checkedPage("/", page("Home"));
+
+const bare = checkedPage("/bare", "<html><body></body></html>");
+
+const first = checkedPage("/a", page("Same"));
+
+const second = checkedPage("/b", page("Same"));
+
+test("a page with a title, a description and one heading has no problem", () => {
+  expect(pageProblems([home])).toStrictEqual([]);
+});
+
+test("the build names the page that lacks a title or a description, or has no single heading", () => {
+  expect(pageProblems([bare])).toStrictEqual([
+    "/bare has no <title>. Give the route a title in head.",
+    "/bare has no description. Give the route a description in head.",
+    "/bare has 0 <h1> elements. A page has exactly one.",
+  ]);
+});
+
+test("two pages that share a title are named together", () => {
+  expect(pageProblems([first, second])).toStrictEqual([
+    '/a, /b share the title "Same". Give each page its own title.',
+  ]);
+});

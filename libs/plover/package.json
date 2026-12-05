@@ -46,6 +46,7 @@
     "@opentelemetry/sdk-logs": "catalog:",
     "@opentelemetry/sdk-trace": "catalog:",
     "@r_masseater/masseater-utils": "catalog:",
+    "@resvg/resvg-js": "catalog:",
     "@rolldown/pluginutils": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "alchemy": "catalog:stack",

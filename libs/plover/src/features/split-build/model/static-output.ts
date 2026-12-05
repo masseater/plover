@@ -6,6 +6,7 @@ import type { HttpClient } from "effect/http";
 import { APP, exists } from "./app-files.ts";
 import { BuildError } from "./build-error.ts";
 import { measuredOutput } from "./build-telemetry.ts";
+import { iconsWritten } from "./icons.ts";
 import { limitProblems } from "./platform-limits.ts";
 import type { Asset } from "./platform-limits.ts";
 import { withoutTrailingSlash } from "./prerender-paths.ts";
@@ -101,6 +102,7 @@ export const staticOutput = (
 > =>
   Effect.gen(function* output() {
     if (yield* exists(built.root, APP)) {
+      yield* iconsWritten(built.root, built.client);
       const { page } = yield* prerender(built);
       yield* headersWritten(built.client, built.base, page);
     }

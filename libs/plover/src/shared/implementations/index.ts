@@ -9,3 +9,6 @@ export const apps: readonly AnyApp[] = [];
 /** @internal */
 export const template =
   '<html><head></head><body><div id="app"><!--app-html--></div></body></html>';
+
+/** @internal */
+export const version = "dev";

@@ -1,0 +1,80 @@
+import { Effect, Option } from "effect";
+import type { Schema } from "effect";
+
+import { ENTRY, asId, exists } from "./app-files.ts";
+import { lines, literal } from "./codegen.ts";
+import type { Code } from "./codegen.ts";
+import { configOf } from "./source-context.ts";
+import type { Generated, Sources } from "./source-context.ts";
+import { serviceNameOf } from "./sources.ts";
+
+const SERVER_RUNTIME = "@masseater.dev/plover/worker";
+
+const BRIDGE = "@masseater.dev/plover/bridge";
+
+/** @internal */
+export interface WorkerModule {
+  readonly entry: Option.Option<string>;
+  readonly server: string;
+  readonly bridge: string;
+  readonly service: string;
+  readonly stage: string;
+}
+
+const entrypointOf = (
+  entry: Option.Option<string>,
+  server: string,
+): Effect.Effect<readonly string[], Schema.SchemaError> =>
+  Option.match(entry, {
+    onNone: () =>
+      literal(server).pipe(
+        Effect.map((quoted) => [
+          `import { server } from ${quoted};`,
+          "",
+          "const entrypoint = server({});",
+        ]),
+      ),
+    onSome: (file) =>
+      literal(file).pipe(
+        Effect.map((quoted) => [`import { worker as entrypoint } from ${quoted};`]),
+      ),
+  });
+
+/** @internal */
+export const workerModule = ({ entry, server, bridge, service, stage }: WorkerModule): Code =>
+  Effect.all(
+    {
+      app: entrypointOf(entry, server),
+      runtime: literal(bridge),
+      name: literal(service),
+      phase: literal(stage),
+    },
+    { concurrency: 1 },
+  ).pipe(
+    Effect.map(({ app, runtime, name, phase }) =>
+      lines([
+        'import { WorkerEntrypoint } from "cloudflare:workers";',
+        `import { makeWorkerBridge } from ${runtime};`,
+        ...app,
+        "",
+        `const stack = { name: ${name}, stage: ${phase} };`,
+        "export default makeWorkerBridge(WorkerEntrypoint, { entrypoint, stack });",
+      ]),
+    ),
+  );
+
+/** @internal */
+export const workerSource = (sources: Sources): Generated =>
+  Effect.gen(function* worker() {
+    const config = yield* configOf(sources);
+    const service = yield* serviceNameOf(config.root);
+    const entry = yield* exists(config.root, ENTRY);
+    const entryId = Option.filter(Option.some(asId(ENTRY)), () => entry);
+    return yield* workerModule({
+      entry: entryId,
+      server: SERVER_RUNTIME,
+      bridge: BRIDGE,
+      service,
+      stage: config.mode,
+    });
+  });

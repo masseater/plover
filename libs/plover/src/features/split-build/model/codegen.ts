@@ -34,6 +34,7 @@ export interface ServerModule {
   readonly layers: readonly LayerExport[];
   readonly apps: readonly string[];
   readonly template: string;
+  readonly version: string;
 }
 
 /** @internal */
@@ -43,15 +44,6 @@ export interface TypesModule {
   readonly register: string;
   readonly entry: boolean;
   readonly app: boolean;
-}
-
-/** @internal */
-export interface WorkerModule {
-  readonly entry: Option.Option<string>;
-  readonly server: string;
-  readonly bridge: string;
-  readonly service: string;
-  readonly stage: string;
 }
 
 interface Binding {
@@ -186,64 +178,24 @@ const appImports = (
   );
 
 /** @internal */
-export const serverModule = ({ layers, apps, template }: ServerModule): Code =>
+export const serverModule = ({ layers, apps, template, version }: ServerModule): Code =>
   Effect.all(
     {
       imports: importsOf(layerBindings(layers), ""),
       defaults: appImports("app", apps),
       html: literal(template),
+      built: literal(version),
     },
     { concurrency: 1 },
   ).pipe(
-    Effect.map(({ imports, defaults, html }) =>
+    Effect.map(({ imports, defaults, html, built }) =>
       lines([
         ...imports,
         ...defaults,
         `export const implementations = [${pipe(aliases("server", layers), Arr.join(", "))}];`,
         `export const apps = [${pipe(aliases("app", apps), Arr.join(", "))}];`,
         `export const template = ${html};`,
-      ]),
-    ),
-  );
-
-const entrypointOf = (
-  entry: Option.Option<string>,
-  server: string,
-): Effect.Effect<readonly string[], Schema.SchemaError> =>
-  Option.match(entry, {
-    onNone: () =>
-      literal(server).pipe(
-        Effect.map((quoted) => [
-          `import { server } from ${quoted};`,
-          "",
-          "const entrypoint = server({});",
-        ]),
-      ),
-    onSome: (file) =>
-      literal(file).pipe(
-        Effect.map((quoted) => [`import { worker as entrypoint } from ${quoted};`]),
-      ),
-  });
-
-/** @internal */
-export const workerModule = ({ entry, server, bridge, service, stage }: WorkerModule): Code =>
-  Effect.all(
-    {
-      app: entrypointOf(entry, server),
-      runtime: literal(bridge),
-      name: literal(service),
-      phase: literal(stage),
-    },
-    { concurrency: 1 },
-  ).pipe(
-    Effect.map(({ app, runtime, name, phase }) =>
-      lines([
-        'import { WorkerEntrypoint } from "cloudflare:workers";',
-        `import { makeWorkerBridge } from ${runtime};`,
-        ...app,
-        "",
-        `const stack = { name: ${name}, stage: ${phase} };`,
-        "export default makeWorkerBridge(WorkerEntrypoint, { entrypoint, stack });",
+        `export const version = ${built};`,
       ]),
     ),
   );

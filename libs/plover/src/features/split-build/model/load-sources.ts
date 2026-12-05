@@ -9,8 +9,9 @@ import type { HttpClient } from "effect/http";
 import { buildTelemetry } from "./build-telemetry.ts";
 import { clientSource } from "./client-source.ts";
 import type { Sources } from "./source-context.ts";
-import { serverSource, servicesSource, workerSource } from "./sources.ts";
+import { serverSource, servicesSource } from "./sources.ts";
 import type { Resolver } from "./sources.ts";
+import { workerSource } from "./worker-module.ts";
 
 /** @internal */
 export const WORKER_ID = "\u0000plover:worker";

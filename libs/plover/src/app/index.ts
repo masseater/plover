@@ -1,7 +1,17 @@
 /** @stability experimental */
-export { pages } from "#/shared/model/index.ts";
+export { pages } from "#/shared/ui/pages.ts";
 /** @stability experimental */
-export type { App, AppServices } from "#/shared/model/index.ts";
+export type {
+  App,
+  AppServices,
+  ColorScheme,
+  Definition,
+  ErrorView,
+  PageHead,
+  Public,
+  Site,
+  Visibility,
+} from "#/shared/model/index.ts";
 /** @stability experimental */
 export { Command } from "#/shared/lib/command.ts";
 /** @stability experimental */

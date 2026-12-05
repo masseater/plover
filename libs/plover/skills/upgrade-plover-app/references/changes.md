@@ -2,6 +2,41 @@
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## pages() requires what every app needs
+
+`pages()` requires `site`, `head`, `error` and `visibility`, and the routes need a catch-all `"/*"` route. plover writes the head itself from them: the title, the description, `lang`, `theme-color`, `color-scheme`, the icon links, the manifest link, `noindex` for a private or unindexed app, and the canonical URL and OGP for a public one. It serves `/robots.txt`, `/manifest.webmanifest`, `/sitemap.xml` for an indexed app and `/_health`, and makes every icon from `src/app/icon.svg` at build. The build fails when a prerendered page or the 404 page has no title or description, or does not have exactly one `<h1>`, or when two pages share a title.
+
+Old form:
+
+```ts no-check
+export const app = pages({ root: App, routes: AppRoute });
+// the root component sets head: ({ model }) => headOf(model.route)
+// public/favicon.ico, public/icon.svg, public/apple-touch-icon.png
+```
+
+New form:
+
+```ts no-check
+export const app = pages({
+  root: App,
+  routes: AppRoute,
+  site: { name: SITE_NAME, lang: "ja", themeColor: "#18181b", colorScheme: "light dark" },
+  head: (route) =>
+    AppRoute.match(route, {
+      Home: () => ({ title: SITE_NAME, description: "..." }),
+      NotFound: () => ({ title: "見つかりません", description: "..." }),
+      Unknown: () => ({ title: "見つかりません", description: "..." }),
+    }),
+  error: FailedPage,
+  visibility: "private",
+});
+// src/app/icon.svg
+```
+
+Delete the root component's `head` and the app's `head.ts`, unless a page sets a head from its data, which still wins over plover's. Move `public/icon.svg` to `src/app/icon.svg` and delete the other icons in `public/`. A public app passes `visibility: { origin, image, indexed }`. `FailedPage` comes from `@masseater.dev/effect-ui`.
+
+Find it: search for `pages({` whose argument has no `site`.
+
 ## Queries and commands take no key
 
 A query's or command's key is its class name. plover's Vite plugin writes it in at build and test time, so `Query` and `Command` come from `@masseater.dev/plover` and the declaration has no key string. The call URL becomes `<base>_api/<ClassName>`, and two queries or commands with one class name fail the build.

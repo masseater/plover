@@ -14,5 +14,5 @@ export default defineConfig({
     },
   },
   plugins: [plover(), otlp()],
-  test: { include: ["src/**/*.test.ts"], testTimeout: 120_000 },
+  test: { include: ["src/**/*.test.ts"], testTimeout: 120_000, fileParallelism: false },
 });

@@ -58,17 +58,39 @@ Create `src/app/<name>.server.ts` that implements each declaration with `toLayer
 
 ## Create app.ts
 
-`src/app/app.ts` names the root component and the routes.
+`src/app/app.ts` names the root component, the routes and what only the app can decide: the site, the head of each route, the page shown when the app fails, and whether the app is public.
 
 ```ts no-check
+import { FailedPage } from "@masseater.dev/effect-ui";
 import { pages } from "@masseater.dev/plover";
 
 import { Page } from "#/pages/home/index.ts";
 import { AppRoute } from "#/shared/config/index.ts";
 
+const SITE = {
+  name: "<name>",
+  lang: "ja",
+  themeColor: "#18181b",
+  colorScheme: "light dark",
+} as const;
+
 /** @stability experimental */
-export const app = pages({ root: Page, routes: AppRoute });
+export const app = pages({
+  root: Page,
+  routes: AppRoute,
+  site: SITE,
+  head: (route) =>
+    AppRoute.match(route, {
+      Home: () => ({ title: SITE.name, description: "..." }),
+      NotFound: () => ({ title: "見つかりません", description: "..." }),
+      Unknown: () => ({ title: "見つかりません", description: "..." }),
+    }),
+  error: FailedPage,
+  visibility: "private",
+});
 ```
+
+Draw the icon as `src/app/icon.svg`. plover makes the favicon, the touch icon and the manifest icons from it.
 
 For Tailwind, add `src/app/styles.css` with `@import "tailwindcss";`. plover adds the Vite plugin and links the stylesheet.
 

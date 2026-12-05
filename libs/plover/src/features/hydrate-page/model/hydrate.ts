@@ -1,4 +1,3 @@
-import type { Router, View } from "@effect/ui";
 import { Effect, Layer, pipe } from "effect";
 import type { Cause, Fiber, Schema } from "effect";
 
@@ -16,35 +15,21 @@ import { telemetryLayer } from "./telemetry.ts";
 export type StartFailure = Schema.SchemaError | Cause.NoSuchElementError | UnsupportedService;
 
 /** @internal */
-export const hydrate = <
-  Name extends string,
-  Model,
-  Msg,
-  Events,
-  Elements extends View.Elements,
-  Routes extends Router.Routes,
->({
-  root,
-  routes,
-  published = false,
-}: App<Name, Model, Msg, Events, Elements, Routes>): Effect.Effect<never, StartFailure> =>
-  pipe(
-    hydrated({ root, routes }),
+export const hydrate = <Shown extends Readonly<{ _tag: string }>>(
+  definition: App<Shown>,
+): Effect.Effect<never, StartFailure> => {
+  const { routes, published = false } = definition;
+  return pipe(
+    hydrated(definition),
     Layer.provide(registryLayer),
     Layer.provide(remoteLayer),
     Layer.provide(routerOf(routes, base, published)),
     Layer.provide(telemetryLayer),
     Layer.launch,
   );
+};
 
 /** @internal */
-export const start = <
-  Name extends string,
-  Model,
-  Msg,
-  Events,
-  Elements extends View.Elements,
-  Routes extends Router.Routes,
->(
-  definition: App<Name, Model, Msg, Events, Elements, Routes>,
+export const start = <Shown extends Readonly<{ _tag: string }>>(
+  definition: App<Shown>,
 ): Fiber.Fiber<never, StartFailure> => Effect.runFork(hydrate(definition));

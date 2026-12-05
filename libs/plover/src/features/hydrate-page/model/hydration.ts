@@ -1,5 +1,4 @@
 import { Router } from "@effect/ui";
-import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
 import { hydrationOf, renderedPage } from "@masseater.dev/effect-ui/site-client";
 import type { RenderedPage } from "@masseater.dev/effect-ui/site-client";
@@ -24,17 +23,10 @@ const reported = ({ text, state }: RenderedPage): Effect.Effect<void> => {
 const reportedPage = renderedPage.pipe(Effect.tap(reported), Effect.withSpan("plover.hydrate"));
 
 /** @internal */
-export const hydrated = <
-  Name extends string,
-  Model,
-  Msg,
-  Events,
-  Elements extends View.Elements,
-  Routes extends Router.Routes,
->({
+export const hydrated = <Shown extends Readonly<{ _tag: string }>>({
   root,
   routes,
-}: App<Name, Model, Msg, Events, Elements, Routes>): Layer.Layer<
+}: App<Shown>): Layer.Layer<
   never,
   Schema.SchemaError | Cause.NoSuchElementError,
   Exclude<AppServices, Html.Host>
