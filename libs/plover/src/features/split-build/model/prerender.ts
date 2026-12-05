@@ -19,6 +19,7 @@ import type { PreviewServer } from "vite-plus";
 import { toolingCompatibility } from "#/shared/config/index.ts";
 import { Listing } from "#/shared/model/index.ts";
 
+import { accessibilityProblems } from "./accessibility.ts";
 import { BuildError } from "./build-error.ts";
 import { checkedPage, pageProblems } from "./page-checks.ts";
 import type { Checked } from "./page-checks.ts";
@@ -184,6 +185,14 @@ const written = (
 ): Effect.Effect<void, PlatformError.PlatformError, Files> =>
   writtenFile(target, fileOf(target.base, page), html);
 
+const audited = (page: string, html: string): Effect.Effect<Checked> =>
+  accessibilityProblems(page, html).pipe(
+    Effect.map((found) => {
+      const checked = checkedPage(page, html);
+      return { ...checked, problems: [...checked.problems, ...found] };
+    }),
+  );
+
 const MISSING_FILE = "404.html";
 
 interface Missing {
@@ -205,7 +214,7 @@ const missingPage = (site: Site, base: string): Effect.Effect<Missing, BuildErro
         message: `plover renders ${page} to check the 404 page, and it answered ${answer.status.toString()} instead of the NotFound page with 404. Route "/*" to a NotFound page.`,
       });
     }
-    return { html, checked: checkedPage(page, html) };
+    return { html, checked: yield* audited(page, html) };
   });
 
 const checkedPages = (
@@ -234,10 +243,11 @@ const followed = (state: Crawl, checked: Checked, links: readonly string[]): Cra
 
 const recorded =
   (target: PrerenderTarget, state: Crawl, page: string) =>
-  (html: string): Effect.Effect<Crawl, PlatformError.PlatformError, Files> => {
-    const next = followed(state, checkedPage(page, html), linksOf(target.base)(html));
-    return written(target, page, html).pipe(Effect.as(next));
-  };
+  (html: string): Effect.Effect<Crawl, PlatformError.PlatformError, Files> =>
+    audited(page, html).pipe(
+      Effect.map((checked) => followed(state, checked, linksOf(target.base)(html))),
+      Effect.tap(() => written(target, page, html)),
+    );
 
 const visit =
   (site: Site, target: PrerenderTarget) =>

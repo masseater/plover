@@ -2,6 +2,16 @@
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## The build checks accessibility and image sizes
+
+The build fails when a prerendered page or the 404 page breaks an axe rule, such as an image without `alt`, an input without a label or a link without a name, or has an `<img>` without `width` and `height`. Color contrast is not checked, because the build has no layout.
+
+Old form: `html.img({ src })`, `html.input({ id })`.
+
+New form: `html.img({ src, alt, width, height })`, and an input inside a `label` or named by `aria-label`.
+
+Find it: build the app; the error names the page, the rule and the element.
+
 ## pages() requires what every app needs
 
 `pages()` requires `site`, `head`, `error` and `visibility`, and the routes need a catch-all `"/*"` route. plover writes the head itself from them: the title, the description, `lang`, `theme-color`, `color-scheme`, the icon links, the manifest link, `noindex` for a private or unindexed app, and the canonical URL and OGP for a public one. It serves `/robots.txt`, `/manifest.webmanifest`, `/sitemap.xml` for an indexed app and `/_health`, and makes every icon from `src/app/icon.svg` at build. The build fails when a prerendered page or the 404 page has no title or description, or does not have exactly one `<h1>`, or when two pages share a title.

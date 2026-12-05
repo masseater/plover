@@ -4,6 +4,9 @@ const TITLE = /<title[^>]*>(?<text>[^<]*)<\/title>/u;
 const DESCRIPTION = /<meta name="description" content="(?<text>[^"]*)"/u;
 const H1 = /<h1[\s>]/gu;
 const ONE = 1;
+const IMAGE = /<img\b[^>]*>/gu;
+const WIDTH = /\swidth=/u;
+const HEIGHT = /\sheight=/u;
 
 /** @internal */
 export interface Checked {
@@ -18,6 +21,13 @@ const textOf = (pattern: RegExp, html: string): Option.Option<string> =>
     Option.flatMapNullishOr((found) => found.groups),
     Option.flatMapNullishOr((groups) => groups["text"]),
     Option.filter(Str.isNonEmpty),
+  );
+
+const unsized = (html: string): readonly string[] =>
+  pipe(
+    Arr.fromIterable(Str.matchAll(IMAGE)(html)),
+    Arr.map(([tag]) => tag),
+    Arr.filter((tag) => !(WIDTH.test(tag) && HEIGHT.test(tag))),
   );
 
 const problemWhen = (problem: boolean, message: string): readonly string[] =>
@@ -36,6 +46,10 @@ export const checkedPage = (page: string, html: string): Checked => {
     ...problemWhen(
       headings !== ONE,
       `${page} has ${headings.toString()} <h1> elements. A page has exactly one.`,
+    ),
+    ...pipe(
+      unsized(html),
+      Arr.map((tag) => `${page} has ${tag} without width and height. Give every image its size.`),
     ),
   ];
   return { page, title, problems };

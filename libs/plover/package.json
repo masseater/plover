@@ -50,7 +50,9 @@
     "@rolldown/pluginutils": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "alchemy": "catalog:stack",
+    "axe-core": "catalog:",
     "effect": "catalog:stack",
+    "happy-dom": "catalog:",
     "oxfmt": "catalog:",
     "vite": "catalog:"
   },

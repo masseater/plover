@@ -136,7 +136,8 @@ export const workerAnswers = (
     };
   });
 
-const withBrowser = Effect.acquireRelease(
+/** @internal */
+export const withBrowser = Effect.acquireRelease(
   Effect.promise(() => chromium.launch({ channel: "chrome" })),
   (browser) => Effect.promise(() => browser.close()),
 );

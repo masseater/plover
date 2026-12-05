@@ -32,3 +32,24 @@ test("two pages that share a title are named together", () => {
     '/a, /b share the title "Same". Give each page its own title.',
   ]);
 });
+
+const pictured = (image: string): string =>
+  `<html><head><title>Photo</title><meta name="description" content="About"></head><body>${ONE_HEADING}${image}</body></html>`;
+
+const UNSIZED = '<img src="a.png" alt="A">';
+
+const SIZED = '<img src="a.png" alt="A" width="1" height="1">';
+
+const unsized = checkedPage("/photo", pictured(UNSIZED));
+
+const sized = checkedPage("/photo", pictured(SIZED));
+
+test("an image without its size is named", () => {
+  expect(pageProblems([unsized])).toStrictEqual([
+    `/photo has ${UNSIZED} without width and height. Give every image its size.`,
+  ]);
+});
+
+test("an image with its size passes", () => {
+  expect(pageProblems([sized])).toStrictEqual([]);
+});
