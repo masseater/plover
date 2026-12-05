@@ -22,3 +22,7 @@ export { NearEnd } from "#/shared/ui/near-end.ts";
 export { mountPage } from "#/shared/ui/mount-page.ts";
 /** @stability experimental */
 export type { PageNeeds, PageOptions, PageView, Pages } from "#/shared/ui/mount-page.ts";
+/** @stability experimental */
+export { settled, shown, shownList, together } from "#/shared/ui/shown.ts";
+/** @stability experimental */
+export type { NotList, Waiting } from "#/shared/ui/shown.ts";

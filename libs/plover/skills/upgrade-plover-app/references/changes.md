@@ -2,6 +2,37 @@
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## Queries are shown through shown and shownList
+
+A view shows a query with `shown` or `shownList` from `@masseater.dev/plover`, which require a function for every state. A list needs `empty` too. The build fails when a file of the app imports `AsyncResult` from `effect/reactivity` as a value.
+
+Old form:
+
+```ts no-check
+AsyncResult.match(html.queries.todos, {
+  onInitial: () => Loading(html),
+  onFailure: () => Failed(html),
+  onSuccess: ({ value }) => TodoList(html, value),
+});
+const overview = AsyncResult.value(queries.money);
+const both = AsyncResult.all({ money: queries.money, records: queries.records });
+```
+
+New form:
+
+```ts no-check
+shownList(html.queries.todos, {
+  loading: () => Loading(html),
+  failed: () => Failed(html),
+  empty: () => NoTodos(html),
+  ready: (todos) => TodoList(html, todos),
+});
+const overview = settled(queries.money);
+const both = together({ money: queries.money, records: queries.records });
+```
+
+Find it: build the app; the error names the file.
+
 ## The build checks accessibility and image sizes
 
 The build fails when a prerendered page or the 404 page breaks an axe rule, such as an image without `alt`, an input without a label or a link without a name, or has an `<img>` without `width` and `height`. Color contrast is not checked, because the build has no layout.

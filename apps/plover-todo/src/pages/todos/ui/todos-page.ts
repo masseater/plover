@@ -1,7 +1,7 @@
 import { Html } from "@effect/ui/html";
+import { shown, shownList } from "@masseater.dev/plover";
 import { subscribe } from "@masseater.dev/plover/atom";
 import { Array as Arr, Option, Schema, pipe } from "effect";
-import { AsyncResult } from "effect/reactivity";
 
 import { BumpCount, INITIAL_COUNT, doubled } from "#/entities/count/index.ts";
 import { AddTodo, ListTodos, RefreshTodos, TodoMessage } from "#/entities/todo/index.ts";
@@ -22,7 +22,13 @@ export const TodosPage = Html.component({
   init: () => ({ added: [], doubled: INITIAL_COUNT }),
   subscriptions: () => [
     subscribe(doubled, "doubled", (result) =>
-      TodoMessage.DoubledChanged({ doubled: AsyncResult.getOrElse(result, () => INITIAL_COUNT) }),
+      TodoMessage.DoubledChanged({
+        doubled: shown(result, {
+          loading: () => INITIAL_COUNT,
+          failed: () => INITIAL_COUNT,
+          ready: (value) => value,
+        }),
+      }),
     ),
   ],
   update: {
@@ -34,12 +40,13 @@ export const TodosPage = Html.component({
   },
   view: (html, model) => {
     const about = html.main.children(html.h1.attr("id", "about").children(ABOUT));
-    const todos = AsyncResult.match(html.queries.todos, {
-      onInitial: () => [],
-      onFailure: () => [html.li.children("failed")],
-      onSuccess: ({ value }) =>
+    const todos = shownList(html.queries.todos, {
+      loading: () => [html.li.attr("role", "status").children("Loading")],
+      failed: () => [html.li.attr("role", "alert").children("failed")],
+      empty: () => [html.li.children("No todos yet")],
+      ready: (found) =>
         pipe(
-          value,
+          found,
           Arr.map((todo) => html.li.children(todo)),
         ),
     });

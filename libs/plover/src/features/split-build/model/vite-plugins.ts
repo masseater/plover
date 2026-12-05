@@ -9,6 +9,7 @@ import { toolingCompatibility } from "#/shared/config/index.ts";
 
 import { STYLES, exists } from "./app-files.ts";
 import { clientGuard, keys, plover } from "./plugin.ts";
+import { shownOnly } from "./shown-only.ts";
 import { serviceNameOf } from "./sources.ts";
 
 export interface PloverOptions {
@@ -89,6 +90,7 @@ export const plugin = (options: PloverOptions = {}): Promise<Plugin[]> =>
         ...styled(styles),
         plover(),
         clientGuard(),
+        shownOnly(root),
         ...workerPlugins(options, alchemy, name),
       ]);
       return [keys(), ...pipe(found, Arr.map(outsideTests))];
