@@ -1,7 +1,7 @@
 import type { Component, Route, Router, View } from "@effect/ui";
 import type { BrowserHost, Html } from "@effect/ui/html";
 import type { PageSources } from "@r_masseater/masseater-utils/security-headers";
-import type { Schema } from "effect";
+import type { Effect, Schema } from "effect";
 
 import type { ReactiveServices } from "#/shared/atom/index.ts";
 
@@ -93,6 +93,7 @@ export interface Definition<
   readonly prerender?: readonly string[];
   readonly published?: boolean;
   readonly csp?: PageSources;
+  readonly preload?: (route: Routes["Type"]) => Effect.Effect<void>;
 }
 
 /** @internal */
@@ -121,6 +122,7 @@ export interface App<Shown extends Readonly<{ _tag: string }> = Readonly<{ _tag:
   readonly prerender?: readonly string[];
   readonly published?: boolean;
   readonly csp?: PageSources;
+  readonly preload?: (route: Shown) => Effect.Effect<void>;
 }
 
 /** @internal */

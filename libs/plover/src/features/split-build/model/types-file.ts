@@ -80,6 +80,7 @@ export const writeTypes = ({
     }).pipe(Effect.flatMap((text) => formatted(types, text)));
     const current = yield* fs.readFileString(types).pipe(Effect.orElseSucceed(() => ""));
     if (current !== code) {
+      yield* fs.makeDirectory(path.dirname(types), { recursive: true });
       yield* fs.writeFileString(types, code);
     }
   });

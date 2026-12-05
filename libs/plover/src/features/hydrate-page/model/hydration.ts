@@ -26,8 +26,14 @@ const reportedPage = renderedPage.pipe(Effect.tap(reported), Effect.withSpan("pl
 export const hydrated = <Shown extends Readonly<{ _tag: string }>>({
   root,
   routes,
+  preload = (): Effect.Effect<void> => Effect.void,
 }: App<Shown>): Layer.Layer<
   never,
   Schema.SchemaError | Cause.NoSuchElementError,
   Exclude<AppServices, Html.Host>
-> => hydrationOf(root, Router.props(routes), reportedPage);
+> =>
+  hydrationOf(
+    root,
+    Router.props(routes).pipe(Effect.tap(({ route }) => preload(route))),
+    reportedPage,
+  );

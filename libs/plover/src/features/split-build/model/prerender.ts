@@ -97,6 +97,7 @@ const originOf = (server: PreviewServer): Effect.Effect<string, BuildError> =>
   pipe(
     Option.fromNullishOr(server.resolvedUrls),
     Option.flatMap((urls) => Arr.head(urls.local)),
+    Option.map((url) => new URL(url).origin),
     Effect.fromOption,
     Effect.mapError(() =>
       BuildError.make({ message: "plover could not start the Worker to prerender pages." }),
