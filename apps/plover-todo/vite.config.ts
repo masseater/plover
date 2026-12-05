@@ -1,4 +1,5 @@
 import { plover } from "@masseater.dev/plover/vite";
+import { lapse } from "@r_masseater/masseater-utils/lapse";
 import { otlp } from "@r_masseater/masseater-utils/vitest-otlp";
 import { defineConfig } from "vite-plus";
 
@@ -13,6 +14,11 @@ export default defineConfig({
       },
     },
   },
-  plugins: [plover(), otlp()],
-  test: { include: ["src/**/*.test.ts"], testTimeout: 120_000, fileParallelism: false },
+  plugins: [plover(), otlp(), lapse()],
+  test: {
+    include: ["src/**/*.test.ts"],
+    testTimeout: 120_000,
+    fileParallelism: false,
+    sequence: { groupOrder: 1 },
+  },
 });
