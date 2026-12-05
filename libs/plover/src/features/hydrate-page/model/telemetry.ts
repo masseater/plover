@@ -2,11 +2,6 @@ import { layerGlobal } from "@effect/opentelemetry/OtelTracer";
 import type { OtelTracer } from "@effect/opentelemetry/OtelTracer";
 import { startBrowserSdk } from "@opentelemetry/browser-sdk";
 import type { WebSdk } from "@opentelemetry/browser-sdk";
-import {
-  createDocumentLogRecordProcessor,
-  createDocumentSpanProcessor,
-  createLocationDocumentProvider,
-} from "@opentelemetry/browser-sdk/document";
 import { Effect, Layer, String as Str } from "effect";
 import { Atom } from "effect/reactivity";
 
@@ -14,8 +9,8 @@ import { instrumentations } from "#/features/hydrate-page/config/index.ts";
 import { apiPath, logsPath, rpcPath, tracesPath } from "#/shared/config/index.ts";
 import { base, service } from "#/shared/remotes/index.ts";
 
-import { logProcessor, spanProcessor } from "./browser-export.ts";
 import { diagnosticsLayer } from "./diagnostics.ts";
+import { processorsOf } from "./processors.ts";
 
 const SPECIAL = /[.*+?^${}()|[\]\\]/gu;
 
@@ -30,11 +25,11 @@ const tracedByEffect = (page: string): readonly RegExp[] => [
 const started = (page: string): WebSdk => {
   const traces = new URL(tracesPath(base), page).href;
   const logs = new URL(logsPath(base), page).href;
-  const document = createLocationDocumentProvider();
+  const processors = processorsOf(traces, logs);
   return startBrowserSdk({
     serviceName: service,
-    traces: { processors: [createDocumentSpanProcessor(document), spanProcessor(traces)] },
-    logs: { processors: [createDocumentLogRecordProcessor(document), logProcessor(logs)] },
+    traces: { processors: processors.spans },
+    logs: { processors: processors.logs },
     instrumentations: instrumentations([traces, logs], tracedByEffect(page)),
   });
 };

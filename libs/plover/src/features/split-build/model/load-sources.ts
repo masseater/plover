@@ -6,6 +6,7 @@ import type { FileSystem, Path } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type { HttpClient } from "effect/http";
 
+import { buildTelemetry } from "./build-telemetry.ts";
 import { clientSource } from "./client-source.ts";
 import type { Sources } from "./source-context.ts";
 import { serverSource, servicesSource, workerSource } from "./sources.ts";
@@ -38,6 +39,19 @@ export const run = <Success, Failure>(
     FileSystem.FileSystem | Path.Path | HttpClient.HttpClient
   >,
 ): Promise<Success> => Effect.runPromise(effect.pipe(Effect.provide(buildServices)));
+
+/** @internal */
+export const runTraced = <Success, Failure>(
+  name: string,
+  effect: Effect.Effect<
+    Success,
+    Failure,
+    FileSystem.FileSystem | Path.Path | HttpClient.HttpClient
+  >,
+): Promise<Success> =>
+  Effect.runPromise(
+    effect.pipe(Effect.withSpan(name), Effect.provide([buildServices, buildTelemetry])),
+  );
 
 /** @internal */
 export const loadOf =

@@ -1,0 +1,25 @@
+import {
+  createDocumentLogRecordProcessor,
+  createDocumentSpanProcessor,
+  createLocationDocumentProvider,
+} from "@opentelemetry/browser-sdk/document";
+import type { LogRecordProcessor } from "@opentelemetry/sdk-logs";
+import type { SpanProcessor } from "@opentelemetry/sdk-trace";
+
+import { logProcessor, spanProcessor } from "./browser-export.ts";
+import { environmentLogs, environmentSpans } from "./environment.ts";
+
+/** @internal */
+export interface Processors {
+  readonly spans: SpanProcessor[];
+  readonly logs: LogRecordProcessor[];
+}
+
+/** @internal */
+export const processorsOf = (traces: string, logs: string): Processors => {
+  const document = createLocationDocumentProvider();
+  return {
+    spans: [createDocumentSpanProcessor(document), environmentSpans, spanProcessor(traces)],
+    logs: [createDocumentLogRecordProcessor(document), environmentLogs, logProcessor(logs)],
+  };
+};

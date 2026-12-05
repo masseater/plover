@@ -5,6 +5,7 @@ import type { HttpClient } from "effect/http";
 
 import { APP, exists } from "./app-files.ts";
 import { BuildError } from "./build-error.ts";
+import { measuredOutput } from "./build-telemetry.ts";
 import { limitProblems } from "./platform-limits.ts";
 import type { Asset } from "./platform-limits.ts";
 import { withoutTrailingSlash } from "./prerender-paths.ts";
@@ -77,6 +78,7 @@ const withinLimits = (
     const path = yield* Path.Path;
     const client = yield* filesIn(built.client);
     const worker = yield* filesIn(path.dirname(built.worker));
+    yield* measuredOutput(client, worker);
     const isAsset = (asset: Asset): boolean => !Arr.contains(NOT_ASSETS, path.basename(asset.path));
     const problems = limitProblems({
       assets: pipe(client, Arr.filter(isAsset)),

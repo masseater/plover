@@ -55,6 +55,8 @@ interface Crawl {
 
 const decodeListing = Schema.decodeUnknownEffect(Listing);
 
+const encoder = new TextEncoder();
+
 /** @internal */
 export interface Prerendered {
   readonly written: readonly string[];
@@ -141,11 +143,16 @@ const htmlOf = (site: Site, page: string): Effect.Effect<Option.Option<string>, 
     }
     if (isPage(answer)) {
       const html = yield* answer.text.pipe(Effect.orDie);
+      yield* Effect.annotateCurrentSpan("plover.prerender.html_bytes", encoder.encode(html).length);
       return Option.some(html);
     }
     yield* answer.arrayBuffer.pipe(Effect.orDie);
     return Option.none();
-  });
+  }).pipe(
+    Effect.withSpan("plover.prerender", {
+      attributes: { "url.path": page },
+    }),
+  );
 
 const written = (
   target: PrerenderTarget,

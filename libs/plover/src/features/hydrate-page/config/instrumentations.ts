@@ -5,6 +5,8 @@ import { LongAnimationFrameInstrumentation } from "@opentelemetry/browser-instru
 import { UserActionInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/user-action";
 import type { Instrumentation } from "@opentelemetry/browser-sdk";
 
+import { pageLifecycle } from "#/features/hydrate-page/model/page-lifecycle.ts";
+
 import { pageLoad } from "./page-load.ts";
 
 /** @internal */
@@ -17,5 +19,6 @@ export const instrumentations = (
   new LongAnimationFrameInstrumentation(),
   new ConsoleInstrumentation(),
   new ErrorsInstrumentation(),
+  pageLifecycle(),
   new FetchInstrumentation({ ignoreUrls: [...exported, ...ignored] }),
 ];

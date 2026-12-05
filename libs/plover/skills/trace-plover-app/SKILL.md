@@ -28,8 +28,14 @@ In the browser:
 - Every `fetch`, except the calls that send telemetry.
 - The Web Vitals `ttfb`, `fcp`, `lcp`, `inp` and `cls`, long animation frames and unhandled errors.
 - The Effect UI span of each query and command run. The HTTP call that a command makes is a child of that span, in the same trace.
+- Each change of visibility as `browser.page.visibility`, a page restored from the back/forward cache as `browser.page.restored`, and leaving the page as `browser.page.hide` with how long it was visible (`browser.page.visible_duration`) and whether it went into the cache (`browser.page.persisted`).
+- Deprecation, intervention and crash reports from the Reporting API, and network errors through NEL. The `Reporting-Endpoints`, `Report-To` and `NEL` headers of `@r_masseater/masseater-utils/security-headers` send them to `/_reports`.
 
-Every span of the browser carries the app's `service.name`, which is the `name` in the app's `package.json`.
+Every span and log of the browser carries the app's `service.name`, which is the `name` in the app's `package.json`, and the device and network it ran on: `browser.connection.*` (effective type, RTT, downlink, save-data), `browser.device_memory`, `browser.hardware_concurrency`, `browser.screen.*` and `browser.viewport.*`. A browser that does not expose a value leaves its attribute out.
+
+D1 queries need nothing from plover: the automatic tracing of Cloudflare records each one as a `d1_*` span with `cloudflare.d1.response.rows_read` and `rows_written`.
+
+At build time, plover traces its own build as `plover.build` (service `plover-build`) with the file count and bytes of the client and Worker output, a `plover.prerender` span for each prerendered page with `url.path` and `plover.prerender.html_bytes`, and a `plover.build.file` span with the bytes of each JS, CSS, HTML and Wasm file. The spans go to `OTEL_EXPORTER_OTLP_ENDPOINT` when `OTEL_TRACES_EXPORTER` is `otlp`, as in CI, and nowhere otherwise.
 
 ## Where it goes
 
@@ -60,6 +66,8 @@ The end-to-end test of the sample app is the guard. It builds the sample app, ru
 - The Worker records the page request, its root `fetch` span and the query span in one trace.
 - A command's request and its handler are in one trace, the request has `http.route` `/_api/<key>`, and the handler span is named after the key.
 - The browser records `documentLoad`, the command span, the HTTP client span (`POST` with `url.path` `/_api/<key>`) in the command's trace, the click and all five Web Vitals.
+- The browser's spans and logs carry the device attributes, and closing the page records `browser.page.hide` with the visible time.
+- The build records `plover.build`, a `plover.prerender` span and a `plover.build.file` span with their sizes.
 - The Worker's `traceparent` header holds the browser command's trace ID.
 
 A change that makes any of these fail is a regression in plover, even when every other test passes. Fix the cause. Do not remove the assertion.

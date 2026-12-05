@@ -2,7 +2,7 @@ import { Effect, MutableRef, Option, Path } from "effect";
 import type { BuildEnvironment, ViteBuilder } from "vite-plus";
 
 import { BuildError } from "./build-error.ts";
-import { run } from "./load-sources.ts";
+import { runTraced } from "./load-sources.ts";
 import { takeTemplate } from "./page-template.ts";
 import { staticOutput } from "./static-output.ts";
 
@@ -26,7 +26,8 @@ const environmentOf = (
 export const buildBoth =
   (built: MutableRef.MutableRef<Option.Option<string>>) =>
   (builder: ViteBuilder): Promise<void> =>
-    run(
+    runTraced(
+      "plover.build",
       Effect.gen(function* build() {
         const path = yield* Path.Path;
         const worker = yield* environmentOf(builder, WORKER);

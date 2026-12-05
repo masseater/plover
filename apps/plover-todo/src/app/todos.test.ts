@@ -137,7 +137,22 @@ const browserTelemetry = Effect.gen(function* browser() {
     hasAttribute("browser.resource_timing.initiator_type", "script"),
   );
   const hydrated = yield* browserSpan("plover.hydrate", () => true);
-  return { documentLoad, command, apiClient, click, atom, vitals, script, hydrated };
+  const hidden = yield* browserEvent("browser.page.hide", () => true);
+  return { documentLoad, command, apiClient, click, atom, vitals, script, hydrated, hidden };
+});
+
+const buildTelemetry = Effect.gen(function* build() {
+  const app = yield* workerSpan((span) => span.name === "plover.build");
+  const prerendered = yield* workerSpan(
+    (span) => span.name === "plover.prerender" && span.traceId === app.traceId,
+  );
+  const file = yield* workerSpan(
+    (span) =>
+      span.name === "plover.build.file" &&
+      span.traceId === app.traceId &&
+      span.attributes["plover.build.side"] === "client",
+  );
+  return { app, prerendered, file };
 });
 
 const EVERY_VITAL = pipe(
@@ -145,18 +160,33 @@ const EVERY_VITAL = pipe(
   Arr.map(() => true),
 );
 
+const isCount =
+  (key: string) =>
+  (annotations: Annotations): boolean =>
+    pipe(attributeOf(key)(annotations), Option.exists(Predicate.isNumber));
+
 const measured = ({
   vitals,
   hydrated,
-}: Readonly<{ vitals: readonly Annotations[]; hydrated: Annotations }>): Readonly<{
+  hidden,
+}: Readonly<{
+  vitals: readonly Annotations[];
+  hydrated: Annotations;
+  hidden: Annotations;
+}>): Readonly<{
   attributed: readonly boolean[];
   sized: boolean;
+  device: boolean;
+  dwell: boolean;
 }> => ({
   attributed: pipe(
     vitals,
     Arr.map((vital) => Predicate.isString(vital["body"])),
   ),
-  sized: pipe(attributeOf("plover.ssr.state_bytes")(hydrated), Option.exists(Predicate.isNumber)),
+  sized: isCount("plover.ssr.state_bytes")(hydrated),
+  device:
+    isCount("browser.viewport.width")(hydrated) && isCount("browser.hardware_concurrency")(hidden),
+  dwell: isCount("browser.page.visible_duration")(hidden),
 });
 
 test("a query, a command and an HTTP route written next to the app run in the Worker, and the browser reaches them at REST URLs", () =>
@@ -221,10 +251,29 @@ test("the framework traces a page load and a click from the browser through the 
           "plover.ssr.static": false,
         },
       },
+      hidden: { attributes: { "browser.page.persisted": false } },
     });
-    expect(measured(browser)).toStrictEqual({ attributed: EVERY_VITAL, sized: true });
+    expect(measured(browser)).toStrictEqual({
+      attributed: EVERY_VITAL,
+      sized: true,
+      device: true,
+      dwell: true,
+    });
     expect(rest.request.attributes[TRACE_CONTEXT]).toContain(browser.command["traceId"]);
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
+test("plover traces its own build: the prerender of each page and the size of each output file", () =>
+  Effect.gen(function* measuredBuild() {
+    yield* built;
+    const { app, prerendered, file } = yield* buildTelemetry;
+
+    expect({
+      totals: Predicate.isNumber(app.attributes["plover.build.client.bytes"]),
+      page: Predicate.isString(prerendered.attributes["url.path"]),
+      html: Predicate.isNumber(prerendered.attributes["plover.prerender.html_bytes"]),
+      file: Predicate.isNumber(file.attributes["plover.build.file.bytes"]),
+    }).toStrictEqual({ totals: true, page: true, html: true, file: true });
+  }).pipe(Effect.runPromise));
 
 test("invalidating a Reactivity key from a command makes the page's queries fetch again", () =>
   Effect.gen(function* invalidated() {
