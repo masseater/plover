@@ -17,6 +17,9 @@ export const base = "/";
 
 export const service = "plover-test";
 
+/** @internal */
+export const devTelemetry: readonly string[] = [];
+
 /** @stability experimental */
 export const implementations = Layer.mergeAll(
   ProbeLive,

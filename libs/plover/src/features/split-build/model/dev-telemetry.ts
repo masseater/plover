@@ -1,0 +1,131 @@
+import { text } from "node:stream/consumers";
+
+import { Array as Arr, Effect, FileSystem, Option, Path, Schema, pipe } from "effect";
+import type { PlatformError } from "effect";
+import type { Connect } from "vite-plus";
+
+import { logsPath, reportsPath, tracesPath } from "#/shared/config/index.ts";
+import type { Path as UrlPath } from "#/shared/config/index.ts";
+
+import { runForked } from "./load-sources.ts";
+
+const DIRECTORY = ".plover";
+
+const TELEMETRY = "telemetry";
+
+const IGNORE_ALL = "*\n";
+
+const OK = 200;
+
+const BAD_REQUEST = 400;
+
+const Json = Schema.fromJsonString(Schema.Unknown);
+
+const decodeJson = Schema.decodeUnknownEffect(Json);
+
+const encodeJson = Schema.encodeEffect(Json);
+
+type Request = Connect.IncomingMessage;
+
+type Response = Connect.NextHandleFunction extends (
+  request: never,
+  response: infer Answer,
+  next: never,
+) => unknown
+  ? Answer
+  : never;
+
+interface Exchange {
+  readonly request: Request;
+  readonly response: Response;
+}
+
+/** @internal */
+export interface Signal {
+  readonly name: string;
+  readonly path: UrlPath;
+}
+
+const signalsOf = (base: UrlPath): readonly Signal[] => [
+  { name: "traces", path: tracesPath(base) },
+  { name: "logs", path: logsPath(base) },
+  { name: "reports", path: reportsPath(base) },
+];
+
+/** @internal */
+export interface Sent {
+  readonly method?: string | undefined;
+  readonly url?: string | undefined;
+}
+
+/** @internal */
+export const signalOf = (base: UrlPath, request: Sent): Option.Option<Signal> =>
+  pipe(
+    Option.liftPredicate(request, ({ method }) => method === "POST"),
+    Option.flatMap(({ url }) => Option.fromNullishOr(url)),
+    Option.map((url) => new URL(url, "http://localhost").pathname),
+    Option.flatMap((pathname) =>
+      pipe(
+        signalsOf(base),
+        Arr.findFirst(({ path }) => path === pathname),
+      ),
+    ),
+  );
+
+/** @internal */
+export const appended = (
+  root: string,
+  signal: Signal,
+  body: string,
+): Effect.Effect<
+  void,
+  PlatformError.PlatformError | Schema.SchemaError,
+  FileSystem.FileSystem | Path.Path
+> =>
+  Effect.gen(function* append() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const directory = path.join(root, DIRECTORY);
+    yield* fs.makeDirectory(path.join(directory, TELEMETRY), { recursive: true });
+    yield* fs.writeFileString(path.join(directory, ".gitignore"), IGNORE_ALL);
+    const line = yield* decodeJson(body).pipe(Effect.flatMap(encodeJson));
+    const file = path.join(directory, TELEMETRY, `${signal.name}.jsonl`);
+    yield* fs.writeFileString(file, `${line}\n`, { flag: "a" });
+  });
+
+const answered = (response: Response, status: number): void => {
+  response.statusCode = status;
+  response.setHeader("content-type", "application/json");
+  response.end("{}");
+};
+
+const kept = (
+  root: string,
+  signal: Signal,
+  { request, response }: Exchange,
+): Effect.Effect<void, never, FileSystem.FileSystem | Path.Path> =>
+  Effect.promise(() => text(request)).pipe(
+    Effect.flatMap((body) => appended(root, signal, body)),
+    Effect.match({
+      onFailure: () => {
+        answered(response, BAD_REQUEST);
+      },
+      onSuccess: () => {
+        answered(response, OK);
+      },
+    }),
+  );
+
+/** @internal */
+export const devTelemetry =
+  (root: string, base: UrlPath): Connect.NextHandleFunction =>
+  (request, response, next): void => {
+    Option.match(signalOf(base, request), {
+      onNone: () => {
+        next();
+      },
+      onSome: (signal) => {
+        runForked(kept(root, signal, { request, response }));
+      },
+    });
+  };

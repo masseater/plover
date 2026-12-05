@@ -9,3 +9,6 @@ export const base: `/${string}` = "/";
 
 /** @internal */
 export const service = "plover";
+
+/** @internal */
+export const devTelemetry: readonly string[] = [];

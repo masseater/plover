@@ -114,6 +114,23 @@ export const serviceNameOf = (
     return name;
   });
 
+const encodeOrigins = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(Schema.String)));
+
+const devOriginOf = (sources: Sources): Option.Option<string> =>
+  pipe(
+    sources.server,
+    Option.flatMap((server) => Option.fromNullishOr(server.resolvedUrls)),
+    Option.flatMap((urls) => Arr.head(urls.local)),
+    Option.map((url) => new URL(url).origin),
+  );
+
+const devLine = (sources: Sources): Effect.Effect<string, Schema.SchemaError> =>
+  devOriginOf(sources).pipe(
+    Option.toArray,
+    encodeOrigins,
+    Effect.map((origins) => `export const devTelemetry = ${origins};\n`),
+  );
+
 /** @internal */
 export const servicesSource = ({
   sources,
@@ -137,7 +154,12 @@ export const servicesSource = ({
     for (const { file } of files) {
       resolver.addWatchFile(file);
     }
-    return yield* servicesModule({ services: resolved, base, service });
+    return yield* Effect.all(
+      [servicesModule({ services: resolved, base, service }), devLine(sources)],
+      {
+        concurrency: 1,
+      },
+    ).pipe(Effect.map(Arr.join("")));
   });
 
 const templateOf = (

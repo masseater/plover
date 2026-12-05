@@ -14,6 +14,7 @@ import { APP, CLIENT_ENTRY } from "./app-files.ts";
 import { CLIENT, WORKER, buildBoth } from "./build-app.ts";
 import { deriveKeys } from "./derive-keys.ts";
 import type { DerivedKeys } from "./derive-keys.ts";
+import { devTelemetry } from "./dev-telemetry.ts";
 import {
   CLIENT_ID,
   GENERATED,
@@ -55,10 +56,21 @@ const refresh =
     }
   };
 
+const isAbsolute = (base: string): base is `/${string}` => Str.startsWith("/")(base);
+
 const watch =
   (state: State) =>
   (server: ViteDevServer): void => {
     MutableRef.set(state.server, Option.some(server));
+    const { root, base } = server.config;
+    if (isAbsolute(base)) {
+      server.middlewares.use(devTelemetry(root, base));
+    }
+    for (const http of Option.toArray(Option.fromNullishOr(server.httpServer))) {
+      http.once("listening", () => {
+        invalidate(server);
+      });
+    }
     const onChange = refresh(server);
     server.watcher.on("add", onChange);
     server.watcher.on("unlink", onChange);

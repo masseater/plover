@@ -4,10 +4,17 @@ import { layer as workersTracing } from "@r_masseater/masseater-utils/workers-tr
 import { layer as telemetry } from "alchemy/Telemetry";
 import { Array as Arr, Effect, Layer, Option, pipe } from "effect";
 import type { Scope } from "effect";
-import { HttpMiddleware, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import {
+  FetchHttpClient,
+  HttpMiddleware,
+  HttpRouter,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "effect/http";
+import { OtlpLogger, OtlpSerialization, OtlpTracer } from "effect/observability";
 
 import { logsPath, reportsPath, tracesPath } from "#/shared/config/index.ts";
-import { base, service } from "#/shared/remotes/index.ts";
+import { base, devTelemetry, service } from "#/shared/remotes/index.ts";
 
 import { browserReports } from "./browser-reports.ts";
 
@@ -49,8 +56,24 @@ const receivers = Layer.mergeAll(
   browserReports(reportsPath(base)),
 );
 
+const RESOURCE = { serviceName: service };
+
+const localExport = (origin: string): Layer.Layer<never> => {
+  const traces = new URL(tracesPath(base), origin).href;
+  const logs = new URL(logsPath(base), origin).href;
+  return Layer.mergeAll(
+    OtlpTracer.layer({ url: traces, resource: RESOURCE }),
+    OtlpLogger.layer({ url: logs, resource: RESOURCE, mergeWithExisting: true }),
+  ).pipe(Layer.provide(OtlpSerialization.layerJson), Layer.provide(FetchHttpClient.layer));
+};
+
+const exporter: Layer.Layer<never> = pipe(
+  Arr.head(devTelemetry),
+  Option.match({ onNone: () => workersTracing, onSome: localExport }),
+);
+
 const tracingLayer: Layer.Layer<never> = Layer.mergeAll(
-  workersTracing,
+  exporter,
   Layer.succeed(HttpMiddleware.TracerDisabledWhen)(isReceived),
   Layer.succeed(HttpMiddleware.TracerHeaderFilter)(isTraceContext),
 );
