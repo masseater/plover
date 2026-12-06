@@ -1,4 +1,5 @@
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
+import type { PlatformError } from "effect";
 
 const LINK = /href="(?<href>[^"#?]*)/gu;
 const EXTENSION = /\.[a-z0-9]+$/iu;
@@ -55,3 +56,33 @@ export const fileOf = (base: string, page: string): string => {
   }
   return `${relative}.html`;
 };
+
+/** @internal */
+export interface PrerenderTarget {
+  readonly root: string;
+  readonly worker: string;
+  readonly client: string;
+  readonly base: string;
+}
+
+/** @internal */
+export const writtenFile = (
+  target: PrerenderTarget,
+  name: string,
+  html: string,
+): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
+  Effect.gen(function* write() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const file = path.join(target.client, name);
+    yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+    yield* fs.writeFileString(file, html);
+  });
+
+/** @internal */
+export const written = (
+  target: PrerenderTarget,
+  page: string,
+  html: string,
+): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
+  writtenFile(target, fileOf(target.base, page), html);

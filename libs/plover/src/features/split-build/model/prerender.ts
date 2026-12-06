@@ -2,7 +2,6 @@ import cloudflare from "@alchemy.run/cloudflare-runtime/vite";
 import {
   Array as Arr,
   Effect,
-  FileSystem,
   HashMap,
   HashSet,
   Option,
@@ -11,7 +10,7 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import type { PlatformError, Scope } from "effect";
+import type { PlatformError, Scope, FileSystem } from "effect";
 import { Headers, HttpClient, HttpClientRequest } from "effect/http";
 import type { HttpClientResponse } from "effect/http";
 import { preview } from "vite-plus";
@@ -25,7 +24,15 @@ import type { Audits, Sampled } from "./audited-pages.ts";
 import { BuildError } from "./build-error.ts";
 import { pageProblems } from "./page-checks.ts";
 import type { Checked } from "./page-checks.ts";
-import { PRERENDER_HEADER, PRERENDER_LIST, fileOf, linksOf, pagePath } from "./prerender-paths.ts";
+import {
+  PRERENDER_HEADER,
+  PRERENDER_LIST,
+  linksOf,
+  pagePath,
+  written,
+  writtenFile,
+} from "./prerender-paths.ts";
+import type { PrerenderTarget } from "./prerender-paths.ts";
 
 const OK = 200;
 const MISSING = 404;
@@ -33,14 +40,6 @@ const HTML = "text/html";
 const LOOPBACK = "127.0.0.1";
 const ANY_PORT = 0;
 const NAME = "plover-prerender";
-
-/** @internal */
-export interface PrerenderTarget {
-  readonly root: string;
-  readonly worker: string;
-  readonly client: string;
-  readonly base: string;
-}
 
 type Answer = HttpClientResponse.HttpClientResponse;
 
@@ -140,10 +139,11 @@ const listingFrom = (site: Site, base: string): Effect.Effect<typeof Listing.Typ
   fetched(site, `${base}${PRERENDER_LIST}`).pipe(
     Effect.flatMap(jsonOf),
     Effect.flatMap(decodeListing),
-    Effect.map(({ paths, page, published }) => ({
+    Effect.map(({ paths, page, published, guarded }) => ({
       paths: pipe(paths, Arr.map(pagePath(base))),
       page,
       published,
+      guarded,
     })),
   );
 
@@ -167,26 +167,6 @@ const htmlOf = (site: Site, page: string): Effect.Effect<Option.Option<string>, 
       attributes: { "url.path": page },
     }),
   );
-
-const writtenFile = (
-  target: PrerenderTarget,
-  name: string,
-  html: string,
-): Effect.Effect<void, PlatformError.PlatformError, Files> =>
-  Effect.gen(function* write() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const file = path.join(target.client, name);
-    yield* fs.makeDirectory(path.dirname(file), { recursive: true });
-    yield* fs.writeFileString(file, html);
-  });
-
-const written = (
-  target: PrerenderTarget,
-  page: string,
-  html: string,
-): Effect.Effect<void, PlatformError.PlatformError, Files> =>
-  writtenFile(target, fileOf(target.base, page), html);
 
 const MISSING_FILE = "404.html";
 
@@ -237,34 +217,42 @@ const followed = (state: Crawl, { checked, audits }: Sampled, links: readonly st
   };
 };
 
+interface Output {
+  readonly target: PrerenderTarget;
+  readonly kept: boolean;
+}
+
 const recorded =
-  (target: PrerenderTarget, state: Crawl, page: string) =>
+  ({ target, kept }: Output, state: Crawl, page: string) =>
   (html: string): Effect.Effect<Crawl, PlatformError.PlatformError, Files> =>
     sampled(state.audits, page, html).pipe(
       Effect.map((found) => followed(state, found, linksOf(target.base)(html))),
-      Effect.tap(() => written(target, page, html)),
+      Effect.tap(() => written(target, page, html).pipe(Effect.when(Effect.succeed(kept)))),
     );
 
 const visit =
-  (site: Site, target: PrerenderTarget) =>
+  (site: Site, output: Output) =>
   (state: Crawl, page: string): Effect.Effect<Crawl, Failure, Files> => {
     const next = Option.match({
       onNone: () => Effect.succeed(state),
-      onSome: recorded(target, state, page),
+      onSome: recorded(output, state, page),
     });
     return htmlOf(site, page).pipe(Effect.flatMap(next));
   };
 
 const crawl =
-  (site: Site, target: PrerenderTarget) =>
+  (site: Site, output: Output) =>
   (state: Crawl): Effect.Effect<Crawl, Failure, Files> =>
     Arr.match(state.queue, {
       onEmpty: () => Effect.succeed(state),
       onNonEmpty: ([page, ...rest]) =>
-        visit(site, target)({ ...state, queue: rest }, page).pipe(
-          Effect.flatMap(crawl(site, target)),
+        visit(site, output)({ ...state, queue: rest }, page).pipe(
+          Effect.flatMap(crawl(site, output)),
         ),
     });
+
+/** @internal */
+export type { PrerenderTarget } from "./prerender-paths.ts";
 
 /** @internal */
 export const prerender = (
@@ -277,11 +265,9 @@ export const prerender = (
   Effect.scoped(
     Effect.gen(function* pages() {
       const site = yield* running(target);
-      const { paths, page, published } = yield* listingFrom(site, target.base);
-      const rendered = yield* crawl(
-        site,
-        target,
-      )({
+      const { paths, page, published, guarded } = yield* listingFrom(site, target.base);
+      const kept = !guarded;
+      const rendered = yield* crawl(site, { target, kept })({
         queue: paths,
         seen: HashSet.fromIterable(paths),
         written: [],
@@ -293,6 +279,12 @@ export const prerender = (
       if (published) {
         yield* writtenFile(target, MISSING_FILE, missing.html);
       }
-      return { written: rendered.written, page };
+      return {
+        written: pipe(
+          rendered.written,
+          Arr.filter(() => kept),
+        ),
+        page,
+      };
     }),
   );

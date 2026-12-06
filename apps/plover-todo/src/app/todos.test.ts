@@ -144,7 +144,7 @@ test("a query, a command and an HTTP route written next to the app run in the Wo
         missingPage: true,
         api: ["first"],
         policy: PAGE_POLICY,
-        prerendered: { file: true, served: true, policy: PAGE_POLICY },
+        prerendered: { file: false, served: true, policy: PAGE_POLICY },
       },
       browser: { todos: ["first", "second"], doubled: ["4"] },
       violations: [],
