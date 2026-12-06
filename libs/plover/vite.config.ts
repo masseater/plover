@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 
+import { lapse } from "@r_masseater/masseater-utils/lapse";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -19,4 +20,5 @@ export default defineConfig({
       },
     ],
   },
+  plugins: [lapse()],
 });

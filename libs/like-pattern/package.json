@@ -16,6 +16,7 @@
     "effect": "catalog:stack"
   },
   "devDependencies": {
+    "@r_masseater/masseater-utils": "catalog:",
     "typescript": "catalog:stack",
     "vite-plus": "catalog:stack"
   }

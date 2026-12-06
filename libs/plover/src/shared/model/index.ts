@@ -5,7 +5,6 @@ export type {
   AnyApp,
   App,
   AppServices,
-  ColorScheme,
   Definition,
   ErrorView,
   Held,

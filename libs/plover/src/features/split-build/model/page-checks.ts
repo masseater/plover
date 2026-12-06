@@ -1,3 +1,4 @@
+import { groupOf } from "@r_masseater/masseater-utils/text";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 const TITLE = /<title[^>]*>(?<text>[^<]*)<\/title>/u;
@@ -16,12 +17,7 @@ export interface Checked {
 }
 
 const textOf = (pattern: RegExp, html: string): Option.Option<string> =>
-  pipe(
-    Option.fromNullishOr(pattern.exec(html)),
-    Option.flatMapNullishOr((found) => found.groups),
-    Option.flatMapNullishOr((groups) => groups["text"]),
-    Option.filter(Str.isNonEmpty),
-  );
+  pipe(groupOf("text")(pattern.exec(html)), Option.filter(Str.isNonEmpty));
 
 const unsized = (html: string): readonly string[] =>
   pipe(

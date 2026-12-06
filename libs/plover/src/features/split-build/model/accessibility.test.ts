@@ -1,4 +1,5 @@
-import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { groupOf } from "@r_masseater/masseater-utils/text";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
 import { accessibilityProblems } from "./accessibility.ts";
@@ -14,9 +15,7 @@ const BARE = '<img src="a.png"><input id="q"><a href="/b"></a>';
 
 const ruleOf = (problem: string): string =>
   pipe(
-    Str.match(RULE)(problem),
-    Option.flatMapNullishOr((found) => found.groups),
-    Option.flatMapNullishOr((groups) => groups["id"]),
+    groupOf("id")(RULE.exec(problem)),
     Option.getOrElse(() => problem),
   );
 

@@ -1,3 +1,4 @@
+import { groupOf } from "@r_masseater/masseater-utils/text";
 import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
 import type { PlatformError } from "effect";
 
@@ -31,11 +32,7 @@ const isPageLink =
     Str.startsWith(base)(href) && !EXTENSION.test(href) && !Str.startsWith(`${base}_`)(href);
 
 const hrefOf = (match: RegExpMatchArray): readonly string[] =>
-  pipe(
-    Option.fromNullishOr(match.groups),
-    Option.flatMap((groups) => Option.fromNullishOr(groups["href"])),
-    Option.toArray,
-  );
+  Option.toArray(groupOf("href")(match));
 
 /** @internal */
 export const linksOf =

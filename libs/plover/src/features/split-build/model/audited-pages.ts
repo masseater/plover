@@ -1,3 +1,4 @@
+import { groupOf } from "@r_masseater/masseater-utils/text";
 import { Array as Arr, Effect, HashMap, Option, Schema, Struct, pipe } from "effect";
 
 import { accessibilityProblems } from "./accessibility.ts";
@@ -25,9 +26,7 @@ const decodeShell = Schema.decodeUnknownOption(Schema.fromJsonString(Shell));
 
 const routeOf = (html: string): Option.Option<string> =>
   pipe(
-    Option.fromNullishOr(STATE.exec(html)),
-    Option.flatMapNullishOr((found) => found.groups),
-    Option.flatMapNullishOr((groups) => groups["json"]),
+    groupOf("json")(STATE.exec(html)),
     Option.flatMap(decodeShell),
     Option.map((shell) => Struct.get(shell["/Plover"].route, "_tag")),
   );
