@@ -2,6 +2,8 @@ import { PRODUCT_NAME } from "@r_masseater/injection-bisect";
 
 export const COPY = {
   title: PRODUCT_NAME,
+  description:
+    "AI に渡す文書に紛れたプロンプトインジェクションを、decision モデルで見つけて場所を示す",
   why: "計測結果を見る",
   examples: "例",
   text: "調べる文章",
