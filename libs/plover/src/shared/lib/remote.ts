@@ -1,8 +1,8 @@
-import { Command, Component, Query } from "@effect/ui";
 import { Effect, Option, Predicate, Schema, pipe } from "effect";
 import type { Context, Layer, Scope, Stream } from "effect";
 import { Rpc } from "effect/rpc";
 import type { RpcSchema } from "effect/rpc";
+import { Command, Component, Query } from "effect/ui";
 
 /** @internal */
 export type Implementation<Value, Failure> = (
@@ -148,6 +148,29 @@ export const shapeOf = <Self, Value, Failure>(
     }),
   );
 
+const cursors = new WeakMap<object, Schema.Top>();
+
+/** @internal */
+export const rememberCursor = <Made>(made: Made, cursor: Schema.Top): Made => {
+  if (Predicate.isObject(made) || Predicate.isFunction(made)) {
+    cursors.set(made, cursor);
+  }
+  return made;
+};
+
+const isCodec = (value: unknown): value is Schema.Codec<unknown, unknown> => Schema.isSchema(value);
+
+/** @internal */
+export const cursorOf = (service: unknown): Option.Option<Schema.Codec<unknown, unknown>> => {
+  if (!Predicate.isObject(service) && !Predicate.isFunction(service)) {
+    return Option.none();
+  }
+  return Option.match(Option.fromNullishOr(cursors.get(service)), {
+    onNone: () => cursorOf(Object.getPrototypeOf(service)),
+    onSome: Option.liftPredicate(isCodec),
+  });
+};
+
 /** @internal */
 export type Method = "GET" | "POST";
 
@@ -160,8 +183,6 @@ const fieldOf =
     return Option.none();
   };
 
-const isCodec = (value: unknown): value is Schema.Codec<unknown, unknown> => Schema.isSchema(value);
-
 /** @internal */
 export const methodOf = (service: unknown): Method => {
   if (Predicate.hasProperty(service, Query.TypeId)) {
@@ -169,16 +190,6 @@ export const methodOf = (service: unknown): Method => {
   }
   return "POST";
 };
-
-/** @internal */
-export const cursorOf = (service: unknown): Option.Option<Schema.Codec<unknown, unknown>> =>
-  pipe(
-    Option.some(service),
-    Option.flatMap(fieldOf(Query.TypeId)),
-    Option.flatMap(fieldOf("list")),
-    Option.flatMap(fieldOf("cursor")),
-    Option.filter(isCodec),
-  );
 
 /** @internal */
 export const answerOf = <Self, Value, Failure>(

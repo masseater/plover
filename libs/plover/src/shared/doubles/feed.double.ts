@@ -1,5 +1,7 @@
-import { Query } from "@effect/ui";
 import { Effect, Option, Schema } from "effect";
+import { Query } from "effect/ui";
+
+import { rememberCursor } from "#/shared/lib/remote.ts";
 
 import { ONE, THREE } from "./numbers.double.ts";
 
@@ -21,6 +23,8 @@ export class Feed extends Query.InfiniteService<Feed>()("Feed", {
   next: (page) => Option.fromUndefinedOr(page.next),
   staleTime: 0,
 }) {}
+
+rememberCursor(Feed, Schema.Finite);
 
 const pageAt = (index: number): typeof Page.Type => {
   if (index < LAST_PAGE) {

@@ -8,7 +8,6 @@
     "#/*": "./src/*"
   },
   "dependencies": {
-    "@effect/ui": "catalog:",
     "@masseater.dev/plover": "workspace:*",
     "effect": "catalog:stack"
   },

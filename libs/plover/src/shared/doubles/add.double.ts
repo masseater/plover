@@ -1,5 +1,5 @@
-import { Command } from "@effect/ui";
 import { Effect, Schema, String as Str } from "effect";
+import { Command } from "effect/ui";
 
 import { Catalog } from "./catalog.double.ts";
 import { Greeting } from "./greeting.double.ts";

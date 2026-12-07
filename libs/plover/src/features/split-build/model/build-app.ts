@@ -4,6 +4,7 @@ import type { BuildEnvironment, ViteBuilder } from "vite-plus";
 import { BuildError } from "./build-error.ts";
 import { runTraced } from "./load-sources.ts";
 import { takeTemplate } from "./page-template.ts";
+import { stackChecked } from "./stack-settings.ts";
 import { staticOutput } from "./static-output.ts";
 
 const WORKER_FILE = "index.js";
@@ -32,6 +33,7 @@ export const buildBoth =
         const path = yield* Path.Path;
         const worker = yield* environmentOf(builder, WORKER);
         const client = yield* environmentOf(builder, CLIENT);
+        yield* stackChecked(worker.config.root);
         const template = yield* takeTemplate(builder);
         MutableRef.set(built, Option.some(template));
         yield* Effect.promise(() => builder.build(worker));

@@ -88,7 +88,7 @@ test("a renamed import of plover's Query is followed", () =>
 test("a Query that is not plover's is left alone", () =>
   Effect.gen(function* foreign() {
     const code = yield* derived([
-      'import { Query } from "@effect/ui";',
+      'import { Query } from "effect/ui";',
       'export class ListTodos extends Query.Service<ListTodos>()("todo/ListTodos", { success }) {}',
     ]);
 

@@ -1,7 +1,7 @@
-import { Subscription } from "@effect/ui";
 import { Effect, Function as Fn, Stream } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import type { Atom } from "effect/reactivity";
+import { Subscription } from "effect/ui";
 
 const FIRST_ARGUMENT_IS_ATOM = 3;
 

@@ -15,20 +15,16 @@ plover owns the `*.server.ts` split, the HTTP routes derived from queries and co
 The stack file `alchemy.run.ts` declares the resources. The website resource takes them as `env`, and each entry becomes a native binding of the app's Worker.
 
 ```ts no-check
-import { Website } from "@alchemy.run/cloudflare";
 import type { InferEnv } from "@alchemy.run/cloudflare";
 import { japanDatabase } from "@masseater.dev/cloudflare-account/japan-database";
 import { tracedStackProps } from "@masseater.dev/cloudflare-account/traced-providers";
-import { compatibility } from "@masseater.dev/plover/stack";
+import { website } from "@masseater.dev/plover/stack";
 import { Stack } from "alchemy";
 import { Effect, Option } from "effect";
 
 const web = Effect.gen(function* web() {
   const DB = yield* japanDatabase("Notes", { migrations: "./migrations", name: Option.none() });
-  return yield* Website.Vite("Web", {
-    compatibility: { date: compatibility.date, flags: [...compatibility.flags] },
-    env: { DB },
-  });
+  return yield* website("Web", { env: { DB } });
 });
 
 export type WebEnv = InferEnv<typeof web>;
@@ -61,9 +57,9 @@ export const env = new Proxy({} as WebEnv, {
 });
 ```
 
-## Deploy with plover's compatibility settings
+## Deploy with plover's settings
 
-Pass `compatibility` from `@masseater.dev/plover/stack` to the website. It holds the compatibility date that `vp dev` and the prerender run use, and `global_fetch_strictly_public`. Without it the deployed Worker runs on another date than the one the app was tested on. `authSite` already passes it. Do not add `nodejs_compat`: Cloudflare turns it on by the date and rejects it as a flag.
+Create the website with `website` from `@masseater.dev/plover/stack`, never with `Website.Vite`. It fixes what plover relies on: the compatibility date and flags that `vp dev` and the prerender run use, `notFoundHandling: "404-page"` so an unknown URL gets the app's 404 page with status 404, Workers Logs and Traces, and Logpush. Its props leave those out, so a stack cannot override them, and the build fails when `alchemy.run.ts` calls `Website.Vite` or `Website.StaticSite` itself.
 
 ## Use the owner's account helpers
 

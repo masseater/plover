@@ -1,7 +1,7 @@
-import type { Route, Router } from "@effect/ui";
-import { BrowserRouter } from "@effect/ui/html";
 import { Boolean as Bool, Option, pipe } from "effect";
 import type { Layer } from "effect";
+import type { Route, Router } from "effect/ui";
+import { BrowserRouter } from "effect/ui/html";
 
 const pathOf = (url: string): string => new URL(url, globalThis.location.href).pathname;
 

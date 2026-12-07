@@ -1,5 +1,5 @@
-import { Command } from "@effect/ui";
 import { Effect, Schema, Stream } from "effect";
+import { Command } from "effect/ui";
 
 import { FIVE, FOUR } from "./numbers.double.ts";
 

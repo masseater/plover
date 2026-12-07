@@ -1,6 +1,6 @@
-import { Command, Component } from "@effect/ui";
 import { Effect } from "effect";
 import { Reactivity } from "effect/reactivity";
+import { Command, Component } from "effect/ui";
 
 import { TODOS } from "./list-todos.ts";
 

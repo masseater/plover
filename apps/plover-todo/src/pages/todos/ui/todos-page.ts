@@ -1,20 +1,14 @@
-import { Html } from "@effect/ui/html";
 import { shown, shownList } from "@masseater.dev/plover";
 import { subscribe } from "@masseater.dev/plover/atom";
-import { Array as Arr, Option, Schema, pipe } from "effect";
+import { Array as Arr, Schema, pipe } from "effect";
+import { Html } from "effect/ui/html";
 
 import { BumpCount, INITIAL_COUNT, doubled } from "#/entities/count/index.ts";
 import { AddTodo, ListTodos, RefreshTodos, TodoMessage } from "#/entities/todo/index.ts";
-import { TodoRoute } from "#/shared/config/index.ts";
-
-const ABOUT = "plover-todo prerendered at build time";
-
-const BROKEN = new Error("the Broken page fails on purpose");
 
 /** @stability experimental */
 export const TodosPage = Html.component({
   name: "TodosPage",
-  props: Schema.Struct({ route: TodoRoute }),
   model: Schema.Struct({ added: Schema.Array(Schema.String), doubled: Schema.Finite }),
   message: TodoMessage,
   queries: { todos: { query: ListTodos, args: () => ({}) } },
@@ -39,7 +33,6 @@ export const TodosPage = Html.component({
     DoubledChanged: (step, { doubled: value }) => step.evolve({ doubled: value }),
   },
   view: (html, model) => {
-    const about = html.main.children(html.h1.attr("id", "about").children(ABOUT));
     const todos = shownList(html.queries.todos, {
       loading: () => [html.li.attr("role", "status").children("Loading")],
       failed: () => [html.li.attr("role", "alert").children("failed")],
@@ -50,9 +43,8 @@ export const TodosPage = Html.component({
           Arr.map((todo) => html.li.children(todo)),
         ),
     });
-    const missing = html.main.children(html.h1.attr("id", "missing").children("Not found"));
     const added = pipe(model.added, Arr.join(","));
-    const list = html.main.children(
+    return html.main.children(
       html.h1.children("Todos"),
       html.ul.attr("id", "todos").children(todos),
       html.p.attr("id", "added").children(added),
@@ -64,12 +56,5 @@ export const TodosPage = Html.component({
       html.button.attr("id", "bump").on("click", TodoMessage.ClickedBump()).children("Bump"),
       html.button.attr("id", "add").on("click", TodoMessage.ClickedAdd()).children("Add"),
     );
-    return TodoRoute.match(html.props.route, {
-      About: () => about,
-      Broken: () => Option.getOrThrowWith(Option.none<typeof about>(), () => BROKEN),
-      Home: () => list,
-      NotFound: () => missing,
-      Unknown: () => missing,
-    });
   },
 });

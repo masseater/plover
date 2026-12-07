@@ -1,5 +1,5 @@
-import { Query } from "@effect/ui";
 import { Array as Arr, Option, Predicate, Schema, pipe } from "effect";
+import { Query } from "effect/ui";
 
 import { plainQueryOf } from "./remote.ts";
 import type { RemoteService } from "./remote.ts";

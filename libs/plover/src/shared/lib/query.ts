@@ -1,9 +1,14 @@
-import { Query as EffectQuery } from "@effect/ui";
 import type { Duration, Option, Schema } from "effect";
 import type { Reactivity } from "effect/reactivity";
+import { Query as EffectQuery } from "effect/ui";
 
 import { keyed } from "./keyed.ts";
 import type { NoArgs } from "./keyed.ts";
+import { rememberCursor } from "./remote.ts";
+
+type OptionsOf<Made> = Made extends (key: unknown, options: infer Options) => unknown
+  ? Options
+  : never;
 
 function Service<Self>(): <
   const Args extends
@@ -77,7 +82,9 @@ function InfiniteService<Self>(): <
   Error
 >;
 function InfiniteService<Self>(): (...given: readonly never[]) => unknown {
-  return keyed("Query.InfiniteService", EffectQuery.InfiniteService<Self>());
+  const made = keyed("Query.InfiniteService", EffectQuery.InfiniteService<Self>());
+  return (key: unknown, options: OptionsOf<typeof made>): unknown =>
+    rememberCursor(made(key, options), options.cursor);
 }
 
 function StreamService<Self>(): <

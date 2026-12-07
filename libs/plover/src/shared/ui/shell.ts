@@ -1,7 +1,7 @@
-import { Head, Router, UiSchema } from "@effect/ui";
-import type { Component, View } from "@effect/ui";
-import { Html, HtmlHead } from "@effect/ui/html";
 import { Array as Arr, Schema, String as Str, pipe } from "effect";
+import { Head, Router, UiSchema } from "effect/ui";
+import type { Component, View } from "effect/ui";
+import { Html, HtmlHead } from "effect/ui/html";
 
 import type {
   AppServices,
@@ -15,9 +15,12 @@ import type {
   Visibility,
 } from "#/shared/model/index.ts";
 
+import type { Content } from "./root.ts";
+
 /** @internal */
-export interface ShellParts<Route extends Readonly<{ _tag: string }>, Events> {
-  readonly root: Component.Mountable<{ readonly route: Route }, Events, AppServices>;
+export interface ShellParts<Route extends Readonly<{ _tag: string }>> {
+  readonly content: Content<Route>;
+  readonly prefetch: Router.PrefetchMap<Router.Routes>;
   readonly routes: RoutesOf<Route>;
   readonly site: Site;
   readonly headOf: (route: Route) => PageHead;
@@ -100,15 +103,16 @@ const pageEntries = (site: Site, page: PageHead): readonly View.HeadEntry<Html.E
 const NO_TRANSITION_TYPES = (): readonly string[] => [];
 
 /** @internal */
-export const shellOf = <Route extends Readonly<{ _tag: string }>, Events>({
-  root,
+export const shellOf = <Route extends Readonly<{ _tag: string }>>({
+  content,
+  prefetch,
   routes,
   site,
   headOf,
   error,
   visibility,
   transitionTypes = NO_TRANSITION_TYPES,
-}: ShellParts<Route, Events>): Shell<Route> => {
+}: ShellParts<Route>): Shell<Route> => {
   const ShellMessage = UiSchema.TaggedEnum({ ChangedRoute: { route: routes }, Failed: {} });
   return Html.component({
     name: "Plover",
@@ -124,6 +128,7 @@ export const shellOf = <Route extends Readonly<{ _tag: string }>, Events>({
     },
     subscriptions: ({ model }) => [
       Router.subscription(routes, model.route, (route) => ShellMessage.ChangedRoute({ route })),
+      Router.prefetch<Router.Routes, typeof prefetch>(routes, prefetch),
     ],
     head: ({ model }) => [
       ...siteEntries(site, routes.base()),
@@ -131,9 +136,7 @@ export const shellOf = <Route extends Readonly<{ _tag: string }>, Events>({
       ...pageEntries(site, headOf(model.route)),
     ],
     view: (html, model) =>
-      root(html, {
-        key: "app",
-        props: { route: model.route },
+      content(html, model.route, {
         onFailure: () => ShellMessage.Failed(),
         fallback: () => error(html),
       }),

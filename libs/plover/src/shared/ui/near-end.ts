@@ -1,6 +1,6 @@
-import { Mount } from "@effect/ui";
 import { Array as Arr, Effect, Queue, Stream, pipe } from "effect";
 import type { Scope } from "effect";
+import { Mount } from "effect/ui";
 
 const AHEAD = "600px";
 

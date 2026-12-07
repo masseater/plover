@@ -1,4 +1,4 @@
-import { Route } from "@effect/ui";
+import { Route } from "effect/ui";
 
 /** @stability experimental */
 export const TodoRoute = Route.union({

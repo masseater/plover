@@ -35,8 +35,6 @@
     "@alchemy.run/cloudflare-runtime": "catalog:stack",
     "@effect/opentelemetry": "catalog:",
     "@effect/platform-node": "catalog:",
-    "@effect/ui": "catalog:",
-    "@masseater.dev/effect-ui": "workspace:*",
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/browser-instrumentation": "catalog:",
     "@opentelemetry/browser-sdk": "catalog:",

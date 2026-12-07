@@ -1,5 +1,5 @@
-import { Command, Component } from "@effect/ui";
 import { Effect } from "effect";
+import { Command, Component } from "effect/ui";
 
 import { bump } from "./count.ts";
 

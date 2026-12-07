@@ -10,8 +10,8 @@ export type NoArgs = typeof NO_ARGS;
 
 /** @internal */
 export const keyed =
-  (kind: string, make: (key: string, options: never) => unknown) =>
-  (key: unknown, options: never): unknown => {
+  <Options>(kind: string, make: (key: string, options: Options) => unknown) =>
+  (key: unknown, options: Options): unknown => {
     if (!Predicate.isString(key)) {
       throw new TypeError(`${kind} ${MISSING}`);
     }

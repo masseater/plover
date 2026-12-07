@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Scope } from "effect";
 import { Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 
-declare module "@effect/ui/Command" {
+declare module "effect/ui/Command" {
   interface FrameworkServices {
     readonly AtomRegistry: AtomRegistry.AtomRegistry;
     readonly Reactivity: Reactivity.Reactivity;

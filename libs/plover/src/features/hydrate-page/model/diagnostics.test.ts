@@ -1,7 +1,7 @@
-import { Component, MessageLog, Query, UiSchema } from "@effect/ui";
-import { Locator, TestHost } from "@effect/ui/testing";
 import type { Attributes } from "@opentelemetry/api";
 import { Context, Effect, Layer, Schema } from "effect";
+import { Component, MessageLog, Query, UiSchema } from "effect/ui";
+import { Locator, TestHost } from "effect/ui/testing";
 import { expect, test } from "vite-plus/test";
 
 import { diagnostics } from "./diagnostics.ts";

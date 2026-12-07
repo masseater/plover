@@ -1,6 +1,6 @@
-import { Command as EffectCommand } from "@effect/ui";
-import type { Component } from "@effect/ui";
 import type { Schema } from "effect";
+import { Command as EffectCommand } from "effect/ui";
+import type { Component } from "effect/ui";
 
 import { keyed } from "./keyed.ts";
 import type { NoArgs } from "./keyed.ts";

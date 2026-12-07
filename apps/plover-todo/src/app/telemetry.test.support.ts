@@ -36,7 +36,7 @@ export const hasAttribute =
 /** @internal */
 export const COMMAND = {
   scope: "effect",
-  attributes: { path: "/Plover/TodosPage[app]", message: "ClickedAdd" },
+  attributes: { path: "/Plover/TodosPage[page]", message: "ClickedAdd" },
 };
 
 /** @internal */

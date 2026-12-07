@@ -12,7 +12,6 @@ This takes an app from an empty directory to a built Worker. Create it in `apps/
   "type": "module",
   "imports": { "#/*": "./src/*" },
   "dependencies": {
-    "@effect/ui": "catalog:",
     "@masseater.dev/plover": "workspace:*",
     "effect": "catalog:stack"
   },
@@ -41,7 +40,7 @@ The app writes no `index.html`. plover generates the page.
 ## Create the route
 
 ```ts no-check
-import { Route } from "@effect/ui";
+import { Route } from "effect/ui";
 
 export const AppRoute = Route.union({ Home: Route.make("/"), NotFound: Route.make("/*") });
 ```
@@ -58,13 +57,13 @@ Create `src/app/<name>.server.ts` that implements each declaration with `toLayer
 
 ## Create app.ts
 
-`src/app/app.ts` names the root component, the routes and what only the app can decide: the site, the head of each route, the page shown when the app fails, and whether the app is public.
+`src/app/app.ts` names a page component for every route and what only the app can decide: the site, the 404 page, the page shown when a page fails, and whether the app is public.
 
 ```ts no-check
-import { FailedPage } from "@masseater.dev/effect-ui";
-import { pages } from "@masseater.dev/plover";
+import { FailedPage, NotFoundHeading } from "@masseater.dev/effect-ui";
+import { page, pages } from "@masseater.dev/plover";
 
-import { Page } from "#/pages/home/index.ts";
+import { HomePage } from "#/pages/home/index.ts";
 import { AppRoute } from "#/shared/config/index.ts";
 
 const SITE = {
@@ -75,22 +74,21 @@ const SITE = {
 } as const;
 
 /** @stability experimental */
-export const app = pages({
-  root: Page,
-  routes: AppRoute,
+export const app = pages(AppRoute, {
+  pages: {
+    Home: page(HomePage, { head: () => ({ title: SITE.name, description: "..." }) }),
+  },
+  notFound: {
+    head: { title: "見つかりません", description: "..." },
+    view: (html) => NotFoundHeading(html),
+  },
   site: SITE,
-  head: (route) =>
-    AppRoute.match(route, {
-      Home: () => ({ title: SITE.name, description: "..." }),
-      NotFound: () => ({ title: "見つかりません", description: "..." }),
-      Unknown: () => ({ title: "見つかりません", description: "..." }),
-    }),
   error: FailedPage,
   visibility: "private",
 });
 ```
 
-plover passes the root the current route as the `route` prop on every navigation, so the root reads `html.props.route` in its view and `props.route` in `head` and query args, and never subscribes to the router itself. A root that keeps no state of its own is `routed(AppRoute, (html, route) => ...)`. `transitionTypes`, given the route before and after a navigation, names the view transition types the navigation starts.
+A page is an `Html.component`. `page(Component, { props: ({ params }) => ..., head })` builds its props from the route, so a page reads `html.props` and never subscribes to the router. A layout shared by every page is a `shell`: a component with `slots: ["page"]` that places `html.slots.page` and gets the current route as its `route` prop. `layout(AppRoute, { name, head, view: (html, page, route) => ... })` writes a shell that has no state, and `plain(name, Schema.Struct({ ... }), (html, props) => ...)` a page that has none. `transitionTypes`, given the route before and after a navigation, names the view transition types the navigation starts.
 
 Draw the icon as `src/app/icon.svg`. plover makes the favicon, the touch icon and the manifest icons from it.
 

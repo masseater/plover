@@ -2,6 +2,57 @@
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## The website is created with plover's website
+
+`website` from `@masseater.dev/plover/stack` creates the Vite Worker with the compatibility date and flags, `notFoundHandling: "404-page"`, Workers Logs and Traces, and Logpush. The build fails when `alchemy.run.ts` calls `Website.Vite` or `Website.StaticSite`.
+
+Old form:
+
+```ts no-check
+Website.Vite("Web", {
+  compatibility: { date: compatibility.date, flags: [...compatibility.flags] },
+  logpush: true,
+  assets: { notFoundHandling: "404-page" },
+  env,
+});
+```
+
+New form:
+
+```ts no-check
+website("Web", { env });
+```
+
+Find it: build the app; the error names `alchemy.run.ts`.
+
+## pages() takes the routes and a page per route
+
+`pages(routes, definition)` takes the routes first and one `page(Component, { props, head })` for each route but the catch-all in `pages`. The root component, `head` as one function of the route, and the `/404` route are gone: each page gives its own head, `notFound` holds the 404 page, and a layout shared by every page is a `shell` with the slot `page`. plover prefetches the next page's queries from these components on hover, focus and touch.
+
+Old form:
+
+```ts no-check
+export const app = pages({
+  root: App,
+  routes: AppRoute,
+  head: (route) => AppRoute.match(route, { Home: () => home, NotFound: () => missing, Unknown: () => missing }),
+  ...
+});
+```
+
+New form:
+
+```ts no-check
+export const app = pages(AppRoute, {
+  shell: AppShell,
+  pages: { Home: page(HomePage, { head: () => home }) },
+  notFound: { head: missing, view: (html) => NotFoundHeading(html) },
+  ...
+});
+```
+
+Find it: search for `pages({`. A view function becomes an `Html.component`; a page that provides its own queries' services with `Component.provide` passes `prefetch: false`.
+
 ## Queries are shown through shown and shownList
 
 A view shows a query with `shown` or `shownList` from `@masseater.dev/plover`, which require a function for every state. A list needs `empty` too. The build fails when a file of the app imports `AsyncResult` from `effect/reactivity` as a value.
@@ -85,7 +136,7 @@ A query's or command's key is its class name. plover's Vite plugin writes it in 
 Old form:
 
 ```ts no-check
-import { Query } from "@effect/ui";
+import { Query } from "effect/ui";
 
 export class ListTodos extends Query.Service<ListTodos>()("todo/ListTodos", {
   success: Schema.Array(Schema.String),
@@ -106,7 +157,7 @@ export class ListTodos extends Query.Service<ListTodos>()({
 
 Tests and trace queries that expect `/_api/todo/ListTodos` or a span named `todo/ListTodos` expect `/_api/ListTodos` and `ListTodos`.
 
-Find it: search for `.Service<` with a string as the first argument, and for `from "@effect/ui"` imports of `Query` or `Command` in files that declare one.
+Find it: search for `.Service<` with a string as the first argument, and for `from "effect/ui"` imports of `Query` or `Command` in files that declare one.
 
 ## The website takes plover's compatibility settings
 

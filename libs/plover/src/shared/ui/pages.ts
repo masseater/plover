@@ -1,35 +1,34 @@
-import type { View } from "@effect/ui";
+import { Option } from "effect";
 
-import type { App, Definition, PageRoutes } from "#/shared/model/index.ts";
+import type { App, Definition, PageRoutes, WithNotFound } from "#/shared/model/index.ts";
 
+import { contentOf, headOf, missingOf, prefetchOf } from "./root.ts";
 import { shellOf } from "./shell.ts";
 
 /** @stability experimental */
-export const pages = <
-  Name extends string,
-  Model,
-  Msg,
-  Events,
-  Elements extends View.Elements,
-  Routes extends PageRoutes,
->(
-  definition: Definition<Name, Model, Msg, Events, Elements, Routes>,
+export const pages = <Routes extends PageRoutes>(
+  routes: Routes & WithNotFound<Routes>,
+  definition: Definition<Routes>,
 ): App<Routes["Type"]> => {
-  const { root, routes, site, head, error, visibility, ...served } = definition;
+  const { shell, pages: map, notFound, site, error, visibility, ...served } = definition;
+  const parts = { pages: map, notFound };
+  const page = headOf<Routes["Type"]>(parts);
   return {
     ...served,
     root: shellOf({
-      root,
+      content: contentOf({ shell: Option.fromUndefinedOr(shell), ...parts }),
+      prefetch: prefetchOf(routes, map),
       routes,
       site,
-      headOf: head,
+      headOf: page,
       error,
       visibility,
       transitionTypes: served.transitionTypes,
     }),
     routes,
     site,
-    headOf: head,
+    headOf: page,
+    missing: missingOf(map),
     visibility,
   };
 };

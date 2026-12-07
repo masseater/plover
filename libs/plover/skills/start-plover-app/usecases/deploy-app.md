@@ -1,14 +1,15 @@
 # Deploy an app
 
-The Worker is deployed by an Alchemy stack inside the app. Use one Vite website resource and trace it.
+The Worker is deployed by an Alchemy stack inside the app. Create it with `website` from `@masseater.dev/plover/stack`, which sets the compatibility date, the 404 page and Workers Traces, and trace the stack.
 
 ```ts no-check
-import { Website, providers, state } from "@alchemy.run/cloudflare";
+import { providers, state } from "@alchemy.run/cloudflare";
+import { website } from "@masseater.dev/plover/stack";
 import { withWorkersTracing } from "@r_masseater/masseater-utils/workers-tracing/alchemy";
 import { Stack } from "alchemy";
 import { Effect } from "effect";
 
-const web = Website.Vite("Web");
+const web = website("Web", {});
 
 export default Stack(
   "<name>",

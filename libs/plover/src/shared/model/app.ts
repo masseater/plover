@@ -1,7 +1,7 @@
-import type { Component, Route, Router, View } from "@effect/ui";
-import type { BrowserHost, Html } from "@effect/ui/html";
 import type { PageSources } from "@r_masseater/masseater-utils/security-headers";
-import type { Effect, Schema } from "effect";
+import type { Effect, Schema, Types } from "effect";
+import type { Component, Route, Router, View } from "effect/ui";
+import type { Html } from "effect/ui/html";
 
 import type { ReactiveServices } from "#/shared/atom/index.ts";
 
@@ -69,29 +69,69 @@ export type RoutesOf<Shown extends Readonly<{ _tag: string }>> = Router.Routes &
 /** @stability experimental */
 export type TransitionTypes<Shown> = (from: Shown, to: Shown) => readonly string[];
 
+/** @internal */
+export type CatchAllTag<Routes extends PageRoutes> = {
+  readonly [Tag in keyof Routes["routes"]]: PathOf<Routes["routes"][Tag]> extends "/*"
+    ? Tag
+    : never;
+}[keyof Routes["routes"]];
+
+/** @internal */
+export const PageTypeId: unique symbol = Symbol.for("plover/Page");
+
+/** @internal */
+export interface Failing<Msg> {
+  readonly onFailure: () => Msg;
+  readonly fallback: () => View.Content<Msg>;
+}
+
 /** @stability experimental */
-export interface Definition<
-  Name extends string,
-  Model,
-  Msg,
-  Events,
-  Elements extends View.Elements,
-  Routes extends PageRoutes,
-> {
-  readonly root: Component.Component<
-    Name,
-    { readonly route: Routes["Type"] },
-    Model,
-    Msg,
-    Events,
-    AppServices,
-    Elements
-  > &
-    BrowserHost.HtmlRoot<Elements>;
-  readonly routes: Routes & WithNotFound<Routes>;
-  readonly site: Site;
-  readonly head: (route: Routes["Type"]) => PageHead;
+export interface Page<Shown> {
+  readonly [PageTypeId]: Types.Contravariant<Shown>;
+  readonly mount: <Msg>(
+    html: Html.H<Msg>,
+    route: unknown,
+    failing: Failing<Msg>,
+  ) => View.Content<Msg, AppServices>;
+  readonly head: (route: unknown) => PageHead;
+  readonly found: (route: unknown) => boolean;
+  readonly prefetched: (route: unknown) => readonly Router.Page<AppServices>[];
+}
+
+/** @stability experimental */
+export type PageMap<Routes extends PageRoutes> = {
+  readonly [Tag in Exclude<Routes["Type"]["_tag"], CatchAllTag<Routes>>]: Page<
+    Extract<Routes["Type"], Readonly<{ _tag: Tag }>>
+  >;
+};
+
+/** @internal */
+export type Tagged = Readonly<{ _tag: string }>;
+
+/** @internal */
+export type PageTable = Readonly<Record<string, Page<never>>>;
+
+/** @stability experimental */
+export interface NotFound {
+  readonly head: PageHead;
+  readonly view: ErrorView;
+}
+
+/** @stability experimental */
+export type Shell<Shown> = Component.Mountable<
+  { readonly route: Shown },
+  never,
+  AppServices,
+  "page"
+>;
+
+/** @stability experimental */
+export interface Definition<Routes extends PageRoutes> {
+  readonly shell?: Shell<Routes["Type"]>;
+  readonly pages: PageMap<Routes>;
+  readonly notFound: NotFound;
   readonly error: ErrorView;
+  readonly site: Site;
   readonly visibility: Visibility;
   readonly transitionTypes?: TransitionTypes<Routes["Type"]>;
   readonly prerender?: readonly string[];
@@ -122,6 +162,7 @@ export interface App<Shown extends Readonly<{ _tag: string }> = Readonly<{ _tag:
   readonly routes: RoutesOf<Shown>;
   readonly site: Site;
   readonly headOf: (route: Shown) => PageHead;
+  readonly missing: (route: Shown) => boolean;
   readonly visibility: Visibility;
   readonly transitionTypes?: TransitionTypes<Shown>;
   readonly prerender?: readonly string[];

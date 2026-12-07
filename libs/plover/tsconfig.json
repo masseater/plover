@@ -3,6 +3,6 @@
   "include": ["src", "*.ts"],
   "compilerOptions": {
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "types": ["node", "@cloudflare/workers-types", "@r_masseater/msch/vite"]
+    "types": ["node", "vite/client", "@cloudflare/workers-types", "@r_masseater/msch/vite"]
   }
 }

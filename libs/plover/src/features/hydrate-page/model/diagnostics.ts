@@ -1,7 +1,7 @@
-import { MessageLog, Query, Renderer } from "@effect/ui";
 import { SeverityNumber, logs } from "@opentelemetry/api";
 import type { Attributes } from "@opentelemetry/api";
 import { HashMap, Layer, Match, Option, Schema, String as Str, pipe } from "effect";
+import { MessageLog, Query, Renderer } from "effect/ui";
 
 const SCOPE = "plover";
 

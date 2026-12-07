@@ -1,7 +1,7 @@
-import { HtmlServer } from "@effect/ui/html";
 import { Effect, Layer } from "effect";
 import { Headers, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import type { HttpBody } from "effect/http";
+import { HtmlServer } from "effect/ui/html";
 
 import { apps } from "#/shared/implementations/index.ts";
 import { base } from "#/shared/remotes/index.ts";

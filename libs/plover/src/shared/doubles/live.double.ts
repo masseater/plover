@@ -1,5 +1,5 @@
-import { Query } from "@effect/ui";
 import { Effect, Schema, Stream } from "effect";
+import { Query } from "effect/ui";
 
 import { ONE, THREE, TWO } from "./numbers.double.ts";
 

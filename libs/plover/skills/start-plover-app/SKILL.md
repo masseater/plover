@@ -20,19 +20,19 @@ A plover app is a Vite project with a few file conventions. plover generates the
 
 ## The files of an app
 
-| File                                       | Holds                                                                                              |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `package.json`                             | The `name`, which becomes the `service.name` of every span and log                                 |
-| `vite.config.ts`                           | `plugins: [plover()]` from `@masseater.dev/plover/vite`                                            |
-| A shared route module                      | The `Route.union` of the pages                                                                     |
-| Modules under `src/entities/<name>/model/` | The declarations of queries and commands                                                           |
-| Modules under `src/pages/<name>/`          | The screens                                                                                        |
-| `src/app/app.ts`                           | For an app with pages: `export const app = pages({ root, routes, site, head, error, visibility })` |
-| `src/app/icon.svg`                         | For an app with pages: the one icon plover makes every other icon from                             |
-| `src/app/styles.css`                       | Optional. When it exists, plover adds Tailwind and links it from every page                        |
-| `src/app/<name>.server.ts`                 | The `toLayer` implementations                                                                      |
-| `src/app/entry.server.ts`                  | Optional: `export const worker = server({ http, layer })`                                          |
-| `src/app/generated/plover.ts`              | Written by the plugin. Commit it                                                                   |
+| File                                       | Holds                                                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `package.json`                             | The `name`, which becomes the `service.name` of every span and log                                      |
+| `vite.config.ts`                           | `plugins: [plover()]` from `@masseater.dev/plover/vite`                                                 |
+| A shared route module                      | The `Route.union` of the pages                                                                          |
+| Modules under `src/entities/<name>/model/` | The declarations of queries and commands                                                                |
+| Modules under `src/pages/<name>/`          | The screens                                                                                             |
+| `src/app/app.ts`                           | For an app with pages: `export const app = pages(routes, { pages, notFound, site, error, visibility })` |
+| `src/app/icon.svg`                         | For an app with pages: the one icon plover makes every other icon from                                  |
+| `src/app/styles.css`                       | Optional. When it exists, plover adds Tailwind and links it from every page                             |
+| `src/app/<name>.server.ts`                 | The `toLayer` implementations                                                                           |
+| `src/app/entry.server.ts`                  | Optional: `export const worker = server({ http, layer })`                                               |
+| `src/app/generated/plover.ts`              | Written by the plugin. Commit it                                                                        |
 
 The layers follow the monorepo's feature-sliced layout: `app`, `pages`, `entities` and `shared`.
 
@@ -40,16 +40,18 @@ The layers follow the monorepo's feature-sliced layout: `app`, `pages`, `entitie
 
 - `src/app/app.ts` exports the app as `app`. plover generates the client entry that hydrates it and the HTML page that the Worker renders it into, with the stylesheet, the modulepreload links and the scripts from the build manifest. The app writes no `index.html` and no client entry.
 - An app without pages, such as an API or a background worker, has no `app.ts`.
-- `pages()` requires what only the app can decide, so leaving one out fails the type check: `site` (name, `lang`, `themeColor`, `colorScheme`), `head` (a title and a description for every route, written with the routes' `match`), `error` (the page shown with status 500 when the root fails) and `visibility`. The routes need a catch-all `"/*"` route, which answers 404. `visibility: "private"` adds `noindex` and a `robots.txt` that disallows everything, and keeps the prerendered pages out of the static assets, so every page goes through the Worker and whatever guards it. A public app passes `{ origin, image, indexed }`, and plover adds the canonical URL and OGP, and serves `sitemap.xml` when it is indexed. A page that sets a head from its data still wins.
+- `pages(routes, definition)` takes the routes and, in `pages`, one `page(Component, { props, head })` for every route but the catch-all, so a route without a page fails the type check. `head` gives the title and description of the page from its route. The routes need a catch-all `"/*"` route, and `notFound` holds its head and view, the one place the 404 page is written. `found: (route) => boolean` on a page answers 404 with `notFound` for a route whose data does not exist, such as an unknown slug. The definition also requires `site` (name, `lang`, `themeColor`, `colorScheme`), `error` (the page shown with status 500 when a page fails) and `visibility`. An optional `shell` is a component with the slot `page` that wraps every page, such as a layout with the navigation; it gets the current route as its `route` prop. A shell without state of its own is `layout(routes, { name, head?, view: (html, page, route) => ... })`, and a page or component without state is `plain(name, propsSchema, (html, props) => ...)`.
+- A page is a component whose props `page` builds from the route with `props`, so a page never subscribes to the router. A page keeps its state across navigations while its `key` stays the same; the default key keeps it for every route the page serves.
+- In the browser, hovering or focusing a link for 50 ms, or touching it, loads the next page's queries and chunks before the navigation, from the queries the page component declares. A page whose queries need a service the app does not serve, such as one it provides with `Component.provide`, passes `prefetch: false`, and the type check says so. A link that must not prefetch carries `data-plover-prefetch="off"`. `visibility: "private"` adds `noindex` and a `robots.txt` that disallows everything, and keeps the prerendered pages out of the static assets, so every page goes through the Worker and whatever guards it. A public app passes `{ origin, image, indexed }`, and plover adds the canonical URL and OGP, and serves `sitemap.xml` when it is indexed. A page that sets a head from its data still wins.
 - plover writes the head of every page and serves `/robots.txt`, `/manifest.webmanifest` and `/_health`, which answers the build's commit. A request whose `Accept` asks for JSON gets a 404 or 500 as `application/problem+json`. The app writes none of these.
 - The build fails when `src/app/icon.svg` is missing, when the 404 page does not answer 404, or when a prerendered page or the 404 page has no title or description, or does not have exactly one `<h1>`, or shares its title with another page, has an `<img>` without `width` and `height`, or breaks an axe rule such as an image without `alt`, an input without a label or a link without a name. axe checks the 404 page and the first five pages of each route, so a site with many pages still builds quickly. A published app also gets `404.html` in its static assets.
 - A view shows a query only through `shown(result, { loading, failed, ready })`, or `shownList(result, { loading, failed, empty, ready })` when the value is a list. Every state is required, and `shown` refuses a list, so a page never forgets the loading, failed or empty case. `settled(result)` gives the value as an `Option` where only a ready value matters, such as the arguments of a dependent query, and `together({ a, b })` waits for several queries. The app imports `AsyncResult` only as a type, and the build fails on a value import.
 - `entry.server.ts` exists only when the app has HTTP routes or server files that require services. It exports the Worker under the name `worker`, and `server` takes `http` and `layer`. `layer` is required exactly when a server file requires a service, and the type of `server` says which.
 - Every HTML response gets the full page security headers: a CSP with `default-src 'self'`, COOP, COEP `credentialless` and CORP. Other responses get the API headers. A header the app already set is kept. The app adds no security middleware.
-- A page that shows images from another origin, embeds a frame or loads a font from elsewhere declares those sources once with `pages({ root, routes, csp: { image, frame, font } })`. The Worker and the prerendered pages' `_headers` use the same policy. Declaring `frame` drops COEP, because an embedded player cannot be loaded under it. When a zone rule for pages served from R2 needs the same policy, keep the sources in a library, such as `EMBEDDED_VIDEO_SOURCES` of `@r_masseater/masseater-utils/security-headers`, because one app cannot import another.
+- A page that shows images from another origin, embeds a frame or loads a font from elsewhere declares those sources once with `pages(routes, { ..., csp: { image, frame, font } })`. The Worker and the prerendered pages' `_headers` use the same policy. Declaring `frame` drops COEP, because an embedded player cannot be loaded under it. When a zone rule for pages served from R2 needs the same policy, keep the sources in a library, such as `EMBEDDED_VIDEO_SOURCES` of `@r_masseater/masseater-utils/security-headers`, because one app cannot import another.
 - The Vite `base` is an absolute path such as `/`. It is the prefix of `_api`, `_rpc` and `_otlp`.
 - A site served under a path of a shared host, such as `masseater.dev/sloppedia`, sets the Vite `base` to that path, such as `/sloppedia/`, and routes the Worker with `routes: [{ pattern: "masseater.dev/sloppedia*", zoneName: "masseater.dev" }]` in place of `domain`. plover prefixes the assets, `_headers` and the prerendered pages with it.
-- A page whose view needs code it loads with `import()` before it can draw, such as a Markdown body split into its own chunk, names that load in `pages({ root, routes, preload: (route) => ... })`. The server renders with the code loaded, and the browser runs `preload` for the current route before it hydrates, so the server's nodes stay instead of being replaced by an empty view.
+- A page whose view needs code it loads with `import()` before it can draw, such as a Markdown body split into its own chunk, names that load in `pages(routes, { ..., preload: (route) => ... })`. The server renders with the code loaded, and the browser runs `preload` for the current route before it hydrates, so the server's nodes stay instead of being replaced by an empty view.
 - `prerender` lists the paths to render at build time, such as `["/", "/about"]`. The build writes each as an HTML file to the static assets, so Cloudflare serves it without running the Worker, and the page still hydrates. List every page whose content does not depend on the request. A path that is not listed is rendered by the Worker on each request.
 - `published: true` makes every link load the next page's document instead of routing in the page, and sends a `Speculation-Rules` header that points at `/_speculation-rules`, which the Worker serves, so the browser prerenders a page the reader is about to open without an inline script in the page. A site whose pages are served from R2 puts the same header on them, and the Worker must still serve the `/_*` paths. Set it on an app whose pages are all rendered ahead of time, such as a site published to static assets or R2: reading it then never calls the Worker, and the back and forward cache applies.
 - The build fails when the output breaks a Cloudflare limit: more than 100,000 assets, an asset over 25 MiB, a Worker over 64 MiB, a `_headers` file with more than 100 rules or a line over 2,000 characters, or a later `_headers` rule that sets a header Cloudflare would join with an earlier one. The message names the file and the fix.
@@ -70,7 +72,7 @@ The layers follow the monorepo's feature-sliced layout: `app`, `pages`, `entitie
 Wrong:
 
 ```ts no-check
-export const App = pages({ root: Page, routes: AppRoute });
+export const App = pages(AppRoute, definition);
 export const app = server({ http: routes });
 ```
 
@@ -78,7 +80,7 @@ Correct:
 
 ```ts no-check
 // src/app/app.ts
-export const app = pages({ root: Page, routes: AppRoute });
+export const app = pages(AppRoute, definition);
 // src/app/entry.server.ts
 export const worker = server({ http: routes });
 ```

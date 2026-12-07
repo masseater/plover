@@ -23,7 +23,7 @@ Put the `Config` on the `env` of the website. Alchemy resolves it at deploy time
 ```ts no-check
 import { Config } from "effect";
 
-const web = Website.Vite("Web", {
+const web = website("Web", {
   env: {
     OPENROUTER_API_KEY: Config.Redacted("OPENROUTER_API_KEY"),
     SITE_NAME: Config.String("SITE_NAME"),
