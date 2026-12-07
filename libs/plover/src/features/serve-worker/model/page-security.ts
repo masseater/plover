@@ -46,7 +46,11 @@ export const pageSourcesOf = (apps: readonly Declared[]): PageSources => {
     ...Rec.getSomes({
       image: all((sources) => sources.image),
       frame: all((sources) => sources.frame),
+      script: all((sources) => sources.script),
+      style: all((sources) => sources.style),
+      worker: all((sources) => sources.worker),
       font: all((sources) => sources.font),
+      connect: all((sources) => sources.connect),
     }),
     ...Rec.getSomes({ speculationRules: speculating(apps) }),
     report: reportsPath(base),

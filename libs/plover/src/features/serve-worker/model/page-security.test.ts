@@ -30,6 +30,26 @@ test("the sources every app declares are joined into one set", () => {
   ).toStrictEqual({ image: [THUMBNAILS], frame: [VIDEO], report: REPORTS });
 });
 
+test("an app that computes in the browser declares its scripts, styles, workers and connections", () => {
+  const WASM = "'wasm-unsafe-eval'";
+  const STYLE = "'sha256-backdrop'";
+  const WORKER = "blob:";
+  const MODEL = "https://model.example";
+
+  expect(
+    pageSourcesOf([
+      { csp: { script: [WASM], style: [STYLE] } },
+      { csp: { worker: [WORKER], connect: [MODEL] } },
+    ]),
+  ).toStrictEqual({
+    script: [WASM],
+    style: [STYLE],
+    worker: [WORKER],
+    connect: [MODEL],
+    report: REPORTS,
+  });
+});
+
 test("a page of an app that embeds a video is allowed to frame it and is not cross-origin isolated", () =>
   Effect.gen(function* embedding() {
     const headers = yield* policyOf(
