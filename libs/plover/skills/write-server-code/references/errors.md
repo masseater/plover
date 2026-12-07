@@ -34,7 +34,7 @@ A syntax error of a `*.server.ts` file
 : A `toLayer` call in a server file belongs to a service of another kind, such as a plain `Context.Service`. Implement only queries and commands in `*.server.ts` files.
 
 `NoSuchElementError` from `hydrate`
-: `index.html` has no `#app` container, or the server page has no `#state` element. Check the template against [start-plover-app](../../start-plover-app/SKILL.md).
+: `index.html` has no `#app` container, or the server page has no `#state` element. Check the template against <skill:@masseater.dev/plover#start-plover-app>.
 
 ## Runtime
 
@@ -42,7 +42,7 @@ A syntax error of a `*.server.ts` file
 : The Worker needs the `nodejs_compat` compatibility flag. plover passes it to `vp dev` and to the prerender run. Cloudflare turns it on by the compatibility date and rejects it as a deployed flag, so do not add it to the stack. In your own Miniflare set `compatibilityFlags: ["nodejs_compat"]`.
 
 `Internal server error` in the browser
-: A server implementation died. Find `plover server implementation died` in the Worker's logs, which holds the cause, and follow it with [trace-plover-app](../../trace-plover-app/SKILL.md).
+: A server implementation died. Find `plover server implementation died` in the Worker's logs, which holds the cause, and follow it with <skill:@masseater.dev/plover#trace-plover-app>.
 
 A call fails with a transport error in the browser
 : The browser could not reach `<base>_api/<key>`, or `<base>_rpc` for a stream. Request the URL with curl and read the status: 400 means the arguments do not fit the schema, and 404 means the base or the key does not match. A transport error surfaces as a defect, not as a typed failure.

@@ -76,7 +76,7 @@ The HTTP form follows the kind of service. The implementation may return an `Eff
 
 ## Telemetry
 
-The Worker traces itself through `@r_masseater/masseater-utils/workers-tracing`. The browser runs the official OpenTelemetry browser SDK and posts its spans and logs to `<base>_otlp/v1/traces` and `<base>_otlp/v1/logs` on the same Worker. Requests to those two paths are not traced, and the `traceparent` header of every other request is recorded, which links the browser trace to the Worker trace. [trace-plover-app](../../trace-plover-app/SKILL.md) covers how to use it.
+The Worker traces itself through `@r_masseater/masseater-utils/workers-tracing`. The browser runs the official OpenTelemetry browser SDK and posts its spans and logs to `<base>_otlp/v1/traces` and `<base>_otlp/v1/logs` on the same Worker. Requests to those two paths are not traced, and the `traceparent` header of every other request is recorded, which links the browser trace to the Worker trace. <skill:@masseater.dev/plover#trace-plover-app> covers how to use it.
 
 ## Where the code lives
 
