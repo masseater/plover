@@ -27,7 +27,8 @@
     "./vite": "./src/app/vite.ts",
     "./register": "./src/app/register.ts",
     "./bridge": "./src/app/bridge.ts",
-    "./stack": "./src/app/stack.ts"
+    "./stack": "./src/app/stack.ts",
+    "./worker-startup": "./src/app/worker-startup.ts"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:stack",
@@ -53,6 +54,7 @@
     "axe-core": "catalog:",
     "effect": "catalog:stack",
     "happy-dom": "catalog:",
+    "miniflare": "catalog:",
     "oxfmt": "catalog:",
     "vite": "catalog:"
   },

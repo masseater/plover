@@ -37,6 +37,23 @@ The sample app's test and its support module are the model. Copy their structure
 - Test server code that uses D1 or R2 against the real bindings that Miniflare gives, from the d1-test workspace.
 - Report which assertions ran. If Chrome or Miniflare cannot run in the environment, say that the end-to-end check is not verified. A build does not replace it.
 
+## Workers that alchemy bundles from `main`
+
+A Worker that a stack declares with `main`, such as a cron or queue consumer beside the site, is bundled by alchemy without Vite, with its own tree shaking and minification. The site test does not cover it, and a module that throws while loading in that bundle fails only at deploy.
+
+Put a `<entry>.startup.test.ts` next to each such entry. `workerStarts` from `@masseater.dev/plover/worker-startup` bundles the entry the way alchemy deploys it, starts it in Miniflare, and rejects with the runtime's error when it does not start.
+
+```ts
+import { workerStarts } from "@masseater.dev/plover/worker-startup";
+import { expect, test } from "vite-plus/test";
+
+const BUNDLING = { timeout: 120_000 };
+
+test("the publisher starts bundled the way alchemy deploys it", BUNDLING, () =>
+  expect(workerStarts(new URL("./publisher.ts", import.meta.url))).resolves.toBeUndefined(),
+);
+```
+
 ## Use cases
 
 - [Test an app end to end](usecases/test-end-to-end.md) lists the dev dependencies, the steps of the test and how to run it.
@@ -50,6 +67,10 @@ The failure appears only when Miniflare starts the Worker, as with a missing `no
 ### HIGH: Asserting only the response of the Worker
 
 A page that renders on the Worker can still fail to hydrate. Drive a real browser and click.
+
+### HIGH: Leaving a Worker bundled from `main` without a startup test
+
+alchemy bundles it differently from the Vite build, so a side effect it drops or a module that throws while loading passes every other test and fails at deploy.
 
 ### MEDIUM: Closing the page without `runBeforeUnload`
 

@@ -9,6 +9,8 @@ export default defineConfig({
       "Browsers are auto-instrumented only by the official OpenTelemetry Browser SDK": {
         use: ["instrumentation"],
       },
+      "alchemy bundles Workers without Vite, so workerStarts runs each bundle in Miniflare to catch a Worker that throws while loading before it is deployed":
+        { dependencies: ["miniflare"] },
     },
   },
   test: {
