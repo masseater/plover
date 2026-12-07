@@ -14,6 +14,7 @@ export type {
   Public,
   ShellMsg,
   Site,
+  TransitionTypes,
   Visibility,
 } from "./app.ts";
 /** @internal */

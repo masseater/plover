@@ -1,7 +1,11 @@
 /** @stability experimental */
 export { pages } from "#/shared/ui/pages.ts";
 /** @stability experimental */
-export type { App, PageHead } from "#/shared/model/index.ts";
+export { routed } from "#/shared/ui/routed.ts";
+/** @stability experimental */
+export type { Routed, RoutedHtml } from "#/shared/ui/routed.ts";
+/** @stability experimental */
+export type { App, PageHead, TransitionTypes } from "#/shared/model/index.ts";
 /** @stability experimental */
 export { Command } from "#/shared/lib/command.ts";
 /** @stability experimental */

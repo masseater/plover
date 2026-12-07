@@ -90,6 +90,8 @@ export const app = pages({
 });
 ```
 
+plover passes the root the current route as the `route` prop on every navigation, so the root reads `html.props.route` in its view and `props.route` in `head` and query args, and never subscribes to the router itself. A root that keeps no state of its own is `routed(AppRoute, (html, route) => ...)`. `transitionTypes`, given the route before and after a navigation, names the view transition types the navigation starts.
+
 Draw the icon as `src/app/icon.svg`. plover makes the favicon, the touch icon and the manifest icons from it.
 
 For Tailwind, add `src/app/styles.css` with `@import "tailwindcss";`. plover adds the Vite plugin and links the stylesheet.

@@ -67,6 +67,9 @@ export type RoutesOf<Shown extends Readonly<{ _tag: string }>> = Router.Routes &
   Readonly<{ Type: Shown; routes: Readonly<Record<string, Route.Any>> }>;
 
 /** @stability experimental */
+export type TransitionTypes<Shown> = (from: Shown, to: Shown) => readonly string[];
+
+/** @stability experimental */
 export interface Definition<
   Name extends string,
   Model,
@@ -90,6 +93,7 @@ export interface Definition<
   readonly head: (route: Routes["Type"]) => PageHead;
   readonly error: ErrorView;
   readonly visibility: Visibility;
+  readonly transitionTypes?: TransitionTypes<Routes["Type"]>;
   readonly prerender?: readonly string[];
   readonly published?: boolean;
   readonly csp?: PageSources;
@@ -119,6 +123,7 @@ export interface App<Shown extends Readonly<{ _tag: string }> = Readonly<{ _tag:
   readonly site: Site;
   readonly headOf: (route: Shown) => PageHead;
   readonly visibility: Visibility;
+  readonly transitionTypes?: TransitionTypes<Shown>;
   readonly prerender?: readonly string[];
   readonly published?: boolean;
   readonly csp?: PageSources;

@@ -18,7 +18,15 @@ export const pages = <
   const { root, routes, site, head, error, visibility, ...served } = definition;
   return {
     ...served,
-    root: shellOf({ root, routes, site, headOf: head, error, visibility }),
+    root: shellOf({
+      root,
+      routes,
+      site,
+      headOf: head,
+      error,
+      visibility,
+      transitionTypes: served.transitionTypes,
+    }),
     routes,
     site,
     headOf: head,

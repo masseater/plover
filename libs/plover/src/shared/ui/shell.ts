@@ -11,6 +11,7 @@ import type {
   PageHead,
   RoutesOf,
   Site,
+  TransitionTypes,
   Visibility,
 } from "#/shared/model/index.ts";
 
@@ -22,6 +23,7 @@ export interface ShellParts<Route extends Readonly<{ _tag: string }>, Events> {
   readonly headOf: (route: Route) => PageHead;
   readonly error: ErrorView;
   readonly visibility: Visibility;
+  readonly transitionTypes: TransitionTypes<Route> | undefined;
 }
 
 /** @internal */
@@ -95,6 +97,8 @@ const pageEntries = (site: Site, page: PageHead): readonly View.HeadEntry<Html.E
   ];
 };
 
+const NO_TRANSITION_TYPES = (): readonly string[] => [];
+
 /** @internal */
 export const shellOf = <Route extends Readonly<{ _tag: string }>, Events>({
   root,
@@ -103,6 +107,7 @@ export const shellOf = <Route extends Readonly<{ _tag: string }>, Events>({
   headOf,
   error,
   visibility,
+  transitionTypes = NO_TRANSITION_TYPES,
 }: ShellParts<Route, Events>): Shell<Route> => {
   const ShellMessage = UiSchema.TaggedEnum({ ChangedRoute: { route: routes }, Failed: {} });
   return Html.component({
@@ -113,7 +118,8 @@ export const shellOf = <Route extends Readonly<{ _tag: string }>, Events>({
   }).make({
     init: ({ props }) => ({ route: props.route, failed: false }),
     update: {
-      ChangedRoute: (step, { route }) => step.set({ route, failed: false }),
+      ChangedRoute: (step, { route }) =>
+        step.set({ route, failed: false }).viewTransition(transitionTypes(step.model.route, route)),
       Failed: (step) => step.set({ route: step.model.route, failed: true }),
     },
     subscriptions: ({ model }) => [
