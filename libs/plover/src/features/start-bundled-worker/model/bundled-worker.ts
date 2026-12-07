@@ -9,6 +9,7 @@ import {
   workerBundleOptions,
 } from "@alchemy.run/cloudflare/Workers/Sources/Rolldown";
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { tailRuntimeEnv } from "@r_masseater/masseater-utils/vitest-otlp/workers";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import type { Scope } from "effect";
 import { Miniflare } from "miniflare";
@@ -85,6 +86,7 @@ const started = (
           modules: Arr.copy(modules),
           compatibilityDate: compatibility.date,
           compatibilityFlags: [...compatibility.flags],
+          unsafeRuntimeEnv: tailRuntimeEnv,
         }),
     ),
     (miniflare) => Effect.promise(() => miniflare.dispose()),

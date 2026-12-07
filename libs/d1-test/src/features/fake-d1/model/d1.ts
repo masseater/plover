@@ -1,4 +1,5 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { tailRuntimeEnv } from "@r_masseater/masseater-utils/vitest-otlp/workers";
 import {
   Array as Arr,
   Effect,
@@ -63,7 +64,13 @@ const deletions = (tables: readonly string[]): readonly string[] =>
 
 export const makeD1 = (source: Source): D1 => {
   const opened = reopenable({
-    make: () => new Miniflare({ modules: true, script: EMPTY_WORKER, d1Databases: [BINDING] }),
+    make: () =>
+      new Miniflare({
+        modules: true,
+        script: EMPTY_WORKER,
+        d1Databases: [BINDING],
+        unsafeRuntimeEnv: tailRuntimeEnv,
+      }),
     prepare: (miniflare) =>
       Effect.gen(function* migrate() {
         const found = yield* Effect.promise(() => miniflare.getD1Database(BINDING));

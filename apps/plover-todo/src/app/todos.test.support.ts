@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { tailWorker } from "@r_masseater/masseater-utils/vitest-otlp/workers";
+import { tailRuntimeEnv, tailWorker } from "@r_masseater/masseater-utils/vitest-otlp/workers";
 import { Array as Arr, Effect, FileSystem, Path, String as Str, pipe } from "effect";
 import type { PlatformError, Scope } from "effect";
 import { Miniflare } from "miniflare";
@@ -74,7 +74,7 @@ const disposed = (miniflare: Miniflare): Effect.Effect<void> =>
 
 /** @internal */
 export const withMiniflare = Effect.acquireRelease(
-  Effect.sync(() => new Miniflare(app)),
+  Effect.sync(() => new Miniflare({ ...app, unsafeRuntimeEnv: tailRuntimeEnv })),
   disposed,
 );
 
@@ -82,7 +82,11 @@ export const withMiniflare = Effect.acquireRelease(
 export const withTracedMiniflare = Effect.acquireRelease(
   tailWorker({ serviceName: "plover-todo" }).pipe(
     Effect.map(
-      (tail) => new Miniflare({ workers: [{ ...app, streamingTails: [tail.name] }, tail] }),
+      (tail) =>
+        new Miniflare({
+          workers: [{ ...app, streamingTails: [tail.name] }, tail],
+          unsafeRuntimeEnv: tailRuntimeEnv,
+        }),
     ),
   ),
   disposed,

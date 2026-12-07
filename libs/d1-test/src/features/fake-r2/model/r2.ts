@@ -1,3 +1,4 @@
+import { tailRuntimeEnv } from "@r_masseater/masseater-utils/vitest-otlp/workers";
 import { Array as Arr, Effect, pipe } from "effect";
 import { Miniflare } from "miniflare";
 
@@ -37,7 +38,13 @@ const emptied = (bucket: Bucket): Effect.Effect<void> =>
 
 export const makeR2 = (): R2 => {
   const opened = reopenable({
-    make: () => new Miniflare({ modules: true, script: EMPTY_WORKER, r2Buckets: [BINDING] }),
+    make: () =>
+      new Miniflare({
+        modules: true,
+        script: EMPTY_WORKER,
+        r2Buckets: [BINDING],
+        unsafeRuntimeEnv: tailRuntimeEnv,
+      }),
     prepare: (miniflare) => Effect.promise(() => miniflare.getR2Bucket(BINDING)),
   });
   heldBySuite(opened);
