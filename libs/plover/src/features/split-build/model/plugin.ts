@@ -117,7 +117,7 @@ const workerConfig = (): UserConfig => ({
     },
     [WORKER]: {
       optimizeDeps: { rolldownOptions: { transform: { define: { [RUNTIME_FLAG]: "true" } } } },
-      build: { rolldownOptions: { input: { index: WORKER_ENTRY } } },
+      build: { emitAssets: false, rolldownOptions: { input: { index: WORKER_ENTRY } } },
     },
   },
 });
