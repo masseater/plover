@@ -1,7 +1,7 @@
-import type { Html } from "@effect/ui/html";
 import { TitledSection } from "@masseater.dev/effect-ui";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { Array as Arr, pipe } from "effect";
+import type { Html } from "effect/ui/html";
 
 import { COPY } from "#/pages/why/model/copy.ts";
 import { ROWS } from "#/pages/why/model/results.ts";

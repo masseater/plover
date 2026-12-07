@@ -1,6 +1,6 @@
-import type { Html } from "@effect/ui/html";
 import { RouteLink } from "@masseater.dev/effect-ui";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
+import type { Html } from "effect/ui/html";
 
 import type { InspectMsg, InspectState } from "#/pages/inspect/model/inspect-model.ts";
 import { AppRoute, COPY } from "#/shared/config/index.ts";

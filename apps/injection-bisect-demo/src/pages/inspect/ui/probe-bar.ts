@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 
 import { toneOf } from "#/entities/inspection/index.ts";
 import type { Answer, Row } from "#/entities/inspection/index.ts";

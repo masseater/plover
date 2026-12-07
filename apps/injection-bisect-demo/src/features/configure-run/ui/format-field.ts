@@ -1,8 +1,8 @@
-import type { Html } from "@effect/ui/html";
 import { NativeSelect } from "@masseater.dev/effect-ui";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { formatsOf } from "@r_masseater/injection-bisect";
 import { Array as Arr, pipe } from "effect";
+import type { Html } from "effect/ui/html";
 
 import { COPY } from "#/shared/config/index.ts";
 

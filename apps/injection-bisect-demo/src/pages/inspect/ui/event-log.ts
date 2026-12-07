@@ -1,7 +1,7 @@
-import type { Html } from "@effect/ui/html";
 import { Icon } from "@masseater.dev/effect-ui";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { Array as Arr, pipe } from "effect";
+import type { Html } from "effect/ui/html";
 import { ArrowDownLeft, ArrowUpRight, CircleCheck, CircleX } from "lucide";
 import type { IconNode } from "lucide";
 

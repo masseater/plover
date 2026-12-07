@@ -1,6 +1,6 @@
-import type { Html } from "@effect/ui/html";
 import { TitledSection } from "@masseater.dev/effect-ui";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
+import type { Html } from "effect/ui/html";
 
 import { COPY } from "#/pages/why/model/copy.ts";
 

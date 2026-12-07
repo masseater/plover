@@ -1,7 +1,7 @@
-import type { Html } from "@effect/ui/html";
 import { NativeSelect } from "@masseater.dev/effect-ui";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { Array as Arr, Option, pipe } from "effect";
+import type { Html } from "effect/ui/html";
 
 import { EXAMPLES } from "#/entities/inspection/index.ts";
 import type { Example } from "#/entities/inspection/index.ts";

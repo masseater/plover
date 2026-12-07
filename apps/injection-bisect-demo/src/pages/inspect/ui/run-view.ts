@@ -1,6 +1,6 @@
-import type { Html } from "@effect/ui/html";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { Option, pipe } from "effect";
+import type { Html } from "effect/ui/html";
 
 import { traceOf } from "#/entities/inspection/index.ts";
 import type { InspectMsg, RunState } from "#/pages/inspect/model/inspect-model.ts";

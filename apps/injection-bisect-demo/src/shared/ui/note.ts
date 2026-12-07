@@ -1,6 +1,6 @@
-import type { Html } from "@effect/ui/html";
 import { Icon } from "@masseater.dev/effect-ui";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
+import type { Html } from "effect/ui/html";
 import type { IconNode } from "lucide";
 
 /** @stability experimental */

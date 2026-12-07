@@ -1,6 +1,6 @@
-import type { Html } from "@effect/ui/html";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { Array as Arr, String as Str, pipe } from "effect";
+import type { Html } from "effect/ui/html";
 
 import type { Trace } from "#/entities/inspection/index.ts";
 import type { InspectMsg } from "#/pages/inspect/model/inspect-model.ts";

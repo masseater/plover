@@ -1,8 +1,8 @@
-import type { Html } from "@effect/ui/html";
 import { FileButton } from "@masseater.dev/effect-ui";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
 import type { Unreadable } from "@r_masseater/injection-bisect";
 import { Array as Arr, Option, pipe } from "effect";
+import type { Html } from "effect/ui/html";
 
 import { Opening } from "#/entities/inspection/index.ts";
 import type { OpeningState } from "#/entities/inspection/index.ts";

@@ -1,8 +1,8 @@
-import type { Html } from "@effect/ui/html";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { asksTogether, branchesFor, outcomeOf, sentencesOf } from "@r_masseater/injection-bisect";
 import type { Outcome } from "@r_masseater/injection-bisect";
 import { Array as Arr, pipe } from "effect";
+import type { Html } from "effect/ui/html";
 
 import { COUNT, DOLLARS } from "#/entities/inspection/index.ts";
 import type { Answer, Phase, Row, Trace } from "#/entities/inspection/index.ts";

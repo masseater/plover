@@ -1,7 +1,7 @@
-import type { Html } from "@effect/ui/html";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
 import type { Unreadable } from "@r_masseater/injection-bisect";
 import { Array as Arr, Match, pipe } from "effect";
+import type { Html } from "effect/ui/html";
 import { CircleX, FileX, Target } from "lucide";
 
 import { gradeOf } from "#/entities/inspection/index.ts";

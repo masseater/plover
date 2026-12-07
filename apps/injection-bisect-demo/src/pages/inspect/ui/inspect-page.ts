@@ -1,6 +1,6 @@
-import { Command, Component } from "@effect/ui";
-import { Html } from "@effect/ui/html";
 import { Array as Arr, Layer, Option } from "effect";
+import { Command, Component } from "effect/ui";
+import { Html } from "effect/ui/html";
 
 import { EXAMPLES, Opening, openedOf, unreadableOf } from "#/entities/inspection/index.ts";
 import { OpenFile, Opened } from "#/features/open-file/index.ts";

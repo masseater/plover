@@ -1,6 +1,6 @@
-import type { Html } from "@effect/ui/html";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { Array as Arr, pipe } from "effect";
+import type { Html } from "effect/ui/html";
 
 import type { Tone } from "#/entities/inspection/index.ts";
 import { COPY } from "#/shared/config/index.ts";

@@ -8,8 +8,6 @@
     "#/*": "./src/*"
   },
   "dependencies": {
-    "@effect/ui": "catalog:",
-    "@effect/ui-kit": "catalog:",
     "@masseater.dev/effect-ui": "workspace:*",
     "@masseater.dev/plover": "workspace:*",
     "@r_masseater/injection-bisect": "workspace:*",

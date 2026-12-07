@@ -1,6 +1,6 @@
-import { UiSchema } from "@effect/ui";
 import { AUTO, DEFAULT_MODEL } from "@r_masseater/injection-bisect";
 import { Option, Schema } from "effect";
+import { UiSchema } from "effect/ui";
 
 import { EXAMPLES, InspectEventSchema, Opening, traceOf } from "#/entities/inspection/index.ts";
 import { Opened } from "#/features/open-file/index.ts";

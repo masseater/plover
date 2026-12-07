@@ -1,7 +1,7 @@
-import type { Html } from "@effect/ui/html";
 import { ButtonLink, PageHeader } from "@masseater.dev/effect-ui";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { Array as Arr, pipe } from "effect";
+import type { Html } from "effect/ui/html";
 
 import { COPY, SAMPLE } from "#/pages/why/model/copy.ts";
 import { AppRoute } from "#/shared/config/index.ts";

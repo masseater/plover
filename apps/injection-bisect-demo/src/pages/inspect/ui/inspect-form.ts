@@ -1,5 +1,5 @@
-import type { Html } from "@effect/ui/html";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
+import type { Html } from "effect/ui/html";
 import { LockKeyhole } from "lucide";
 
 import { FormatField, ModelField, RunTrigger } from "#/features/configure-run/index.ts";

@@ -1,6 +1,6 @@
-import { Command } from "@effect/ui";
 import { DEFAULT_READERS, readDocument } from "@r_masseater/injection-bisect";
 import { Schema } from "effect";
+import { Command } from "effect/ui";
 
 import { openDocument } from "#/features/open-file/model/open-document.ts";
 import { Opened } from "#/features/open-file/model/opened.ts";

@@ -1,5 +1,5 @@
-import { Command } from "@effect/ui";
 import { Redacted, Schema } from "effect";
+import { Command } from "effect/ui";
 
 import {
   InspectEventSchema,

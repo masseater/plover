@@ -1,6 +1,6 @@
-import { UiSchema } from "@effect/ui";
 import type { Unreadable } from "@r_masseater/injection-bisect";
 import { Array as Arr, Schema } from "effect";
+import { UiSchema } from "effect/ui";
 
 import { UnreadableSchema } from "./event.ts";
 

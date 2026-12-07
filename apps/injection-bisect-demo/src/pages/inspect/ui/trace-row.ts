@@ -1,5 +1,5 @@
-import type { Html } from "@effect/ui/html";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
+import type { Html } from "effect/ui/html";
 
 import { PERCENT } from "#/entities/inspection/index.ts";
 import type { Answer, Row } from "#/entities/inspection/index.ts";
@@ -55,8 +55,8 @@ export const TraceRow = ({
     .class(
       "hover:bg-muted focus-visible:bg-muted flex w-full items-center gap-2 rounded px-1 py-0.5 text-left font-mono text-xs outline-none",
     )
-    .on("mouseenter", focus)
-    .on("mouseleave", blur)
+    .on("pointerenter", focus)
+    .on("pointerleave", blur)
     .on("focus", focus)
     .on("blur", blur)
     .children(...cells);

@@ -1,7 +1,7 @@
-import { UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
 import { ApiKeyInput, Button } from "@masseater.dev/effect-ui";
 import { Redacted, Schema } from "effect";
+import { UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 
 import { COPY } from "#/shared/config/index.ts";
 
