@@ -31,23 +31,24 @@ export const built = Effect.promise(() =>
   createBuilder({ root: ROOT, mode: "production", logLevel: "silent" }),
 ).pipe(Effect.flatMap((builder) => Effect.promise(() => builder.buildApp())));
 
-const clientCode = Effect.gen(function* client() {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const assets = path.join(ROOT, "dist", "client", "assets");
-  const files = yield* fs.readDirectory(assets);
-  const scripts = pipe(files, Arr.filter(Str.endsWith(".js")));
-  const read = (file: string): Effect.Effect<string, PlatformError.PlatformError> =>
-    fs.readFileString(path.join(assets, file));
-  const code = yield* Effect.forEach(scripts, read, { concurrency: 1 });
-  return pipe(code, Arr.join("\n"));
-});
+const scriptsIn = (
+  ...segments: readonly string[]
+): Effect.Effect<string, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
+  Effect.gen(function* joined() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const directory = path.join(ROOT, "dist", ...segments);
+    const files = yield* fs.readDirectory(directory, { recursive: true });
+    const read = (file: string): Effect.Effect<string, PlatformError.PlatformError> =>
+      fs.readFileString(path.join(directory, file));
+    const scripts = pipe(files, Arr.filter(Str.endsWith(".js")));
+    const code = yield* Effect.forEach(scripts, read, { concurrency: 1 });
+    return pipe(code, Arr.join("\n"));
+  });
 
-const workerCode = Effect.gen(function* worker() {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  return yield* fs.readFileString(path.join(ROOT, "dist", "ssr", "index.js"));
-});
+const clientCode = scriptsIn("client", "assets");
+
+const workerCode = scriptsIn("ssr");
 
 /** @internal */
 export const serverCodeIn = Effect.gen(function* bundles() {

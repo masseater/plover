@@ -29,14 +29,14 @@ const entrypointOf = (
     onNone: () =>
       literal(server).pipe(
         Effect.map((quoted) => [
-          `import { server } from ${quoted};`,
-          "",
-          "const entrypoint = server({});",
+          `const entrypoint = loadedOnFirstRequest(() => import(${quoted}).then(({ server }) => server({})));`,
         ]),
       ),
     onSome: (file) =>
       literal(file).pipe(
-        Effect.map((quoted) => [`import { worker as entrypoint } from ${quoted};`]),
+        Effect.map((quoted) => [
+          `const entrypoint = loadedOnFirstRequest(() => import(${quoted}).then(({ worker }) => worker));`,
+        ]),
       ),
   });
 
@@ -54,7 +54,8 @@ export const workerModule = ({ entry, server, bridge, service, stage }: WorkerMo
     Effect.map(({ app, runtime, name, phase }) =>
       lines([
         'import { WorkerEntrypoint } from "cloudflare:workers";',
-        `import { makeWorkerBridge } from ${runtime};`,
+        `import { loadedOnFirstRequest, makeWorkerBridge } from ${runtime};`,
+        "",
         ...app,
         "",
         `const stack = { name: ${name}, stage: ${phase} };`,
