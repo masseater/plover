@@ -80,13 +80,13 @@ The Worker traces itself through `@r_masseater/masseater-utils/workers-tracing`.
 
 ## Where the code lives
 
-| Directory                    | Holds                                                                    |
-| ---------------------------- | ------------------------------------------------------------------------ |
-| `src/app/`                   | The four public entries: `vite`, `worker`, `client` and `register`       |
-| `src/features/split-build/`  | The Vite plugin, code generation, prerender, the limits check            |
-| `src/features/serve-worker/` | `server`, the derived routes and the Worker's telemetry                  |
-| `src/features/hydrate-page/` | `hydrate`, the HTTP client and the browser's telemetry                   |
-| `src/shared/`                | The service shapes, the path rules and the placeholders the plugin fills |
-| `apps/plover-todo/`          | The sample app and its end-to-end test                                   |
+| Directory           | Holds                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `src/`              | The four public entries: `vite.ts`, `worker.ts`, `client.ts` and `register.ts`                                           |
+| `src/split-build/`  | The Vite plugin, code generation, prerender, the limits check                                                            |
+| `src/serve-worker/` | `server`, the derived routes and the Worker's telemetry                                                                  |
+| `src/hydrate-page/` | `hydrate`, the HTTP client and the browser's telemetry                                                                   |
+| `src/model/`        | The service shapes, the path rules and the placeholders the plugin fills, with `src/remotes/` and `src/implementations/` |
+| `apps/plover-todo/` | The sample app and its end-to-end test                                                                                   |
 
 When you change how an app uses the framework, update the skills in this package in the same change.
