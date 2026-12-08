@@ -65,6 +65,21 @@ const browserEvent = (
 ): Effect.Effect<Annotations, WaitError> =>
   fromBrowser("otlp.log", (annotations) => annotations["eventName"] === name && where(annotations));
 
+const metric = (
+  name: string,
+  where: (annotations: Annotations) => boolean,
+): Effect.Effect<Annotations, WaitError> =>
+  fromBrowser(
+    "otlp.metric",
+    (annotations) => annotations["metricName"] === name && where(annotations),
+  );
+
+const appMetrics = Effect.gen(function* measuredByApp() {
+  const added = yield* metric("todo.added", () => true);
+  const command = yield* metric("plover.command", hasAttribute("plover.command", "AddTodo"));
+  return { added, command };
+});
+
 const webVital = (name: string): Effect.Effect<Annotations, WaitError> =>
   browserEvent("browser.web_vital", hasAttribute("browser.web_vital.name", name));
 
@@ -199,6 +214,20 @@ test("the framework traces a page load and a click from the browser through the 
       dwell: true,
     });
     expect(rest.request.attributes[TRACE_CONTEXT]).toContain(browser.command["traceId"]);
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
+test("a metric the app records in a command reaches Workers Logs next to plover's own command metric", () =>
+  Effect.gen(function* appMeasured() {
+    yield* built;
+    const miniflare = yield* withTracedMiniflare;
+    const url = yield* Effect.promise(() => miniflare.ready);
+    yield* clickedAndLeft(url);
+    const metrics = yield* appMetrics;
+
+    expect(metrics).toMatchObject({
+      added: { service: "plover-todo", kind: "sum", value: 1 },
+      command: { service: "plover-todo", kind: "sum", attributes: { "plover.outcome": "success" } },
+    });
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
 
 test("plover traces its own build: the prerender of each page and the size of each output file", () =>

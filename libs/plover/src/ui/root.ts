@@ -1,5 +1,5 @@
 import { Option, Record, Struct, pipe } from "effect";
-import type { Router, View } from "effect/ui";
+import type { Route as UiRoute, Router, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import type {
@@ -12,6 +12,7 @@ import type {
   Shell,
   Tagged,
 } from "#/model/index.ts";
+import { notePrefetch } from "#/prefetch-log.ts";
 
 /** @internal */
 export interface RootParts<Route extends Tagged> {
@@ -52,19 +53,19 @@ export const headOf =
 
 /** @internal */
 export const prefetchOf = (
-  routes: Readonly<{ routes: Readonly<Record<string, unknown>> }>,
+  routes: Readonly<{ routes: Readonly<Record<string, unknown>> }> &
+    Pick<UiRoute.AnyUnion, "printPath">,
   pages: PageTable,
 ): Router.PrefetchMap<Router.Routes> =>
   pipe(
     routes.routes,
-    Record.map(
-      (_route, tag) =>
-        (route: Tagged): readonly Router.Page<AppServices>[] =>
-          Option.match(Record.get(pages, tag), {
-            onNone: () => NOTHING,
-            onSome: (found) => found.prefetched(route),
-          }),
-    ),
+    Record.map((_route, tag) => (route: Tagged): readonly Router.Page<AppServices>[] => {
+      notePrefetch(routes.printPath(route));
+      return Option.match(Record.get(pages, tag), {
+        onNone: () => NOTHING,
+        onSome: (found) => found.prefetched(route),
+      });
+    }),
   );
 
 /** @internal */

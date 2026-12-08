@@ -67,7 +67,7 @@ These keep every app on the same decisions, so an app does not choose them again
 
 - `tracedStackProps` gives the stack the providers that keep Worker traces and logs. Without it spans are produced and not stored.
 - `japanDatabase` creates a D1 database whose primary is in Japan, and `japanBucket` creates an R2 bucket in Japan. Keep every resource in Japan.
-- `ownerAccess` puts Cloudflare Access with the owner policy in front of a host. Do not let requests through with service tokens or bypass policies.
+- `ownerAccess` puts Cloudflare Access with the owner policy in front of a host. Do not let requests through with bypass policies, and let a service token through only with `ownerMcpAccess({ serviceToken: true })` on a host listed in `SERVICE_TOKEN_HOSTS`.
 - The app-name helper checks that every resource name starts with the app name.
 
 ## Add a second Worker for work that is not a page

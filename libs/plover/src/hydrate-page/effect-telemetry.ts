@@ -1,0 +1,46 @@
+import { layer as otelLogger, layerLoggerProvider } from "@effect/opentelemetry/OtelLogger";
+import { layer as resourceLayer } from "@effect/opentelemetry/Resource";
+import { Array as Arr, Effect, Layer } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { OtlpExporter, OtlpMetrics, OtlpSerialization } from "effect/observability";
+
+import { service } from "#/remotes/index.ts";
+
+import type { Processors } from "./processors.ts";
+
+const RESOURCE = { serviceName: service };
+
+/** @internal */
+export const onHide = (flush: () => void): void => {
+  globalThis.addEventListener("pagehide", flush);
+};
+
+/** @internal */
+export const effectLogs = ({ logs }: Processors): Layer.Layer<never> =>
+  Arr.match(logs, {
+    onEmpty: () => Layer.empty,
+    onNonEmpty: (processors) =>
+      otelLogger({ mergeWithExisting: true }).pipe(
+        Layer.provide(layerLoggerProvider(processors)),
+        Layer.provide(resourceLayer(RESOURCE)),
+      ),
+  });
+
+const flushedOnHide = Layer.effectDiscard(
+  Effect.gen(function* flushedMetrics() {
+    const { flush } = yield* OtlpExporter.Flusher;
+    const context = yield* Effect.context();
+    onHide(() => {
+      Effect.runForkWith(context)(flush);
+    });
+  }),
+);
+
+/** @internal */
+export const effectMetrics = (url: string): Layer.Layer<never> =>
+  flushedOnHide.pipe(
+    Layer.provide(OtlpMetrics.layer({ url, resource: RESOURCE, temporality: "delta" })),
+    Layer.provide(OtlpSerialization.layerJson),
+    Layer.provide(FetchHttpClient.layer),
+    Layer.provide(Layer.succeed(FetchHttpClient.RequestInit)({ keepalive: true })),
+  );

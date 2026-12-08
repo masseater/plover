@@ -11,8 +11,8 @@ import { environmentLogs, environmentSpans } from "./environment.ts";
 
 /** @internal */
 export interface Processors {
-  readonly spans: SpanProcessor[];
-  readonly logs: LogRecordProcessor[];
+  readonly spans: readonly SpanProcessor[];
+  readonly logs: readonly LogRecordProcessor[];
 }
 
 /** @internal */

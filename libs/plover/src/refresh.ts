@@ -39,10 +39,22 @@ const Declared = Schema.Struct({
 
 const decodeDeclared = Schema.decodeUnknownOption(Declared);
 
-const declaredOf = (service: unknown, args: unknown): readonly unknown[] =>
+const declarationOf = (service: unknown, args: unknown): Option.Option<typeof Declared.Type> =>
   pipe(
     Option.liftPredicate(service, isIssuer),
     Option.flatMap((issuer) => decodeDeclared(issuer.make(args))),
+  );
+
+/** @internal */
+export const isOptimistic = (service: unknown, args: unknown): boolean =>
+  pipe(
+    declarationOf(service, args),
+    Option.exists(({ optimistic }) => Arr.isReadonlyArrayNonEmpty(optimistic)),
+  );
+
+const declaredOf = (service: unknown, args: unknown): readonly unknown[] =>
+  pipe(
+    declarationOf(service, args),
     Option.match({
       onNone: () => [],
       onSome: ({ invalidates, optimistic }) => [...invalidates, ...optimistic],

@@ -13,7 +13,7 @@ import {
 } from "effect/http";
 import { OtlpLogger, OtlpSerialization, OtlpTracer } from "effect/observability";
 
-import { logsPath, reportsPath, tracesPath } from "#/config/index.ts";
+import { logsPath, metricsPath, reportsPath, tracesPath } from "#/config/index.ts";
 import { base, devTelemetry, service } from "#/remotes/index.ts";
 
 import { browserReports } from "./browser-reports.ts";
@@ -24,7 +24,7 @@ const TRACE_CONTEXT = "traceparent";
 
 const BAD_REQUEST = 400;
 
-const RECEIVED = [tracesPath(base), logsPath(base), reportsPath(base)];
+const RECEIVED = [tracesPath(base), logsPath(base), metricsPath(base), reportsPath(base)];
 
 const forward =
   (receive: Receive) =>

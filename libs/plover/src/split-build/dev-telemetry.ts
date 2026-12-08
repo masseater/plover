@@ -4,7 +4,7 @@ import { Array as Arr, Effect, FileSystem, Option, Path, Schema, pipe } from "ef
 import type { PlatformError } from "effect";
 import type { Connect } from "vite-plus";
 
-import { logsPath, reportsPath, tracesPath } from "#/config/index.ts";
+import { logsPath, metricsPath, reportsPath, tracesPath } from "#/config/index.ts";
 import type { Path as UrlPath } from "#/config/index.ts";
 
 import { runForked } from "./load-sources.ts";
@@ -49,6 +49,7 @@ export interface Signal {
 const signalsOf = (base: UrlPath): readonly Signal[] => [
   { name: "traces", path: tracesPath(base) },
   { name: "logs", path: logsPath(base) },
+  { name: "metrics", path: metricsPath(base) },
   { name: "reports", path: reportsPath(base) },
 ];
 

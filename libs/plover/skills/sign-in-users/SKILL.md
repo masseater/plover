@@ -1,73 +1,83 @@
 ---
 name: sign-in-users
 description: >
-  Use when people must sign in to a plover app and when server code must know who is calling:
-  Cloudflare Access in front of an owner-only app, the owner passkey package, or Better Auth with
-  passkeys and D1 for an app that has its own users, and reading the session in server code.
+  Use when people must sign in to a plover app or a private app must be guarded: Cloudflare Access
+  in front of an owner-only app, or plover's own login with email links and passkeys through the
+  login option of pages(), MagicLinkLogin and LoginButton, loginBindings in the stack, and what the
+  Worker answers when a private app has neither.
 ---
 
 # sign-in-users
 
-This skill exists to let an AI choose the right sign-in for an app and wire it with the official pieces, so server code checks a user in one place.
-
-plover adds no authentication. Pick the sign-in by who uses the app, and read the result in server code.
+This skill exists to let an AI guard a private app and sign people in with the parts plover already has, so no app writes its own login.
 
 ## 前提
 
 - <skill:@masseater.dev/plover#declare-plover-stack>
 - <skill:@masseater.dev/plover#store-data-in-d1>
 
-## Pick by who uses the app
+## A private app is always guarded
 
-| Who signs in                                     | Use                                                             |
-| ------------------------------------------------ | --------------------------------------------------------------- |
-| Only the owner, in a browser or through an agent | Cloudflare Access with the owner policy, through `ownerAccess`  |
-| Only the owner, who also writes through passkey  | The owner-auth workspace, which wraps Better Auth with passkeys |
-| People who have their own accounts               | Better Auth with passkeys and the D1 database of the app        |
+An app whose `visibility` is `"private"` is guarded by its Worker. A request passes when it carries a valid Cloudflare Access token for the app, or, when the app uses plover's login, when it carries the session of an allowed person. With neither configured, the Worker answers every request with 403 and a message that names the fix. Requests to `localhost` are not checked, so `vp dev` and tests that open `127.0.0.1` need no login.
 
-Never let requests through Access with service tokens or bypass policies. An agent gets in with the owner's login through the credential broker.
+| Who signs in                                     | Use                                                         |
+| ------------------------------------------------ | ----------------------------------------------------------- |
+| Only the owner, in a browser or through an agent | Cloudflare Access through `ownerAccess` or `ownerMcpAccess` |
+| People whose email addresses the app lists       | plover's login                                              |
 
-## Owner only
+## Cloudflare Access
 
-Put the host behind `ownerAccess` in the stack. Nothing else is needed, because requests that reach the Worker are already the owner's. Read the verified identity from the request in server code when the app needs it.
-
-## An app with its own users
-
-Better Auth runs on D1 with the passkey plugin from `@better-auth/passkey`. Its `auth.handler(request)` serves `/api/auth/*`, so mount it in a Worker routed on the same host. The session cookie is then first-party, and the app's query and command calls carry it.
+Put the host behind `ownerAccess` (or `ownerMcpAccess` for an MCP server) and spread what it returns, `ACCESS_TEAM_DOMAIN` and `ACCESS_AUDIENCE`, into the `env` of the website. The Worker verifies the `Cf-Access-Jwt-Assertion` header against them.
 
 ```ts no-check
-import { passkey } from "@better-auth/passkey";
-import { betterAuth } from "better-auth";
-
-export const createAuth = (db: D1Database, secret: string) =>
-  betterAuth({ database: db, secret, plugins: [passkey()] });
+const access =
+  yield * ownerAccess({ id: "Access", name: `${PREFIX}access`, host, loopbackClients: false });
+return yield * website("Web", { domain: host, env: { ...access, ...others } });
 ```
 
-The auth secret is a `Config.Redacted` bound in the stack. Auth tables come from Better Auth's schema and are applied as ordinary D1 migrations.
+## plover's login
 
-## Read the user in server code
-
-Read the session from the request headers in one function, and fail with a typed `Unauthorized` error that the declaration names. Every query or command that needs a user calls that one function, so a missing check is visible in review.
+Name the page that holds the login parts in `pages()`. The Worker then serves Better Auth at `/_auth/*`, sends a signed-out person who asks for a page to that page with `?next=`, and answers other signed-out requests with 401.
 
 ```ts no-check
-export class Unauthorized extends Schema.TaggedErrorClass<Unauthorized>()("Unauthorized", {}) {}
+export const app = pages(AppRoute, {
+  pages: { SignIn: page(SignInPage, { head }), ... },
+  visibility: "private",
+  login: { page: "SignIn" },
+  ...
+});
 ```
 
-## Rules
+Place the parts from `@masseater.dev/plover/login`. `MagicLinkLogin` emails a sign-in link; `LoginButton` with `action: "passkey"` signs in with a passkey, `"add-passkey"` registers one for the signed-in person, and `"sign-out"` signs out. `lang` is `"en"` or `"ja"`.
 
-- Keep session cookies `Secure`, `HttpOnly` and `SameSite=Lax`.
-- Rate limit sign-in attempts.
-- Check the Origin of every request that changes data.
-- Never put a session token or a secret in a typed error.
+```ts no-check
+html.main.children(
+  MagicLinkLogin(html, { props: { lang: "ja" } }),
+  LoginButton(html, { props: { action: "passkey", lang: "ja" } }),
+);
+```
+
+A person first signs in with an email link, then adds a passkey on a page that shows `LoginButton` with `"add-passkey"`. Only addresses in `PLOVER_LOGIN_EMAILS` receive a link or pass the guard.
+
+Bind the login in the stack with `loginBindings`. It takes a D1 database migrated with `loginMigrations`, the sender address and the allowed addresses as a redacted, comma-separated list, and adds a generated secret and the `send_email` binding of Cloudflare Email Service. The sender's domain must be onboarded to Email Service, and sending to any address needs Workers Paid.
+
+```ts no-check
+const PLOVER_LOGIN_DB =
+  yield * japanDatabase("Login", { migrations: loginMigrations, name: Option.none() });
+const login = yield * loginBindings({ database: PLOVER_LOGIN_DB, from: sender, emails });
+return yield * website("Web", { domain: host, env: { ...login, ...others } });
+```
 
 ## Common mistakes
 
+### HIGH: A private app with neither Access nor login
+
+Every request gets 403. Bind `ACCESS_TEAM_DOMAIN` and `ACCESS_AUDIENCE`, or name a login page and bind `loginBindings`.
+
 ### HIGH: Checking the user in the screen only
 
-The browser is not a boundary. Check in the `*.server.ts` implementation.
+The browser is not a boundary. The Worker's guard covers every page, query and command of a private app.
 
-### HIGH: Serving the auth handler on another host
+### MEDIUM: Testing the login on localhost
 
-The session cookie then belongs to that host, and the app does not see it.
-
-This skill describes [`libs/owner-auth/AGENTS.md`](../../../owner-auth/AGENTS.md).
+The guard does not check `localhost`. A browser test maps another host name to `127.0.0.1` and treats that origin as secure so passkeys work, as `apps/plover-todo/src/app/login.test.ts` does.

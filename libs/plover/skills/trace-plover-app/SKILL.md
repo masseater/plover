@@ -20,6 +20,7 @@ On the Worker:
 - A span for each request, with `http.route` and the response status.
 - A span for each query and command call, named by its key, under the request span of `<base>_api/<key>`.
 - A span for each query and command run, as a child of the page request or of the call.
+- Every Effect `Metric` the app updates in server code, such as `Metric.counter("todo.added")` in a command. plover exports them at the end of each request as delta values, so the app adds no exporter and no wrapper around `Metric`.
 
 In the browser:
 
@@ -28,6 +29,7 @@ In the browser:
 - Every `fetch`, except the calls that send telemetry.
 - The Web Vitals `ttfb`, `fcp`, `lcp`, `inp` and `cls`, long animation frames and unhandled errors.
 - The Effect UI span of each query and command run. The HTTP call that a command makes is a child of that span, in the same trace.
+- plover's own metrics: `plover.command` by `plover.outcome`, `plover.command.duration`, `plover.command.rollback` for optimistic commands that failed, `plover.request.retry`, `plover.list.wait` for infinite lists, and `plover.navigation` by whether link intent prefetched the page (`plover.prefetch`). A `Metric` the app updates in a component goes the same way.
 - Each change of visibility as `browser.page.visibility`, a page restored from the back/forward cache as `browser.page.restored`, and leaving the page as `browser.page.hide` with how long it was visible (`browser.page.visible_duration`) and whether it went into the cache (`browser.page.persisted`).
 - Deprecation, intervention and crash reports from the Reporting API, and network errors through NEL. The `Reporting-Endpoints`, `Report-To` and `NEL` headers of `@r_masseater/workers-otel/security-headers` send them to `/_reports`.
 
@@ -39,7 +41,7 @@ At build time, plover traces its own build as `plover.build` (service `plover-bu
 
 ## Where it goes
 
-The browser posts its spans and logs to `<base>_otlp/v1/traces` and `<base>_otlp/v1/logs` on the app's own Worker, in requests of at most 30 KiB and 256 items, so that the Worker accepts every one and a request still fits the 64 KiB keepalive budget while Chromium holds the budget of the request before it for a moment after its response is read. The Worker passes them to Workers Logs. The two paths are not traced themselves, so telemetry does not create telemetry.
+The browser posts its spans, logs and metrics to `<base>_otlp/v1/traces`, `<base>_otlp/v1/logs` and `<base>_otlp/v1/metrics` on the app's own Worker, in requests of at most 30 KiB and 256 items, so that the Worker accepts every one and a request still fits the 64 KiB keepalive budget while Chromium holds the budget of the request before it for a moment after its response is read. The Worker passes them to Workers Logs, each metric data point as one `otlp.metric` line with `metricName`, `kind` and the point's values; the Worker's own metrics take the same path inside the Worker. The paths are not traced themselves, so telemetry does not create telemetry.
 
 Under `vp dev`, the same telemetry goes to files instead: the dev server keeps every trace, log and report the browser and the Worker send as one OTLP JSON line in `.plover/telemetry/traces.jsonl`, `logs.jsonl` and `reports.jsonl` at the app root, and `.plover` ignores itself in git. Read them with `jq` or `grep` to see what a change did locally. The automatic spans of Cloudflare, such as `d1_*`, exist only after a deploy.
 
@@ -71,6 +73,7 @@ The end-to-end test of the sample app is the guard. It builds the sample app, ru
 - The browser's spans and logs carry the device attributes, and closing the page records `browser.page.hide` with the visible time.
 - The build records `plover.build`, a `plover.prerender` span and a `plover.build.file` span with their sizes.
 - The Worker's `traceparent` header holds the browser command's trace ID.
+- A metric the app updates in a command (`todo.added`) and plover's `plover.command` with `plover.outcome` `success` both arrive as `otlp.metric` lines.
 
 A change that makes any of these fail is a regression in plover, even when every other test passes. Fix the cause. Do not remove the assertion.
 

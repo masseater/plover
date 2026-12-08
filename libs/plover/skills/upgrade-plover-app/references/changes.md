@@ -161,7 +161,7 @@ Find it: search for `.Service<` with a string as the first argument, and for `fr
 
 ## The website takes plover's compatibility settings
 
-`vp dev`, the prerender run and the deployed Worker use one compatibility date. A stack that creates the website with `Website.Vite` passes `compatibility` from `@masseater.dev/plover/stack`. `authSite` already does.
+`vp dev`, the prerender run and the deployed Worker use one compatibility date. A stack that creates the website with `Website.Vite` passes `compatibility` from `@masseater.dev/plover/stack`.
 
 Old form:
 

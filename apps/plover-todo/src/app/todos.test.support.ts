@@ -60,35 +60,69 @@ export const serverCodeIn = Effect.gen(function* bundles() {
   };
 });
 
-const app: WorkerOptions = {
-  name: "app",
-  modules: true,
-  scriptPath: `${ROOT}/dist/ssr/index.js`,
-  modulesRules: [{ type: "ESModule", include: ["**/*.js"] }],
-  compatibilityDate: COMPATIBILITY_DATE,
-  compatibilityFlags: ["nodejs_compat"],
-  assets: { directory: `${ROOT}/dist/client`, routerConfig: { has_user_worker: true } },
-};
+const SSR = `${ROOT}/dist/ssr`;
+
+const ENTRY = "index.js";
+
+const moduleOf = (file: string): Readonly<{ type: "ESModule"; path: string }> => ({
+  type: "ESModule",
+  path: `${SSR}/${file}`,
+});
+
+const ssrModules = Effect.gen(function* modules() {
+  const fs = yield* FileSystem.FileSystem;
+  const files = yield* fs.readDirectory(SSR, { recursive: true });
+  const scripts = pipe(files, Arr.filter(Str.endsWith(".js")));
+  const entry = pipe(
+    scripts,
+    Arr.filter((file) => file === ENTRY),
+  );
+  const rest = pipe(
+    scripts,
+    Arr.filter((file) => file !== ENTRY),
+  );
+  return pipe([...entry, ...rest], Arr.map(moduleOf));
+});
+
+/** @internal */
+export const appOptions: Effect.Effect<
+  WorkerOptions,
+  PlatformError.PlatformError,
+  FileSystem.FileSystem
+> = ssrModules.pipe(
+  Effect.map((modules) => ({
+    name: "app",
+    modulesRoot: SSR,
+    modules: [...modules],
+    compatibilityDate: COMPATIBILITY_DATE,
+    compatibilityFlags: ["nodejs_compat"],
+    assets: { directory: `${ROOT}/dist/client`, routerConfig: { has_user_worker: true } },
+  })),
+);
 
 const disposed = (miniflare: Miniflare): Effect.Effect<void> =>
   Effect.promise(() => miniflare.dispose());
 
 /** @internal */
 export const withMiniflare = Effect.acquireRelease(
-  Effect.sync(() => new Miniflare({ ...app, unsafeRuntimeEnv: tailRuntimeEnv })),
+  appOptions.pipe(
+    Effect.map((options) => new Miniflare({ ...options, unsafeRuntimeEnv: tailRuntimeEnv })),
+  ),
   disposed,
 );
+
+const tracedWith =
+  (tail: Effect.Success<ReturnType<typeof tailWorker>>) =>
+  (options: WorkerOptions): Miniflare =>
+    new Miniflare({
+      workers: [{ ...options, streamingTails: [tail.name] }, tail],
+      unsafeRuntimeEnv: tailRuntimeEnv,
+    });
 
 /** @internal */
 export const withTracedMiniflare = Effect.acquireRelease(
   tailWorker({ serviceName: "plover-todo" }).pipe(
-    Effect.map(
-      (tail) =>
-        new Miniflare({
-          workers: [{ ...app, streamingTails: [tail.name] }, tail],
-          unsafeRuntimeEnv: tailRuntimeEnv,
-        }),
-    ),
+    Effect.flatMap((tail) => appOptions.pipe(Effect.map(tracedWith(tail)))),
   ),
   disposed,
 );

@@ -13,7 +13,8 @@
   },
   "files": [
     "src",
-    "skills"
+    "skills",
+    "migrations"
   ],
   "type": "module",
   "imports": {
@@ -28,11 +29,13 @@
     "./register": "./src/register.ts",
     "./bridge": "./src/bridge.ts",
     "./stack": "./src/stack.ts",
-    "./worker-startup": "./src/worker-startup.ts"
+    "./worker-startup": "./src/worker-startup.ts",
+    "./login": "./src/login.ts"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:stack",
     "@alchemy.run/cloudflare-runtime": "catalog:stack",
+    "@better-auth/passkey": "catalog:",
     "@effect/opentelemetry": "catalog:",
     "@effect/platform-node": "catalog:",
     "@opentelemetry/api": "catalog:",
@@ -51,8 +54,10 @@
     "@tailwindcss/vite": "catalog:",
     "alchemy": "catalog:stack",
     "axe-core": "catalog:",
+    "better-auth": "catalog:stack",
     "effect": "catalog:stack",
     "happy-dom": "catalog:",
+    "jose": "catalog:",
     "miniflare": "catalog:",
     "oxfmt": "catalog:",
     "vite": "catalog:"

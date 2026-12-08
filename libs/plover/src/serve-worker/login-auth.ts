@@ -1,0 +1,136 @@
+import { passkey } from "@better-auth/passkey";
+import { betterAuth } from "better-auth";
+import type { Auth } from "better-auth";
+import { magicLink } from "better-auth/plugins/magic-link";
+import { env } from "cloudflare:workers";
+import { Array as Arr, Effect, MutableHashMap, Option, Schema, String as Str, pipe } from "effect";
+
+import { authPath } from "#/config/index.ts";
+import { base, service } from "#/remotes/index.ts";
+
+const CLIENT_IP_HEADER = "cf-connecting-ip";
+
+const LINK_MINUTES = 10;
+
+const SECONDS_PER_MINUTE = 60;
+
+const LINK_SECONDS = LINK_MINUTES * SECONDS_PER_MINUTE;
+
+const SUBJECT = "Your sign-in link";
+
+/** @internal */
+export const LOGIN_BINDINGS = {
+  db: "PLOVER_LOGIN_DB",
+  mail: "PLOVER_LOGIN_MAIL",
+  secret: "PLOVER_LOGIN_SECRET",
+  emails: "PLOVER_LOGIN_EMAILS",
+  from: "PLOVER_LOGIN_FROM",
+} as const;
+
+const D1 = Schema.declare(
+  (input: unknown): input is D1Database =>
+    typeof input === "object" && input !== null && "prepare" in input && "batch" in input,
+);
+
+const Mail = Schema.declare(
+  (input: unknown): input is SendEmail =>
+    typeof input === "object" && input !== null && "send" in input,
+);
+
+const Bindings = Schema.Struct({
+  [LOGIN_BINDINGS.db]: D1,
+  [LOGIN_BINDINGS.mail]: Mail,
+  [LOGIN_BINDINGS.secret]: Schema.NonEmptyString,
+  [LOGIN_BINDINGS.emails]: Schema.NonEmptyString,
+  [LOGIN_BINDINGS.from]: Schema.NonEmptyString,
+});
+
+/** @internal */
+export interface LoginSettings {
+  readonly db: D1Database;
+  readonly mail: SendEmail;
+  readonly secret: string;
+  readonly allowed: readonly string[];
+  readonly from: string;
+}
+
+const normalized = (email: string): string => pipe(email, Str.trim, Str.toLowerCase);
+
+/** @internal */
+export const allowedOf = (listed: string): readonly string[] =>
+  pipe(listed, Str.split(","), Arr.map(normalized), Arr.filter(Str.isNonEmpty));
+
+/** @internal */
+export const isAllowed =
+  (allowed: readonly string[]) =>
+  (email: string): boolean =>
+    Arr.contains(allowed, normalized(email));
+
+const settingsFrom = (bindings: typeof Bindings.Type): LoginSettings => ({
+  db: bindings[LOGIN_BINDINGS.db],
+  mail: bindings[LOGIN_BINDINGS.mail],
+  secret: bindings[LOGIN_BINDINGS.secret],
+  allowed: allowedOf(bindings[LOGIN_BINDINGS.emails]),
+  from: bindings[LOGIN_BINDINGS.from],
+});
+
+/** @internal */
+export const loginSettings: Effect.Effect<Option.Option<LoginSettings>> =
+  Schema.decodeUnknownEffect(Bindings)(env).pipe(Effect.map(settingsFrom), Effect.option);
+
+const linkText = (url: string): string =>
+  `Open this link within ${LINK_MINUTES} minutes to sign in:\n\n${url}\n\nIf you did not ask for it, ignore this email.`;
+
+const sendLink =
+  ({ mail, from, allowed }: LoginSettings) =>
+  ({ email, url }: Readonly<{ email: string; url: string }>): Promise<void> =>
+    Effect.promise(() =>
+      mail.send({ from, to: email, subject: SUBJECT, text: linkText(url) }),
+    ).pipe(
+      Effect.when(Effect.sync(() => isAllowed(allowed)(email))),
+      Effect.asVoid,
+      Effect.withSpan("plover.login.link"),
+      Effect.runPromise,
+    );
+
+/** @internal */
+export interface LoginOptions {
+  [option: string]: unknown;
+  baseURL: string;
+  basePath: string;
+  database: D1Database;
+  secret: string;
+  plugins: [ReturnType<typeof passkey>, ReturnType<typeof magicLink>];
+}
+
+const created = (settings: LoginSettings, origin: string): Auth<LoginOptions> =>
+  betterAuth<LoginOptions>({
+    appName: service,
+    baseURL: origin,
+    basePath: authPath(base),
+    secret: settings.secret,
+    database: settings.db,
+    trustedOrigins: [origin],
+    advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
+    rateLimit: { enabled: true },
+    plugins: [
+      passkey({ rpID: new URL(origin).hostname, rpName: new URL(origin).hostname, origin }),
+      magicLink({ sendMagicLink: sendLink(settings), expiresIn: LINK_SECONDS }),
+    ],
+  });
+
+/** @internal */
+export type LoginAuth = Auth<LoginOptions>;
+
+const made = MutableHashMap.empty<string, LoginAuth>();
+
+/** @internal */
+export const authFor = (settings: LoginSettings, origin: string): LoginAuth =>
+  pipe(
+    MutableHashMap.get(made, origin),
+    Option.getOrElse(() => {
+      const auth = created(settings, origin);
+      MutableHashMap.set(made, origin, auth);
+      return auth;
+    }),
+  );

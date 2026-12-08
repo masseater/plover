@@ -1,6 +1,12 @@
 import { page, pages } from "@masseater.dev/plover";
 
-import { AboutPage, BrokenPage, TodosPage } from "#/features/todos/index.ts";
+import {
+  AboutPage,
+  AccountPage,
+  BrokenPage,
+  SignInPage,
+  TodosPage,
+} from "#/features/todos/index.ts";
 import { TodoRoute } from "#/shared/config/index.ts";
 
 const SITE = {
@@ -22,6 +28,12 @@ export const app = pages(TodoRoute, {
     Broken: page(BrokenPage, {
       head: () => ({ title: "Broken", description: "A page whose view fails on purpose." }),
     }),
+    SignIn: page(SignInPage, {
+      head: () => ({ title: "Sign in", description: "Sign in to the plover sample app." }),
+    }),
+    Account: page(AccountPage, {
+      head: () => ({ title: "Account", description: "Passkeys of the signed-in person." }),
+    }),
   },
   notFound: {
     head: { title: "Not found", description: "No page lives at this address." },
@@ -30,5 +42,6 @@ export const app = pages(TodoRoute, {
   error: (html) => html.main.children(html.h1.attr("id", "failed").children("Something broke")),
   site: SITE,
   visibility: "private",
+  login: { page: "SignIn" },
   prerender: ["/about"],
 });

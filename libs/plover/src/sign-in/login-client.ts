@@ -1,0 +1,73 @@
+import { passkeyClient } from "@better-auth/passkey/client";
+import { createAuthClient } from "better-auth/client";
+import { magicLinkClient } from "better-auth/client/plugins";
+import { Effect, Option } from "effect";
+
+import { authPath } from "#/config/index.ts";
+import { nextPath } from "#/next-path.ts";
+import { base } from "#/remotes/index.ts";
+
+type Failure = Readonly<{ status: number }> | null;
+
+const plugins = (): [ReturnType<typeof magicLinkClient>, ReturnType<typeof passkeyClient>] => [
+  magicLinkClient(),
+  passkeyClient(),
+];
+
+type LoginClient = ReturnType<
+  typeof createAuthClient<{ baseURL: string; plugins: ReturnType<typeof plugins> }>
+>;
+
+const clientOf = (): LoginClient =>
+  createAuthClient({
+    baseURL: `${globalThis.location.origin}${authPath(base)}`,
+    plugins: plugins(),
+  });
+
+const succeeded = ({ error }: Readonly<{ error: Failure }>): Effect.Effect<void, "failed"> =>
+  Option.match(Option.fromNullishOr(error), {
+    onNone: () => Effect.void,
+    onSome: () => Effect.fail("failed" as const),
+  });
+
+const called = (
+  call: () => Promise<Readonly<{ error: Failure }>>,
+  name: string,
+): Effect.Effect<void, "failed"> =>
+  Effect.tryPromise({ try: call, catch: () => "failed" as const }).pipe(
+    Effect.flatMap(succeeded),
+    Effect.withSpan(name),
+  );
+
+const reloaded = Effect.sync(() => {
+  globalThis.location.reload();
+});
+
+/** @internal */
+export const sendLink = (email: string): Effect.Effect<void, "failed"> =>
+  called(
+    () =>
+      clientOf().signIn.magicLink({
+        email,
+        callbackURL: nextPath(globalThis.location.search),
+      }),
+    "plover.login.send-link",
+  );
+
+/** @internal */
+export const signInWithPasskey: Effect.Effect<void, "failed"> = called(
+  () => clientOf().signIn.passkey(),
+  "plover.login.passkey",
+).pipe(Effect.andThen(reloaded));
+
+/** @internal */
+export const addPasskey: Effect.Effect<void, "failed"> = called(
+  () => clientOf().passkey.addPasskey(),
+  "plover.login.add-passkey",
+);
+
+/** @internal */
+export const signOut: Effect.Effect<void, "failed"> = called(
+  () => clientOf().signOut(),
+  "plover.login.sign-out",
+).pipe(Effect.andThen(reloaded));

@@ -5,12 +5,14 @@ import type { WebSdk } from "@opentelemetry/browser-sdk";
 import { Effect, Layer, String as Str } from "effect";
 import { Atom } from "effect/reactivity";
 
-import { apiPath, logsPath, rpcPath, tracesPath } from "#/config/index.ts";
+import { apiPath, logsPath, metricsPath, rpcPath, tracesPath } from "#/config/index.ts";
 import { base, service } from "#/remotes/index.ts";
 
 import { diagnosticsLayer } from "./diagnostics.ts";
+import { effectLogs, effectMetrics, onHide } from "./effect-telemetry.ts";
 import { instrumentations } from "./instrumentations.ts";
 import { processorsOf } from "./processors.ts";
+import type { Processors } from "./processors.ts";
 
 const SPECIAL = /[.*+?^${}()|[\]\\]/gu;
 
@@ -22,39 +24,46 @@ const tracedByEffect = (page: string): readonly RegExp[] => [
   prefixOf(new URL(rpcPath(base), page).href),
 ];
 
-type Flushed = Readonly<{
-  spans: readonly Readonly<{ forceFlush: () => Promise<void> }>[];
-  logs: readonly Readonly<{ forceFlush: () => Promise<void> }>[];
-}>;
-
-const flushedOnHide = ({ spans, logs }: Flushed): void => {
-  globalThis.addEventListener("pagehide", () => {
+const flushedOnHide = ({ spans, logs }: Processors): void => {
+  onHide(() => {
     for (const processor of [...spans, ...logs]) {
       Effect.runFork(Effect.promise(() => processor.forceFlush()));
     }
   });
 };
 
-const started = (page: string): WebSdk => {
-  const traces = new URL(tracesPath(base), page).href;
-  const logs = new URL(logsPath(base), page).href;
-  const processors = processorsOf(traces, logs);
+interface Urls {
+  readonly page: string;
+  readonly traces: string;
+  readonly logs: string;
+  readonly metrics: string;
+}
+
+const urlsOf = (page: string): Urls => ({
+  page,
+  traces: new URL(tracesPath(base), page).href,
+  logs: new URL(logsPath(base), page).href,
+  metrics: new URL(metricsPath(base), page).href,
+});
+
+const started = ({ page, traces, logs }: Urls, processors: Processors): WebSdk => {
   const sdk = startBrowserSdk({
     serviceName: service,
-    traces: { processors: processors.spans },
-    logs: { processors: processors.logs },
+    traces: { processors: [...processors.spans] },
+    logs: { processors: [...processors.logs] },
     instrumentations: instrumentations([traces, logs], tracedByEffect(page)),
   });
   flushedOnHide(processors);
   return sdk;
 };
 
-const sdkLayer = Layer.effectDiscard(
-  Effect.acquireRelease(
-    Effect.sync(() => started(globalThis.location.href)),
-    (sdk) => Effect.promise(() => sdk.shutdown()),
-  ),
-);
+const sdkLayer = (urls: Urls, processors: Processors): Layer.Layer<never> =>
+  Layer.effectDiscard(
+    Effect.acquireRelease(
+      Effect.sync(() => started(urls, processors)),
+      (sdk) => Effect.promise(() => sdk.shutdown()),
+    ),
+  );
 
 const atomTracing = Layer.effectDiscard(
   Effect.sync(() => {
@@ -62,8 +71,21 @@ const atomTracing = Layer.effectDiscard(
   }),
 );
 
+const telemetryOf = (urls: Urls): Layer.Layer<OtelTracer> => {
+  const processors = processorsOf(urls.traces, urls.logs);
+  return Layer.provide(
+    Layer.mergeAll(
+      layerGlobal,
+      atomTracing,
+      diagnosticsLayer,
+      effectLogs(processors),
+      effectMetrics(urls.metrics),
+    ),
+    sdkLayer(urls, processors),
+  );
+};
+
 /** @internal */
-export const telemetryLayer: Layer.Layer<OtelTracer> = Layer.provide(
-  Layer.mergeAll(layerGlobal, atomTracing, diagnosticsLayer),
-  sdkLayer,
+export const telemetryLayer: Layer.Layer<OtelTracer> = Layer.unwrap(
+  Effect.sync(() => telemetryOf(urlsOf(globalThis.location.href))),
 );

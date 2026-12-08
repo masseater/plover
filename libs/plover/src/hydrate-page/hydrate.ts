@@ -7,6 +7,7 @@ import type { UnsupportedService } from "#/remote.ts";
 import { base } from "#/remotes/index.ts";
 
 import { routerOf } from "./document-router.ts";
+import { prefetchHits } from "./framework-metrics.ts";
 import { hydrated } from "./hydration.ts";
 import { remoteLayer } from "./remote-layer.ts";
 import { telemetryLayer } from "./telemetry.ts";
@@ -20,7 +21,7 @@ export const hydrate = <Shown extends Readonly<{ _tag: string }>>(
 ): Effect.Effect<never, StartFailure> => {
   const { routes, published = false } = definition;
   return pipe(
-    hydrated(definition),
+    Layer.mergeAll(hydrated(definition), prefetchHits),
     Layer.provide(registryLayer),
     Layer.provide(remoteLayer),
     Layer.provide(routerOf(routes, base, published)),

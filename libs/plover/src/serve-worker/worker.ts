@@ -1,14 +1,16 @@
-import { Layer, Option, pipe } from "effect";
+import { Array as Arr, Layer, Option, pipe } from "effect";
 import type { HttpRouter } from "effect/http";
 
 import { registryLayer } from "#/atom/index.ts";
-import { implementations } from "#/implementations/index.ts";
+import { apps, implementations } from "#/implementations/index.ts";
 import type { Needs } from "#/model/index.ts";
 
 import { workerOf } from "./declaration.ts";
 import type { PloverWorker } from "./declaration.ts";
 import { frameworkLayer } from "./framework-layer.ts";
+import { loginRoutes } from "./login-routes.ts";
 import { pagesLayer } from "./pages.ts";
+import { loginGuarded } from "./private-guard.ts";
 
 /** @stability experimental */
 export type ServerProvides<LayerError> = Layer.Layer<Needs, LayerError>;
@@ -39,13 +41,34 @@ const neededOf = <LayerError>(
 
 const servedLayer = Layer.mergeAll(registryLayer, ...implementations);
 
+const loginPage = pipe(
+  apps,
+  Arr.findFirst((app) => Option.fromUndefinedOr(app.login)),
+  Option.map(({ path }) => path),
+);
+
+const isPrivate = pipe(
+  apps,
+  Arr.some((app) => app.visibility === "private"),
+);
+
+const guarded = loginGuarded(loginPage, isPrivate);
+
 const workerFrom = <LayerError, HttpError>({
   layer,
   http,
 }: Parts<LayerError, HttpError>): PloverWorker => {
-  const routes = Layer.mergeAll(frameworkLayer, pagesLayer, routesOf(http));
+  const routes = Layer.mergeAll(
+    frameworkLayer,
+    loginRoutes(Option.isSome(loginPage)),
+    pagesLayer,
+    routesOf(http),
+  );
   const needed = neededOf(layer);
-  return workerOf(routes.pipe(Layer.provide(servedLayer), Layer.provide(needed), Layer.orDie));
+  return workerOf(
+    routes.pipe(Layer.provide(servedLayer), Layer.provide(needed), Layer.orDie),
+    guarded,
+  );
 };
 
 /** @stability experimental */
