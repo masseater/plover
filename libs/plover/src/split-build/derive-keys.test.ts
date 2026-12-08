@@ -3,6 +3,7 @@ import { expect, test } from "vite-plus/test";
 
 import { deriveKeys } from "./derive-keys.ts";
 
+/** @hime5 plover.derive-keys.test.file */
 const FILE = "/app/src/entities/todo/model/list-todos.ts";
 
 const derived = (lines: readonly string[]): Effect.Effect<Option.Option<string>> =>
@@ -10,6 +11,7 @@ const derived = (lines: readonly string[]): Effect.Effect<Option.Option<string>>
     Effect.map(Option.map(({ code }) => code)),
   );
 
+/** @hime5 plover.derive-keys.test.plover */
 const PLOVER = 'import { Command, Query } from "@masseater.dev/plover";';
 
 test("a query declared without a key gets its class name as the key", () =>

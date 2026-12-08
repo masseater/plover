@@ -74,5 +74,5 @@ export const remoteLayerAt = (origin: string): Layer.Layer<Remote, UnsupportedSe
   return Layer.unwrap(remotes).pipe(Layer.provide(transportAt(origin)));
 };
 
-/** @internal */
+/** @hime5 plover.remote-layer.remote-layer @internal */
 export const remoteLayer: Layer.Layer<Remote, UnsupportedService> = remoteLayerAt("");

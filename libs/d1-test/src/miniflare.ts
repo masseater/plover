@@ -2,6 +2,7 @@ import { Effect, MutableRef, Option } from "effect";
 import type { Miniflare } from "miniflare";
 import { beforeAll } from "vite-plus/test";
 
+/** @hime5 d1-test.miniflare.open-timeout-ms */
 const OPEN_TIMEOUT_MS = 60_000;
 
 type Opened<Binding> = Readonly<{ miniflare: Miniflare; ready: Effect.Effect<Binding> }>;

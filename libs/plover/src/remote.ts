@@ -148,6 +148,7 @@ export const shapeOf = <Self, Value, Failure>(
     }),
   );
 
+/** @hime5 plover.remote.cursors */
 const cursors = new WeakMap<object, Schema.Top>();
 
 /** @internal */

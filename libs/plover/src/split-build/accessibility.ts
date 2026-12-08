@@ -2,10 +2,13 @@ import type { AxeResults, Result } from "axe-core";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { Window } from "happy-dom";
 
+/** @hime5 plover.accessibility.origin */
 const ORIGIN = "http://plover.invalid";
 
+/** @hime5 plover.accessibility.script */
 const SCRIPT = /<script\b[^>]*>[\s\S]*?<\/script>/giu;
 
+/** @hime5 plover.accessibility.offline */
 const OFFLINE = {
   disableJavaScriptFileLoading: true,
   disableCSSFileLoading: true,
@@ -13,10 +16,13 @@ const OFFLINE = {
   handleDisabledFileLoadingAsSuccess: true,
 };
 
+/** @hime5 plover.accessibility.window */
 const window = new Window({ url: ORIGIN, settings: OFFLINE });
 
+/** @hime5 plover.accessibility.scope */
 const scope: { window?: unknown } = globalThis;
 
+/** @hime5 plover.accessibility.loaded */
 const loaded = Effect.acquireUseRelease(
   Effect.sync(() => {
     scope.window = window;
@@ -28,6 +34,7 @@ const loaded = Effect.acquireUseRelease(
     }),
 );
 
+/** @hime5 plover.accessibility.auditor */
 const auditor = loaded.pipe(
   Effect.map((module) => module.default),
   Effect.cached,
@@ -42,6 +49,7 @@ const shown = (page: string, html: string): Effect.Effect<void> =>
     window.document.close();
   });
 
+/** @hime5 plover.accessibility.audited */
 const audited: Effect.Effect<AxeResults> = auditor.pipe(
   Effect.flatMap((axe) =>
     Effect.promise(() =>

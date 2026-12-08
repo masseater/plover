@@ -23,9 +23,10 @@ export interface PageTemplate {
   readonly preloads: readonly string[];
 }
 
-/** @internal */
+/** @hime5 plover.page-template.no-pages @internal */
 export const NO_PAGES = "";
 
+/** @hime5 plover.page-template.manifest */
 const MANIFEST = ".vite/manifest.json";
 
 const Files = Schema.String.pipe(Schema.Array, Schema.optional);
@@ -56,6 +57,7 @@ const modulePreload = tag((url) => `<link rel="modulepreload" href=${url} />`);
 
 const moduleScript = tag((url) => `<script type="module" src=${url}></script>`);
 
+/** @hime5 plover.page-template.head */
 const HEAD = [
   "<!doctype html>",
   "<html>",
@@ -64,6 +66,7 @@ const HEAD = [
   '<meta name="viewport" content="width=device-width, initial-scale=1" />',
 ];
 
+/** @hime5 plover.page-template.body */
 const BODY = ["</head>", "<body>", '<div id="app"><!--app-html--></div>'];
 
 /** @internal */

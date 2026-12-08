@@ -3,18 +3,40 @@ import { expect, test } from "vite-plus/test";
 
 import { MIB, limitProblems } from "./platform-limits.ts";
 
+/** @hime5 plover.platform-limits.test.asset-files */
 const ASSET_FILES = 100_000;
+
+/** @hime5 plover.platform-limits.test.asset-mib */
 const ASSET_MIB = 25;
+
+/** @hime5 plover.platform-limits.test.worker-mib */
 const WORKER_MIB = 64;
+
+/** @hime5 plover.platform-limits.test.header-rules */
 const HEADER_RULES = 100;
+
+/** @hime5 plover.platform-limits.test.line-characters */
 const LINE_CHARACTERS = 2000;
+
+/** @hime5 plover.platform-limits.test.over */
 const OVER = 1;
+
+/** @hime5 plover.platform-limits.test.none */
 const NONE = 0;
+
+/** @hime5 plover.platform-limits.test.one-problem */
 const ONE_PROBLEM = 1;
+
+/** @hime5 plover.platform-limits.test.two-problems */
 const TWO_PROBLEMS = 2;
+
+/** @hime5 plover.platform-limits.test.first */
 const FIRST = 0;
+
+/** @hime5 plover.platform-limits.test.second */
 const SECOND = 1;
 
+/** @hime5 plover.platform-limits.test.fits */
 const fits = {
   assets: [{ path: "assets/app.js", bytes: MIB }],
   headers: "/*\n  X-Content-Type-Options: nosniff\n",

@@ -48,6 +48,7 @@ export const titleOf = (site: Site, page: PageHead): string => {
   return `${page.title} | ${site.name}`;
 };
 
+/** @hime5 plover.shell.trailing-slash */
 const TRAILING_SLASH = /\/$/u;
 
 const fileIn =
@@ -74,6 +75,7 @@ const siteEntries = (site: Site, base: string): readonly HtmlHead.Entry[] => [
   ...iconEntries(base),
 ];
 
+/** @hime5 plover.shell.noindex */
 const NOINDEX = HtmlHead.meta({ name: "robots", content: "noindex, nofollow" });
 
 const visibilityEntries = (visibility: Visibility, path: string): readonly HtmlHead.Entry[] => {

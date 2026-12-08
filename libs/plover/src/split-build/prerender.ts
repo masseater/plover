@@ -34,11 +34,22 @@ import {
 } from "./prerender-paths.ts";
 import type { PrerenderTarget } from "./prerender-paths.ts";
 
+/** @hime5 plover.prerender.ok */
 const OK = 200;
+
+/** @hime5 plover.prerender.missing */
 const MISSING = 404;
+
+/** @hime5 plover.prerender.html */
 const HTML = "text/html";
+
+/** @hime5 plover.prerender.loopback */
 const LOOPBACK = "127.0.0.1";
+
+/** @hime5 plover.prerender.any-port */
 const ANY_PORT = 0;
+
+/** @hime5 plover.prerender.name */
 const NAME = "plover-prerender";
 
 type Answer = HttpClientResponse.HttpClientResponse;
@@ -61,6 +72,7 @@ interface Crawl {
 
 const decodeListing = Schema.decodeUnknownEffect(Listing);
 
+/** @hime5 plover.prerender.encoder */
 const encoder = new TextEncoder();
 
 /** @internal */
@@ -69,6 +81,7 @@ export interface Prerendered {
   readonly page: Readonly<Record<string, string>>;
 }
 
+/** @hime5 plover.prerender.missing-probe */
 const MISSING_PROBE = "plover-missing-page";
 
 const started = (target: PrerenderTarget, path: Path.Path): Promise<PreviewServer> =>
@@ -168,6 +181,7 @@ const htmlOf = (site: Site, page: string): Effect.Effect<Option.Option<string>, 
     }),
   );
 
+/** @hime5 plover.prerender.missing-file */
 const MISSING_FILE = "404.html";
 
 interface Missing {

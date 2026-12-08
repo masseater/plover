@@ -3,12 +3,16 @@ import type { Attributes } from "@opentelemetry/api";
 import { HashMap, Layer, Match, Option, Schema, String as Str, pipe } from "effect";
 import { MessageLog, Query, Renderer } from "effect/ui";
 
+/** @hime5 plover.diagnostics.scope */
 const SCOPE = "plover";
 
+/** @hime5 plover.diagnostics.update-budget */
 const UPDATE_BUDGET = "4 millis";
 
+/** @hime5 plover.diagnostics.frame-budget */
 const FRAME_BUDGET = "16 millis";
 
+/** @hime5 plover.diagnostics.key */
 const KEY = /\[[^\]]*\]$/u;
 
 const ProblemAttributes = Schema.Struct({
@@ -34,6 +38,7 @@ type Seen = Readonly<{
   unmounted: Option.Option<MessageLog.Unmounted>;
 }>;
 
+/** @hime5 plover.diagnostics.nothing-seen */
 const NOTHING_SEEN: Seen = { mounted: Option.none(), unmounted: Option.none() };
 
 type Watch = Readonly<{ fact: number; seen: HashMap.HashMap<string, Seen> }>;
@@ -149,5 +154,5 @@ export const diagnostics = (
     ),
   );
 
-/** @internal */
+/** @hime5 plover.diagnostics.diagnostics-layer @internal */
 export const diagnosticsLayer: Layer.Layer<never> = diagnostics(warn);

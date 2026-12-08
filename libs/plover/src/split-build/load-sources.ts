@@ -13,23 +13,24 @@ import { serverSource, servicesSource } from "./sources.ts";
 import type { Resolver } from "./sources.ts";
 import { workerSource } from "./worker-module.ts";
 
-/** @internal */
+/** @hime5 plover.load-sources.worker-id @internal */
 export const WORKER_ID = "\u0000plover:worker";
 
-/** @internal */
+/** @hime5 plover.load-sources.client-id @internal */
 export const CLIENT_ID = "\u0000plover:client";
 
-/** @internal */
+/** @hime5 plover.load-sources.remotes @internal */
 export const REMOTES = fileURLToPath(new URL("../remotes/index.ts", import.meta.url));
 
-/** @internal */
+/** @hime5 plover.load-sources.implementations @internal */
 export const IMPLEMENTATIONS = fileURLToPath(
   new URL("../implementations/index.ts", import.meta.url),
 );
 
-/** @internal */
+/** @hime5 plover.load-sources.generated @internal */
 export const GENERATED = [REMOTES, IMPLEMENTATIONS, WORKER_ID, CLIENT_ID];
 
+/** @hime5 plover.load-sources.build-services */
 const buildServices = Layer.mergeAll(nodeServices, FetchHttpClient.layer);
 
 /** @internal */

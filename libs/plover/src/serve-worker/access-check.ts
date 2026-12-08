@@ -2,9 +2,10 @@ import { Config, Effect, MutableHashMap, Option, pipe } from "effect";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import type { JWTVerifyGetKey } from "jose";
 
-/** @internal */
+/** @hime5 plover.access-check.access-header @internal */
 export const ACCESS_HEADER = "cf-access-jwt-assertion";
 
+/** @hime5 plover.access-check.algorithms */
 const ALGORITHMS = ["RS256"];
 
 /** @internal */
@@ -34,6 +35,7 @@ export const accessVerified = (
     Effect.orElseSucceed(() => false),
   );
 
+/** @hime5 plover.access-check.key-sets */
 const keySets = MutableHashMap.empty<string, JWTVerifyGetKey>();
 
 /** @internal */
@@ -47,7 +49,7 @@ export const remoteKeys: KeysOf = (teamDomain) =>
     }),
   );
 
-/** @internal */
+/** @hime5 plover.access-check.access-settings @internal */
 export const accessSettings: Effect.Effect<Option.Option<AccessSettings>> = Config.all({
   teamDomain: Config.String("ACCESS_TEAM_DOMAIN"),
   audience: Config.String("ACCESS_AUDIENCE"),

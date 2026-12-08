@@ -9,14 +9,19 @@ import type { Path as UrlPath } from "#/config/index.ts";
 
 import { runForked } from "./load-sources.ts";
 
+/** @hime5 plover.dev-telemetry.directory */
 const DIRECTORY = ".plover";
 
+/** @hime5 plover.dev-telemetry.telemetry */
 const TELEMETRY = "telemetry";
 
+/** @hime5 plover.dev-telemetry.ignore-all */
 const IGNORE_ALL = "*\n";
 
+/** @hime5 plover.dev-telemetry.ok */
 const OK = 200;
 
+/** @hime5 plover.dev-telemetry.bad-request */
 const BAD_REQUEST = 400;
 
 const Json = Schema.fromJsonString(Schema.Unknown);

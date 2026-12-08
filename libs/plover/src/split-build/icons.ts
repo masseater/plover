@@ -4,31 +4,41 @@ import type { PlatformError } from "effect";
 
 import { BuildError } from "./build-error.ts";
 
-/** @internal */
-export const ICON = "src/app/icon.svg";
+/** @hime5 plover.icons.icon @internal */
+export const ICON = "src/icon.svg";
 
+/** @hime5 plover.icons.favicon */
 const FAVICON = { file: "favicon.ico", size: 32 };
 
+/** @hime5 plover.icons.png-icons */
 const PNG_ICONS = [
   { file: "apple-touch-icon.png", size: 180 },
   { file: "icon-192.png", size: 192 },
   { file: "icon-512.png", size: 512 },
 ];
 
+/** @hime5 plover.icons.ico-directory-bytes */
 const ICO_DIRECTORY_BYTES = 22;
 
+/** @hime5 plover.icons.byte-values */
 const BYTE_VALUES = 256;
 
+/** @hime5 plover.icons.u8 */
 const U8 = 1;
 
+/** @hime5 plover.icons.u16 */
 const U16 = 2;
 
+/** @hime5 plover.icons.u32 */
 const U32 = 4;
 
+/** @hime5 plover.icons.none */
 const NONE = 0;
 
+/** @hime5 plover.icons.one */
 const ONE = 1;
 
+/** @hime5 plover.icons.bits-per-pixel */
 const BITS_PER_PIXEL = 32;
 
 interface Field {

@@ -4,13 +4,16 @@ import { expect, test } from "vite-plus/test";
 
 import { accessibilityProblems } from "./accessibility.ts";
 
+/** @hime5 plover.accessibility.test.rule */
 const RULE = /rule (?<id>[a-z-]+):/u;
 
 const document = (body: string): string =>
   `<!doctype html><html lang="en"><head><title>Page</title></head><body><main><h1>Page</h1>${body}</main></body></html>`;
 
+/** @hime5 plover.accessibility.test.described */
 const DESCRIBED = '<img src="a.png" alt="A"><label>Name <input></label><a href="/b">Next</a>';
 
+/** @hime5 plover.accessibility.test.bare */
 const BARE = '<img src="a.png"><input id="q"><a href="/b"></a>';
 
 const ruleOf = (problem: string): string =>

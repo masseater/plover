@@ -6,10 +6,13 @@ import { expect, test } from "vite-plus/test";
 
 import { workerStarts } from "./bundled-worker.ts";
 
+/** @hime5 plover.bundled-worker.test.answers */
 const ANSWERS = 'export default { fetch: () => new Response("ok") };';
 
+/** @hime5 plover.bundled-worker.test.throws */
 const THROWS = `throw new Error("thrown while loading");\n${ANSWERS}`;
 
+/** @hime5 plover.bundled-worker.test.bundling */
 const BUNDLING = { timeout: 120_000 };
 
 const startsWith = (source: string): Promise<void> =>

@@ -36,7 +36,7 @@ A bucket is private. Serve it publicly only through a host on your zone, with `d
 ```ts no-check
 import { Effect } from "effect";
 
-import { env } from "#/shared/env/index.server.ts";
+import { env } from "#/env/index.server.ts";
 
 export const save = (key: string, body: Uint8Array) =>
   Effect.tryPromise(() => env.UPLOADS.put(key, body)).pipe(Effect.orDie);

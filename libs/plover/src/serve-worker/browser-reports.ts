@@ -2,8 +2,10 @@ import type { Layer } from "effect";
 import { Effect, Schema } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
+/** @hime5 plover.browser-reports.no-content */
 const NO_CONTENT = 204;
 
+/** @hime5 plover.browser-reports.bad-request */
 const BAD_REQUEST = 400;
 
 const Report = Schema.Struct({
@@ -17,6 +19,7 @@ const decodeReports = Schema.decodeUnknownEffect(Schema.Array(Report));
 const logged = ({ type, url, body }: typeof Report.Type): Effect.Effect<void> =>
   Effect.logWarning("browser.report").pipe(Effect.annotateLogs({ type, url, body }));
 
+/** @hime5 plover.browser-reports.receive */
 const receive: Effect.Effect<
   HttpServerResponse.HttpServerResponse,
   never,

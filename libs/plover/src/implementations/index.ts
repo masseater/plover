@@ -1,14 +1,14 @@
 import type { AnyApp, ServerLayer } from "#/model/index.ts";
 
-/** @internal */
+/** @hime5 plover.implementations.implementations @internal */
 export const implementations: readonly ServerLayer[] = [];
 
-/** @internal */
+/** @hime5 plover.implementations.apps @internal */
 export const apps: readonly AnyApp[] = [];
 
-/** @internal */
+/** @hime5 plover.implementations.template @internal */
 export const template =
   '<html><head></head><body><div id="app"><!--app-html--></div></body></html>';
 
-/** @internal */
+/** @hime5 plover.implementations.version @internal */
 export const version = "dev";

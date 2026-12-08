@@ -4,12 +4,19 @@ import { expect, test } from "vite-plus/test";
 
 import { pageHeadersOf, pageSecurityFor, pageSourcesOf } from "./page-security.ts";
 
+/** @hime5 plover.page-security.test.video */
 const VIDEO = "https://embed.example";
+
+/** @hime5 plover.page-security.test.thumbnails */
 const THUMBNAILS = "https://i.example";
+
+/** @hime5 plover.page-security.test.reports */
 const REPORTS = "/_reports";
 
+/** @hime5 plover.page-security.test.rules */
 const RULES = "/_speculation-rules";
 
+/** @hime5 plover.page-security.test.page */
 const page = HttpRouter.add("GET", "/*", HttpServerResponse.html("<p>page</p>"));
 
 const policyOf = (
@@ -81,8 +88,10 @@ test("every page tells the browser to send its reports, CSP violations included,
     expect(headers.get("content-security-policy")).toContain("report-to default");
   }).pipe(Effect.runPromise));
 
+/** @hime5 plover.page-security.test.missing */
 const MISSING = 404;
 
+/** @hime5 plover.page-security.test.known */
 const known = HttpRouter.add("GET", "/known", HttpServerResponse.text("known"));
 
 test("a path no route answers still carries the page policy with its 404", () =>

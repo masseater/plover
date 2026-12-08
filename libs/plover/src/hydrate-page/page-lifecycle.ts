@@ -3,6 +3,7 @@ import type { Attributes, LoggerProvider } from "@opentelemetry/api";
 import type { Instrumentation, InstrumentationDeps } from "@opentelemetry/browser-sdk";
 import { Option, pipe } from "effect";
 
+/** @hime5 plover.page-lifecycle.scope */
 const SCOPE = "plover/page-lifecycle";
 
 type Emit = (eventName: string, attributes: Attributes) => void;

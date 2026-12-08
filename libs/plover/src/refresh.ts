@@ -4,7 +4,7 @@ import { Query } from "effect/ui";
 import { plainQueryOf } from "./remote.ts";
 import type { RemoteService } from "./remote.ts";
 
-/** @internal */
+/** @hime5 plover.refresh.refresh-header @internal */
 export const REFRESH_HEADER = "x-plover-refresh";
 
 /** @internal */

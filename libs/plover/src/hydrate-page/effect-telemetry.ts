@@ -8,6 +8,7 @@ import { service } from "#/remotes/index.ts";
 
 import type { Processors } from "./processors.ts";
 
+/** @hime5 plover.effect-telemetry.resource */
 const RESOURCE = { serviceName: service };
 
 /** @internal */
@@ -26,6 +27,7 @@ export const effectLogs = ({ logs }: Processors): Layer.Layer<never> =>
       ),
   });
 
+/** @hime5 plover.effect-telemetry.flushed-on-hide */
 const flushedOnHide = Layer.effectDiscard(
   Effect.gen(function* flushedMetrics() {
     const { flush } = yield* OtlpExporter.Flusher;

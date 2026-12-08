@@ -39,14 +39,17 @@ const neededOf = <LayerError>(
 ): Layer.Layer<Needs, LayerError> =>
   Layer.mergeAll(Layer.empty, ...Option.toArray(Option.fromUndefinedOr(layer)));
 
+/** @hime5 plover.worker.served-layer */
 const servedLayer = Layer.mergeAll(registryLayer, ...implementations);
 
+/** @hime5 plover.worker.login-page */
 const loginPage = pipe(
   apps,
   Arr.findFirst((app) => Option.fromUndefinedOr(app.login)),
   Option.map(({ path }) => path),
 );
 
+/** @hime5 plover.worker.is-private */
 const isPrivate = pipe(
   apps,
   Arr.some((app) => app.visibility === "private"),

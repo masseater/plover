@@ -16,12 +16,13 @@ import type { Browser, Page } from "playwright-core";
 
 import { ROOT, appOptions } from "./todos.test.support.ts";
 
-/** @internal */
+/** @hime5 plover-todo.login.test.support.host @internal */
 export const HOST = "plover-todo.test";
 
-/** @internal */
+/** @hime5 plover-todo.login.test.support.person @internal */
 export const PERSON = "person@example.com";
 
+/** @hime5 plover-todo.login.test.support.migration */
 const MIGRATION = [
   "node_modules",
   "@masseater.dev",
@@ -31,8 +32,10 @@ const MIGRATION = [
   "0001_login.sql",
 ];
 
+/** @hime5 plover-todo.login.test.support.text-file */
 const TEXT_FILE = /Text: (?<file>\S+)/u;
 
+/** @hime5 plover-todo.login.test.support.link */
 const LINK = /https?:\/\/\S+\/_auth\/magic-link\/verify\S+/u;
 
 /** @internal */
@@ -112,7 +115,7 @@ const started =
       },
     });
 
-/** @internal */
+/** @hime5 plover-todo.login.test.support.with-login @internal */
 export const withLogin: Effect.Effect<
   Signed,
   PlatformError.PlatformError,
@@ -168,6 +171,7 @@ export const browserFor = (url: URL): Effect.Effect<Browser, never, Scope.Scope>
     (browser) => Effect.promise(() => browser.close()),
   );
 
+/** @hime5 plover-todo.login.test.support.authenticator */
 const AUTHENTICATOR = {
   options: {
     protocol: "ctap2",

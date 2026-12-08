@@ -4,10 +4,16 @@ import { expect, test } from "vite-plus/test";
 
 import { browserReports } from "./browser-reports.ts";
 
+/** @hime5 plover.browser-reports.test.site */
 const SITE = "https://app.example";
+
+/** @hime5 plover.browser-reports.test.no-content */
 const NO_CONTENT = 204;
+
+/** @hime5 plover.browser-reports.test.bad */
 const BAD = 400;
 
+/** @hime5 plover.browser-reports.test.violation */
 const violation = {
   type: "csp-violation",
   age: 10,

@@ -1,6 +1,7 @@
 import { Option, Schema } from "effect";
 import { Html } from "effect/ui/html";
 
+/** @hime5 plover-todo.broken-page.broken */
 const BROKEN = new Error("the Broken page fails on purpose");
 
 /** @stability experimental */

@@ -2,14 +2,19 @@ import { groupOf } from "@r_masseater/node-repo/text";
 import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
 import type { PlatformError } from "effect";
 
+/** @hime5 plover.prerender-paths.link */
 const LINK = /href="(?<href>[^"#?]*)/gu;
+
+/** @hime5 plover.prerender-paths.extension */
 const EXTENSION = /\.[a-z0-9]+$/iu;
+
+/** @hime5 plover.prerender-paths.trailing-slash */
 const TRAILING_SLASH = /\/$/u;
 
-/** @internal */
+/** @hime5 plover.prerender-paths.prerender-header @internal */
 export const PRERENDER_HEADER = "x-plover-prerender";
 
-/** @internal */
+/** @hime5 plover.prerender-paths.prerender-list @internal */
 export const PRERENDER_LIST = "_prerender";
 
 /** @internal */

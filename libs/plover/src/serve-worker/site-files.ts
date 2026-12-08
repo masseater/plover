@@ -6,12 +6,16 @@ import { apps, version } from "#/implementations/index.ts";
 import type { AnyApp, Public } from "#/model/index.ts";
 import { base } from "#/remotes/index.ts";
 
+/** @hime5 plover.site-files.cache */
 const CACHE = { "cache-control": "public, max-age=300" };
 
+/** @hime5 plover.site-files.no-store */
 const NO_STORE = { "cache-control": "no-store" };
 
+/** @hime5 plover.site-files.small-icon */
 const SMALL_ICON = 192;
 
+/** @hime5 plover.site-files.large-icon */
 const LARGE_ICON = 512;
 
 const pngIcon = (size: number): Readonly<Record<string, string>> => ({
@@ -45,6 +49,7 @@ const indexedOf = (app: AnyApp): Option.Option<Public> =>
     Option.filter(({ indexed }) => indexed),
   );
 
+/** @hime5 plover.site-files.disallow */
 const DISALLOW = "User-agent: *\nDisallow: /\n";
 
 const robotsOf = (app: AnyApp): string =>
@@ -103,13 +108,14 @@ const filesOf = (app: AnyApp): readonly HttpRouter.Route[] => [
   ...sitemapRoutes(app),
 ];
 
+/** @hime5 plover.site-files.health */
 const health = HttpRouter.route(
   "GET",
   `${base}_health`,
   HttpServerResponse.json({ status: "ok", version }, { headers: NO_STORE }).pipe(Effect.orDie),
 );
 
-/** @internal */
+/** @hime5 plover.site-files.site-files-layer @internal */
 export const siteFilesLayer: Layer.Layer<never, never, HttpRouter.HttpRouter> = HttpRouter.addAll([
   health,
   ...pipe(

@@ -16,9 +16,13 @@ export interface PloverOptions {
   readonly cloudflare?: CloudflareVitePluginOptions;
 }
 
+/** @hime5 plover.vite-plugins.alchemy-injected */
 const ALCHEMY_INJECTED = "ALCHEMY_CLOUDFLARE_VITE_INJECTED";
+
+/** @hime5 plover.vite-plugins.worker-paths */
 const WORKER_PATHS = ["/*", "!/@*", "!/src/*", "!/node_modules/*", "!/*.*"];
 
+/** @hime5 plover.vite-plugins.injected */
 const injected = Config.String(ALCHEMY_INJECTED).pipe(
   Config.map((value) => value === "1"),
   Config.withDefault(false),
@@ -45,6 +49,7 @@ const workerPlugins = (options: PloverOptions, alchemy: boolean, name: string): 
   ];
 };
 
+/** @hime5 plover.vite-plugins.test-mode */
 const TEST_MODE = "test";
 
 const isPlugin = (option: unknown): option is Plugin =>

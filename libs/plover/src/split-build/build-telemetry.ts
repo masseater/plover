@@ -6,11 +6,13 @@ import type { OtlpExporter } from "effect/observability";
 
 import type { Asset } from "./platform-limits.ts";
 
+/** @hime5 plover.build-telemetry.service */
 const SERVICE = "plover-build";
 
+/** @hime5 plover.build-telemetry.measured */
 const MEASURED = [".js", ".mjs", ".css", ".html", ".wasm"];
 
-/** @internal */
+/** @hime5 plover.build-telemetry.build-telemetry @internal */
 export const buildTelemetry: Layer.Layer<OtlpExporter.Flusher> = Otlp.layerFromConfig({
   resource: { serviceName: SERVICE },
 }).pipe(Layer.provide(OtlpSerialization.layerJson), Layer.provide(FetchHttpClient.layer));

@@ -11,12 +11,19 @@ import { createBuilder } from "vite-plus";
 
 import { TodoStore } from "./todo-store.ts";
 
-/** @internal */
-export const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+/** @hime5 plover-todo.todos.test.support.root @internal */
+export const ROOT = fileURLToPath(new URL("..", import.meta.url));
+
+/** @hime5 plover-todo.todos.test.support.compatibility-date */
 const COMPATIBILITY_DATE = "2026-11-01";
+
+/** @hime5 plover-todo.todos.test.support.rendered */
 const RENDERED = '<ul id="todos"><li>first</li></ul>';
+
+/** @hime5 plover-todo.todos.test.support.prerendered */
 const PRERENDERED = "plover-todo prerendered at build time";
 
+/** @hime5 plover-todo.todos.test.support.prerendered-file */
 const prerenderedFile = Effect.gen(function* prerendered() {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -26,7 +33,7 @@ const prerenderedFile = Effect.gen(function* prerendered() {
 /** @internal */
 export type Answer = Awaited<ReturnType<Miniflare["dispatchFetch"]>>;
 
-/** @internal */
+/** @hime5 plover-todo.todos.test.support.built @internal */
 export const built = Effect.promise(() =>
   createBuilder({ root: ROOT, mode: "production", logLevel: "silent" }),
 ).pipe(Effect.flatMap((builder) => Effect.promise(() => builder.buildApp())));
@@ -46,11 +53,13 @@ const scriptsIn = (
     return pipe(code, Arr.join("\n"));
   });
 
+/** @hime5 plover-todo.todos.test.support.client-code */
 const clientCode = scriptsIn("client", "assets");
 
+/** @hime5 plover-todo.todos.test.support.worker-code */
 const workerCode = scriptsIn("ssr");
 
-/** @internal */
+/** @hime5 plover-todo.todos.test.support.server-code-in @internal */
 export const serverCodeIn = Effect.gen(function* bundles() {
   const client = yield* clientCode;
   const worker = yield* workerCode;
@@ -60,8 +69,10 @@ export const serverCodeIn = Effect.gen(function* bundles() {
   };
 });
 
+/** @hime5 plover-todo.todos.test.support.ssr */
 const SSR = `${ROOT}/dist/ssr`;
 
+/** @hime5 plover-todo.todos.test.support.entry */
 const ENTRY = "index.js";
 
 const moduleOf = (file: string): Readonly<{ type: "ESModule"; path: string }> => ({
@@ -69,6 +80,7 @@ const moduleOf = (file: string): Readonly<{ type: "ESModule"; path: string }> =>
   path: `${SSR}/${file}`,
 });
 
+/** @hime5 plover-todo.todos.test.support.ssr-modules */
 const ssrModules = Effect.gen(function* modules() {
   const fs = yield* FileSystem.FileSystem;
   const files = yield* fs.readDirectory(SSR, { recursive: true });
@@ -84,7 +96,7 @@ const ssrModules = Effect.gen(function* modules() {
   return pipe([...entry, ...rest], Arr.map(moduleOf));
 });
 
-/** @internal */
+/** @hime5 plover-todo.todos.test.support.app-options @internal */
 export const appOptions: Effect.Effect<
   WorkerOptions,
   PlatformError.PlatformError,
@@ -103,7 +115,7 @@ export const appOptions: Effect.Effect<
 const disposed = (miniflare: Miniflare): Effect.Effect<void> =>
   Effect.promise(() => miniflare.dispose());
 
-/** @internal */
+/** @hime5 plover-todo.todos.test.support.with-miniflare @internal */
 export const withMiniflare = Effect.acquireRelease(
   appOptions.pipe(
     Effect.map((options) => new Miniflare({ ...options, unsafeRuntimeEnv: tailRuntimeEnv })),
@@ -119,7 +131,7 @@ const tracedWith =
       unsafeRuntimeEnv: tailRuntimeEnv,
     });
 
-/** @internal */
+/** @hime5 plover-todo.todos.test.support.with-traced-miniflare @internal */
 export const withTracedMiniflare = Effect.acquireRelease(
   tailWorker({ serviceName: "plover-todo" }).pipe(
     Effect.flatMap((tail) => appOptions.pipe(Effect.map(tracedWith(tail)))),
@@ -175,14 +187,16 @@ export const workerAnswers = (
     };
   });
 
-/** @internal */
+/** @hime5 plover-todo.todos.test.support.with-browser @internal */
 export const withBrowser = Effect.acquireRelease(
   Effect.promise(() => chromium.launch({ channel: "chrome" })),
   (browser) => Effect.promise(() => browser.close()),
 );
 
+/** @hime5 plover-todo.todos.test.support.policy-violation */
 const POLICY_VIOLATION = "Content Security Policy";
 
+/** @hime5 plover-todo.todos.test.support.violations */
 const violations: string[] = [];
 
 const watched = (page: Page): Page =>
@@ -231,8 +245,10 @@ export const browserClicks = (
     return { todos, doubled };
   }).pipe(Effect.scoped);
 
+/** @hime5 plover-todo.todos.test.support.logs-sent */
 const LOGS_SENT = /\/_otlp\/v1\/logs/u;
 
+/** @hime5 plover-todo.todos.test.support.hidden */
 const HIDDEN = `
 Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
 document.dispatchEvent(new Event("visibilitychange"));
@@ -251,8 +267,10 @@ export const clickedAndLeft = (url: URL): Effect.Effect<void, never, Scope.Scope
     yield* Effect.promise(() => page.goto("about:blank"));
   });
 
+/** @hime5 plover-todo.todos.test.support.list-call */
 const LIST_CALL = "/_api/ListTodos";
 
+/** @hime5 plover-todo.todos.test.support.settle-milliseconds */
 const SETTLE_MILLISECONDS = 1500;
 
 const listCallsOf = (page: Page): Effect.Effect<() => number> =>

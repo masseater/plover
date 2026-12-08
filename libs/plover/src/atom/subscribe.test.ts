@@ -4,10 +4,13 @@ import { expect, test } from "vite-plus/test";
 
 import { subscribe } from "./subscribe.ts";
 
+/** @hime5 plover.subscribe.test.first */
 const FIRST = 1;
 
+/** @hime5 plover.subscribe.test.second */
 const SECOND = 2;
 
+/** @hime5 plover.subscribe.test.third */
 const THIRD = 3;
 
 const heardFrom = <Value>(

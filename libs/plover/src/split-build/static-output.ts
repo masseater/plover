@@ -12,8 +12,10 @@ import type { Asset } from "./platform-limits.ts";
 import { withoutTrailingSlash } from "./prerender-paths.ts";
 import { prerender } from "./prerender.ts";
 
+/** @hime5 plover.static-output.headers-file */
 const HEADERS_FILE = "_headers";
 
+/** @hime5 plover.static-output.not-assets */
 const NOT_ASSETS = [HEADERS_FILE, "_redirects", ".assetsignore"];
 
 type Files = FileSystem.FileSystem | Path.Path;

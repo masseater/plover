@@ -28,6 +28,7 @@ export type Content<Route> = <Msg>(
   failing: Failing<Msg>,
 ) => View.Content<Msg, AppServices>;
 
+/** @hime5 plover.root.nothing */
 const NOTHING: readonly Router.Page<AppServices>[] = [];
 
 const pageOf = (pages: PageTable, route: Tagged): Option.Option<Page<never>> =>

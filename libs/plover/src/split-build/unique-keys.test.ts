@@ -3,6 +3,7 @@ import { expect, test } from "vite-plus/test";
 
 import { uniqueKeys } from "./unique-keys.ts";
 
+/** @hime5 plover.unique-keys.test.list */
 const LIST = {
   id: "/app/src/entities/todo/index.ts",
   name: "ListTodos",

@@ -4,8 +4,10 @@ import { expect, test } from "vite-plus/test";
 import { parseServerFile } from "./server-files.ts";
 import type { ServerFile } from "./server-files.ts";
 
-const FILE = "/app/src/app/todos.server.ts";
+/** @hime5 plover.server-files.test.file */
+const FILE = "/app/src/todos.server.ts";
 
+/** @hime5 plover.server-files.test.import */
 const IMPORT = 'import { ListTodos } from "#/entities/todo/index.ts";';
 
 const parsed = (

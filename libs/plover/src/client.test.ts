@@ -31,12 +31,16 @@ interface Failed {
   readonly error: unknown;
 }
 
+/** @hime5 plover.client.test.greeter */
 const greeter = Layer.succeed(Greeter)({ name: "test" });
 
+/** @hime5 plover.client.test.implemented */
 const implemented = implementations.pipe(Layer.provide(greeter));
 
+/** @hime5 plover.client.test.requests */
 const requests: string[] = [];
 
+/** @hime5 plover.client.test.recorded */
 const recorded = HttpRouter.middleware(
   (effect) =>
     HttpServerRequest.HttpServerRequest.pipe(
@@ -46,12 +50,16 @@ const recorded = HttpRouter.middleware(
   { global: true },
 );
 
+/** @hime5 plover.client.test.unavailable */
 const UNAVAILABLE = 503;
 
+/** @hime5 plover.client.test.flaky */
 const FLAKY = "flaky";
 
+/** @hime5 plover.client.test.refused */
 const refused: string[] = [];
 
+/** @hime5 plover.client.test.flaky-middleware */
 const flaky = HttpRouter.middleware(
   (effect) =>
     HttpServerRequest.HttpServerRequest.pipe(
@@ -66,14 +74,18 @@ const flaky = HttpRouter.middleware(
   { global: true },
 );
 
+/** @hime5 plover.client.test.worker */
 const worker = Layer.mergeAll(restLayer, rpcLayer, flaky, recorded);
 
+/** @hime5 plover.client.test.served */
 const served = HttpRouter.serve(worker).pipe(Layer.provide(implemented));
 
+/** @hime5 plover.client.test.remote */
 const remote = Layer.unwrap(
   HttpServer.addressFormattedWith((origin) => Effect.succeed(remoteLayerAt(origin))),
 );
 
+/** @hime5 plover.client.test.environment */
 const environment = Layer.mergeAll(remote, served).pipe(Layer.provideMerge(layerTest));
 
 const failedWith = (error: unknown): Failed => ({ error });

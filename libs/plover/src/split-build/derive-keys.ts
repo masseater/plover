@@ -5,10 +5,13 @@ import type { ESTree } from "vite/rolldown/utils";
 
 import { parseSource } from "./parse-source.ts";
 
+/** @hime5 plover.derive-keys.plover */
 const PLOVER = "@masseater.dev/plover";
 
+/** @hime5 plover.derive-keys.keyed */
 const KEYED = new Set(["Query", "Command"]);
 
+/** @hime5 plover.derive-keys.makers */
 const MAKERS = new Set(["Service", "InfiniteService", "StreamService"]);
 
 interface Insertion {
@@ -69,6 +72,7 @@ interface Slot {
   readonly after: string;
 }
 
+/** @hime5 plover.derive-keys.closing-paren */
 const CLOSING_PAREN = 1;
 
 const slotOf = (call: ESTree.CallExpression): Option.Option<Slot> =>

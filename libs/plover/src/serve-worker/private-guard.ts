@@ -18,14 +18,19 @@ import {
   wantsPage,
 } from "./sign-in-page.ts";
 
+/** @hime5 plover.private-guard.forbidden */
 const FORBIDDEN = 403;
 
+/** @hime5 plover.private-guard.unauthorized */
 const UNAUTHORIZED = 401;
 
+/** @hime5 plover.private-guard.see-other */
 const SEE_OTHER = 303;
 
+/** @hime5 plover.private-guard.signed-out */
 const SIGNED_OUT = "Sign in to use this app.";
 
+/** @hime5 plover.private-guard.open */
 const OPEN = [
   `${authPath(base)}/`,
   tracesPath(base),

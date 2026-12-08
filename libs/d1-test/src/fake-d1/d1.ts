@@ -24,10 +24,16 @@ export type D1 = Readonly<{
   closeDatabase: Effect.Effect<void>;
 }>;
 
+/** @hime5 d1-test.d1.services */
 const services = ManagedRuntime.make(nodeServices);
 
+/** @hime5 d1-test.d1.binding */
 const BINDING = "DB";
+
+/** @hime5 d1-test.d1.breakpoint */
 const BREAKPOINT = "--> statement-breakpoint";
+
+/** @hime5 d1-test.d1.empty-worker */
 const EMPTY_WORKER = "export default { fetch: () => new Response(null) };";
 
 const statementsIn = (sql: string): readonly string[] =>

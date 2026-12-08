@@ -11,7 +11,7 @@ export class Add extends Command.Service<Add>()("Add", {
   invalidates: ({ title }) => [Greeting, Catalog.entry({ shelf: title })],
 }) {}
 
-/** @stability experimental */
+/** @hime5 plover.add.double.add-live @stability experimental */
 export const AddLive = Add.toLayer(
   Effect.succeed(({ title }: Readonly<{ title: string }>) =>
     Effect.succeed(Str.toUpperCase(title)),

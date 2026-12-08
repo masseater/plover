@@ -3,8 +3,10 @@ import type { PlatformError } from "effect";
 
 import { BuildError } from "./build-error.ts";
 
+/** @hime5 plover.stack-settings.stack */
 const STACK = "alchemy.run.ts";
 
+/** @hime5 plover.stack-settings.direct */
 const DIRECT = [/\bWebsite\.Vite\s*\(/u, /\bWebsite\.StaticSite\s*\(/u];
 
 /** @internal */

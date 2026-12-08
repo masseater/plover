@@ -1,14 +1,14 @@
 import type { Remote } from "#/model/index.ts";
 import type { RemoteService } from "#/remote.ts";
 
-/** @internal */
+/** @hime5 plover.remotes.services @internal */
 export const services: readonly RemoteService<Remote, unknown, unknown>[] = [];
 
-/** @internal */
+/** @hime5 plover.remotes.base @internal */
 export const base: `/${string}` = "/";
 
-/** @internal */
+/** @hime5 plover.remotes.service @internal */
 export const service = "plover";
 
-/** @internal */
+/** @hime5 plover.remotes.dev-telemetry @internal */
 export const devTelemetry: readonly string[] = [];

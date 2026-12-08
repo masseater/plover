@@ -15,12 +15,16 @@ import {
 } from "effect";
 import { FetchHttpClient } from "effect/http";
 
+/** @hime5 cloudflare-logs.worker-logs-command.limit */
 const LIMIT = 500;
 
+/** @hime5 cloudflare-logs.worker-logs-command.minute */
 const MINUTE = 60_000;
 
+/** @hime5 cloudflare-logs.worker-logs-command.query-string */
 const QUERY_STRING = /\?[^"]*"/gu;
 
+/** @hime5 cloudflare-logs.worker-logs-command.secret-parameter */
 const SECRET_PARAMETER = /(?<name>context|token)=[^&" ]*/gu;
 
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
@@ -37,6 +41,7 @@ const needleOf = (needle: string): { readonly needle?: { readonly value: string 
     Option.match({ onNone: () => ({}), onSome: (value) => ({ needle: { value } }) }),
   );
 
+/** @hime5 cloudflare-logs.worker-logs-command.worker-logs */
 const workerLogs = Effect.gen(function* workerLogs() {
   const accountId = yield* Config.String("CLOUDFLARE_ACCOUNT_ID");
   const minutes = yield* Config.Number("MINUTES");
@@ -79,6 +84,7 @@ const workerLogs = Effect.gen(function* workerLogs() {
   );
 });
 
+/** @hime5 cloudflare-logs.worker-logs-command.services */
 const services = CredentialsFromEnv.pipe(Layer.provideMerge(FetchHttpClient.layer));
 
 export const runWorkerLogs = (): void => {

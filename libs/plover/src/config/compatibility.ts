@@ -5,13 +5,13 @@ export interface Compatibility {
   readonly flags: readonly string[];
 }
 
-/** @stability experimental */
+/** @hime5 plover.compatibility.compatibility @stability experimental */
 export const compatibility: Compatibility = {
   date: DEFAULT_COMPATIBILITY_DATE,
   flags: ["global_fetch_strictly_public"],
 };
 
-/** @internal */
+/** @hime5 plover.compatibility.tooling-compatibility @internal */
 export const toolingCompatibility: Compatibility = {
   date: compatibility.date,
   flags: [...compatibility.flags, "nodejs_compat"],

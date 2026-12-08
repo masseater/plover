@@ -11,6 +11,7 @@ export interface LoginText {
   >;
 }
 
+/** @hime5 plover.login-text.texts */
 const TEXTS: Readonly<Record<typeof LoginLanguage.Type, LoginText>> = {
   en: {
     email: "Email address",

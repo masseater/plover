@@ -57,18 +57,18 @@ Declare each query and command in its own module under `src/entities/<name>/mode
 
 ## Create the server file
 
-Create `src/app/<name>.server.ts` that implements each declaration with `toLayer`, and export each layer as a `const`.
+Create `src/<name>.server.ts` that implements each declaration with `toLayer`, and export each layer as a `const`.
 
 ## Create app.ts
 
-`src/app/app.ts` names a page component for every route and what only the app can decide: the site, the 404 page, the page shown when a page fails, and whether the app is public.
+`src/app.ts` names a page component for every route and what only the app can decide: the site, the 404 page, the page shown when a page fails, and whether the app is public.
 
 ```ts no-check
 import { FailedPage, NotFoundHeading } from "@masseater.dev/effect-ui";
 import { page, pages } from "@masseater.dev/plover";
 
+import { AppRoute } from "#/config/index.ts";
 import { HomePage } from "#/pages/home/index.ts";
-import { AppRoute } from "#/shared/config/index.ts";
 
 const SITE = {
   name: "<name>",
@@ -94,18 +94,18 @@ export const app = pages(AppRoute, {
 
 A page is an `Html.component`. `page(Component, { props: ({ params }) => ..., head })` builds its props from the route, so a page reads `html.props` and never subscribes to the router. A layout shared by every page is a `shell`: a component with `slots: ["page"]` that places `html.slots.page` and gets the current route as its `route` prop. `layout(AppRoute, { name, head, view: (html, page, route) => ... })` writes a shell that has no state, and `plain(name, Schema.Struct({ ... }), (html, props) => ...)` a page that has none. `transitionTypes`, given the route before and after a navigation, names the view transition types the navigation starts.
 
-Draw the icon as `src/app/icon.svg`. plover makes the favicon, the touch icon and the manifest icons from it.
+Draw the icon as `src/icon.svg`. plover makes the favicon, the touch icon and the manifest icons from it.
 
-For Tailwind, add `src/app/styles.css` with `@import "tailwindcss";`. plover adds the Vite plugin and links the stylesheet.
+For Tailwind, add `src/styles.css` with `@import "tailwindcss";`. plover adds the Vite plugin and links the stylesheet.
 
 ## Create the server entry when it is needed
 
-When a server file requires a service, or the app serves HTTP routes, `src/app/entry.server.ts` exports the Worker.
+When a server file requires a service, or the app serves HTTP routes, `src/entry.server.ts` exports the Worker.
 
 ```ts no-check
 import { server } from "@masseater.dev/plover/worker";
 
-import { TodoStore } from "#/shared/store/index.server.ts";
+import { TodoStore } from "#/store/index.server.ts";
 
 export const worker = server({ layer: TodoStore.layer });
 ```
@@ -122,7 +122,7 @@ vp check
 The build produces two results.
 
 - `dist/ssr/index.js` is the Worker. `dist/client/` holds the browser assets and has no HTML, because the Worker renders every page into the generated template.
-- `src/app/generated/plover.ts` exists. Commit it.
+- `src/generated/plover.ts` exists. Commit it.
 
 A type error in `server` that names a missing service means a `*.server.ts` file requires something that `layer` does not provide.
 

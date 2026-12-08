@@ -10,8 +10,13 @@ import { base } from "#/remotes/index.ts";
 
 import { problemAnswersLayer } from "./problem-answers.ts";
 
+/** @hime5 plover.pages.failed */
 const FAILED = 500;
+
+/** @hime5 plover.pages.missing */
 const MISSING = 404;
+
+/** @hime5 plover.pages.ok */
 const OK = 200;
 
 type ShellModel = Readonly<{ failed: boolean }>;
@@ -44,7 +49,7 @@ const pageOf = ({
     status: statusOf(missing),
   });
 
-/** @internal */
+/** @hime5 plover.pages.pages-layer @internal */
 export const pagesLayer: Layer.Layer<
   never,
   never,

@@ -21,20 +21,40 @@ import {
 
 import { restLayer } from "./rest-layer.ts";
 
+/** @hime5 plover.rest-layer.test.site */
 const SITE = "https://app.example";
+
+/** @hime5 plover.rest-layer.test.ok */
 const OK = 200;
+
+/** @hime5 plover.rest-layer.test.empty */
 const EMPTY = 204;
+
+/** @hime5 plover.rest-layer.test.unchanged */
 const UNCHANGED = 304;
+
+/** @hime5 plover.rest-layer.test.bad */
 const BAD = 400;
+
+/** @hime5 plover.rest-layer.test.forbidden */
 const FORBIDDEN = 403;
+
+/** @hime5 plover.rest-layer.test.missing */
 const MISSING = 404;
+
+/** @hime5 plover.rest-layer.test.rejected */
 const REJECTED = 422;
+
+/** @hime5 plover.rest-layer.test.defect */
 const DEFECT = 500;
 
+/** @hime5 plover.rest-layer.test.greeter */
 const greeter = Layer.succeed(Greeter)({ name: "test" });
 
+/** @hime5 plover.rest-layer.test.implemented */
 const implemented = implementations.pipe(Layer.provide(greeter));
 
+/** @hime5 plover.rest-layer.test.app */
 const app = restLayer.pipe(Layer.provide(implemented));
 
 type Search = Readonly<Record<string, string>>;

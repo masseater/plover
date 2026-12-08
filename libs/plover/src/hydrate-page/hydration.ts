@@ -20,6 +20,7 @@ const reported = ({ text, state }: RenderedPage): Effect.Effect<void> => {
   });
 };
 
+/** @hime5 plover.hydration.reported-page */
 const reportedPage = renderedPage.pipe(Effect.tap(reported), Effect.withSpan("plover.hydrate"));
 
 /** @internal */

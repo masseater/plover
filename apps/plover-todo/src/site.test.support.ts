@@ -18,8 +18,10 @@ const asked = (
     return { status: answer.status, type: answer.headers.get("content-type"), body };
   });
 
+/** @hime5 plover-todo.site.test.support.icons */
 const ICONS = ["favicon.ico", "icon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
 
+/** @hime5 plover-todo.site.test.support.icon-files */
 const iconFiles = Effect.gen(function* icons() {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;

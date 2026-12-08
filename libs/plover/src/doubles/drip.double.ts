@@ -11,7 +11,7 @@ export class Drip extends Query.StreamService<Drip>()("Drip", {
   error: Schema.String,
 }) {}
 
-/** @stability experimental */
+/** @hime5 plover.drip.double.drip-live @stability experimental */
 export const DripLive = Drip.toLayer(
   Effect.succeed(({ mode }: Readonly<{ mode: typeof Mode.Type }>) => {
     if (mode === "fail") {

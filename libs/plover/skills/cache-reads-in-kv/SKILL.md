@@ -35,7 +35,7 @@ Read through the cache, fall back to the source, and write the result with a TTL
 ```ts no-check
 import { Effect } from "effect";
 
-import { env } from "#/shared/env/index.server.ts";
+import { env } from "#/env/index.server.ts";
 
 export const cached = <A>(key: string, load: Effect.Effect<A>) =>
   Effect.tryPromise(() => env.CACHE.get<A>(key, "json")).pipe(

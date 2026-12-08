@@ -39,6 +39,7 @@ const called = (
     Effect.withSpan(name),
   );
 
+/** @hime5 plover.login-client.reloaded */
 const reloaded = Effect.sync(() => {
   globalThis.location.reload();
 });
@@ -54,19 +55,19 @@ export const sendLink = (email: string): Effect.Effect<void, "failed"> =>
     "plover.login.send-link",
   );
 
-/** @internal */
+/** @hime5 plover.login-client.sign-in-with-passkey @internal */
 export const signInWithPasskey: Effect.Effect<void, "failed"> = called(
   () => clientOf().signIn.passkey(),
   "plover.login.passkey",
 ).pipe(Effect.andThen(reloaded));
 
-/** @internal */
+/** @hime5 plover.login-client.add-passkey @internal */
 export const addPasskey: Effect.Effect<void, "failed"> = called(
   () => clientOf().passkey.addPasskey(),
   "plover.login.add-passkey",
 );
 
-/** @internal */
+/** @hime5 plover.login-client.sign-out @internal */
 export const signOut: Effect.Effect<void, "failed"> = called(
   () => clientOf().signOut(),
   "plover.login.sign-out",

@@ -1,12 +1,25 @@
 import { groupOf } from "@r_masseater/node-repo/text";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
+/** @hime5 plover.page-checks.title */
 const TITLE = /<title[^>]*>(?<text>[^<]*)<\/title>/u;
+
+/** @hime5 plover.page-checks.description */
 const DESCRIPTION = /<meta name="description" content="(?<text>[^"]*)"/u;
+
+/** @hime5 plover.page-checks.h1 */
 const H1 = /<h1[\s>]/gu;
+
+/** @hime5 plover.page-checks.one */
 const ONE = 1;
+
+/** @hime5 plover.page-checks.image */
 const IMAGE = /<img\b[^>]*>/gu;
+
+/** @hime5 plover.page-checks.width */
 const WIDTH = /\swidth=/u;
+
+/** @hime5 plover.page-checks.height */
 const HEIGHT = /\sheight=/u;
 
 /** @internal */

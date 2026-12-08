@@ -28,12 +28,16 @@ const group = RpcGroup.make(
   Rpc.make(Drip.key, { payload: Mode, success: Schema.Finite, error: Schema.String, stream: true }),
 );
 
+/** @hime5 plover.rpc-layer.test.greeter */
 const greeter = Layer.succeed(Greeter)({ name: "test" });
 
+/** @hime5 plover.rpc-layer.test.implemented */
 const implemented = implementations.pipe(Layer.provide(greeter));
 
+/** @hime5 plover.rpc-layer.test.served */
 const served = HttpRouter.serve(rpcLayer).pipe(Layer.provide(implemented));
 
+/** @hime5 plover.rpc-layer.test.protocol */
 const protocol = Layer.unwrap(
   HttpServer.addressFormattedWith((origin) =>
     Effect.succeed(
@@ -44,8 +48,10 @@ const protocol = Layer.unwrap(
   ),
 );
 
+/** @hime5 plover.rpc-layer.test.environment */
 const environment = Layer.mergeAll(protocol, served).pipe(Layer.provideMerge(layerTest));
 
+/** @hime5 plover.rpc-layer.test.client */
 const client = RpcClient.make(group, { flatten: true });
 
 test("a streaming query and a streaming command deliver every element over the Worker's RPC route", () =>

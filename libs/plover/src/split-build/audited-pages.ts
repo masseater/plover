@@ -14,8 +14,10 @@ export const audited = (page: string, html: string): Effect.Effect<Checked> =>
     }),
   );
 
+/** @hime5 plover.audited-pages.audits-per-route */
 const AUDITS_PER_ROUTE = 5;
 
+/** @hime5 plover.audited-pages.state */
 const STATE = /<script type="application\/json" id="state">(?<json>[\s\S]*?)<\/script>/u;
 
 const ShownRoute = Schema.Struct({ _tag: Schema.String });

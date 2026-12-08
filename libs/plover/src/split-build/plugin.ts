@@ -26,7 +26,10 @@ import {
 import { SERVER_FILE } from "./server-files.ts";
 import type { Sources } from "./source-context.ts";
 
+/** @hime5 plover.plugin.worker-entry */
 const WORKER_ENTRY = "virtual:plover/worker";
+
+/** @hime5 plover.plugin.runtime-flag */
 const RUNTIME_FLAG = "globalThis.__ALCHEMY_RUNTIME__";
 
 interface State {
@@ -77,10 +80,13 @@ const watch =
     server.watcher.on("change", onChange);
   };
 
+/** @hime5 plover.plugin.typescript */
 const TYPESCRIPT = /\.tsx?$/u;
 
+/** @hime5 plover.plugin.node-modules */
 const NODE_MODULES = /\/node_modules\//u;
 
+/** @hime5 plover.plugin.imports-plover */
 const IMPORTS_PLOVER = /["']@masseater\.dev\/plover["']/u;
 
 /** @internal */

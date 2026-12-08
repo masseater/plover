@@ -20,10 +20,13 @@ import { browserReports } from "./browser-reports.ts";
 
 type Receive = (request: Request) => Promise<Response>;
 
+/** @hime5 plover.serve-worker.telemetry.trace-context */
 const TRACE_CONTEXT = "traceparent";
 
+/** @hime5 plover.serve-worker.telemetry.bad-request */
 const BAD_REQUEST = 400;
 
+/** @hime5 plover.serve-worker.telemetry.received */
 const RECEIVED = [tracesPath(base), logsPath(base), metricsPath(base), reportsPath(base)];
 
 const forward =
@@ -50,12 +53,14 @@ const receiveSpans = forward(browserSpans({ service }));
 
 const receiveLogs = forward(browserLogs({ service }));
 
+/** @hime5 plover.serve-worker.telemetry.receivers */
 const receivers = Layer.mergeAll(
   HttpRouter.add("POST", tracesPath(base), receiveSpans),
   HttpRouter.add("POST", logsPath(base), receiveLogs),
   browserReports(reportsPath(base)),
 );
 
+/** @hime5 plover.serve-worker.telemetry.resource */
 const RESOURCE = { serviceName: service };
 
 const localExport = (origin: string): Layer.Layer<never> => {
@@ -67,21 +72,23 @@ const localExport = (origin: string): Layer.Layer<never> => {
   ).pipe(Layer.provide(OtlpSerialization.layerJson), Layer.provide(FetchHttpClient.layer));
 };
 
+/** @hime5 plover.serve-worker.telemetry.exporter */
 const exporter: Layer.Layer<never> = pipe(
   Arr.head(devTelemetry),
   Option.match({ onNone: () => workersTracing, onSome: localExport }),
 );
 
+/** @hime5 plover.serve-worker.telemetry.tracing-layer */
 const tracingLayer: Layer.Layer<never> = Layer.mergeAll(
   exporter,
   Layer.succeed(HttpMiddleware.TracerDisabledWhen)(isReceived),
   Layer.succeed(HttpMiddleware.TracerHeaderFilter)(isTraceContext),
 );
 
-/** @internal */
+/** @hime5 plover.serve-worker.telemetry.telemetry-layer @internal */
 export const telemetryLayer: Layer.Layer<never, never, HttpRouter.HttpRouter> = receivers;
 
-/** @internal */
+/** @hime5 plover.serve-worker.telemetry.tracing @internal */
 export const tracing: Effect.Effect<void, never, Scope.Scope> = tracingLayer.pipe(
   telemetry,
   Layer.build,

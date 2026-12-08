@@ -4,6 +4,7 @@ import { Headers, HttpRouter, HttpServerRequest, HttpServerResponse } from "effe
 
 import { base } from "#/remotes/index.ts";
 
+/** @hime5 plover.problem-answers.titles */
 const TITLES: Readonly<Record<number, string>> = {
   404: "Not Found",
   410: "Gone",
@@ -43,7 +44,7 @@ const answered = (
     }),
   );
 
-/** @internal */
+/** @hime5 plover.problem-answers.problem-answers-layer @internal */
 export const problemAnswersLayer: Layer.Layer<never, never, HttpRouter.HttpRouter> =
   HttpRouter.middleware(
     (effect) =>

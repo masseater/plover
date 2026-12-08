@@ -1,5 +1,6 @@
 import { Predicate, Schema } from "effect";
 
+/** @hime5 plover.keyed.missing */
 const MISSING =
   "has no key. plover derives a query's or command's key from its class name at build time: declare it as `export class Name extends Query.Service<Name>()({ ... }) {}` and build or test it with plover's Vite plugin.";
 

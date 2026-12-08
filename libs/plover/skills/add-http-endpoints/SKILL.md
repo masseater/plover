@@ -106,4 +106,4 @@ A schema proves the shape, not the sender.
 
 A route is not a query or command handler. Catch the error and answer it, or the caller sees a 500.
 
-This skill describes [`apps/plover-todo/src/app/todos-api.ts`](../../../../apps/plover-todo/src/app/todos-api.ts) and [`libs/plover/src/serve-worker/worker.ts`](../../src/serve-worker/worker.ts).
+This skill describes [`apps/plover-todo/src/todos-api.ts`](../../../../apps/plover-todo/src/todos-api.ts) and [`libs/plover/src/serve-worker/worker.ts`](../../src/serve-worker/worker.ts).

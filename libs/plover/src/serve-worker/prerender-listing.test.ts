@@ -2,8 +2,10 @@ import { expect, test } from "vite-plus/test";
 
 import { listingOf } from "./prerender-listing.ts";
 
+/** @hime5 plover.prerender-listing.test.video */
 const VIDEO = "https://embed.example";
 
+/** @hime5 plover.prerender-listing.test.private */
 const PRIVATE = "private";
 
 test("the listing names every path the apps prerender", () => {

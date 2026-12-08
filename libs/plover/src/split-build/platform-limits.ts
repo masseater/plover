@@ -1,27 +1,56 @@
 import { Array as Arr, Number as Num, Option, String as Str, pipe } from "effect";
 
-/** @internal */
+/** @hime5 plover.platform-limits.mib @internal */
 export const MIB = 1_048_576;
 
+/** @hime5 plover.platform-limits.asset-files */
 const ASSET_FILES = 100_000;
+
+/** @hime5 plover.platform-limits.asset-mib */
 const ASSET_MIB = 25;
+
+/** @hime5 plover.platform-limits.worker-mib */
 const WORKER_MIB = 64;
+
+/** @hime5 plover.platform-limits.header-rules */
 const HEADER_RULES = 100;
+
+/** @hime5 plover.platform-limits.line-characters */
 const LINE_CHARACTERS = 2000;
+
+/** @hime5 plover.platform-limits.detach */
 const DETACH = "! ";
+
+/** @hime5 plover.platform-limits.next */
 const NEXT = 1;
+
+/** @hime5 plover.platform-limits.decimals */
 const DECIMALS = 1;
+
+/** @hime5 plover.platform-limits.comment */
 const COMMENT = "#";
+
+/** @hime5 plover.platform-limits.name-end */
 const NAME_END = ":";
+
+/** @hime5 plover.platform-limits.joined */
 const JOINED = [
   "cache-control",
   "content-type",
   "content-security-policy",
   "strict-transport-security",
 ];
+
+/** @hime5 plover.platform-limits.wildcard */
 const WILDCARD = /\*/gu;
+
+/** @hime5 plover.platform-limits.module-extensions */
 const MODULE_EXTENSIONS = [".js", ".mjs", ".wasm"];
+
+/** @hime5 plover.platform-limits.placeholder */
 const PLACEHOLDER = /:[a-z]\w*/giu;
+
+/** @hime5 plover.platform-limits.special */
 const SPECIAL = /[.+?^${}()|[\]\\]/gu;
 
 /** @internal */

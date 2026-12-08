@@ -4,8 +4,10 @@ import { expect, test } from "vite-plus/test";
 
 import { registryLayer } from "./registry.ts";
 
+/** @hime5 plover.registry.test.key */
 const KEY = "todos";
 
+/** @hime5 plover.registry.test.reactivity-of-runtime */
 const reactivityOfRuntime = Atom.runtime(Layer.empty).atom(Effect.service(Reactivity.Reactivity));
 
 test("an atom runtime and the host that mounts the app read the same Reactivity", () =>
@@ -17,6 +19,7 @@ test("an atom runtime and the host that mounts the app read the same Reactivity"
     expect(fromAtom).toBe(host);
   }).pipe(Effect.scoped, Effect.provide(registryLayer), Effect.runPromise));
 
+/** @hime5 plover.registry.test.mutates */
 const mutates = Atom.runtime(Layer.empty).fn((request: string) => Effect.succeed(request), {
   reactivityKeys: [KEY],
 });

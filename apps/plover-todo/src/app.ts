@@ -1,14 +1,9 @@
 import { page, pages } from "@masseater.dev/plover";
 
-import {
-  AboutPage,
-  AccountPage,
-  BrokenPage,
-  SignInPage,
-  TodosPage,
-} from "#/features/todos/index.ts";
-import { TodoRoute } from "#/shared/config/index.ts";
+import { TodoRoute } from "#/config/index.ts";
+import { AboutPage, AccountPage, BrokenPage, SignInPage, TodosPage } from "#/todos/index.ts";
 
+/** @hime5 plover-todo.app.site */
 const SITE = {
   name: "plover-todo",
   lang: "en",
@@ -16,7 +11,7 @@ const SITE = {
   colorScheme: "light",
 } as const;
 
-/** @stability experimental */
+/** @hime5 plover-todo.app.app @stability experimental */
 export const app = pages(TodoRoute, {
   pages: {
     Home: page(TodosPage, {

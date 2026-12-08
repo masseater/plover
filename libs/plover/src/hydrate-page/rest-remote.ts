@@ -14,10 +14,19 @@ import { executed } from "./retry.ts";
 import { refreshHeader, shelved, slotOf, taken, withRefresh } from "./single-flight.ts";
 import type { Shelf } from "./single-flight.ts";
 
+/** @hime5 plover.rest-remote.json-type */
 const JSON_TYPE = "application/json";
+
+/** @hime5 plover.rest-remote.empty */
 const EMPTY = 204;
+
+/** @hime5 plover.rest-remote.rejected */
 const REJECTED = 422;
+
+/** @hime5 plover.rest-remote.success */
 const SUCCESS = 200;
+
+/** @hime5 plover.rest-remote.redirection */
 const REDIRECTION = 300;
 
 /** @internal */

@@ -22,13 +22,16 @@ export class WorkerStartFailed extends taggedError<
   { readonly brand: unique symbol }
 >()("WorkerStartFailed", { message: Schema.String }, { identifier: "WorkerStartFailed" }) {}
 
+/** @hime5 plover.bundled-worker.startup-stack */
 const STARTUP_STACK = { name: "startup", stage: "test" };
 
+/** @hime5 plover.bundled-worker.startup-id */
 const STARTUP_ID = "startup";
 
-/** @msch module-type */
+/** @hime5 module-type */
 const ModuleType = Schema.Literals(["ESModule", "CommonJS", "Text", "Data", "CompiledWasm"]);
 
+/** @hime5 plover.bundled-worker.wasm */
 const WASM = ".wasm";
 
 type BundleFile = Readonly<{ path: string; content: string | Uint8Array; type?: string }>;

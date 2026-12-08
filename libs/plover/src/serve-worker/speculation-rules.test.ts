@@ -4,10 +4,13 @@ import { expect, test } from "vite-plus/test";
 
 import { speculationRulesFor } from "./speculation-rules.ts";
 
+/** @hime5 plover.speculation-rules.test.rules */
 const RULES = "https://app.example/_speculation-rules";
 
+/** @hime5 plover.speculation-rules.test.ok */
 const OK = 200;
 
+/** @hime5 plover.speculation-rules.test.missing */
 const MISSING = 404;
 
 const fetched = (published: boolean): Effect.Effect<Response> =>

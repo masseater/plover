@@ -34,7 +34,7 @@ Put `Jobs` in the website's `env` so server code can send.
 ```ts no-check
 import { Effect } from "effect";
 
-import { env } from "#/shared/env/index.server.ts";
+import { env } from "#/env/index.server.ts";
 
 export const enqueue = (job: DigestJob) =>
   Effect.tryPromise(() => env.JOBS.send(job)).pipe(Effect.orDie);

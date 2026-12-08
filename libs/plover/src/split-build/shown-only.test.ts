@@ -3,6 +3,7 @@ import { expect, test } from "vite-plus/test";
 
 import { usesAsyncResult } from "./shown-only.ts";
 
+/** @hime5 plover.shown-only.test.file */
 const FILE = "/app/src/pages/todos/ui/todos-page.ts";
 
 const used = (codes: readonly string[]): Effect.Effect<readonly boolean[]> =>

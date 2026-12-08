@@ -6,6 +6,7 @@ import type { Code } from "./codegen.ts";
 import { configOf } from "./source-context.ts";
 import type { Generated, Sources } from "./source-context.ts";
 
+/** @hime5 plover.client-source.client-runtime */
 const CLIENT_RUNTIME = "@masseater.dev/plover/client";
 
 /** @internal */

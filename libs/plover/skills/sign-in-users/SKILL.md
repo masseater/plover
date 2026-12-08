@@ -80,4 +80,4 @@ The browser is not a boundary. The Worker's guard covers every page, query and c
 
 ### MEDIUM: Testing the login on localhost
 
-The guard does not check `localhost`. A browser test maps another host name to `127.0.0.1` and treats that origin as secure so passkeys work, as `apps/plover-todo/src/app/login.test.ts` does.
+The guard does not check `localhost`. A browser test maps another host name to `127.0.0.1` and treats that origin as secure so passkeys work, as `apps/plover-todo/src/login.test.ts` does.

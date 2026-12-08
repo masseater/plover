@@ -5,18 +5,21 @@ import { expect, expectTypeOf, test } from "vite-plus/test";
 import { settled, shown, shownList, together } from "./shown.ts";
 import type { NotList } from "./shown.ts";
 
+/** @hime5 plover.shown.test.one */
 const ONE = 1;
 
 const LOADING = (): string => "loading";
 
 const FAILED = (): string => "failed";
 
+/** @hime5 plover.shown.test.single */
 const single = {
   loading: LOADING,
   failed: FAILED,
   ready: (found: number): string => `ready ${found.toString()}`,
 };
 
+/** @hime5 plover.shown.test.list */
 const list = {
   loading: LOADING,
   failed: FAILED,
@@ -24,14 +27,17 @@ const list = {
   ready: (items: readonly [number, ...number[]]): string => `ready ${items.length.toString()}`,
 };
 
+/** @hime5 plover.shown.test.failed-one */
 const failedOne = Cause.fail("no");
 
+/** @hime5 plover.shown.test.singles */
 const singles = [
   AsyncResult.initial<number, string>(),
   AsyncResult.failure<number, string>(failedOne),
   AsyncResult.success<number, string>(ONE),
 ];
 
+/** @hime5 plover.shown.test.lists */
 const lists = [
   AsyncResult.initial<readonly number[], string>(),
   AsyncResult.failure<readonly number[], string>(failedOne),
@@ -71,6 +77,7 @@ test("settled has the value only once it is ready", () => {
   ).toStrictEqual([Option.none(), Option.none(), Option.some(ONE)]);
 });
 
+/** @hime5 plover.shown.test.waiting */
 const waiting = together({
   one: AsyncResult.success<number, string>(ONE),
   two: AsyncResult.initial<number, string>(),

@@ -14,33 +14,41 @@ import { Router } from "effect/ui";
 
 import { prefetchedBefore } from "#/prefetch-log.ts";
 
+/** @hime5 plover.framework-metrics.one */
 const ONE = 1;
 
+/** @hime5 plover.framework-metrics.none */
 const NONE = 0;
 
+/** @hime5 plover.framework-metrics.commands */
 const commands = Metric.counter("plover.command", {
   description: "Commands the page sent to its server, by outcome",
   incremental: true,
 });
 
+/** @hime5 plover.framework-metrics.command-time */
 const commandTime = Metric.timer("plover.command.duration", {
   description: "Time from sending a command to its answer",
 });
 
+/** @hime5 plover.framework-metrics.rollbacks */
 const rollbacks = Metric.counter("plover.command.rollback", {
   description: "Optimistic commands that failed, so the page rolled back its patch",
   incremental: true,
 });
 
+/** @hime5 plover.framework-metrics.retries */
 const retries = Metric.counter("plover.request.retry", {
   description: "Requests the page sent again after a transient failure",
   incremental: true,
 });
 
+/** @hime5 plover.framework-metrics.list-wait */
 const listWait = Metric.timer("plover.list.wait", {
   description: "Time an infinite list waited for its next page",
 });
 
+/** @hime5 plover.framework-metrics.navigations */
 const navigations = Metric.counter("plover.navigation", {
   description: "Navigations to another page, by whether link intent prefetched it first",
   incremental: true,
@@ -123,6 +131,7 @@ export const waitedForPage =
       Effect.map(([, value]) => value),
     );
 
+/** @hime5 plover.framework-metrics.hit-or-miss */
 const HIT_OR_MISS = { onTrue: (): string => "hit", onFalse: (): string => "miss" };
 
 const navigated =
@@ -135,7 +144,7 @@ const navigated =
 
 const isNavigation = ({ from, quiet }: Router.Settled): boolean => from !== "" && !quiet;
 
-/** @internal */
+/** @hime5 plover.framework-metrics.prefetch-hits @internal */
 export const prefetchHits: Layer.Layer<never, never, Router.Router> = Layer.effectDiscard(
   Effect.gen(function* watchedNavigations() {
     const clicked = MutableRef.make(Number.NEGATIVE_INFINITY);

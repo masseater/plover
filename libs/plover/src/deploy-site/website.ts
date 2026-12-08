@@ -28,6 +28,7 @@ export type Deployed<Bindings extends Workers.WorkerBindingProps> = Effect.Effec
   Providers
 >;
 
+/** @hime5 plover.website.traced */
 const TRACED = {
   enabled: true,
   logs: { enabled: true, invocationLogs: true },

@@ -6,7 +6,7 @@ export class TodoStore extends Context.Service<
     readonly list: Effect.Effect<readonly string[]>;
     readonly add: (title: string) => Effect.Effect<void>;
   }
->()("plover-todo/app/todo-store/TodoStore") {
+>()("plover-todo/todo-store/TodoStore") {
   public static readonly layer = Layer.effect(
     TodoStore,
     Ref.make<readonly string[]>(["first"]).pipe(

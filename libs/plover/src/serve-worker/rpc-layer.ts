@@ -67,7 +67,7 @@ const servedOf = (
     }),
   );
 
-/** @internal */
+/** @hime5 plover.rpc-layer.rpc-layer @internal */
 export const rpcLayer: Layer.Layer<never, UnsupportedService, HttpRouter.HttpRouter | Remote> =
   Layer.unwrap(
     Effect.forEach(services, servedOf, { concurrency: 1 }).pipe(

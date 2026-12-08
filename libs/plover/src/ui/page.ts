@@ -27,8 +27,10 @@ export type Served<Needed> = [Needed] extends [AppServices]
       >;
     }>;
 
+/** @hime5 plover.page.page-key */
 const PAGE_KEY = "page";
 
+/** @hime5 plover.page.nothing */
 const NOTHING: readonly Router.Page<AppServices>[] = [];
 
 /** @stability experimental */

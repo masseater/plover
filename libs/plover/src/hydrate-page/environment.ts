@@ -14,6 +14,7 @@ const decodeConnection = Schema.decodeUnknownOption(Connection);
 
 const decodeNumber = Schema.decodeUnknownOption(Schema.Finite);
 
+/** @hime5 plover.environment.no-connection */
 const NO_CONNECTION: typeof Connection.Type = {};
 
 const hasConnection = (nav: Navigator): nav is Navigator & Record<"connection", unknown> =>
@@ -60,7 +61,7 @@ export const environmentAttributes = (): Attributes => {
 
 const settled = (): Promise<void> => Promise.resolve();
 
-/** @internal */
+/** @hime5 plover.environment.environment-logs @internal */
 export const environmentLogs: LogRecordProcessor = {
   onEmit: (record): void => {
     record.setAttributes(environmentAttributes());
@@ -69,7 +70,7 @@ export const environmentLogs: LogRecordProcessor = {
   shutdown: settled,
 };
 
-/** @internal */
+/** @hime5 plover.environment.environment-spans @internal */
 export const environmentSpans: SpanProcessor = {
   onStart: (span): void => {
     span.setAttributes(environmentAttributes());

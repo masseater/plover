@@ -38,7 +38,7 @@ At run time the Worker receives the resolved string. Wrap a secret in `Redacted`
 ```ts no-check
 import { Redacted } from "effect";
 
-import { env } from "#/shared/env/index.server.ts";
+import { env } from "#/env/index.server.ts";
 
 const apiKey = Redacted.make(env.OPENROUTER_API_KEY);
 ```

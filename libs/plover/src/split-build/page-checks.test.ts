@@ -2,17 +2,22 @@ import { expect, test } from "vite-plus/test";
 
 import { checkedPage, pageProblems } from "./page-checks.ts";
 
+/** @hime5 plover.split-build.page-checks.test.one-heading */
 const ONE_HEADING = "<h1>Heading</h1>";
 
 const page = (title: string): string =>
   `<html><head><title data-eui>${title}</title><meta name="description" content="About" data-eui></head><body>${ONE_HEADING}</body></html>`;
 
+/** @hime5 plover.split-build.page-checks.test.home */
 const home = checkedPage("/", page("Home"));
 
+/** @hime5 plover.split-build.page-checks.test.bare */
 const bare = checkedPage("/bare", "<html><body></body></html>");
 
+/** @hime5 plover.split-build.page-checks.test.first */
 const first = checkedPage("/a", page("Same"));
 
+/** @hime5 plover.split-build.page-checks.test.second */
 const second = checkedPage("/b", page("Same"));
 
 test("a page with a title, a description and one heading has no problem", () => {
@@ -36,12 +41,16 @@ test("two pages that share a title are named together", () => {
 const pictured = (image: string): string =>
   `<html><head><title>Photo</title><meta name="description" content="About"></head><body>${ONE_HEADING}${image}</body></html>`;
 
+/** @hime5 plover.split-build.page-checks.test.unsized */
 const UNSIZED = '<img src="a.png" alt="A">';
 
+/** @hime5 plover.split-build.page-checks.test.sized */
 const SIZED = '<img src="a.png" alt="A" width="1" height="1">';
 
+/** @hime5 plover.split-build.page-checks.test.unsized-page */
 const unsized = checkedPage("/photo", pictured(UNSIZED));
 
+/** @hime5 plover.split-build.page-checks.test.sized-page */
 const sized = checkedPage("/photo", pictured(SIZED));
 
 test("an image without its size is named", () => {

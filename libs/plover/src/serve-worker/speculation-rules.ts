@@ -7,8 +7,10 @@ import { base } from "#/remotes/index.ts";
 import { anyPublished } from "./page-security.ts";
 import type { Declared } from "./page-security.ts";
 
+/** @hime5 plover.speculation-rules.rules */
 const RULES = '{"prerender":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}';
 
+/** @hime5 plover.speculation-rules.rules-type */
 const RULES_TYPE = "application/speculationrules+json";
 
 /** @internal */

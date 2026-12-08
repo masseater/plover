@@ -5,8 +5,13 @@ import { expect, test } from "vite-plus/test";
 import { siteAnswers } from "./site.test.support.ts";
 import { built, withMiniflare } from "./todos.test.support.ts";
 
+/** @hime5 plover-todo.site.test.not-found */
 const NOT_FOUND = 404;
+
+/** @hime5 plover-todo.site.test.server-error */
 const SERVER_ERROR = 500;
+
+/** @hime5 plover-todo.site.test.ok */
 const OK = 200;
 
 test("plover serves what every app needs without app code: icons, a 404 and an error page, problem details, health, robots and a manifest", () =>

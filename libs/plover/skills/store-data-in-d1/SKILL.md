@@ -37,7 +37,7 @@ The database goes into the `env` of the website, as the stack skill shows.
 import { D1Client } from "@effect/sql-d1";
 import { Effect, Layer } from "effect";
 
-import { env } from "#/shared/env/index.server.ts";
+import { env } from "#/env/index.server.ts";
 
 export const SqlLive = Layer.unwrap(Effect.sync(() => D1Client.layer({ db: env.DB })));
 ```

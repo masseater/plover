@@ -5,6 +5,7 @@ import { REFRESH_HEADER, Refresh } from "#/refresh.ts";
 import type { Refreshed, Target } from "#/refresh.ts";
 import { jsonText } from "#/remote.ts";
 
+/** @hime5 plover.single-flight.keep-milliseconds */
 const KEEP_MILLISECONDS = 10_000;
 
 /** @internal */

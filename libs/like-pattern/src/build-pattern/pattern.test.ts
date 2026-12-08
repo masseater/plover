@@ -3,18 +3,24 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { containingPattern, searchKeyOf, startingPattern } from "./pattern.ts";
 
+/** @hime5 like-pattern.pattern.test.pattern-bytes */
 const PATTERN_BYTES = 50;
 
+/** @hime5 like-pattern.pattern.test.utf8 */
 const utf8 = new TextEncoder();
 
 const bytesOf = (text: string): number => utf8.encode(text).byteLength;
 
+/** @hime5 like-pattern.pattern.test.long-characters */
 const LONG_CHARACTERS = 100;
 
+/** @hime5 like-pattern.pattern.test.fitting-kana */
 const FITTING_KANA = 16;
 
+/** @hime5 like-pattern.pattern.test.ascii-before-kana */
 const ASCII_BEFORE_KANA = 47;
 
+/** @hime5 like-pattern.pattern.test.long */
 const LONG = Str.repeat(LONG_CHARACTERS)("あ");
 
 describe("containingPattern", () => {

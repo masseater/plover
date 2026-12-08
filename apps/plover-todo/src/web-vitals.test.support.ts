@@ -2,6 +2,7 @@ import { Effect, Schema } from "effect";
 
 import { withBrowser } from "./todos.test.support.ts";
 
+/** @hime5 plover-todo.web-vitals.test.support.recorder */
 const RECORDER = `
 globalThis.__vitals = { lcp: 0, cls: 0, inp: 0 };
 new PerformanceObserver((list) => {
@@ -15,6 +16,7 @@ new PerformanceObserver((list) => {
 }).observe({ type: "event", buffered: true, durationThreshold: 16 });
 `;
 
+/** @hime5 plover-todo.web-vitals.test.support.read */
 const READ = "globalThis.__vitals";
 
 const Vitals = Schema.Struct({ lcp: Schema.Finite, cls: Schema.Finite, inp: Schema.Finite });

@@ -32,5 +32,5 @@ function Service<Self>(): (...given: readonly never[]) => unknown {
   return keyed("Command.Service", EffectCommand.Service<Self>());
 }
 
-/** @stability experimental */
+/** @hime5 plover.command.command @stability experimental */
 export const Command = { Service } as const;

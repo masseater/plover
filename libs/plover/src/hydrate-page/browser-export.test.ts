@@ -3,14 +3,19 @@ import { expect, test } from "vite-plus/test";
 
 import { chunksOf } from "./browser-export.ts";
 
+/** @hime5 plover.browser-export.test.item-bytes */
 const ITEM_BYTES = 1000;
 
+/** @hime5 plover.browser-export.test.per-request */
 const PER_REQUEST = 30;
 
+/** @hime5 plover.browser-export.test.many */
 const MANY = 300;
 
+/** @hime5 plover.browser-export.test.first */
 const FIRST = 1;
 
+/** @hime5 plover.browser-export.test.one */
 const ONE = [FIRST];
 
 const bytes = (items: readonly number[]): number => items.length * ITEM_BYTES;

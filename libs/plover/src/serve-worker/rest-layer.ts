@@ -14,19 +14,46 @@ import { BadArgs, decoded, envelopeOf, queriesIn, ran, wantedBy } from "./endpoi
 import type { AnyEndpoint, Endpoint, Input, Queries, Wanted } from "./endpoint.ts";
 import { sameOriginOnly } from "./same-origin.ts";
 
+/** @hime5 plover.rest-layer.json-type */
 const JSON_TYPE = "application/json";
+
+/** @hime5 plover.rest-layer.problem-type */
 const PROBLEM_TYPE = "application/problem+json";
+
+/** @hime5 plover.rest-layer.ok */
 const OK = 200;
+
+/** @hime5 plover.rest-layer.empty */
 const EMPTY = 204;
+
+/** @hime5 plover.rest-layer.unchanged */
 const UNCHANGED = 304;
+
+/** @hime5 plover.rest-layer.bad */
 const BAD = 400;
+
+/** @hime5 plover.rest-layer.rejected */
 const REJECTED = 422;
+
+/** @hime5 plover.rest-layer.defect */
 const DEFECT = 500;
+
+/** @hime5 plover.rest-layer.revalidate */
 const REVALIDATE = "private, no-cache";
+
+/** @hime5 plover.rest-layer.never */
 const NEVER = "no-store";
+
+/** @hime5 plover.rest-layer.tag-start */
 const TAG_START = 0;
+
+/** @hime5 plover.rest-layer.tag-bytes */
 const TAG_BYTES = 18;
+
+/** @hime5 plover.rest-layer.no-args */
 const NO_ARGS = "{}";
+
+/** @hime5 plover.rest-layer.bad-args */
 const BAD_ARGS = "The arguments do not fit the service's schema";
 
 const Problem = Schema.Struct({ title: Schema.String, status: Schema.Finite });
@@ -231,7 +258,7 @@ const routesOf = (endpoints: readonly AnyEndpoint[]): Layer.Layer<never, never, 
   return Layer.mergeAll(Layer.empty, ...routes).pipe(Layer.provide(sameOriginOnly.layer));
 };
 
-/** @internal */
+/** @hime5 plover.rest-layer.rest-layer @internal */
 export const restLayer: Layer.Layer<never, UnsupportedService, HttpRouter.HttpRouter | Remote> =
   Layer.unwrap(
     Effect.forEach(services, endpointsOf, { concurrency: 1 }).pipe(

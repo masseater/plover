@@ -82,11 +82,11 @@ The plugin reads every `*.server.ts` and `*.server.tsx` file under `src/` except
 - The service is imported by name, as in `import { AddTodo } from ...`. A namespace import does not work.
 - The `toLayer` call sits inside an exported `const`.
 
-You write no registration. The plugin writes `src/app/generated/plover.ts` and the Worker uses it.
+You write no registration. The plugin writes `src/generated/plover.ts` and the Worker uses it.
 
 ## Give the Worker what the implementation needs
 
-`toLayer(Effect.gen(...))` may require other services, such as `TodoStore`. Provide them in the `layer` that `server` takes in `src/app/entry.server.ts`. While no server file requires anything, the app needs no `entry.server.ts`.
+`toLayer(Effect.gen(...))` may require other services, such as `TodoStore`. Provide them in the `layer` that `server` takes in `src/entry.server.ts`. While no server file requires anything, the app needs no `entry.server.ts`.
 
 ```ts no-check
 export const worker = server({ layer: TodoStore.layer });
@@ -203,7 +203,7 @@ For every message the build can print, [errors](references/errors.md) gives the 
 Wrong:
 
 ```ts no-check
-import { ListTodosLive } from "#/app/todos.server.ts";
+import { ListTodosLive } from "#/todos.server.ts";
 ```
 
 The build stops with `<file> is a server module and cannot be part of the browser build.` Import the declaration instead, and let the plugin connect the two.

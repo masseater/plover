@@ -1,7 +1,7 @@
-import type { ListTodosLive as server0, AddTodoLive as server1 } from "#/app/todos.server.ts";
-import type { AddTodo as service0, ListTodos as service1 } from "#/shared/todo/index.ts";
+import type { AddTodo as service0, ListTodos as service1 } from "#/todo/index.ts";
+import type { ListTodosLive as server0, AddTodoLive as server1 } from "#/todos.server.ts";
 
-import type { app } from "#/app/app.ts";
+import type { app } from "#/app.ts";
 
 /** @stability experimental */
 export type { Register } from "@masseater.dev/plover/register";

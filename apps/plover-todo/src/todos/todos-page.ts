@@ -3,8 +3,8 @@ import { subscribe } from "@masseater.dev/plover/atom";
 import { Array as Arr, Schema, pipe } from "effect";
 import { Html } from "effect/ui/html";
 
-import { BumpCount, INITIAL_COUNT, doubled } from "#/shared/count/index.ts";
-import { AddTodo, ListTodos, RefreshTodos, TodoMessage } from "#/shared/todo/index.ts";
+import { BumpCount, INITIAL_COUNT, doubled } from "#/count/index.ts";
+import { AddTodo, ListTodos, RefreshTodos, TodoMessage } from "#/todo/index.ts";
 
 /** @stability experimental */
 export const TodosPage = Html.component({

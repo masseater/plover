@@ -12,6 +12,7 @@ export interface LayoutParts<Route> {
   readonly view: (html: Html.H<never>, page: View.Outlet, route: Route) => View.Content<never>;
 }
 
+/** @hime5 plover.layout.no-head */
 const NO_HEAD: readonly HtmlHead.Entry[] = [];
 
 /** @stability experimental */

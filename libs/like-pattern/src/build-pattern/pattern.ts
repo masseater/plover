@@ -1,9 +1,12 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
+/** @hime5 like-pattern.pattern.pattern-bytes */
 const PATTERN_BYTES = 50;
 
+/** @hime5 like-pattern.pattern.wildcard-bytes */
 const WILDCARD_BYTES = 1;
 
+/** @hime5 like-pattern.pattern.utf8 */
 const utf8 = new TextEncoder();
 
 export const searchKeyOf = (text: string): string =>

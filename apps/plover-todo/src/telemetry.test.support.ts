@@ -1,6 +1,6 @@
 import { Array as Arr, Option, Predicate, Record as Rec, Schema, pipe } from "effect";
 
-/** @internal */
+/** @hime5 plover-todo.telemetry.test.support.vitals @internal */
 export const VITALS = ["ttfb", "fcp", "lcp", "inp", "cls"];
 
 const Line = Schema.Struct({
@@ -33,13 +33,13 @@ export const hasAttribute =
       Option.exists((found) => found === value),
     );
 
-/** @internal */
+/** @hime5 plover-todo.telemetry.test.support.command @internal */
 export const COMMAND = {
   scope: "effect",
   attributes: { path: "/Plover/TodosPage[page]", message: "ClickedAdd" },
 };
 
-/** @internal */
+/** @hime5 plover-todo.telemetry.test.support.every-vital @internal */
 export const EVERY_VITAL = pipe(
   VITALS,
   Arr.map(() => true),

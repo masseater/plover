@@ -2,6 +2,7 @@ import { Option, String as Str, pipe } from "effect";
 
 import { base } from "#/remotes/index.ts";
 
+/** @hime5 plover.next-path.next */
 const NEXT = "next";
 
 const isLocalPath = (path: string): boolean =>

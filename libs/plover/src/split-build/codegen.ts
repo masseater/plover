@@ -106,6 +106,7 @@ const importLine =
       }),
     );
 
+/** @hime5 plover.codegen.import-groups */
 const IMPORT_GROUPS = ["package", "internal", "relative"];
 
 const importGroupOf = ([source]: readonly [string, unknown]): string => {
@@ -200,6 +201,7 @@ export const serverModule = ({ layers, apps, template, version }: ServerModule):
     ),
   );
 
+/** @hime5 plover.codegen.entry-check */
 const ENTRY_CHECK = [
   "",
   "/** @internal */",
@@ -216,8 +218,10 @@ const onlyWhen = (present: boolean, parts: readonly string[]): readonly string[]
 const unlessEntry = (entry: boolean, parts: readonly string[]): readonly string[] =>
   onlyWhen(!entry, parts);
 
-const APP_TYPE = 'import type { app } from "#/app/app.ts";';
+/** @hime5 plover.codegen.app-type */
+const APP_TYPE = 'import type { app } from "#/app.ts";';
 
+/** @hime5 plover.codegen.app-export */
 const APP_EXPORT = ["", "/** @stability experimental */", "export type App = typeof app;"];
 
 /** @internal */

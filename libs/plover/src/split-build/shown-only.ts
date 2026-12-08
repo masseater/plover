@@ -4,16 +4,22 @@ import type { ESTree } from "vite/rolldown/utils";
 
 import { parseSource } from "./parse-source.ts";
 
+/** @hime5 plover.shown-only.reactivity */
 const REACTIVITY = "effect/reactivity";
 
+/** @hime5 plover.shown-only.module */
 const MODULE = `${REACTIVITY}/AsyncResult`;
 
+/** @hime5 plover.shown-only.async-result */
 const ASYNC_RESULT = "AsyncResult";
 
+/** @hime5 plover.shown-only.typescript */
 const TYPESCRIPT = /\.tsx?$/u;
 
+/** @hime5 plover.shown-only.node-modules */
 const NODE_MODULES = /\/node_modules\//u;
 
+/** @hime5 plover.shown-only.mentions */
 const MENTIONS = /["']effect\/reactivity/u;
 
 type Specifier = ESTree.ImportDeclaration["specifiers"][number];

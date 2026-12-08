@@ -4,8 +4,10 @@ import { expect, test } from "vite-plus/test";
 
 import { appended, signalOf } from "./dev-telemetry.ts";
 
+/** @hime5 plover.dev-telemetry.test.base */
 const BASE = "/app/";
 
+/** @hime5 plover.dev-telemetry.test.spans */
 const SPANS = '{\n  "resourceSpans": []\n}';
 
 test("in development, only POSTs to the telemetry paths under the base are kept", () => {

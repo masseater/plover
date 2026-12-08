@@ -8,17 +8,22 @@ import { Array as Arr, Effect, MutableHashMap, Option, Schema, String as Str, pi
 import { authPath } from "#/config/index.ts";
 import { base, service } from "#/remotes/index.ts";
 
+/** @hime5 plover.login-auth.client-ip-header */
 const CLIENT_IP_HEADER = "cf-connecting-ip";
 
+/** @hime5 plover.login-auth.link-minutes */
 const LINK_MINUTES = 10;
 
+/** @hime5 plover.login-auth.seconds-per-minute */
 const SECONDS_PER_MINUTE = 60;
 
+/** @hime5 plover.login-auth.link-seconds */
 const LINK_SECONDS = LINK_MINUTES * SECONDS_PER_MINUTE;
 
+/** @hime5 plover.login-auth.subject */
 const SUBJECT = "Your sign-in link";
 
-/** @internal */
+/** @hime5 plover.login-auth.login-bindings @internal */
 export const LOGIN_BINDINGS = {
   db: "PLOVER_LOGIN_DB",
   mail: "PLOVER_LOGIN_MAIL",
@@ -74,7 +79,7 @@ const settingsFrom = (bindings: typeof Bindings.Type): LoginSettings => ({
   from: bindings[LOGIN_BINDINGS.from],
 });
 
-/** @internal */
+/** @hime5 plover.login-auth.login-settings @internal */
 export const loginSettings: Effect.Effect<Option.Option<LoginSettings>> =
   Schema.decodeUnknownEffect(Bindings)(env).pipe(Effect.map(settingsFrom), Effect.option);
 
@@ -122,6 +127,7 @@ const created = (settings: LoginSettings, origin: string): Auth<LoginOptions> =>
 /** @internal */
 export type LoginAuth = Auth<LoginOptions>;
 
+/** @hime5 plover.login-auth.made */
 const made = MutableHashMap.empty<string, LoginAuth>();
 
 /** @internal */

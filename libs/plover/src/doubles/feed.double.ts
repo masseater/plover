@@ -10,7 +10,7 @@ const Page = Schema.Struct({
   next: Schema.optionalKey(Schema.Finite),
 });
 
-/** @stability experimental */
+/** @hime5 plover.feed.double.last-page @stability experimental */
 export const LAST_PAGE = THREE;
 
 /** @stability experimental */
@@ -43,5 +43,5 @@ const fetched = (
     Effect.succeed,
   );
 
-/** @stability experimental */
+/** @hime5 plover.feed.double.feed-live @stability experimental */
 export const FeedLive = Feed.toLayer(Effect.succeed(fetched));

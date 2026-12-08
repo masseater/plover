@@ -33,7 +33,7 @@ The page uses the query the same way it would use any Effect UI query. It does n
 | Browser | The declarations and an HTTP client layer that implements each of them       |
 | Worker  | The declarations, the `*.server.ts` layers, the derived routes, the renderer |
 
-The browser build and the Worker build are two Vite environments of one project. The `client` environment builds first. When the app has `src/app/app.ts`, plover generates the client entry and the page template from the client build manifest. Nothing in `dist/client/` is an HTML file. The `ssr` environment then builds the Worker. After both builds, plover starts the Worker in a Vite preview server, renders every path in `prerender` into `dist/client/`, writes `_headers` with the page security headers that the Worker sends, including the sources the app declares in `csp`, and checks the output against the Cloudflare limits.
+The browser build and the Worker build are two Vite environments of one project. The `client` environment builds first. When the app has `src/app.ts`, plover generates the client entry and the page template from the client build manifest. Nothing in `dist/client/` is an HTML file. The `ssr` environment then builds the Worker. After both builds, plover starts the Worker in a Vite preview server, renders every path in `prerender` into `dist/client/`, writes `_headers` with the page security headers that the Worker sends, including the sources the app declares in `csp`, and checks the output against the Cloudflare limits.
 
 ## What plover generates
 
@@ -41,8 +41,8 @@ The Vite plugin owns four generated modules. The app never imports them directly
 
 - The list of declared services, read from the services that the `*.server.ts` files implement. The browser builds its client from it, and the Worker builds its routes from it.
 - The list of server layers, one for each exported `toLayer` constant. Only the Worker build may load it. The browser build fails if it does.
-- The Worker module, which wraps `worker` from `src/app/entry.server.ts` as an Alchemy Effect Worker and exports it as the default export.
-- `src/app/generated/plover.ts`, which augments the `Register` interface of `@masseater.dev/plover/register` with the service and layer types. Commit it. It is what makes the type of `server` know which layers exist.
+- The Worker module, which wraps `worker` from `src/entry.server.ts` as an Alchemy Effect Worker and exports it as the default export.
+- `src/generated/plover.ts`, which augments the `Register` interface of `@masseater.dev/plover/register` with the service and layer types. Commit it. It is what makes the type of `server` know which layers exist.
 
 The plugin finds a service by reading each `*.server.ts` file. It looks for calls of the form `Name.toLayer(...)` inside an exported `const`, and for the import of `Name` by name. A call that breaks either rule stops the build with a message that says how to fix it.
 

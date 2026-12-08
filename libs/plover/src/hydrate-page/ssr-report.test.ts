@@ -2,8 +2,10 @@ import { expect, test } from "vite-plus/test";
 
 import { ssrReport } from "./ssr-report.ts";
 
+/** @hime5 plover.ssr-report.test.answered */
 const ANSWERED = ["{}", "answered"];
 
+/** @hime5 plover.ssr-report.test.cached */
 const CACHED = [["{}", "fast"]];
 
 test("a query the server did not answer within its budget is reported with its component", () => {

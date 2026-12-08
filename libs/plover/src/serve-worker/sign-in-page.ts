@@ -8,9 +8,10 @@ import type { Fetch } from "./declaration.ts";
 import { authFor, isAllowed, loginSettings } from "./login-auth.ts";
 import type { LoginSettings } from "./login-auth.ts";
 
+/** @hime5 plover.sign-in-page.see-other */
 const SEE_OTHER = 303;
 
-/** @internal */
+/** @hime5 plover.sign-in-page.no-store @internal */
 export const NO_STORE = { "cache-control": "no-store" } as const;
 
 /** @internal */

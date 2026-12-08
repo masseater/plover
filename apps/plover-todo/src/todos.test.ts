@@ -28,10 +28,19 @@ import {
   workerAnswers,
 } from "./todos.test.support.ts";
 
+/** @hime5 plover-todo.todos.test.not-found */
 const NOT_FOUND = 404;
+
+/** @hime5 plover-todo.todos.test.page-policy */
 const PAGE_POLICY = serverPageHeaders({ report: "/_reports" })["Content-Security-Policy"];
+
+/** @hime5 plover-todo.todos.test.browser-export-seconds */
 const BROWSER_EXPORT_SECONDS = 20;
+
+/** @hime5 plover-todo.todos.test.browser-export */
 const BROWSER_EXPORT = Duration.seconds(BROWSER_EXPORT_SECONDS);
+
+/** @hime5 plover-todo.todos.test.trace-context */
 const TRACE_CONTEXT = "http.request.header.traceparent";
 
 type WaitError = Effect.Error<ReturnType<typeof waitForSpans>> | Cause.NoSuchElementError;
@@ -74,6 +83,7 @@ const metric = (
     (annotations) => annotations["metricName"] === name && where(annotations),
   );
 
+/** @hime5 plover-todo.todos.test.app-metrics */
 const appMetrics = Effect.gen(function* measuredByApp() {
   const added = yield* metric("todo.added", () => true);
   const command = yield* metric("plover.command", hasAttribute("plover.command", "AddTodo"));
@@ -88,6 +98,7 @@ const workerSpan = (
 ): Effect.Effect<ReceivedSpan, WaitError> =>
   waitForSpans({ where }).pipe(Effect.flatMap((spans) => Effect.fromOption(Arr.head(spans))));
 
+/** @hime5 plover-todo.todos.test.page-render */
 const pageRender = Effect.gen(function* render() {
   const request = yield* workerSpan(
     (span) => span.name === "GET" && span.attributes["url.path"] === "/",
@@ -101,6 +112,7 @@ const pageRender = Effect.gen(function* render() {
   return { root, request, query };
 });
 
+/** @hime5 plover-todo.todos.test.rest-call */
 const restCall = Effect.gen(function* call() {
   const handler = yield* workerSpan((span) => span.name === "AddTodo");
   const request = yield* workerSpan(
@@ -109,6 +121,7 @@ const restCall = Effect.gen(function* call() {
   return { request, handler };
 });
 
+/** @hime5 plover-todo.todos.test.browser-telemetry */
 const browserTelemetry = Effect.gen(function* browser() {
   const documentLoad = yield* browserSpan("documentLoad", () => true);
   const command = yield* browserSpan("AddTodo", hasAttribute("message", "ClickedAdd"));
@@ -128,6 +141,7 @@ const browserTelemetry = Effect.gen(function* browser() {
   return { documentLoad, command, apiClient, click, atom, vitals, script, hydrated, hidden };
 });
 
+/** @hime5 plover-todo.todos.test.build-telemetry */
 const buildTelemetry = Effect.gen(function* build() {
   const app = yield* workerSpan((span) => span.name === "plover.build");
   const prerendered = yield* workerSpan(

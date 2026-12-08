@@ -31,6 +31,7 @@ export interface Resolver {
   readonly addWatchFile: (id: string) => void;
 }
 
+/** @hime5 plover.sources.package-json */
 const PACKAGE_JSON = "package.json";
 
 const decodePackage = Schema.decodeUnknownEffect(
@@ -177,6 +178,7 @@ const templateOf = (
     });
   });
 
+/** @hime5 plover.sources.built-version */
 const builtVersion = Config.String("WORKERS_CI_COMMIT_SHA").pipe(
   Config.orElse(() => Config.String("GITHUB_SHA")),
   Config.withDefault("dev"),

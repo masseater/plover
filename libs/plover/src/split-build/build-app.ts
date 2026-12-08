@@ -7,12 +7,13 @@ import { takeTemplate } from "./page-template.ts";
 import { stackChecked } from "./stack-settings.ts";
 import { staticOutput } from "./static-output.ts";
 
+/** @hime5 plover.build-app.worker-file */
 const WORKER_FILE = "index.js";
 
-/** @internal */
+/** @hime5 plover.build-app.worker @internal */
 export const WORKER = "ssr";
 
-/** @internal */
+/** @hime5 plover.build-app.client @internal */
 export const CLIENT = "client";
 
 const environmentOf = (

@@ -2,6 +2,16 @@
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## The app's files moved from src/app/ to src/
+
+plover reads `app.ts`, `entry.server.ts`, `styles.css` and `icon.svg` from `src/` and writes the generated module to `src/generated/plover.ts`, because an app is a module tree and `src/app/` is a layer name that the layered-tree rule rejects.
+
+Old form: `src/app/app.ts`, `src/app/entry.server.ts`, `src/app/styles.css`, `src/app/icon.svg`, `src/app/generated/plover.ts`, imported as `#/app/generated/plover.ts`.
+
+New form: `src/app.ts`, `src/entry.server.ts`, `src/styles.css`, `src/icon.svg`, `src/generated/plover.ts`, imported as `#/generated/plover.ts`.
+
+Find it: `ls src/app`; the build fails without `src/icon.svg`.
+
 ## The website is created with plover's website
 
 `website` from `@masseater.dev/plover/stack` creates the Vite Worker with the compatibility date and flags, `notFoundHandling: "404-page"`, Workers Logs and Traces, and Logpush. The build fails when `alchemy.run.ts` calls `Website.Vite` or `Website.StaticSite`.

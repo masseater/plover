@@ -3,6 +3,7 @@ import { expect, test } from "vite-plus/test";
 
 import { fileOf, linksOf, pagePath } from "./prerender-paths.ts";
 
+/** @hime5 plover.prerender-paths.test.page */
 const PAGE = Arr.join(
   [
     '<a href="/docs/guide">guide</a>',

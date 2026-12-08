@@ -2,6 +2,7 @@ import { Array as Arr, Effect, Queue, Stream, pipe } from "effect";
 import type { Scope } from "effect";
 import { Mount } from "effect/ui";
 
+/** @hime5 plover.near-end.ahead */
 const AHEAD = "600px";
 
 const observing = (node: Element, reached: () => void): Effect.Effect<void, never, Scope.Scope> =>

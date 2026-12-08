@@ -9,18 +9,25 @@ import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
 import type { SpanExporter, SpanProcessor } from "@opentelemetry/sdk-trace";
 import { Array as Arr, Option, pipe } from "effect";
 
+/** @hime5 plover.browser-export.keepalive-budget-bytes */
 const KEEPALIVE_BUDGET_BYTES = 61_440;
 
+/** @hime5 plover.browser-export.max-items */
 const MAX_ITEMS = 256;
 
+/** @hime5 plover.browser-export.half */
 const HALF = 2;
 
+/** @hime5 plover.browser-export.chunk-bytes */
 const CHUNK_BYTES = KEEPALIVE_BUDGET_BYTES / HALF;
 
+/** @hime5 plover.browser-export.single */
 const SINGLE = 1;
 
+/** @hime5 plover.browser-export.no-bytes */
 const NO_BYTES = 0;
 
+/** @hime5 plover.browser-export.succeeded */
 const SUCCEEDED: ExportResult = { code: ExportResultCode.SUCCESS };
 
 /** @internal */

@@ -7,14 +7,19 @@ import type { AccessSettings } from "./access-check.ts";
 import { Verdicts, verdictOf } from "./private-gate.ts";
 import type { Arrival, Gate, LoginGate } from "./private-gate.ts";
 
+/** @hime5 plover.private-gate.test.team */
 const TEAM = "team.cloudflareaccess.com";
 
+/** @hime5 plover.private-gate.test.audience */
 const AUDIENCE = "app-aud";
 
+/** @hime5 plover.private-gate.test.settings */
 const SETTINGS: AccessSettings = { teamDomain: TEAM, audience: AUDIENCE };
 
+/** @hime5 plover.private-gate.test.host */
 const HOST = "app.example.com";
 
+/** @hime5 plover.private-gate.test.signer */
 const signer = Effect.promise(() => generateKeyPair("RS256"));
 
 const signed = (privateKey: CryptoKey, audience: string): Effect.Effect<string> =>
@@ -48,10 +53,13 @@ const loginGate = (signedIn: Option.Option<boolean>): LoginGate => ({
   signedIn: pipe(signedIn, Option.map(Effect.succeed)),
 });
 
+/** @hime5 plover.private-gate.test.signed-out */
 const SIGNED_OUT = loginGate(Option.some(false));
 
+/** @hime5 plover.private-gate.test.signed-in */
 const SIGNED_IN = loginGate(Option.some(true));
 
+/** @hime5 plover.private-gate.test.unbound */
 const UNBOUND = loginGate(Option.none());
 
 const tagOf = Verdicts.$match({

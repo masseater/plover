@@ -12,7 +12,10 @@ export type R2 = Readonly<{
   resetBucket: Effect.Effect<void>;
 }>;
 
+/** @hime5 d1-test.r2.binding */
 const BINDING = "BUCKET";
+
+/** @hime5 d1-test.r2.empty-worker */
 const EMPTY_WORKER = "export default { fetch: () => new Response(null) };";
 
 const keysIn = (bucket: Bucket): Effect.Effect<readonly string[]> =>

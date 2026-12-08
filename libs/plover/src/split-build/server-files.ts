@@ -15,9 +15,10 @@ import type { ESTree } from "vite/rolldown/utils";
 
 import { parseSource } from "./parse-source.ts";
 
-/** @internal */
+/** @hime5 plover.server-files.server-file @internal */
 export const SERVER_FILE = /\.server\.tsx?$/u;
 
+/** @hime5 plover.server-files.node-modules */
 const NODE_MODULES = "node_modules";
 
 /** @internal */

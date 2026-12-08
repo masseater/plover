@@ -8,15 +8,34 @@ import type {
 
 import { retried as retriedTimes } from "./framework-metrics.ts";
 
+/** @hime5 plover.retry.retries */
 const RETRIES = 3;
+
+/** @hime5 plover.retry.no-attempts */
 const NO_ATTEMPTS = 0;
+
+/** @hime5 plover.retry.first-attempt */
 const FIRST_ATTEMPT = 1;
+
+/** @hime5 plover.retry.first-retry */
 const FIRST_RETRY = "200 millis";
+
+/** @hime5 plover.retry.timeout */
 const TIMEOUT = 408;
+
+/** @hime5 plover.retry.too-many */
 const TOO_MANY = 429;
+
+/** @hime5 plover.retry.bad-gateway */
 const BAD_GATEWAY = 502;
+
+/** @hime5 plover.retry.unavailable */
 const UNAVAILABLE = 503;
+
+/** @hime5 plover.retry.gateway-timeout */
 const GATEWAY_TIMEOUT = 504;
+
+/** @hime5 plover.retry.transient */
 const TRANSIENT = [TIMEOUT, TOO_MANY, BAD_GATEWAY, UNAVAILABLE, GATEWAY_TIMEOUT];
 
 type Answer = HttpClientResponse.HttpClientResponse;

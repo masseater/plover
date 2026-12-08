@@ -11,6 +11,7 @@ declare module "effect/ui/Command" {
 /** @stability experimental */
 export type ReactiveServices = AtomRegistry.AtomRegistry | Reactivity.Reactivity;
 
+/** @hime5 plover.registry.shared-reactivity */
 const sharedReactivity = Layer.effect(Reactivity.Reactivity)(
   Effect.gen(function* share() {
     const registry = yield* AtomRegistry.AtomRegistry;
@@ -21,5 +22,5 @@ const sharedReactivity = Layer.effect(Reactivity.Reactivity)(
   }),
 );
 
-/** @internal */
+/** @hime5 plover.registry.registry-layer @internal */
 export const registryLayer = Layer.provideMerge(sharedReactivity, AtomRegistry.layer);

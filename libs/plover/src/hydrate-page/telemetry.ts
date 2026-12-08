@@ -14,6 +14,7 @@ import { instrumentations } from "./instrumentations.ts";
 import { processorsOf } from "./processors.ts";
 import type { Processors } from "./processors.ts";
 
+/** @hime5 plover.hydrate-page.telemetry.special */
 const SPECIAL = /[.*+?^${}()|[\]\\]/gu;
 
 const prefixOf = (url: string): RegExp =>
@@ -65,6 +66,7 @@ const sdkLayer = (urls: Urls, processors: Processors): Layer.Layer<never> =>
     ),
   );
 
+/** @hime5 plover.hydrate-page.telemetry.atom-tracing */
 const atomTracing = Layer.effectDiscard(
   Effect.sync(() => {
     Atom.runtime.addGlobalLayer(layerGlobal);
@@ -85,7 +87,7 @@ const telemetryOf = (urls: Urls): Layer.Layer<OtelTracer> => {
   );
 };
 
-/** @internal */
+/** @hime5 plover.hydrate-page.telemetry.telemetry-layer @internal */
 export const telemetryLayer: Layer.Layer<OtelTracer> = Layer.unwrap(
   Effect.sync(() => telemetryOf(urlsOf(globalThis.location.href))),
 );

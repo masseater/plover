@@ -4,11 +4,16 @@ import { expect, test } from "vite-plus/test";
 
 import { missingAssetsLayer } from "./missing-assets.ts";
 
+/** @hime5 plover.missing-assets.test.ok */
 const OK = 200;
+
+/** @hime5 plover.missing-assets.test.missing */
 const MISSING = 404;
 
+/** @hime5 plover.missing-assets.test.page */
 const page = HttpRouter.add("GET", "/*", HttpServerResponse.html("<p>page</p>"));
 
+/** @hime5 plover.missing-assets.test.app */
 const app = Layer.mergeAll(missingAssetsLayer, page);
 
 const answer = (

@@ -8,8 +8,10 @@ import { configOf } from "./source-context.ts";
 import type { Generated, Sources } from "./source-context.ts";
 import { serviceNameOf } from "./sources.ts";
 
+/** @hime5 plover.worker-module.server-runtime */
 const SERVER_RUNTIME = "@masseater.dev/plover/worker";
 
+/** @hime5 plover.worker-module.bridge */
 const BRIDGE = "@masseater.dev/plover/bridge";
 
 /** @internal */

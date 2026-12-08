@@ -76,7 +76,7 @@ export type CatchAllTag<Routes extends PageRoutes> = {
     : never;
 }[keyof Routes["routes"]];
 
-/** @internal */
+/** @hime5 plover.app.page-type-id @internal */
 export const PageTypeId: unique symbol = Symbol.for("plover/Page");
 
 /** @internal */

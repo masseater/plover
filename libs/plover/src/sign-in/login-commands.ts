@@ -5,6 +5,7 @@ import { addPasskey, sendLink, signInWithPasskey, signOut } from "#/sign-in/logi
 
 import { Action, Outcome } from "./login-message.ts";
 
+/** @hime5 plover.login-commands.actions */
 const ACTIONS = {
   link: sendLink,
   passkey: () => signInWithPasskey,

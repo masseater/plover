@@ -4,11 +4,19 @@ import { expect, test } from "vite-plus/test";
 
 import { sameOriginOnly } from "./same-origin.ts";
 
+/** @hime5 plover.same-origin.test.site */
 const SITE = "https://app.example";
+
+/** @hime5 plover.same-origin.test.ok */
 const OK = 200;
+
+/** @hime5 plover.same-origin.test.forbidden */
 const FORBIDDEN = 403;
+
+/** @hime5 plover.same-origin.test.both */
 const BOTH = { concurrency: "unbounded" } as const;
 
+/** @hime5 plover.same-origin.test.app */
 const app = HttpRouter.add("POST", "/_rpc", HttpServerResponse.text("ok")).pipe(
   Layer.provide(sameOriginOnly.layer),
 );

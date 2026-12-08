@@ -1,7 +1,9 @@
 import { MutableHashMap, Option, pipe } from "effect";
 
+/** @hime5 plover.prefetch-log.window-ms */
 const WINDOW_MS = 30_000;
 
+/** @hime5 plover.prefetch-log.prefetched */
 const prefetched = MutableHashMap.empty<string, number>();
 
 /** @internal */

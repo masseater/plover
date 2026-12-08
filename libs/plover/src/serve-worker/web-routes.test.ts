@@ -4,6 +4,7 @@ import { expect, test } from "vite-plus/test";
 
 import { webRoutes } from "./web-routes.ts";
 
+/** @hime5 plover.web-routes.test.defect */
 const DEFECT = 500;
 
 const echo = (request: Request): Promise<Response> =>
@@ -11,11 +12,13 @@ const echo = (request: Request): Promise<Response> =>
 
 const failing = (): Promise<Response> => Promise.reject(new Error("down"));
 
+/** @hime5 plover.web-routes.test.routes */
 const routes = webRoutes([
   { methods: ["GET", "POST"], path: "/echo/*", serve: echo },
   { methods: ["GET"], path: "/down", serve: failing },
 ]);
 
+/** @hime5 plover.web-routes.test.open-handler */
 const openHandler = Effect.sync(() => HttpRouter.toWebHandler(routes, { disableLogger: true }));
 
 type Answer = Readonly<{ status: number; body: string }>;

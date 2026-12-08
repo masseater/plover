@@ -4,8 +4,10 @@ import type { Component, View } from "effect/ui";
 import { HtmlHydrate } from "effect/ui/html";
 import type { BrowserHost, Html } from "effect/ui/html";
 
+/** @hime5 plover.rendered-page.state */
 const STATE = "#state";
 
+/** @hime5 plover.rendered-page.container */
 const CONTAINER = "#app";
 
 /** @internal */
@@ -27,7 +29,7 @@ export interface RenderedPage {
   readonly state: typeof SiteState.Type;
 }
 
-/** @internal */
+/** @hime5 plover.rendered-page.rendered-page @internal */
 export const renderedPage: Effect.Effect<
   RenderedPage,
   Schema.SchemaError | Cause.NoSuchElementError

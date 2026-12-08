@@ -7,6 +7,7 @@ import { base } from "#/remotes/index.ts";
 import { authFor, loginSettings } from "./login-auth.ts";
 import { NO_LOGIN_BINDINGS } from "./private-gate.ts";
 
+/** @hime5 plover.login-routes.unavailable */
 const UNAVAILABLE = 503;
 
 const answered = (

@@ -3,22 +3,24 @@ import { Array as Arr, Data, Effect, Option, String as Str, pipe } from "effect"
 import { accessVerified } from "./access-check.ts";
 import type { AccessSettings, KeysOf } from "./access-check.ts";
 
+/** @hime5 plover.private-gate.local-hosts */
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
+/** @hime5 plover.private-gate.port */
 const PORT = /:\d+$/u;
 
-/** @internal */
+/** @hime5 plover.private-gate.unguarded @internal */
 export const UNGUARDED =
   "This app is private, but nothing guards it. Put a Cloudflare Access application in front of it and bind ACCESS_TEAM_DOMAIN and ACCESS_AUDIENCE, or give pages() a login page and bind the PLOVER_LOGIN_* settings.";
 
-/** @internal */
+/** @hime5 plover.private-gate.no-login-bindings @internal */
 export const NO_LOGIN_BINDINGS =
   "This app signs people in with plover, but its Worker lacks PLOVER_LOGIN_DB, PLOVER_LOGIN_MAIL, PLOVER_LOGIN_SECRET, PLOVER_LOGIN_EMAILS or PLOVER_LOGIN_FROM. Bind them with login() from @masseater.dev/plover/stack.";
 
-/** @internal */
+/** @hime5 plover.private-gate.rejected @internal */
 export const REJECTED = "The Cloudflare Access token of this request is not valid for this app.";
 
-/** @internal */
+/** @hime5 plover.private-gate.missing @internal */
 export const MISSING = "This app is private. Open it through Cloudflare Access.";
 
 /** @internal */
@@ -28,7 +30,7 @@ export type Verdict = Data.TaggedEnum<{
   SignIn: { readonly page: string };
 }>;
 
-/** @internal */
+/** @hime5 plover.private-gate.verdicts @internal */
 export const Verdicts = Data.taggedEnum<Verdict>();
 
 /** @internal */

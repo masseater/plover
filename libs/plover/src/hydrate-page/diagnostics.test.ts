@@ -94,6 +94,7 @@ const clicking =
       ),
     );
 
+/** @hime5 plover.diagnostics.test.problem */
 const PROBLEM = {
   _tag: "FetchRestarted",
   message: "restarted",

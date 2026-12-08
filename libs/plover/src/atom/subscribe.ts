@@ -3,6 +3,7 @@ import { AtomRegistry } from "effect/reactivity";
 import type { Atom } from "effect/reactivity";
 import { Subscription } from "effect/ui";
 
+/** @hime5 plover.subscribe.first-argument-is-atom */
 const FIRST_ARGUMENT_IS_ATOM = 3;
 
 /** @stability experimental */
