@@ -1,4 +1,4 @@
-import { groupOf } from "@r_masseater/masseater-utils/text";
+import { groupOf } from "@r_masseater/node-repo/text";
 import { Array as Arr, Effect, HashMap, Option, Schema, Struct, pipe } from "effect";
 
 import { accessibilityProblems } from "./accessibility.ts";

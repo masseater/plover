@@ -1,6 +1,6 @@
 import { plover } from "@masseater.dev/plover/vite";
-import { lapse } from "@r_masseater/masseater-utils/lapse";
-import { otlp } from "@r_masseater/masseater-utils/vitest-otlp";
+import { lapse } from "@r_masseater/workers-otel/lapse";
+import { otlp } from "@r_masseater/workers-otel/vitest-otlp";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({

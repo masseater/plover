@@ -1,4 +1,4 @@
-import type { PageSources } from "@r_masseater/masseater-utils/security-headers";
+import type { PageSources } from "@r_masseater/workers-otel/security-headers";
 import type { Effect, Schema, Types } from "effect";
 import type { Component, Route, Router, View } from "effect/ui";
 import type { Html } from "effect/ui/html";

@@ -8,9 +8,9 @@ Copy the structure of the sample app's test and support module.
 
 ## Add the dev dependencies
 
-The app needs `miniflare`, `playwright-core`, `@r_masseater/masseater-utils/vitest-otlp` and `@effect/platform-node`. Declare in the app's `vite.config.ts` why each is needed, as the sample does under `msch.devDependencies`.
+The app needs `miniflare`, `playwright-core`, `@r_masseater/workers-otel/vitest-otlp` and `@effect/platform-node`. Declare in the app's `vite.config.ts` why each is needed, as the sample does under `msch.devDependencies`.
 
-In test mode the config adds the `otlp()` plugin of `@r_masseater/masseater-utils/vitest-otlp` and leaves out `plover()`. The test builds the app itself, with the app's own config in production mode.
+In test mode the config adds the `otlp()` plugin of `@r_masseater/workers-otel/vitest-otlp` and leaves out `plover()`. The test builds the app itself, with the app's own config in production mode.
 
 ## Write the steps
 
@@ -24,7 +24,7 @@ Fetch a page and a missing path. The page must contain the rendered HTML, and th
 
 Drive the browser. Launch Chrome through `playwright-core`, open the Miniflare URL, wait for `networkidle`, click a button that runs a command, and wait for the result.
 
-Assert the traces. Start Miniflare with a streaming tail from `tailWorker({ serviceName })` of `@r_masseater/masseater-utils/vitest-otlp/workers`. Click, then close the page with `runBeforeUnload: true`. Wait for spans and logs with `waitForSpans` and `waitForLogs`, then assert them as the list in the tracing skill does.
+Assert the traces. Start Miniflare with a streaming tail from `tailWorker({ serviceName })` of `@r_masseater/workers-otel/vitest-otlp/workers`. Click, then close the page with `runBeforeUnload: true`. Wait for spans and logs with `waitForSpans` and `waitForLogs`, then assert them as the list in the tracing skill does.
 
 ## Run it
 

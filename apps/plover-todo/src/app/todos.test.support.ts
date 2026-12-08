@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { tailRuntimeEnv, tailWorker } from "@r_masseater/masseater-utils/vitest-otlp/workers";
+import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import { Array as Arr, Effect, FileSystem, Path, String as Str, pipe } from "effect";
 import type { PlatformError, Scope } from "effect";
 import { Miniflare } from "miniflare";

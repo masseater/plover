@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@distilled.cloud/cloudflare": "catalog:stack",
-    "@r_masseater/masseater-utils": "catalog:",
+    "@r_masseater/node-repo": "catalog:",
     "effect": "catalog:stack"
   },
   "devDependencies": {

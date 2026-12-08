@@ -4,7 +4,7 @@ description: >
   Use when the automatic measurement of a plover app must be stated, the Worker trace that belongs
   to a browser click must be found, traces and logs must be kept by deploying with
   withWorkersTracing, or a change to plover or to an app must be checked for a lost span. Adding an
-  app's own spans belongs to @r_masseater/masseater-utils/workers-tracing.
+  app's own spans belongs to @r_masseater/workers-otel/workers-tracing.
 ---
 
 # trace-plover-app
@@ -29,7 +29,7 @@ In the browser:
 - The Web Vitals `ttfb`, `fcp`, `lcp`, `inp` and `cls`, long animation frames and unhandled errors.
 - The Effect UI span of each query and command run. The HTTP call that a command makes is a child of that span, in the same trace.
 - Each change of visibility as `browser.page.visibility`, a page restored from the back/forward cache as `browser.page.restored`, and leaving the page as `browser.page.hide` with how long it was visible (`browser.page.visible_duration`) and whether it went into the cache (`browser.page.persisted`).
-- Deprecation, intervention and crash reports from the Reporting API, and network errors through NEL. The `Reporting-Endpoints`, `Report-To` and `NEL` headers of `@r_masseater/masseater-utils/security-headers` send them to `/_reports`.
+- Deprecation, intervention and crash reports from the Reporting API, and network errors through NEL. The `Reporting-Endpoints`, `Report-To` and `NEL` headers of `@r_masseater/workers-otel/security-headers` send them to `/_reports`.
 
 Every span and log of the browser carries the app's `service.name`, which is the `name` in the app's `package.json`, and the device and network it ran on: `browser.connection.*` (effective type, RTT, downlink, save-data), `browser.device_memory`, `browser.hardware_concurrency`, `browser.screen.*` and `browser.viewport.*`. A browser that does not expose a value leaves its attribute out.
 
@@ -50,7 +50,7 @@ The Worker's request span records the browser's `traceparent` header as `http.re
 Traces and logs are kept only if the app's Alchemy stack wraps its providers with `withWorkersTracing`. Without it the Worker still runs, but nothing is stored.
 
 ```ts no-check
-import { withWorkersTracing } from "@r_masseater/masseater-utils/workers-tracing/alchemy";
+import { withWorkersTracing } from "@r_masseater/workers-otel/workers-tracing/alchemy";
 
 export default Stack(
   "my-app",
@@ -59,7 +59,7 @@ export default Stack(
 );
 ```
 
-After a deploy, check that spans really arrive. The sink check of `@r_masseater/masseater-utils/workers-tracing` does this. Traces are kept only on the Workers Paid plan.
+After a deploy, check that spans really arrive. The sink check of `@r_masseater/workers-otel/workers-tracing` does this. Traces are kept only on the Workers Paid plan.
 
 ## Check that nothing was lost
 

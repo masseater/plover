@@ -1,6 +1,6 @@
-import { serverPageHeaders } from "@r_masseater/masseater-utils/security-headers";
-import type { PageSources } from "@r_masseater/masseater-utils/security-headers";
-import { securityHeadersFor } from "@r_masseater/masseater-utils/security-headers/http";
+import { serverPageHeaders } from "@r_masseater/workers-otel/security-headers";
+import type { PageSources } from "@r_masseater/workers-otel/security-headers";
+import { securityHeadersFor } from "@r_masseater/workers-otel/security-headers/http";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { Layer } from "effect";
 import type { HttpRouter } from "effect/http";

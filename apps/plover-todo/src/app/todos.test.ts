@@ -1,7 +1,7 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { serverPageHeaders } from "@r_masseater/masseater-utils/security-headers";
-import { waitForLogs, waitForSpans } from "@r_masseater/masseater-utils/vitest-otlp";
-import type { ReceivedSpan } from "@r_masseater/masseater-utils/vitest-otlp";
+import { serverPageHeaders } from "@r_masseater/workers-otel/security-headers";
+import { waitForLogs, waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
+import type { ReceivedSpan } from "@r_masseater/workers-otel/vitest-otlp";
 import { Array as Arr, Duration, Effect, Option, Predicate, pipe } from "effect";
 import type { Cause } from "effect";
 import { expect, test } from "vite-plus/test";

@@ -1,8 +1,8 @@
-import { tailRuntimeEnv } from "@r_masseater/masseater-utils/vitest-otlp/workers";
+import { tailRuntimeEnv } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import { Array as Arr, Effect, pipe } from "effect";
 import { Miniflare } from "miniflare";
 
-import { heldBySuite, reopenable } from "#/miniflare.ts";
+import { heldByWorker, reopenable } from "#/miniflare.ts";
 
 export type Bucket = Awaited<ReturnType<Miniflare["getR2Bucket"]>>;
 
@@ -47,7 +47,7 @@ export const makeR2 = (): R2 => {
       }),
     prepare: (miniflare) => Effect.promise(() => miniflare.getR2Bucket(BINDING)),
   });
-  heldBySuite(opened);
+  heldByWorker(opened);
   const bucket = opened.current;
   return {
     bucket,

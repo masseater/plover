@@ -1,4 +1,4 @@
-import { assetHeaders } from "@r_masseater/masseater-utils/security-headers";
+import { assetHeaders } from "@r_masseater/workers-otel/security-headers";
 import { Array as Arr, Effect, FileSystem, Path, pipe } from "effect";
 import type { PlatformError, Schema } from "effect";
 import type { HttpClient } from "effect/http";

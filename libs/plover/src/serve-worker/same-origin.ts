@@ -1,4 +1,4 @@
-import { writesFromAnotherSite } from "@r_masseater/masseater-utils/security-headers/request";
+import { writesFromAnotherSite } from "@r_masseater/workers-otel/security-headers/request";
 import { Effect, Option, pipe } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 

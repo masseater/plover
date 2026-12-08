@@ -9,7 +9,7 @@ The Worker is deployed by an Alchemy stack inside the app. Create it with `websi
 ```ts no-check
 import { providers, state } from "@alchemy.run/cloudflare";
 import { website } from "@masseater.dev/plover/stack";
-import { withWorkersTracing } from "@r_masseater/masseater-utils/workers-tracing/alchemy";
+import { withWorkersTracing } from "@r_masseater/workers-otel/workers-tracing/alchemy";
 import { Stack } from "alchemy";
 import { Effect } from "effect";
 

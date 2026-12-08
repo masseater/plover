@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
-    "@r_masseater/masseater-utils": "catalog:",
+    "@r_masseater/workers-otel": "catalog:",
     "miniflare": "catalog:",
     "typescript": "catalog:stack",
     "vite-plus": "catalog:stack"

@@ -1,5 +1,5 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { tailRuntimeEnv } from "@r_masseater/masseater-utils/vitest-otlp/workers";
+import { tailRuntimeEnv } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import {
   Array as Arr,
   Effect,
@@ -12,7 +12,7 @@ import {
 import type { PlatformError } from "effect/PlatformError";
 import { Miniflare } from "miniflare";
 
-import { heldBySuite, reopenable } from "#/miniflare.ts";
+import { heldByWorker, reopenable } from "#/miniflare.ts";
 
 export type Source = Readonly<{ migrations: string; tables: readonly string[] }>;
 
@@ -81,7 +81,7 @@ export const makeD1 = (source: Source): D1 => {
         return found;
       }),
   });
-  heldBySuite(opened);
+  heldByWorker(opened);
   const database = opened.current;
   return {
     database,

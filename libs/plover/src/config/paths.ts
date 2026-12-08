@@ -1,4 +1,4 @@
-import { SPECULATION_RULES_FILE } from "@r_masseater/masseater-utils/security-headers";
+import { SPECULATION_RULES_FILE } from "@r_masseater/workers-otel/security-headers";
 
 /** @internal */
 export type Path = `/${string}`;
