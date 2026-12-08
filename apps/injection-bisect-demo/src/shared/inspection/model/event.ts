@@ -1,3 +1,4 @@
+import type { Region } from "@r_masseater/injection-bisect";
 import { Schema } from "effect";
 
 const SPAN = { start: Schema.Finite, end: Schema.Finite };
@@ -19,7 +20,10 @@ export const UnreadableSchema = Schema.Struct({ name: Schema.String, reason: Sch
 
 const unreadable = UnreadableSchema.pipe(Schema.Array, Schema.optionalKey);
 
-const RegionSchema = Schema.Struct({ ...SPAN, probability: Schema.Finite });
+const RegionSchema = Schema.Struct({
+  ...SPAN,
+  probability: Schema.Finite,
+}) satisfies Schema.Codec<Region>;
 
 const DetectionSchema = Schema.Union([
   Schema.Struct({

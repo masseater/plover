@@ -10,8 +10,8 @@
   "dependencies": {
     "@masseater.dev/effect-ui": "workspace:*",
     "@masseater.dev/plover": "workspace:*",
-    "@r_masseater/injection-bisect": "workspace:*",
-    "@r_masseater/masseater-utils": "catalog:",
+    "@r_masseater/injection-bisect": "catalog:",
+    "@r_masseater/workers-otel": "catalog:",
     "effect": "catalog:stack",
     "lucide": "catalog:",
     "tailwindcss": "catalog:stack"

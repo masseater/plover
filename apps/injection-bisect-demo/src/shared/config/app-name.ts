@@ -1,4 +1,4 @@
-import { appNamed } from "@r_masseater/masseater-utils/app-name";
+import { appNamed } from "@r_masseater/workers-otel/app-name";
 
 export const APP_NAME = "injection-bisect";
 
