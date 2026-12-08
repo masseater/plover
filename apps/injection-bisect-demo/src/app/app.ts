@@ -3,9 +3,9 @@ import { SiteStage, STAGE_SOURCES } from "@masseater.dev/effect-ui";
 import { layout, page, pages } from "@masseater.dev/plover";
 import { BROWSER_SOURCES } from "@r_masseater/injection-bisect";
 
-import { InspectPage } from "#/pages/inspect/index.ts";
-import { NotFoundPage } from "#/pages/not-found/index.ts";
-import { WHY_COPY, WhyPage } from "#/pages/why/index.ts";
+import { InspectPage } from "#/features/inspect/index.ts";
+import { NotFoundPage } from "#/features/not-found/index.ts";
+import { WHY_COPY, WhyPage } from "#/features/why/index.ts";
 import { AppRoute, BASE_PATH, COPY } from "#/shared/config/index.ts";
 
 /** @stability experimental */
