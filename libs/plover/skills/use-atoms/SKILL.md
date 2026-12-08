@@ -40,4 +40,4 @@ Build them with `Atom.runtime(layer)`. plover adds the browser's tracer to every
 - Adding a tracer to an atom runtime. plover already registers one.
 - Reading an atom on the server. A subscription does not run there.
 
-This skill describes [`libs/plover/src/shared/atom`](../../src/shared/atom), [`libs/plover/src/app/atom.ts`](../../src/app/atom.ts) and [`apps/plover-todo/src/entities/count`](../../../../apps/plover-todo/src/entities/count).
+This skill describes [`libs/plover/src/atom`](../../src/atom), [`libs/plover/src/atom.ts`](../../src/atom.ts) and [`apps/plover-todo/src/shared/count`](../../../../apps/plover-todo/src/shared/count).

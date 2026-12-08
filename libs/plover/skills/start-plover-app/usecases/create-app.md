@@ -1,3 +1,7 @@
+---
+description: Read when creating a new plover app, from an empty directory to a built Worker.
+---
+
 # Create an app
 
 This takes an app from an empty directory to a built Worker. Create it in `apps/<name>` of the masseater.dev monorepo, and compare each file with the sample app.

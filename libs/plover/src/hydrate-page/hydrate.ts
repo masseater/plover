@@ -1,0 +1,35 @@
+import { Effect, Layer, pipe } from "effect";
+import type { Cause, Fiber, Schema } from "effect";
+
+import { registryLayer } from "#/atom/index.ts";
+import type { App } from "#/model/index.ts";
+import type { UnsupportedService } from "#/remote.ts";
+import { base } from "#/remotes/index.ts";
+
+import { routerOf } from "./document-router.ts";
+import { hydrated } from "./hydration.ts";
+import { remoteLayer } from "./remote-layer.ts";
+import { telemetryLayer } from "./telemetry.ts";
+
+/** @stability experimental */
+export type StartFailure = Schema.SchemaError | Cause.NoSuchElementError | UnsupportedService;
+
+/** @internal */
+export const hydrate = <Shown extends Readonly<{ _tag: string }>>(
+  definition: App<Shown>,
+): Effect.Effect<never, StartFailure> => {
+  const { routes, published = false } = definition;
+  return pipe(
+    hydrated(definition),
+    Layer.provide(registryLayer),
+    Layer.provide(remoteLayer),
+    Layer.provide(routerOf(routes, base, published)),
+    Layer.provide(telemetryLayer),
+    Layer.launch,
+  );
+};
+
+/** @internal */
+export const start = <Shown extends Readonly<{ _tag: string }>>(
+  definition: App<Shown>,
+): Fiber.Fiber<never, StartFailure> => Effect.runFork(hydrate(definition));

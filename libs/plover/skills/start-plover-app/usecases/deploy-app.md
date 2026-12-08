@@ -1,3 +1,7 @@
+---
+description: Read when writing the Alchemy stack that deploys and traces a plover app.
+---
+
 # Deploy an app
 
 The Worker is deployed by an Alchemy stack inside the app. Create it with `website` from `@masseater.dev/plover/stack`, which sets the compatibility date, the 404 page and Workers Traces, and trace the stack.

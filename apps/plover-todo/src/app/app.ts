@@ -1,6 +1,6 @@
 import { page, pages } from "@masseater.dev/plover";
 
-import { AboutPage, BrokenPage, TodosPage } from "#/pages/todos/index.ts";
+import { AboutPage, BrokenPage, TodosPage } from "#/features/todos/index.ts";
 import { TodoRoute } from "#/shared/config/index.ts";
 
 const SITE = {

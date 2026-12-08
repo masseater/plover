@@ -20,15 +20,15 @@
     "#/*": "./src/*"
   },
   "exports": {
-    ".": "./src/app/index.ts",
-    "./atom": "./src/app/atom.ts",
-    "./client": "./src/app/client.ts",
-    "./worker": "./src/app/worker.ts",
-    "./vite": "./src/app/vite.ts",
-    "./register": "./src/app/register.ts",
-    "./bridge": "./src/app/bridge.ts",
-    "./stack": "./src/app/stack.ts",
-    "./worker-startup": "./src/app/worker-startup.ts"
+    ".": "./src/index.ts",
+    "./atom": "./src/atom.ts",
+    "./client": "./src/client.ts",
+    "./worker": "./src/worker.ts",
+    "./vite": "./src/vite.ts",
+    "./register": "./src/register.ts",
+    "./bridge": "./src/bridge.ts",
+    "./stack": "./src/stack.ts",
+    "./worker-startup": "./src/worker-startup.ts"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:stack",

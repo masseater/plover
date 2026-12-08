@@ -1,0 +1,93 @@
+import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { tailRuntimeEnv } from "@r_masseater/masseater-utils/vitest-otlp/workers";
+import {
+  Array as Arr,
+  Effect,
+  FileSystem,
+  ManagedRuntime,
+  Path,
+  String as Str,
+  pipe,
+} from "effect";
+import type { PlatformError } from "effect/PlatformError";
+import { Miniflare } from "miniflare";
+
+import { heldBySuite, reopenable } from "#/miniflare.ts";
+
+export type Source = Readonly<{ migrations: string; tables: readonly string[] }>;
+
+export type Database = Awaited<ReturnType<Miniflare["getD1Database"]>>;
+
+export type D1 = Readonly<{
+  database: Effect.Effect<Database>;
+  resetDatabase: Effect.Effect<void>;
+  closeDatabase: Effect.Effect<void>;
+}>;
+
+const services = ManagedRuntime.make(nodeServices);
+
+const BINDING = "DB";
+const BREAKPOINT = "--> statement-breakpoint";
+const EMPTY_WORKER = "export default { fetch: () => new Response(null) };";
+
+const statementsIn = (sql: string): readonly string[] =>
+  pipe(sql, Str.split(BREAKPOINT), Arr.map(Str.trim), Arr.filter(Str.isNonEmpty));
+
+const migrationStatements = Effect.fn("d1Test.migrations")(function* migrationStatements(
+  migrations: string,
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const folder = yield* path.fromFileUrl(new URL(migrations));
+  const names = yield* fileSystem.readDirectory(folder);
+  const readMigration = (name: string): Effect.Effect<string, PlatformError> =>
+    fileSystem.readFileString(path.join(folder, name, "migration.sql"));
+  const files = yield* pipe(
+    names,
+    Arr.sortWith((name: string) => name, Str.Order),
+    (items) => Effect.forEach(items, readMigration, { concurrency: 1 }),
+  );
+  return pipe(files, Arr.flatMap(statementsIn));
+});
+
+const runAll = (database: Database, statements: readonly string[]): Effect.Effect<void> =>
+  Effect.forEach(statements, (sql) => Effect.promise(() => database.prepare(sql).run()), {
+    concurrency: 1,
+    discard: true,
+  });
+
+const deletions = (tables: readonly string[]): readonly string[] =>
+  pipe(
+    tables,
+    Arr.map((table) => `DELETE FROM ${table}`),
+  );
+
+export const makeD1 = (source: Source): D1 => {
+  const opened = reopenable({
+    make: () =>
+      new Miniflare({
+        modules: true,
+        script: EMPTY_WORKER,
+        d1Databases: [BINDING],
+        unsafeRuntimeEnv: tailRuntimeEnv,
+      }),
+    prepare: (miniflare) =>
+      Effect.gen(function* migrate() {
+        const found = yield* Effect.promise(() => miniflare.getD1Database(BINDING));
+        const statements = yield* Effect.promise(() =>
+          services.runPromise(migrationStatements(source.migrations).pipe(Effect.orDie)),
+        );
+        yield* runAll(found, statements);
+        return found;
+      }),
+  });
+  heldBySuite(opened);
+  const database = opened.current;
+  return {
+    database,
+    resetDatabase: database.pipe(
+      Effect.flatMap((found) => runAll(found, deletions(source.tables))),
+    ),
+    closeDatabase: opened.close,
+  };
+};

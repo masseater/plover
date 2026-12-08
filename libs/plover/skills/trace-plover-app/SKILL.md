@@ -94,4 +94,4 @@ Use the trace ID of the browser span. Requests from many clicks overlap in time.
 
 Check the `_otlp` paths first. The Worker must serve `POST <base>_otlp/v1/traces` and `<base>_otlp/v1/logs`, and the Worker accepts only same-origin `POST` requests on them.
 
-This skill describes [`libs/plover/src/features/serve-worker/model/telemetry.ts`](../../src/features/serve-worker/model/telemetry.ts), [`libs/plover/src/features/hydrate-page`](../../src/features/hydrate-page) and [`apps/plover-todo/src/app/todos.test.ts`](../../../../apps/plover-todo/src/app/todos.test.ts).
+This skill describes [`libs/plover/src/serve-worker/telemetry.ts`](../../src/serve-worker/telemetry.ts), [`libs/plover/src/hydrate-page`](../../src/hydrate-page) and [`apps/plover-todo/src/app/todos.test.ts`](../../../../apps/plover-todo/src/app/todos.test.ts).

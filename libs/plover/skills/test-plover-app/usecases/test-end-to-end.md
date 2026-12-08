@@ -1,3 +1,7 @@
+---
+description: Read when testing a plover app end to end.
+---
+
 # Test an app end to end
 
 Copy the structure of the sample app's test and support module.

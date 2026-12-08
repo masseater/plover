@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 
-import { AddTodo, ListTodos, TodoMessage } from "#/entities/todo/index.ts";
+import { AddTodo, ListTodos, TodoMessage } from "#/shared/todo/index.ts";
 
 import { TodoStore } from "./todo-store.ts";
 

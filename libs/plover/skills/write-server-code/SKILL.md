@@ -245,4 +245,4 @@ The browser bundle contains the declaration module. Put keys and tokens only in 
 
 plover already serves every query and command at `<base>_api/<key>`. A second endpoint is a second source of truth for the same types. When something other than the app's own browser must call the Worker, add an HTTP route to the `http` option of `server` instead.
 
-This skill describes [`libs/plover/src/features/split-build`](../../src/features/split-build), [`libs/plover/src/features/serve-worker`](../../src/features/serve-worker), [`libs/plover/src/shared/lib/remote.ts`](../../src/shared/lib/remote.ts) and [`apps/plover-todo/src`](../../../../apps/plover-todo/src).
+This skill describes [`libs/plover/src/split-build`](../../src/split-build), [`libs/plover/src/serve-worker`](../../src/serve-worker), [`libs/plover/src/remote.ts`](../../src/remote.ts) and [`apps/plover-todo/src`](../../../../apps/plover-todo/src).

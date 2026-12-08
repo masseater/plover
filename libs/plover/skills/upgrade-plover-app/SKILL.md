@@ -43,4 +43,4 @@ Delete it. The apps move now, and an alias hides the apps that were missed.
 
 The next AI that opens an app finds a build error with no explanation. Write the entry in the same change.
 
-This skill describes [`libs/plover/src/app`](../../src/app).
+This skill describes [`libs/plover/src`](../../src).

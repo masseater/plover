@@ -8,8 +8,8 @@
     "#/*": "./src/*"
   },
   "exports": {
-    ".": "./src/features/build-pattern/index.ts",
-    "./column": "./src/entities/search-key/index.ts"
+    ".": "./src/build-pattern/index.ts",
+    "./column": "./src/search-key/index.ts"
   },
   "dependencies": {
     "drizzle-orm": "catalog:stack",

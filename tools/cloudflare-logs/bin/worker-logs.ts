@@ -1,3 +1,3 @@
-import { runWorkerLogs } from "#/app/worker-logs-command.ts";
+import { runWorkerLogs } from "#/worker-logs-command.ts";
 
 runWorkerLogs();

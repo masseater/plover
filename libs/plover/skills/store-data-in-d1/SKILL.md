@@ -89,4 +89,4 @@ A bare `D1.Database` is placed by Cloudflare. Use `japanDatabase`.
 
 `withTransaction` does not exist on this driver. Use `batch`.
 
-This skill describes [`infra/cloudflare-account/src/features/relocate-database`](../../../../infra/cloudflare-account/src/features/relocate-database) and [`libs/d1-test/AGENTS.md`](../../../d1-test/AGENTS.md).
+This skill describes [`infra/cloudflare-account/src/relocate-database`](../../../../infra/cloudflare-account/src/relocate-database) and [`libs/d1-test/AGENTS.md`](../../../d1-test/AGENTS.md).

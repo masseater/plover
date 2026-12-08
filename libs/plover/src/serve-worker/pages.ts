@@ -1,0 +1,52 @@
+import { Array as Arr, Layer, Option, pipe } from "effect";
+import type { HttpRouter } from "effect/http";
+import { HtmlServer } from "effect/ui/html";
+import { layerHttp } from "effect/ui/html/HtmlServerHttp";
+
+import type { ReactiveServices } from "#/atom/index.ts";
+import { apps, template } from "#/implementations/index.ts";
+import type { AnyApp, Remote } from "#/model/index.ts";
+import { base } from "#/remotes/index.ts";
+
+import { problemAnswersLayer } from "./problem-answers.ts";
+
+const FAILED = 500;
+const MISSING = 404;
+const OK = 200;
+
+type ShellModel = Readonly<{ failed: boolean }>;
+
+const statusOf =
+  (missing: AnyApp["missing"]) =>
+  (route: Readonly<{ _tag: string }>, { model }: HtmlServer.Rendered<ShellModel>): number => {
+    const failed = pipe(
+      Option.fromUndefinedOr(model),
+      Option.match({ onNone: () => true, onSome: (shown) => shown.failed }),
+    );
+    if (failed) {
+      return FAILED;
+    }
+    if (missing(route)) {
+      return MISSING;
+    }
+    return OK;
+  };
+
+const pageOf = ({
+  root,
+  routes,
+  missing,
+}: AnyApp): Layer.Layer<never, never, Remote | ReactiveServices | HttpRouter.HttpRouter> =>
+  layerHttp(root, {
+    routes,
+    base,
+    document: (rendered) => HtmlServer.document(template, rendered),
+    status: statusOf(missing),
+  });
+
+/** @internal */
+export const pagesLayer: Layer.Layer<
+  never,
+  never,
+  Remote | ReactiveServices | HttpRouter.HttpRouter
+> = Layer.mergeAll(problemAnswersLayer, ...pipe(apps, Arr.map(pageOf)));
