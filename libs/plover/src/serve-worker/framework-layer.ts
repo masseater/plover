@@ -11,7 +11,10 @@ import { siteFilesLayer } from "./site-files.ts";
 import { speculationRulesFor } from "./speculation-rules.ts";
 import { telemetryLayer } from "./telemetry.ts";
 
-/** @hime5 plover.framework-layer.framework-layer @internal */
+/**
+ * @hime5 plover.framework-layer.framework-layer
+ * @internal
+ */
 export const frameworkLayer = Layer.mergeAll(
   restLayer,
   rpcLayer,

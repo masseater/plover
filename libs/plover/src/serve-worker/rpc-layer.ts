@@ -14,6 +14,7 @@ import { sameOriginOnly } from "./same-origin.ts";
 
 type Handler<Self> = Layer.Layer<Rpc.Handler<string>, never, Self>;
 
+/** @hime5 plover.rpc-layer.served */
 interface Served {
   readonly rpc: StreamRpc<unknown, unknown>;
   readonly handler: Handler<Remote>;
@@ -67,7 +68,10 @@ const servedOf = (
     }),
   );
 
-/** @hime5 plover.rpc-layer.rpc-layer @internal */
+/**
+ * @hime5 plover.rpc-layer.rpc-layer
+ * @internal
+ */
 export const rpcLayer: Layer.Layer<never, UnsupportedService, HttpRouter.HttpRouter | Remote> =
   Layer.unwrap(
     Effect.forEach(services, servedOf, { concurrency: 1 }).pipe(

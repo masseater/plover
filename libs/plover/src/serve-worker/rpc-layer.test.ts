@@ -18,10 +18,13 @@ import {
 
 import { rpcLayer } from "./rpc-layer.ts";
 
+/** @hime5 plover.rpc-layer.test.nothing */
 const Nothing = Schema.Struct({});
 
+/** @hime5 plover.rpc-layer.test.mode */
 const Mode = Schema.Struct({ mode: Schema.Literals(["ok", "fail", "die"]) });
 
+/** @hime5 plover.rpc-layer.test.group */
 const group = RpcGroup.make(
   Rpc.make(Live.key, { payload: Nothing, success: Schema.Finite, stream: true }),
   Rpc.make(Watch.key, { payload: Nothing, success: Schema.Finite, stream: true }),

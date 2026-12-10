@@ -11,7 +11,10 @@ const SITE = {
   colorScheme: "light",
 } as const;
 
-/** @hime5 plover-todo.app.app @stability experimental */
+/**
+ * @hime5 plover-todo.app.app
+ * @stability experimental
+ */
 export const app = pages(TodoRoute, {
   pages: {
     Home: page(TodosPage, {

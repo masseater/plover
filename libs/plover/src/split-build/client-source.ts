@@ -9,7 +9,10 @@ import type { Generated, Sources } from "./source-context.ts";
 /** @hime5 plover.client-source.client-runtime */
 const CLIENT_RUNTIME = "@masseater.dev/plover/client";
 
-/** @internal */
+/**
+ * @hime5 plover.client-source.client-module
+ * @internal
+ */
 export interface ClientModule {
   readonly app: string;
   readonly styles: readonly string[];

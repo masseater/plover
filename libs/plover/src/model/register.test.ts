@@ -16,6 +16,7 @@ import type {
 
 import type { Needs, Remote, ServerLayer, ServerOut } from "./register.ts";
 
+/** @hime5 plover.register.test.registered */
 type Registered = Probe | Live | Add | Watch | Fire | Greeting | Catalog | Feed | Drip;
 
 test("registered services are what the browser calls, and the Worker only provides what its server layers need", () => {

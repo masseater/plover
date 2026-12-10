@@ -43,14 +43,20 @@ const metricsLayer: Layer.Layer<OtlpExporter.Flusher> = OtlpMetrics.layer({
   Layer.provide(Layer.succeed(FetchHttpClient.Fetch)(receivedInProcess)),
 );
 
-/** @hime5 plover.worker-metrics.metrics-receiver @internal */
+/**
+ * @hime5 plover.worker-metrics.metrics-receiver
+ * @internal
+ */
 export const metricsReceiver: Layer.Layer<never, never, HttpRouter.HttpRouter> = HttpRouter.add(
   "POST",
   metricsPath(base),
   received,
 );
 
-/** @hime5 plover.worker-metrics.metrics @internal */
+/**
+ * @hime5 plover.worker-metrics.metrics
+ * @internal
+ */
 export const metrics: Effect.Effect<Effect.Effect<void>, never, Scope.Scope> = Layer.build(
   metricsLayer,
 ).pipe(Effect.map((built) => Context.get(built, OtlpExporter.Flusher).flush));

@@ -56,12 +56,16 @@ const NO_ARGS = "{}";
 /** @hime5 plover.rest-layer.bad-args */
 const BAD_ARGS = "The arguments do not fit the service's schema";
 
+/** @hime5 plover.rest-layer.problem */
 const Problem = Schema.Struct({ title: Schema.String, status: Schema.Finite });
 
+/** @hime5 plover.rest-layer.request */
 type Request = HttpServerRequest.HttpServerRequest;
 
+/** @hime5 plover.rest-layer.response */
 type Response = HttpServerResponse.HttpServerResponse;
 
+/** @hime5 plover.rest-layer.routed */
 type Routed = HttpRouter.HttpRouter | Remote;
 
 const paramOf = (request: Request, name: string): Option.Option<string> =>
@@ -258,7 +262,10 @@ const routesOf = (endpoints: readonly AnyEndpoint[]): Layer.Layer<never, never, 
   return Layer.mergeAll(Layer.empty, ...routes).pipe(Layer.provide(sameOriginOnly.layer));
 };
 
-/** @hime5 plover.rest-layer.rest-layer @internal */
+/**
+ * @hime5 plover.rest-layer.rest-layer
+ * @internal
+ */
 export const restLayer: Layer.Layer<never, UnsupportedService, HttpRouter.HttpRouter | Remote> =
   Layer.unwrap(
     Effect.forEach(services, endpointsOf, { concurrency: 1 }).pipe(

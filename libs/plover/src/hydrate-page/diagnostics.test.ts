@@ -6,8 +6,10 @@ import { expect, test } from "vite-plus/test";
 
 import { diagnostics } from "./diagnostics.ts";
 
+/** @hime5 plover.diagnostics.test.player-message */
 const PlayerMessage = UiSchema.TaggedEnum({ Ignored: {} });
 
+/** @hime5 plover.diagnostics.test.parent-message */
 const ParentMessage = UiSchema.TaggedEnum({ ClickedRekey: {}, ClickedCount: {} });
 
 const Player = Component.define({
@@ -40,8 +42,10 @@ const Parent = Component.define({
     ),
 });
 
+/** @hime5 plover.diagnostics.test.emitted */
 type Emitted = Readonly<{ eventName: string; attributes: Attributes }>;
 
+/** @hime5 plover.diagnostics.test.sinks */
 type Sinks = Readonly<{
   log: MessageLog.MessageLog;
   problems: (problem: Query.Problem.Any) => void;

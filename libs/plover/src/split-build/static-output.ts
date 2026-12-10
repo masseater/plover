@@ -18,9 +18,13 @@ const HEADERS_FILE = "_headers";
 /** @hime5 plover.static-output.not-assets */
 const NOT_ASSETS = [HEADERS_FILE, "_redirects", ".assetsignore"];
 
+/** @hime5 plover.static-output.files */
 type Files = FileSystem.FileSystem | Path.Path;
 
-/** @internal */
+/**
+ * @hime5 plover.static-output.built-app
+ * @internal
+ */
 export interface BuiltApp {
   readonly root: string;
   readonly worker: string;

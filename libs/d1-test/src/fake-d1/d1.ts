@@ -14,10 +14,12 @@ import { Miniflare } from "miniflare";
 
 import { heldByWorker, reopenable } from "#/miniflare.ts";
 
+/** @hime5 d1-test.d1.source */
 export type Source = Readonly<{ migrations: string; tables: readonly string[] }>;
 
 export type Database = Awaited<ReturnType<Miniflare["getD1Database"]>>;
 
+/** @hime5 d1-test.d1.handle */
 export type D1 = Readonly<{
   database: Effect.Effect<Database>;
   resetDatabase: Effect.Effect<void>;

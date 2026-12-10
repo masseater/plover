@@ -16,10 +16,16 @@ import type { Browser, Page } from "playwright-core";
 
 import { ROOT, appOptions } from "./todos.test.support.ts";
 
-/** @hime5 plover-todo.login.test.support.host @internal */
+/**
+ * @hime5 plover-todo.login.test.support.host
+ * @internal
+ */
 export const HOST = "plover-todo.test";
 
-/** @hime5 plover-todo.login.test.support.person @internal */
+/**
+ * @hime5 plover-todo.login.test.support.person
+ * @internal
+ */
 export const PERSON = "person@example.com";
 
 /** @hime5 plover-todo.login.test.support.migration */
@@ -38,19 +44,29 @@ const TEXT_FILE = /Text: (?<file>\S+)/u;
 /** @hime5 plover-todo.login.test.support.link */
 const LINK = /https?:\/\/\S+\/_auth\/magic-link\/verify\S+/u;
 
-/** @internal */
+/**
+ * @hime5 plover-todo.login.test.support.chunk
+ * @internal
+ */
 export type Chunk = Readonly<{ toString: () => string }>;
 
-/** @internal */
+/**
+ * @hime5 plover-todo.login.test.support.stdout
+ * @internal
+ */
 export interface Stdout {
   readonly on: (event: "data", listener: (chunk: Chunk) => void) => unknown;
 }
 
+/** @hime5 plover-todo.login.test.support.database */
 interface Database {
   readonly prepare: (statement: string) => Readonly<{ run: () => Promise<unknown> }>;
 }
 
-/** @internal */
+/**
+ * @hime5 plover-todo.login.test.support.mailbox
+ * @internal
+ */
 export interface Mailbox {
   readonly files: () => readonly string[];
   readonly listen: (stdout: Stdout) => void;
@@ -95,7 +111,10 @@ const migrated = (
     yield* pipe(statementsOf(sql), Effect.forEach(ran(db), { concurrency: 1, discard: true }));
   });
 
-/** @internal */
+/**
+ * @hime5 plover-todo.login.test.support.signed
+ * @internal
+ */
 export type Signed = Readonly<{ mail: Mailbox; url: URL }>;
 
 const started =
@@ -115,7 +134,10 @@ const started =
       },
     });
 
-/** @hime5 plover-todo.login.test.support.with-login @internal */
+/**
+ * @hime5 plover-todo.login.test.support.with-login
+ * @internal
+ */
 export const withLogin: Effect.Effect<
   Signed,
   PlatformError.PlatformError,

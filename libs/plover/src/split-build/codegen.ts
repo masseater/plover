@@ -9,27 +9,39 @@ import {
   pipe,
 } from "effect";
 
-/** @internal */
+/**
+ * @hime5 plover.codegen.resolved-service
+ * @internal
+ */
 export interface ResolvedService {
   readonly id: string;
   readonly name: string;
   readonly source: string;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.codegen.layer-export
+ * @internal
+ */
 export interface LayerExport {
   readonly file: string;
   readonly name: string;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.codegen.services-module
+ * @internal
+ */
 export interface ServicesModule {
   readonly services: readonly ResolvedService[];
   readonly base: string;
   readonly service: string;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.codegen.server-module
+ * @internal
+ */
 export interface ServerModule {
   readonly layers: readonly LayerExport[];
   readonly apps: readonly string[];
@@ -37,7 +49,10 @@ export interface ServerModule {
   readonly version: string;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.codegen.types-module
+ * @internal
+ */
 export interface TypesModule {
   readonly services: readonly ResolvedService[];
   readonly layers: readonly LayerExport[];
@@ -46,12 +61,16 @@ export interface TypesModule {
   readonly app: boolean;
 }
 
+/** @hime5 plover.codegen.binding */
 interface Binding {
   readonly source: string;
   readonly member: string;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.codegen.code
+ * @internal
+ */
 export type Code = Effect.Effect<string, Schema.SchemaError>;
 
 /** @internal */

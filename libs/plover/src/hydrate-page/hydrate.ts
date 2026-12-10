@@ -12,7 +12,10 @@ import { hydrated } from "./hydration.ts";
 import { remoteLayer } from "./remote-layer.ts";
 import { telemetryLayer } from "./telemetry.ts";
 
-/** @stability experimental */
+/**
+ * @hime5 plover.hydrate.start-failure
+ * @stability experimental
+ */
 export type StartFailure = Schema.SchemaError | Cause.NoSuchElementError | UnsupportedService;
 
 /** @internal */

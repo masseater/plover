@@ -22,7 +22,10 @@ const WIDTH = /\swidth=/u;
 /** @hime5 plover.page-checks.height */
 const HEIGHT = /\sheight=/u;
 
-/** @internal */
+/**
+ * @hime5 plover.page-checks.checked
+ * @internal
+ */
 export interface Checked {
   readonly page: string;
   readonly title: Option.Option<string>;
@@ -64,6 +67,7 @@ export const checkedPage = (page: string, html: string): Checked => {
   return { page, title, problems };
 };
 
+/** @hime5 plover.page-checks.titled */
 interface Titled {
   readonly page: string;
   readonly text: string;

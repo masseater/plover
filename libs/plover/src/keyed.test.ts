@@ -4,6 +4,7 @@ import { expect, test } from "vite-plus/test";
 import { Command } from "./command.ts";
 import { Query } from "./query.ts";
 
+/** @hime5 plover.keyed.test.unkeyed */
 interface Unkeyed {
   readonly unkeyed: unique symbol;
 }

@@ -8,7 +8,10 @@ export class Catalog extends Query.Service<Catalog>()("Catalog", {
   staleTime: "1 minute",
 }) {}
 
-/** @hime5 plover.catalog.double.catalog-live @stability experimental */
+/**
+ * @hime5 plover.catalog.double.catalog-live
+ * @stability experimental
+ */
 export const CatalogLive = Catalog.toLayer(
   Effect.succeed(({ shelf }: Readonly<{ shelf: string }>) =>
     Effect.succeed([`${shelf}-1`, `${shelf}-2`]),

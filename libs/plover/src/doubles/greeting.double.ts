@@ -9,7 +9,10 @@ export class Greeting extends Query.Service<Greeting>()("Greeting", {
   staleTime: 0,
 }) {}
 
-/** @hime5 plover.greeting.double.greeting-live @stability experimental */
+/**
+ * @hime5 plover.greeting.double.greeting-live
+ * @stability experimental
+ */
 export const GreetingLive = Greeting.toLayer(
   Effect.gen(function* build() {
     const { name } = yield* Greeter;

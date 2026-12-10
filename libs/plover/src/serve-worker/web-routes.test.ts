@@ -21,6 +21,7 @@ const routes = webRoutes([
 /** @hime5 plover.web-routes.test.open-handler */
 const openHandler = Effect.sync(() => HttpRouter.toWebHandler(routes, { disableLogger: true }));
 
+/** @hime5 plover.web-routes.test.answer */
 type Answer = Readonly<{ status: number; body: string }>;
 
 const read = (response: Response): Effect.Effect<Answer> =>

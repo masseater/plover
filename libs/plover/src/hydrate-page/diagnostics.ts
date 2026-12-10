@@ -15,6 +15,7 @@ const FRAME_BUDGET = "16 millis";
 /** @hime5 plover.diagnostics.key */
 const KEY = /\[[^\]]*\]$/u;
 
+/** @hime5 plover.diagnostics.problem-attributes */
 const ProblemAttributes = Schema.Struct({
   "plover.query.problem": Schema.String,
   "plover.query.message": Schema.String,
@@ -31,8 +32,10 @@ const ProblemAttributes = Schema.Struct({
 
 const decodeProblem = Schema.decodeUnknownOption(ProblemAttributes);
 
+/** @hime5 plover.diagnostics.lifecycle */
 type Lifecycle = MessageLog.Mounted | MessageLog.Unmounted;
 
+/** @hime5 plover.diagnostics.seen */
 type Seen = Readonly<{
   mounted: Option.Option<MessageLog.Mounted>;
   unmounted: Option.Option<MessageLog.Unmounted>;
@@ -41,8 +44,10 @@ type Seen = Readonly<{
 /** @hime5 plover.diagnostics.nothing-seen */
 const NOTHING_SEEN: Seen = { mounted: Option.none(), unmounted: Option.none() };
 
+/** @hime5 plover.diagnostics.watch */
 type Watch = Readonly<{ fact: number; seen: HashMap.HashMap<string, Seen> }>;
 
+/** @hime5 plover.diagnostics.observed */
 type Observed = Readonly<{ watch: Watch; again: Option.Option<MessageLog.Mounted> }>;
 
 const warn = (eventName: string, attributes: Attributes): void => {
@@ -154,5 +159,8 @@ export const diagnostics = (
     ),
   );
 
-/** @hime5 plover.diagnostics.diagnostics-layer @internal */
+/**
+ * @hime5 plover.diagnostics.diagnostics-layer
+ * @internal
+ */
 export const diagnosticsLayer: Layer.Layer<never> = diagnostics(warn);

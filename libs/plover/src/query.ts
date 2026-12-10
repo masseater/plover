@@ -110,5 +110,8 @@ function StreamService<Self>(): (...given: readonly never[]) => unknown {
   return keyed("Query.StreamService", EffectQuery.StreamService<Self>());
 }
 
-/** @hime5 plover.query.query @stability experimental */
+/**
+ * @hime5 plover.query.query
+ * @stability experimental
+ */
 export const Query = { Service, InfiniteService, StreamService } as const;

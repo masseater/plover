@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import type { Component, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+/** @hime5 plover.plain.stateless */
 const Stateless = Schema.Struct({});
 
 /** @stability experimental */

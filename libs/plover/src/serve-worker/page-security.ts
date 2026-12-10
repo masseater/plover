@@ -12,6 +12,7 @@ import { base } from "#/remotes/index.ts";
 /** @internal */
 export type Declared = Pick<AnyApp, "csp" | "published">;
 
+/** @hime5 plover.page-security.choose */
 type Choose = (sources: PageSources) => readonly string[] | undefined;
 
 const declaredIn =

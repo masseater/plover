@@ -1,3 +1,7 @@
+---
+description: Explains how plover's query declarations, server layers, and build pipeline work internally. Read when explaining the design or changing the framework.
+---
+
 # How plover works
 
 Read this when you must explain the design to a person, or when you change the framework itself.

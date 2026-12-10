@@ -6,6 +6,7 @@ import { heldByWorker, reopenable } from "#/miniflare.ts";
 
 export type Bucket = Awaited<ReturnType<Miniflare["getR2Bucket"]>>;
 
+/** @hime5 d1-test.r2.handle */
 export type R2 = Readonly<{
   bucket: Effect.Effect<Bucket>;
   objectCount: Effect.Effect<number>;

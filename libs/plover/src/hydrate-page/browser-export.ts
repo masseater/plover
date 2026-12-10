@@ -33,8 +33,10 @@ const SUCCEEDED: ExportResult = { code: ExportResultCode.SUCCESS };
 /** @internal */
 export type Bytes<Item> = (items: readonly Item[]) => number;
 
+/** @hime5 plover.browser-export.done */
 type Done = (result: ExportResult) => void;
 
+/** @hime5 plover.browser-export.start */
 type Start = (done: Done) => void;
 
 const isTooBig = <Item>(items: readonly Item[], bytes: Bytes<Item>): boolean =>

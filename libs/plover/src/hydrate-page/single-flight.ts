@@ -8,7 +8,10 @@ import { jsonText } from "#/remote.ts";
 /** @hime5 plover.single-flight.keep-milliseconds */
 const KEEP_MILLISECONDS = 10_000;
 
-/** @internal */
+/**
+ * @hime5 plover.single-flight.shelf
+ * @internal
+ */
 export type Shelf = MutableHashMap.MutableHashMap<string, Readonly<{ body: string; at: number }>>;
 
 type Wanted = (typeof Refresh.Type)[number];

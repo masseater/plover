@@ -1,7 +1,9 @@
 import { Array as Arr, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
+/** @hime5 plover.ssr-report.shipped */
 const Shipped = Schema.Array(Schema.Unknown);
 
+/** @hime5 plover.ssr-report.component-entry */
 const ComponentEntry = Schema.Struct({
   queries: Schema.optional(Schema.Record(Schema.String, Shipped)),
 });
@@ -10,7 +12,10 @@ const decodeComponent = Schema.decodeUnknownOption(ComponentEntry);
 
 const decodeDeferred = Schema.decodeUnknownOption(Schema.Array(Schema.String));
 
-/** @internal */
+/**
+ * @hime5 plover.ssr-report.ssr-report
+ * @internal
+ */
 export interface SsrReport {
   readonly deferredQueries: readonly string[];
   readonly deferredLayers: readonly string[];

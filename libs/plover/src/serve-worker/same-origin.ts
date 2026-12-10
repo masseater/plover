@@ -10,7 +10,10 @@ const isWebRequest = (source: object): source is Request => source instanceof Re
 const fromAnotherSite = (request: HttpServerRequest.HttpServerRequest): boolean =>
   pipe(Option.liftPredicate(request.source, isWebRequest), Option.exists(writesFromAnotherSite));
 
-/** @hime5 plover.same-origin.same-origin-only @internal */
+/**
+ * @hime5 plover.same-origin.same-origin-only
+ * @internal
+ */
 export const sameOriginOnly = HttpRouter.middleware((handle) =>
   pipe(
     HttpServerRequest.HttpServerRequest,

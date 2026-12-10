@@ -115,7 +115,10 @@ const health = HttpRouter.route(
   HttpServerResponse.json({ status: "ok", version }, { headers: NO_STORE }).pipe(Effect.orDie),
 );
 
-/** @hime5 plover.site-files.site-files-layer @internal */
+/**
+ * @hime5 plover.site-files.site-files-layer
+ * @internal
+ */
 export const siteFilesLayer: Layer.Layer<never, never, HttpRouter.HttpRouter> = HttpRouter.addAll([
   health,
   ...pipe(

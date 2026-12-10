@@ -14,7 +14,10 @@ import { service } from "#/remotes/index.ts";
 import { tracing } from "./telemetry.ts";
 import { metrics, metricsReceiver } from "./worker-metrics.ts";
 
-/** @internal */
+/**
+ * @hime5 plover.declaration.fetch
+ * @internal
+ */
 export interface Fetch {
   readonly fetch: Effect.Effect<
     HttpServerResponse.HttpServerResponse,
@@ -23,7 +26,10 @@ export interface Fetch {
   >;
 }
 
-/** @stability experimental */
+/**
+ * @hime5 plover.declaration.plover-worker
+ * @stability experimental
+ */
 export type PloverWorker = Effect.Effect<Declared & Rpc<Fetch>, never, Providers> &
   Named<string> &
   PlatformIdentity;

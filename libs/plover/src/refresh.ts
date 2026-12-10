@@ -4,27 +4,43 @@ import { Query } from "effect/ui";
 import { plainQueryOf } from "./remote.ts";
 import type { RemoteService } from "./remote.ts";
 
-/** @hime5 plover.refresh.refresh-header @internal */
+/**
+ * @hime5 plover.refresh.refresh-header
+ * @internal
+ */
 export const REFRESH_HEADER = "x-plover-refresh";
 
-/** @internal */
+/**
+ * @hime5 plover.refresh.wanted
+ * @internal
+ */
 export const Wanted = Schema.Struct({ key: Schema.String, args: Schema.String });
 
-/** @internal */
+/**
+ * @hime5 plover.refresh.refresh
+ * @internal
+ */
 export const Refresh = Schema.Array(Wanted);
 
-/** @internal */
+/**
+ * @hime5 plover.refresh.refreshed
+ * @internal
+ */
 export const Refreshed = Schema.Struct({
   value: Schema.String,
   refreshed: Schema.Array(Schema.Struct({ ...Wanted.fields, body: Schema.String })),
 });
 
-/** @internal */
+/**
+ * @hime5 plover.refresh.target
+ * @internal
+ */
 export interface Target {
   readonly query: RemoteService<unknown, unknown, unknown>;
   readonly args: unknown;
 }
 
+/** @hime5 plover.refresh.issuer */
 interface Issuer {
   readonly make: (args: unknown) => unknown;
 }
@@ -32,6 +48,7 @@ interface Issuer {
 const isIssuer = (service: unknown): service is Issuer =>
   Predicate.hasProperty(service, "make") && Predicate.isFunction(service.make);
 
+/** @hime5 plover.refresh.declared */
 const Declared = Schema.Struct({
   invalidates: Schema.Array(Schema.Unknown),
   optimistic: Schema.Array(Schema.Unknown),
@@ -72,6 +89,7 @@ const wholeQuery = (declared: unknown): Option.Option<Target> =>
     ),
   );
 
+/** @hime5 plover.refresh.entry */
 interface Entry {
   readonly query: unknown;
   readonly args: unknown;

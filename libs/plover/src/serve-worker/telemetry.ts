@@ -18,6 +18,7 @@ import { base, devTelemetry, service } from "#/remotes/index.ts";
 
 import { browserReports } from "./browser-reports.ts";
 
+/** @hime5 plover.telemetry.receive */
 type Receive = (request: Request) => Promise<Response>;
 
 /** @hime5 plover.serve-worker.telemetry.trace-context */
@@ -85,10 +86,16 @@ const tracingLayer: Layer.Layer<never> = Layer.mergeAll(
   Layer.succeed(HttpMiddleware.TracerHeaderFilter)(isTraceContext),
 );
 
-/** @hime5 plover.serve-worker.telemetry.telemetry-layer @internal */
+/**
+ * @hime5 plover.serve-worker.telemetry.telemetry-layer
+ * @internal
+ */
 export const telemetryLayer: Layer.Layer<never, never, HttpRouter.HttpRouter> = receivers;
 
-/** @hime5 plover.serve-worker.telemetry.tracing @internal */
+/**
+ * @hime5 plover.serve-worker.telemetry.tracing
+ * @internal
+ */
 export const tracing: Effect.Effect<void, never, Scope.Scope> = tracingLayer.pipe(
   telemetry,
   Layer.build,

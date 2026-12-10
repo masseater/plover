@@ -52,16 +52,21 @@ const ANY_PORT = 0;
 /** @hime5 plover.prerender.name */
 const NAME = "plover-prerender";
 
+/** @hime5 plover.prerender.answer */
 type Answer = HttpClientResponse.HttpClientResponse;
 
+/** @hime5 plover.prerender.failure */
 type Failure = BuildError | PlatformError.PlatformError | Schema.SchemaError;
 
+/** @hime5 plover.prerender.files */
 type Files = FileSystem.FileSystem | Path.Path;
 
+/** @hime5 plover.prerender.site */
 interface Site {
   readonly client: HttpClient.HttpClient;
 }
 
+/** @hime5 plover.prerender.crawl */
 interface Crawl {
   readonly queue: readonly string[];
   readonly seen: HashSet.HashSet<string>;
@@ -75,7 +80,10 @@ const decodeListing = Schema.decodeUnknownEffect(Listing);
 /** @hime5 plover.prerender.encoder */
 const encoder = new TextEncoder();
 
-/** @internal */
+/**
+ * @hime5 plover.prerender.prerendered
+ * @internal
+ */
 export interface Prerendered {
   readonly written: readonly string[];
   readonly page: Readonly<Record<string, string>>;
@@ -184,6 +192,7 @@ const htmlOf = (site: Site, page: string): Effect.Effect<Option.Option<string>, 
 /** @hime5 plover.prerender.missing-file */
 const MISSING_FILE = "404.html";
 
+/** @hime5 plover.split-build.prerender.missing */
 interface Missing {
   readonly html: string;
   readonly checked: Checked;
@@ -231,6 +240,7 @@ const followed = (state: Crawl, { checked, audits }: Sampled, links: readonly st
   };
 };
 
+/** @hime5 plover.prerender.output */
 interface Output {
   readonly target: PrerenderTarget;
   readonly kept: boolean;

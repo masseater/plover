@@ -12,6 +12,7 @@ import { clientGuard, keys, plover } from "./plugin.ts";
 import { shownOnly } from "./shown-only.ts";
 import { serviceNameOf } from "./sources.ts";
 
+/** @hime5 plover.vite-plugins.plover-options */
 export interface PloverOptions {
   readonly cloudflare?: CloudflareVitePluginOptions;
 }

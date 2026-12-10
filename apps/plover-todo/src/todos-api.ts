@@ -3,7 +3,10 @@ import { HttpRouter, HttpServerResponse } from "effect/http";
 
 import { TodoStore } from "./todo-store.ts";
 
-/** @hime5 plover-todo.todos-api.todos-api @internal */
+/**
+ * @hime5 plover-todo.todos-api.todos-api
+ * @internal
+ */
 export const todosApi = Layer.effectDiscard(
   Effect.gen(function* routes() {
     const router = yield* HttpRouter.HttpRouter;

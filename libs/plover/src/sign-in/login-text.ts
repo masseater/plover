@@ -1,6 +1,9 @@
 import type { ButtonAction, LoginLanguage } from "./login-message.ts";
 
-/** @internal */
+/**
+ * @hime5 plover.login-text.login-text
+ * @internal
+ */
 export interface LoginText {
   readonly email: string;
   readonly send: string;

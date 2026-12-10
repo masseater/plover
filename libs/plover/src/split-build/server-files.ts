@@ -15,19 +15,28 @@ import type { ESTree } from "vite/rolldown/utils";
 
 import { parseSource } from "./parse-source.ts";
 
-/** @hime5 plover.server-files.server-file @internal */
+/**
+ * @hime5 plover.server-files.server-file
+ * @internal
+ */
 export const SERVER_FILE = /\.server\.tsx?$/u;
 
 /** @hime5 plover.server-files.node-modules */
 const NODE_MODULES = "node_modules";
 
-/** @internal */
+/**
+ * @hime5 plover.server-files.service-import
+ * @internal
+ */
 export interface ServiceImport {
   readonly source: string;
   readonly name: string;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.split-build.server-files.server-file
+ * @internal
+ */
 export interface ServerFile {
   readonly file: string;
   readonly layers: readonly string[];
@@ -48,16 +57,19 @@ export class ServerFileError extends taggedError<
 
 type Span = Readonly<Pick<ESTree.Expression, "start" | "end">>;
 
+/** @hime5 plover.server-files.implemented */
 interface Implemented {
   readonly local: string;
   readonly call: Span;
 }
 
+/** @hime5 plover.server-files.exported */
 interface Exported {
   readonly name: string;
   readonly init: Span;
 }
 
+/** @hime5 plover.server-files.scanned */
 interface Scanned {
   readonly imports: ReadonlyMap<string, ServiceImport>;
   readonly implemented: readonly Implemented[];

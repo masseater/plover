@@ -8,7 +8,10 @@ declare module "effect/ui/Command" {
   }
 }
 
-/** @stability experimental */
+/**
+ * @hime5 plover.registry.reactive-services
+ * @stability experimental
+ */
 export type ReactiveServices = AtomRegistry.AtomRegistry | Reactivity.Reactivity;
 
 /** @hime5 plover.registry.shared-reactivity */
@@ -22,5 +25,8 @@ const sharedReactivity = Layer.effect(Reactivity.Reactivity)(
   }),
 );
 
-/** @hime5 plover.registry.registry-layer @internal */
+/**
+ * @hime5 plover.registry.registry-layer
+ * @internal
+ */
 export const registryLayer = Layer.provideMerge(sharedReactivity, AtomRegistry.layer);

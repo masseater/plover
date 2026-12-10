@@ -18,7 +18,10 @@ export class Probe extends Query.Service<Probe>()("Probe", {
   staleTime: 0,
 }) {}
 
-/** @hime5 plover.probe.double.probe-live @stability experimental */
+/**
+ * @hime5 plover.probe.double.probe-live
+ * @stability experimental
+ */
 export const ProbeLive = Probe.toLayer(
   Effect.succeed(({ mode }: Readonly<{ mode: typeof Mode.Type }>) => {
     if (mode === "fail") {

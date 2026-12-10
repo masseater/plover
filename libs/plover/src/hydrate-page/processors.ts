@@ -9,7 +9,10 @@ import type { SpanProcessor } from "@opentelemetry/sdk-trace";
 import { logProcessor, spanProcessor } from "./browser-export.ts";
 import { environmentLogs, environmentSpans } from "./environment.ts";
 
-/** @internal */
+/**
+ * @hime5 plover.processors.processors
+ * @internal
+ */
 export interface Processors {
   readonly spans: readonly SpanProcessor[];
   readonly logs: readonly LogRecordProcessor[];

@@ -16,21 +16,29 @@ import { literal } from "./codegen.ts";
 import type { Code } from "./codegen.ts";
 import type { Failure } from "./source-context.ts";
 
-/** @internal */
+/**
+ * @hime5 plover.page-template.page-template
+ * @internal
+ */
 export interface PageTemplate {
   readonly scripts: readonly string[];
   readonly styles: readonly string[];
   readonly preloads: readonly string[];
 }
 
-/** @hime5 plover.page-template.no-pages @internal */
+/**
+ * @hime5 plover.page-template.no-pages
+ * @internal
+ */
 export const NO_PAGES = "";
 
 /** @hime5 plover.page-template.manifest */
 const MANIFEST = ".vite/manifest.json";
 
+/** @hime5 plover.page-template.files */
 const Files = Schema.String.pipe(Schema.Array, Schema.optional);
 
+/** @hime5 plover.page-template.manifest-chunk */
 const ManifestChunk = Schema.Struct({
   file: Schema.String,
   isEntry: Schema.optional(Schema.Boolean),
@@ -40,6 +48,7 @@ const ManifestChunk = Schema.Struct({
 
 type Chunk = typeof ManifestChunk.Type;
 
+/** @hime5 plover.split-build.page-template.manifest */
 type Manifest = Readonly<Record<string, Chunk>>;
 
 const decodeManifest = Schema.decodeUnknownEffect(

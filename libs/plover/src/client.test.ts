@@ -27,6 +27,7 @@ import { services } from "#/remotes/index.ts";
 import { remoteLayerAt } from "./client.ts";
 import { restLayer, rpcLayer } from "./worker.ts";
 
+/** @hime5 plover.client.test.failed */
 interface Failed {
   readonly error: unknown;
 }

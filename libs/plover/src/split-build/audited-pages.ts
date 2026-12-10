@@ -20,8 +20,10 @@ const AUDITS_PER_ROUTE = 5;
 /** @hime5 plover.audited-pages.state */
 const STATE = /<script type="application\/json" id="state">(?<json>[\s\S]*?)<\/script>/u;
 
+/** @hime5 plover.audited-pages.shown-route */
 const ShownRoute = Schema.Struct({ _tag: Schema.String });
 
+/** @hime5 plover.audited-pages.shell */
 const Shell = Schema.Struct({ "/Plover": Schema.Struct({ route: ShownRoute }) });
 
 const decodeShell = Schema.decodeUnknownOption(Schema.fromJsonString(Shell));
@@ -33,10 +35,16 @@ const routeOf = (html: string): Option.Option<string> =>
     Option.map((shell) => Struct.get(shell["/Plover"].route, "_tag")),
   );
 
-/** @internal */
+/**
+ * @hime5 plover.audited-pages.audits
+ * @internal
+ */
 export type Audits = HashMap.HashMap<string, readonly string[]>;
 
-/** @internal */
+/**
+ * @hime5 plover.audited-pages.sampled
+ * @internal
+ */
 export interface Sampled {
   readonly checked: Checked;
   readonly audits: Audits;

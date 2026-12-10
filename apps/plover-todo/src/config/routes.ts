@@ -1,6 +1,9 @@
 import { Route } from "effect/ui";
 
-/** @stability experimental */
+/**
+ * @hime5 plover-todo.routes.todo-route
+ * @stability experimental
+ */
 export const TodoRoute = Route.union({
   Home: Route.make("/"),
   About: Route.make("/about"),

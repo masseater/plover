@@ -5,21 +5,30 @@ import type { ResolvedConfig, ViteDevServer } from "vite-plus";
 import { BuildError } from "./build-error.ts";
 import type { ServerFileError } from "./server-files.ts";
 
-/** @internal */
+/**
+ * @hime5 plover.source-context.sources
+ * @internal
+ */
 export interface Sources {
   readonly config: Option.Option<ResolvedConfig>;
   readonly server: Option.Option<ViteDevServer>;
   readonly built: Option.Option<string>;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.source-context.failure
+ * @internal
+ */
 export type Failure =
   | BuildError
   | ServerFileError
   | PlatformError.PlatformError
   | Schema.SchemaError;
 
-/** @internal */
+/**
+ * @hime5 plover.source-context.generated
+ * @internal
+ */
 export type Generated = Effect.Effect<string, Failure, FileSystem.FileSystem | Path.Path>;
 
 /** @internal */

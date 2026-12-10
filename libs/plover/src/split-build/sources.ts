@@ -25,7 +25,10 @@ import type { Failure, Generated, Sources } from "./source-context.ts";
 import { layersOf, writeTypes } from "./types-file.ts";
 import { uniqueKeys } from "./unique-keys.ts";
 
-/** @internal */
+/**
+ * @hime5 plover.sources.resolver
+ * @internal
+ */
 export interface Resolver {
   readonly resolve: (source: string, importer: string) => Promise<Readonly<{ id: string }> | null>;
   readonly addWatchFile: (id: string) => void;

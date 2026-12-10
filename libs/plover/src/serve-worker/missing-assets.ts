@@ -9,7 +9,10 @@ const MISSING = 404;
 /** @hime5 plover.missing-assets.assets */
 const ASSETS = "assets";
 
-/** @hime5 plover.missing-assets.missing-assets-layer @internal */
+/**
+ * @hime5 plover.missing-assets.missing-assets-layer
+ * @internal
+ */
 export const missingAssetsLayer: Layer.Layer<never, never, HttpRouter.HttpRouter> = HttpRouter.add(
   "*",
   `${base}${ASSETS}/*`,

@@ -14,12 +14,16 @@ const KEYED = new Set(["Query", "Command"]);
 /** @hime5 plover.derive-keys.makers */
 const MAKERS = new Set(["Service", "InfiniteService", "StreamService"]);
 
+/** @hime5 plover.derive-keys.insertion */
 interface Insertion {
   readonly at: number;
   readonly text: string;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.derive-keys.derived-keys
+ * @internal
+ */
 export interface DerivedKeys {
   readonly code: string;
   readonly map: string;
@@ -67,6 +71,7 @@ const isMaker =
     );
   };
 
+/** @hime5 plover.derive-keys.slot */
 interface Slot {
   readonly at: number;
   readonly after: string;

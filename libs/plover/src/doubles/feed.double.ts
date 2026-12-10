@@ -5,12 +5,16 @@ import { rememberCursor } from "#/remote.ts";
 
 import { ONE, THREE } from "./numbers.double.ts";
 
+/** @hime5 plover.feed.double.page */
 const Page = Schema.Struct({
   items: Schema.Array(Schema.Finite),
   next: Schema.optionalKey(Schema.Finite),
 });
 
-/** @hime5 plover.feed.double.last-page @stability experimental */
+/**
+ * @hime5 plover.feed.double.last-page
+ * @stability experimental
+ */
 export const LAST_PAGE = THREE;
 
 /** @stability experimental */
@@ -43,5 +47,8 @@ const fetched = (
     Effect.succeed,
   );
 
-/** @hime5 plover.feed.double.feed-live @stability experimental */
+/**
+ * @hime5 plover.feed.double.feed-live
+ * @stability experimental
+ */
 export const FeedLive = Feed.toLayer(Effect.succeed(fetched));

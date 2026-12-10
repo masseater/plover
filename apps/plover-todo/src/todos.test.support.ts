@@ -11,7 +11,10 @@ import { createBuilder } from "vite-plus";
 
 import { TodoStore } from "./todo-store.ts";
 
-/** @hime5 plover-todo.todos.test.support.root @internal */
+/**
+ * @hime5 plover-todo.todos.test.support.root
+ * @internal
+ */
 export const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 /** @hime5 plover-todo.todos.test.support.compatibility-date */
@@ -33,7 +36,10 @@ const prerenderedFile = Effect.gen(function* prerendered() {
 /** @internal */
 export type Answer = Awaited<ReturnType<Miniflare["dispatchFetch"]>>;
 
-/** @hime5 plover-todo.todos.test.support.built @internal */
+/**
+ * @hime5 plover-todo.todos.test.support.built
+ * @internal
+ */
 export const built = Effect.promise(() =>
   createBuilder({ root: ROOT, mode: "production", logLevel: "silent" }),
 ).pipe(Effect.flatMap((builder) => Effect.promise(() => builder.buildApp())));
@@ -59,7 +65,10 @@ const clientCode = scriptsIn("client", "assets");
 /** @hime5 plover-todo.todos.test.support.worker-code */
 const workerCode = scriptsIn("ssr");
 
-/** @hime5 plover-todo.todos.test.support.server-code-in @internal */
+/**
+ * @hime5 plover-todo.todos.test.support.server-code-in
+ * @internal
+ */
 export const serverCodeIn = Effect.gen(function* bundles() {
   const client = yield* clientCode;
   const worker = yield* workerCode;
@@ -96,7 +105,10 @@ const ssrModules = Effect.gen(function* modules() {
   return pipe([...entry, ...rest], Arr.map(moduleOf));
 });
 
-/** @hime5 plover-todo.todos.test.support.app-options @internal */
+/**
+ * @hime5 plover-todo.todos.test.support.app-options
+ * @internal
+ */
 export const appOptions: Effect.Effect<
   WorkerOptions,
   PlatformError.PlatformError,
@@ -115,7 +127,10 @@ export const appOptions: Effect.Effect<
 const disposed = (miniflare: Miniflare): Effect.Effect<void> =>
   Effect.promise(() => miniflare.dispose());
 
-/** @hime5 plover-todo.todos.test.support.with-miniflare @internal */
+/**
+ * @hime5 plover-todo.todos.test.support.with-miniflare
+ * @internal
+ */
 export const withMiniflare = Effect.acquireRelease(
   appOptions.pipe(
     Effect.map((options) => new Miniflare({ ...options, unsafeRuntimeEnv: tailRuntimeEnv })),
@@ -131,7 +146,10 @@ const tracedWith =
       unsafeRuntimeEnv: tailRuntimeEnv,
     });
 
-/** @hime5 plover-todo.todos.test.support.with-traced-miniflare @internal */
+/**
+ * @hime5 plover-todo.todos.test.support.with-traced-miniflare
+ * @internal
+ */
 export const withTracedMiniflare = Effect.acquireRelease(
   tailWorker({ serviceName: "plover-todo" }).pipe(
     Effect.flatMap((tail) => appOptions.pipe(Effect.map(tracedWith(tail)))),
@@ -187,7 +205,10 @@ export const workerAnswers = (
     };
   });
 
-/** @hime5 plover-todo.todos.test.support.with-browser @internal */
+/**
+ * @hime5 plover-todo.todos.test.support.with-browser
+ * @internal
+ */
 export const withBrowser = Effect.acquireRelease(
   Effect.promise(() => chromium.launch({ channel: "chrome" })),
   (browser) => Effect.promise(() => browser.close()),

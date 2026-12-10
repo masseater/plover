@@ -24,10 +24,16 @@ export interface Endpoint<Value, Failure> {
   readonly shape: Shape;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.endpoint.any-endpoint
+ * @internal
+ */
 export type AnyEndpoint = Endpoint<unknown, unknown>;
 
-/** @internal */
+/**
+ * @hime5 plover.endpoint.input
+ * @internal
+ */
 export interface Input {
   readonly args: unknown;
   readonly cursor: Option.Option<unknown>;
@@ -48,7 +54,10 @@ export const ran =
       Effect.withSpan(endpoint.service.key),
     );
 
-/** @internal */
+/**
+ * @hime5 plover.endpoint.queries
+ * @internal
+ */
 export type Queries = Readonly<Record<string, AnyEndpoint>>;
 
 /** @internal */

@@ -10,7 +10,10 @@ const STATE = "#state";
 /** @hime5 plover.rendered-page.container */
 const CONTAINER = "#app";
 
-/** @internal */
+/**
+ * @hime5 plover.rendered-page.site-state
+ * @internal
+ */
 export const SiteState = Schema.StructWithRest(
   Schema.Struct({
     "~deferred": Schema.String.pipe(Schema.Array, Schema.optional),
@@ -22,14 +25,20 @@ export const SiteState = Schema.StructWithRest(
 
 const decodeState = Schema.decodeUnknownEffect(Schema.fromJsonString(SiteState));
 
-/** @internal */
+/**
+ * @hime5 plover.hydrate-page.rendered-page.rendered-page
+ * @internal
+ */
 export interface RenderedPage {
   readonly container: Element;
   readonly text: string;
   readonly state: typeof SiteState.Type;
 }
 
-/** @hime5 plover.rendered-page.rendered-page @internal */
+/**
+ * @hime5 plover.rendered-page.rendered-page
+ * @internal
+ */
 export const renderedPage: Effect.Effect<
   RenderedPage,
   Schema.SchemaError | Cause.NoSuchElementError

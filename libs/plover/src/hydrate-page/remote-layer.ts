@@ -15,6 +15,7 @@ import type { Shelf } from "./single-flight.ts";
 
 type Service<Self, Failure> = RemoteService<Self, unknown, Failure>;
 
+/** @hime5 plover.remote-layer.transport */
 type Transport = HttpClient.HttpClient | RpcClient.Protocol;
 
 type Remoted<Self> = Layer.Layer<Self, never, Transport>;
@@ -74,5 +75,8 @@ export const remoteLayerAt = (origin: string): Layer.Layer<Remote, UnsupportedSe
   return Layer.unwrap(remotes).pipe(Layer.provide(transportAt(origin)));
 };
 
-/** @hime5 plover.remote-layer.remote-layer @internal */
+/**
+ * @hime5 plover.remote-layer.remote-layer
+ * @internal
+ */
 export const remoteLayer: Layer.Layer<Remote, UnsupportedService> = remoteLayerAt("");

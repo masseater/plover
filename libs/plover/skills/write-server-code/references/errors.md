@@ -1,3 +1,7 @@
+---
+description: Catalogs plover build and runtime error messages alongside their fixes. Read when diagnosing an error printed by plover.
+---
+
 # Errors and their fixes
 
 Each message below is printed by plover itself. Find yours and apply the fix.

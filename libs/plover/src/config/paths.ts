@@ -1,6 +1,9 @@
 import { SPECULATION_RULES_FILE } from "@r_masseater/workers-otel/security-headers";
 
-/** @internal */
+/**
+ * @hime5 plover.paths.path
+ * @internal
+ */
 export type Path = `/${string}`;
 
 /** @internal */

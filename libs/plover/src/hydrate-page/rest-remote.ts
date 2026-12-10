@@ -32,10 +32,13 @@ const REDIRECTION = 300;
 /** @internal */
 export type Service<Self, Failure> = RemoteService<Self, unknown, Failure>;
 
+/** @hime5 plover.rest-remote.answer */
 type Answer = HttpClientResponse.HttpClientResponse;
 
+/** @hime5 plover.rest-remote.param */
 type Param = readonly [string, string];
 
+/** @hime5 plover.rest-remote.call */
 interface Call {
   readonly args: unknown;
   readonly cursor: Option.Option<unknown>;

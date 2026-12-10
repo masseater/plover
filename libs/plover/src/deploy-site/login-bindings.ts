@@ -5,7 +5,10 @@ import { makeRandom } from "alchemy/Random";
 import { Effect } from "effect";
 import type { Redacted } from "effect";
 
-/** @hime5 plover.login-bindings.login-migrations @stability experimental */
+/**
+ * @hime5 plover.login-bindings.login-migrations
+ * @stability experimental
+ */
 export const loginMigrations: string = fileURLToPath(
   new URL("../../../../migrations/login", import.meta.url),
 );

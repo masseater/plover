@@ -23,7 +23,10 @@ const LINK_SECONDS = LINK_MINUTES * SECONDS_PER_MINUTE;
 /** @hime5 plover.login-auth.subject */
 const SUBJECT = "Your sign-in link";
 
-/** @hime5 plover.login-auth.login-bindings @internal */
+/**
+ * @hime5 plover.login-auth.login-bindings
+ * @internal
+ */
 export const LOGIN_BINDINGS = {
   db: "PLOVER_LOGIN_DB",
   mail: "PLOVER_LOGIN_MAIL",
@@ -32,16 +35,19 @@ export const LOGIN_BINDINGS = {
   from: "PLOVER_LOGIN_FROM",
 } as const;
 
+/** @hime5 plover.login-auth.d1 */
 const D1 = Schema.declare(
   (input: unknown): input is D1Database =>
     typeof input === "object" && input !== null && "prepare" in input && "batch" in input,
 );
 
+/** @hime5 plover.login-auth.mail */
 const Mail = Schema.declare(
   (input: unknown): input is SendEmail =>
     typeof input === "object" && input !== null && "send" in input,
 );
 
+/** @hime5 plover.login-auth.bindings */
 const Bindings = Schema.Struct({
   [LOGIN_BINDINGS.db]: D1,
   [LOGIN_BINDINGS.mail]: Mail,
@@ -50,7 +56,10 @@ const Bindings = Schema.Struct({
   [LOGIN_BINDINGS.from]: Schema.NonEmptyString,
 });
 
-/** @internal */
+/**
+ * @hime5 plover.serve-worker.login-auth.login-settings
+ * @internal
+ */
 export interface LoginSettings {
   readonly db: D1Database;
   readonly mail: SendEmail;
@@ -79,7 +88,10 @@ const settingsFrom = (bindings: typeof Bindings.Type): LoginSettings => ({
   from: bindings[LOGIN_BINDINGS.from],
 });
 
-/** @hime5 plover.login-auth.login-settings @internal */
+/**
+ * @hime5 plover.login-auth.login-settings
+ * @internal
+ */
 export const loginSettings: Effect.Effect<Option.Option<LoginSettings>> =
   Schema.decodeUnknownEffect(Bindings)(env).pipe(Effect.map(settingsFrom), Effect.option);
 
@@ -98,7 +110,10 @@ const sendLink =
       Effect.runPromise,
     );
 
-/** @internal */
+/**
+ * @hime5 plover.login-auth.login-options
+ * @internal
+ */
 export interface LoginOptions {
   [option: string]: unknown;
   baseURL: string;
@@ -124,7 +139,10 @@ const created = (settings: LoginSettings, origin: string): Auth<LoginOptions> =>
     ],
   });
 
-/** @internal */
+/**
+ * @hime5 plover.login-auth.login-auth
+ * @internal
+ */
 export type LoginAuth = Auth<LoginOptions>;
 
 /** @hime5 plover.login-auth.made */

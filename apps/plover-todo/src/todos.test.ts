@@ -43,6 +43,7 @@ const BROWSER_EXPORT = Duration.seconds(BROWSER_EXPORT_SECONDS);
 /** @hime5 plover-todo.todos.test.trace-context */
 const TRACE_CONTEXT = "http.request.header.traceparent";
 
+/** @hime5 plover-todo.todos.test.wait-error */
 type WaitError = Effect.Error<ReturnType<typeof waitForSpans>> | Cause.NoSuchElementError;
 
 const fromBrowser = (

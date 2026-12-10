@@ -1,22 +1,40 @@
 import { Array as Arr, Effect, FileSystem, Path, pipe } from "effect";
 import type { PlatformError } from "effect";
 
-/** @hime5 plover.app-files.source @internal */
+/**
+ * @hime5 plover.app-files.source
+ * @internal
+ */
 export const SOURCE = "src";
 
-/** @hime5 plover.app-files.types @internal */
+/**
+ * @hime5 plover.app-files.types
+ * @internal
+ */
 export const TYPES = "src/generated/plover.ts";
 
-/** @hime5 plover.app-files.entry @internal */
+/**
+ * @hime5 plover.app-files.entry
+ * @internal
+ */
 export const ENTRY = "src/entry.server.ts";
 
-/** @hime5 plover.app-files.app @internal */
+/**
+ * @hime5 plover.app-files.app
+ * @internal
+ */
 export const APP = "src/app.ts";
 
-/** @hime5 plover.app-files.styles @internal */
+/**
+ * @hime5 plover.app-files.styles
+ * @internal
+ */
 export const STYLES = "src/styles.css";
 
-/** @hime5 plover.app-files.client-entry @internal */
+/**
+ * @hime5 plover.app-files.client-entry
+ * @internal
+ */
 export const CLIENT_ENTRY = "virtual:plover/client";
 
 /** @internal */

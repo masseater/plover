@@ -2,10 +2,16 @@ import { Array as Arr, Effect, pipe } from "effect";
 import type { Layer } from "effect";
 import { HttpEffect, HttpRouter } from "effect/http";
 
-/** @stability experimental */
+/**
+ * @hime5 plover.web-routes.web-handler
+ * @stability experimental
+ */
 export type WebHandler = (request: Request) => Promise<Response>;
 
-/** @stability experimental */
+/**
+ * @hime5 plover.web-routes.web-endpoint
+ * @stability experimental
+ */
 export type WebEndpoint = Readonly<{
   methods: readonly HttpRouter.Route["method"][];
   path: HttpRouter.PathInput;

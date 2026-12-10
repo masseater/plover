@@ -24,14 +24,17 @@ const OK = 200;
 /** @hime5 plover.dev-telemetry.bad-request */
 const BAD_REQUEST = 400;
 
+/** @hime5 plover.dev-telemetry.json */
 const Json = Schema.fromJsonString(Schema.Unknown);
 
 const decodeJson = Schema.decodeUnknownEffect(Json);
 
 const encodeJson = Schema.encodeEffect(Json);
 
+/** @hime5 plover.dev-telemetry.request */
 type Request = Connect.IncomingMessage;
 
+/** @hime5 plover.dev-telemetry.response */
 type Response = Connect.NextHandleFunction extends (
   request: never,
   response: infer Answer,
@@ -40,12 +43,16 @@ type Response = Connect.NextHandleFunction extends (
   ? Answer
   : never;
 
+/** @hime5 plover.dev-telemetry.exchange */
 interface Exchange {
   readonly request: Request;
   readonly response: Response;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.dev-telemetry.signal
+ * @internal
+ */
 export interface Signal {
   readonly name: string;
   readonly path: UrlPath;
@@ -58,7 +65,10 @@ const signalsOf = (base: UrlPath): readonly Signal[] => [
   { name: "reports", path: reportsPath(base) },
 ];
 
-/** @internal */
+/**
+ * @hime5 plover.dev-telemetry.sent
+ * @internal
+ */
 export interface Sent {
   readonly method?: string | undefined;
   readonly url?: string | undefined;

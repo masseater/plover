@@ -1,6 +1,9 @@
 import { Array as Arr, Number as Num, Option, String as Str, pipe } from "effect";
 
-/** @hime5 plover.platform-limits.mib @internal */
+/**
+ * @hime5 plover.platform-limits.mib
+ * @internal
+ */
 export const MIB = 1_048_576;
 
 /** @hime5 plover.platform-limits.asset-files */
@@ -53,25 +56,33 @@ const PLACEHOLDER = /:[a-z]\w*/giu;
 /** @hime5 plover.platform-limits.special */
 const SPECIAL = /[.+?^${}()|[\]\\]/gu;
 
-/** @internal */
+/**
+ * @hime5 plover.platform-limits.asset
+ * @internal
+ */
 export interface Asset {
   readonly path: string;
   readonly bytes: number;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.platform-limits.build-output
+ * @internal
+ */
 export interface BuildOutput {
   readonly assets: readonly Asset[];
   readonly headers: string;
   readonly worker: readonly Asset[];
 }
 
+/** @hime5 plover.platform-limits.rule */
 interface Rule {
   readonly pattern: string;
   readonly set: readonly string[];
   readonly detached: readonly string[];
 }
 
+/** @hime5 plover.platform-limits.line */
 interface Line {
   readonly text: string;
   readonly number: number;

@@ -7,13 +7,22 @@ import type { ReactiveServices } from "#/atom/index.ts";
 
 import type { Remote } from "./register.ts";
 
-/** @stability experimental */
+/**
+ * @hime5 plover.app.app-services
+ * @stability experimental
+ */
 export type AppServices = Html.Host | Router.Services | Remote | ReactiveServices;
 
-/** @stability experimental */
+/**
+ * @hime5 plover.app.color-scheme
+ * @stability experimental
+ */
 export type ColorScheme = "light" | "dark" | "light dark";
 
-/** @stability experimental */
+/**
+ * @hime5 plover.app.site
+ * @stability experimental
+ */
 export interface Site {
   readonly name: string;
   readonly lang: string;
@@ -21,23 +30,35 @@ export interface Site {
   readonly colorScheme: ColorScheme;
 }
 
-/** @stability experimental */
+/**
+ * @hime5 plover.app.page-head
+ * @stability experimental
+ */
 export interface PageHead {
   readonly title: string;
   readonly description: string;
 }
 
-/** @stability experimental */
+/**
+ * @hime5 plover.app.public
+ * @stability experimental
+ */
 export interface Public {
   readonly origin: `https://${string}`;
   readonly image: `/${string}`;
   readonly indexed: boolean;
 }
 
-/** @stability experimental */
+/**
+ * @hime5 plover.app.visibility
+ * @stability experimental
+ */
 export type Visibility = "private" | Public;
 
-/** @stability experimental */
+/**
+ * @hime5 plover.app.error-view
+ * @stability experimental
+ */
 export type ErrorView = <Msg>(html: Html.H<Msg>) => View.Content<Msg>;
 
 /** @internal */
@@ -56,7 +77,10 @@ export type WithNotFound<Routes> =
         'plover needs a catch-all route for the 404 page, such as NotFound: Route.make("/*")': never;
       }>;
 
-/** @stability experimental */
+/**
+ * @hime5 plover.app.page-routes
+ * @stability experimental
+ */
 export type PageRoutes = Router.Routes &
   Schema.Codec<Readonly<{ _tag: string }>, unknown> &
   Readonly<{ routes: Readonly<Record<string, Route.Any>> }>;
@@ -76,7 +100,10 @@ export type CatchAllTag<Routes extends PageRoutes> = {
     : never;
 }[keyof Routes["routes"]];
 
-/** @hime5 plover.app.page-type-id @internal */
+/**
+ * @hime5 plover.app.page-type-id
+ * @internal
+ */
 export const PageTypeId: unique symbol = Symbol.for("plover/Page");
 
 /** @internal */
@@ -105,13 +132,22 @@ export type PageMap<Routes extends PageRoutes> = {
   >;
 };
 
-/** @internal */
+/**
+ * @hime5 plover.app.tagged
+ * @internal
+ */
 export type Tagged = Readonly<{ _tag: string }>;
 
-/** @internal */
+/**
+ * @hime5 plover.app.page-table
+ * @internal
+ */
 export type PageTable = Readonly<Record<string, Page<never>>>;
 
-/** @stability experimental */
+/**
+ * @hime5 plover.app.not-found
+ * @stability experimental
+ */
 export interface NotFound {
   readonly head: PageHead;
   readonly view: ErrorView;
@@ -130,7 +166,10 @@ export interface Login<Routes extends PageRoutes> {
   readonly page: Exclude<keyof Routes["routes"] & string, CatchAllTag<Routes>>;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.app.login-page
+ * @internal
+ */
 export interface LoginPage {
   readonly path: string;
 }
@@ -183,5 +222,8 @@ export interface App<Shown extends Readonly<{ _tag: string }> = Readonly<{ _tag:
   readonly preload?: (route: Shown) => Effect.Effect<void>;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.app.any-app
+ * @internal
+ */
 export type AnyApp = App;

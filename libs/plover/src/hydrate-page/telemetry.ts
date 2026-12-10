@@ -33,6 +33,7 @@ const flushedOnHide = ({ spans, logs }: Processors): void => {
   });
 };
 
+/** @hime5 plover.telemetry.urls */
 interface Urls {
   readonly page: string;
   readonly traces: string;
@@ -87,7 +88,10 @@ const telemetryOf = (urls: Urls): Layer.Layer<OtelTracer> => {
   );
 };
 
-/** @hime5 plover.hydrate-page.telemetry.telemetry-layer @internal */
+/**
+ * @hime5 plover.hydrate-page.telemetry.telemetry-layer
+ * @internal
+ */
 export const telemetryLayer: Layer.Layer<OtelTracer> = Layer.unwrap(
   Effect.sync(() => telemetryOf(urlsOf(globalThis.location.href))),
 );

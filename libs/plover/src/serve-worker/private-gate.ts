@@ -9,45 +9,72 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 /** @hime5 plover.private-gate.port */
 const PORT = /:\d+$/u;
 
-/** @hime5 plover.private-gate.unguarded @internal */
+/**
+ * @hime5 plover.private-gate.unguarded
+ * @internal
+ */
 export const UNGUARDED =
   "This app is private, but nothing guards it. Put a Cloudflare Access application in front of it and bind ACCESS_TEAM_DOMAIN and ACCESS_AUDIENCE, or give pages() a login page and bind the PLOVER_LOGIN_* settings.";
 
-/** @hime5 plover.private-gate.no-login-bindings @internal */
+/**
+ * @hime5 plover.private-gate.no-login-bindings
+ * @internal
+ */
 export const NO_LOGIN_BINDINGS =
   "This app signs people in with plover, but its Worker lacks PLOVER_LOGIN_DB, PLOVER_LOGIN_MAIL, PLOVER_LOGIN_SECRET, PLOVER_LOGIN_EMAILS or PLOVER_LOGIN_FROM. Bind them with login() from @masseater.dev/plover/stack.";
 
-/** @hime5 plover.private-gate.rejected @internal */
+/**
+ * @hime5 plover.private-gate.rejected
+ * @internal
+ */
 export const REJECTED = "The Cloudflare Access token of this request is not valid for this app.";
 
-/** @hime5 plover.private-gate.missing @internal */
+/**
+ * @hime5 plover.private-gate.missing
+ * @internal
+ */
 export const MISSING = "This app is private. Open it through Cloudflare Access.";
 
-/** @internal */
+/**
+ * @hime5 plover.private-gate.verdict
+ * @internal
+ */
 export type Verdict = Data.TaggedEnum<{
   Pass: { readonly via: "local" | "open" | "access" | "login" };
   Refuse: { readonly reason: string };
   SignIn: { readonly page: string };
 }>;
 
-/** @hime5 plover.private-gate.verdicts @internal */
+/**
+ * @hime5 plover.private-gate.verdicts
+ * @internal
+ */
 export const Verdicts = Data.taggedEnum<Verdict>();
 
-/** @internal */
+/**
+ * @hime5 plover.private-gate.arrival
+ * @internal
+ */
 export interface Arrival {
   readonly host: string;
   readonly path: string;
   readonly token: Option.Option<string>;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.private-gate.login-gate
+ * @internal
+ */
 export interface LoginGate {
   readonly page: string;
   readonly open: readonly string[];
   readonly signedIn: Option.Option<Effect.Effect<boolean>>;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.private-gate.gate
+ * @internal
+ */
 export interface Gate {
   readonly access: Option.Option<AccessSettings>;
   readonly login: Option.Option<LoginGate>;

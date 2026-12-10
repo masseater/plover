@@ -14,7 +14,10 @@ const SERVER_RUNTIME = "@masseater.dev/plover/worker";
 /** @hime5 plover.worker-module.bridge */
 const BRIDGE = "@masseater.dev/plover/bridge";
 
-/** @internal */
+/**
+ * @hime5 plover.worker-module.worker-module
+ * @internal
+ */
 export interface WorkerModule {
   readonly entry: Option.Option<string>;
   readonly server: string;

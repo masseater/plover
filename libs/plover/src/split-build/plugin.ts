@@ -32,6 +32,7 @@ const WORKER_ENTRY = "virtual:plover/worker";
 /** @hime5 plover.plugin.runtime-flag */
 const RUNTIME_FLAG = "globalThis.__ALCHEMY_RUNTIME__";
 
+/** @hime5 plover.plugin.state */
 interface State {
   readonly config: MutableRef.MutableRef<Option.Option<ResolvedConfig>>;
   readonly server: MutableRef.MutableRef<Option.Option<ViteDevServer>>;

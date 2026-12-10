@@ -54,6 +54,7 @@ const navigations = Metric.counter("plover.navigation", {
   incremental: true,
 });
 
+/** @hime5 plover.framework-metrics.outcome */
 type Outcome = "success" | "failure" | "defect" | "interrupted";
 
 const outcomeOf = <Value, Failure>(exit: Exit.Exit<Value, Failure>): Outcome => {
@@ -69,6 +70,7 @@ const outcomeOf = <Value, Failure>(exit: Exit.Exit<Value, Failure>): Outcome => 
   return "defect";
 };
 
+/** @hime5 plover.framework-metrics.attributes */
 type Attributes = Readonly<Record<string, string>>;
 
 const recorded = <Input, State>(
@@ -82,7 +84,10 @@ const counted = (counter: Metric.Counter<number>, attributes: Attributes): Effec
 
 const isRolledBack = (outcome: Outcome): boolean => outcome === "failure" || outcome === "defect";
 
-/** @internal */
+/**
+ * @hime5 plover.framework-metrics.command-call
+ * @internal
+ */
 export interface CommandCall {
   readonly command: string;
   readonly optimistic: boolean;
@@ -144,7 +149,10 @@ const navigated =
 
 const isNavigation = ({ from, quiet }: Router.Settled): boolean => from !== "" && !quiet;
 
-/** @hime5 plover.framework-metrics.prefetch-hits @internal */
+/**
+ * @hime5 plover.framework-metrics.prefetch-hits
+ * @internal
+ */
 export const prefetchHits: Layer.Layer<never, never, Router.Router> = Layer.effectDiscard(
   Effect.gen(function* watchedNavigations() {
     const clicked = MutableRef.make(Number.NEGATIVE_INFINITY);

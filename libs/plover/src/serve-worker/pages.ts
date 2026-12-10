@@ -19,6 +19,7 @@ const MISSING = 404;
 /** @hime5 plover.pages.ok */
 const OK = 200;
 
+/** @hime5 plover.pages.shell-model */
 type ShellModel = Readonly<{ failed: boolean }>;
 
 const statusOf =
@@ -49,7 +50,10 @@ const pageOf = ({
     status: statusOf(missing),
   });
 
-/** @hime5 plover.pages.pages-layer @internal */
+/**
+ * @hime5 plover.pages.pages-layer
+ * @internal
+ */
 export const pagesLayer: Layer.Layer<
   never,
   never,

@@ -1,6 +1,9 @@
 import { Schema } from "effect";
 
-/** @internal */
+/**
+ * @hime5 plover.listing.listing
+ * @internal
+ */
 export const Listing = Schema.Struct({
   paths: Schema.Array(Schema.String),
   page: Schema.Record(Schema.String, Schema.String),

@@ -8,6 +8,7 @@ const NO_CONTENT = 204;
 /** @hime5 plover.browser-reports.bad-request */
 const BAD_REQUEST = 400;
 
+/** @hime5 plover.browser-reports.report */
 const Report = Schema.Struct({
   type: Schema.String,
   url: Schema.String,

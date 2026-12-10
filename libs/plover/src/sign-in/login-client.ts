@@ -7,6 +7,7 @@ import { authPath } from "#/config/index.ts";
 import { nextPath } from "#/next-path.ts";
 import { base } from "#/remotes/index.ts";
 
+/** @hime5 plover.login-client.failure */
 type Failure = Readonly<{ status: number }> | null;
 
 const plugins = (): [ReturnType<typeof magicLinkClient>, ReturnType<typeof passkeyClient>] => [
@@ -55,19 +56,28 @@ export const sendLink = (email: string): Effect.Effect<void, "failed"> =>
     "plover.login.send-link",
   );
 
-/** @hime5 plover.login-client.sign-in-with-passkey @internal */
+/**
+ * @hime5 plover.login-client.sign-in-with-passkey
+ * @internal
+ */
 export const signInWithPasskey: Effect.Effect<void, "failed"> = called(
   () => clientOf().signIn.passkey(),
   "plover.login.passkey",
 ).pipe(Effect.andThen(reloaded));
 
-/** @hime5 plover.login-client.add-passkey @internal */
+/**
+ * @hime5 plover.login-client.add-passkey
+ * @internal
+ */
 export const addPasskey: Effect.Effect<void, "failed"> = called(
   () => clientOf().passkey.addPasskey(),
   "plover.login.add-passkey",
 );
 
-/** @hime5 plover.login-client.sign-out @internal */
+/**
+ * @hime5 plover.login-client.sign-out
+ * @internal
+ */
 export const signOut: Effect.Effect<void, "failed"> = called(
   () => clientOf().signOut(),
   "plover.login.sign-out",

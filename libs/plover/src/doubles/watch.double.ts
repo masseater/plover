@@ -12,5 +12,8 @@ export class Watch extends Command.Service<Watch>()("Watch", {
   stream: true,
 }) {}
 
-/** @hime5 plover.watch.double.watch-live @stability experimental */
+/**
+ * @hime5 plover.watch.double.watch-live
+ * @stability experimental
+ */
 export const WatchLive = Watch.toLayer(Effect.succeed(() => Stream.fromIterable(WATCHED)));

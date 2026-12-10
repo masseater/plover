@@ -2,16 +2,25 @@ import { Config, Effect, MutableHashMap, Option, pipe } from "effect";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import type { JWTVerifyGetKey } from "jose";
 
-/** @hime5 plover.access-check.access-header @internal */
+/**
+ * @hime5 plover.access-check.access-header
+ * @internal
+ */
 export const ACCESS_HEADER = "cf-access-jwt-assertion";
 
 /** @hime5 plover.access-check.algorithms */
 const ALGORITHMS = ["RS256"];
 
-/** @internal */
+/**
+ * @hime5 plover.serve-worker.access-check.access-settings
+ * @internal
+ */
 export type AccessSettings = Readonly<{ teamDomain: string; audience: string }>;
 
-/** @internal */
+/**
+ * @hime5 plover.access-check.keys-of
+ * @internal
+ */
 export type KeysOf = (teamDomain: string) => JWTVerifyGetKey;
 
 const issuerOf = (teamDomain: string): string => `https://${teamDomain}`;
@@ -49,7 +58,10 @@ export const remoteKeys: KeysOf = (teamDomain) =>
     }),
   );
 
-/** @hime5 plover.access-check.access-settings @internal */
+/**
+ * @hime5 plover.access-check.access-settings
+ * @internal
+ */
 export const accessSettings: Effect.Effect<Option.Option<AccessSettings>> = Config.all({
   teamDomain: Config.String("ACCESS_TEAM_DOMAIN"),
   audience: Config.String("ACCESS_AUDIENCE"),

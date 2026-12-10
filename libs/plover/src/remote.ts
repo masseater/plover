@@ -24,7 +24,10 @@ export interface RemoteService<Self, Value, Failure> extends Context.Service<
   ) => Layer.Layer<Self, LE, Exclude<LR, Scope.Scope>>;
 }
 
-/** @internal */
+/**
+ * @hime5 plover.remote.shape
+ * @internal
+ */
 export type Shape = "effect" | "infinite" | "silent" | "stream";
 
 const taggedError = Schema.TaggedError;
@@ -39,7 +42,10 @@ export class UnsupportedService extends taggedError<
   { identifier: "UnsupportedService" },
 ) {}
 
-/** @internal */
+/**
+ * @hime5 plover.remote.payload
+ * @internal
+ */
 export type Payload = Schema.Codec<unknown, unknown>;
 
 /** @internal */
@@ -172,7 +178,10 @@ export const cursorOf = (service: unknown): Option.Option<Schema.Codec<unknown, 
   });
 };
 
-/** @internal */
+/**
+ * @hime5 plover.remote.method
+ * @internal
+ */
 export type Method = "GET" | "POST";
 
 const fieldOf =

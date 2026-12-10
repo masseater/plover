@@ -52,5 +52,8 @@ const staticPages = HttpRouter.middleware(
   { global: true },
 );
 
-/** @hime5 plover.prerender-route.prerender-layer @internal */
+/**
+ * @hime5 plover.prerender-route.prerender-layer
+ * @internal
+ */
 export const prerenderLayer = Layer.mergeAll(HttpRouter.addAll([route]), staticPages);

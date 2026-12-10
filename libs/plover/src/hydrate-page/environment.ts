@@ -3,6 +3,7 @@ import type { LogRecordProcessor } from "@opentelemetry/sdk-logs";
 import type { SpanProcessor } from "@opentelemetry/sdk-trace";
 import { Function, Option, Record as Rec, Schema, pipe } from "effect";
 
+/** @hime5 plover.environment.connection */
 const Connection = Schema.Struct({
   effectiveType: Schema.optional(Schema.String),
   rtt: Schema.optional(Schema.Finite),
@@ -61,7 +62,10 @@ export const environmentAttributes = (): Attributes => {
 
 const settled = (): Promise<void> => Promise.resolve();
 
-/** @hime5 plover.environment.environment-logs @internal */
+/**
+ * @hime5 plover.environment.environment-logs
+ * @internal
+ */
 export const environmentLogs: LogRecordProcessor = {
   onEmit: (record): void => {
     record.setAttributes(environmentAttributes());
@@ -70,7 +74,10 @@ export const environmentLogs: LogRecordProcessor = {
   shutdown: settled,
 };
 
-/** @hime5 plover.environment.environment-spans @internal */
+/**
+ * @hime5 plover.environment.environment-spans
+ * @internal
+ */
 export const environmentSpans: SpanProcessor = {
   onStart: (span): void => {
     span.setAttributes(environmentAttributes());

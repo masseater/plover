@@ -4,7 +4,10 @@ import { Command, Component } from "effect/ui";
 
 import { TODOS } from "./list-todos.ts";
 
-/** @hime5 plover-todo.refresh-todos.refresh-todos @stability experimental */
+/**
+ * @hime5 plover-todo.refresh-todos.refresh-todos
+ * @stability experimental
+ */
 export const RefreshTodos = Command.make("todo/RefreshTodos", {}, () =>
   Reactivity.invalidate([TODOS]).pipe(Effect.as(Component.noop)),
 );

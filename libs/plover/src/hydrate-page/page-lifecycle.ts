@@ -6,6 +6,7 @@ import { Option, pipe } from "effect";
 /** @hime5 plover.page-lifecycle.scope */
 const SCOPE = "plover/page-lifecycle";
 
+/** @hime5 plover.page-lifecycle.emit */
 type Emit = (eventName: string, attributes: Attributes) => void;
 
 const emitterOf =

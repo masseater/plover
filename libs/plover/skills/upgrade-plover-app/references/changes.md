@@ -1,3 +1,7 @@
+---
+description: Lists plover breaking changes newest first with old forms, new forms, and how to locate each in an app. Read when upgrading a plover app.
+---
+
 # Breaking changes
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.

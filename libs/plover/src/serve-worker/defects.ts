@@ -1,6 +1,9 @@
 import { Cause, Effect, Option, Stream } from "effect";
 
-/** @hime5 plover.defects.internal @internal */
+/**
+ * @hime5 plover.defects.internal
+ * @internal
+ */
 export const INTERNAL = "Internal server error";
 
 const died = (cause: Cause.Cause<unknown>): Effect.Effect<never> =>

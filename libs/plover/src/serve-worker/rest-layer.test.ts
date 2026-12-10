@@ -57,8 +57,10 @@ const implemented = implementations.pipe(Layer.provide(greeter));
 /** @hime5 plover.rest-layer.test.app */
 const app = restLayer.pipe(Layer.provide(implemented));
 
+/** @hime5 plover.rest-layer.test.search */
 type Search = Readonly<Record<string, string>>;
 
+/** @hime5 plover.rest-layer.test.answer */
 interface Answer {
   readonly status: number;
   readonly cache: Option.Option<string>;

@@ -4,7 +4,10 @@ import { AddTodo, ListTodos, TodoMessage } from "#/todo/index.ts";
 
 import { TodoStore } from "./todo-store.ts";
 
-/** @hime5 plover-todo.todos.server.list-todos-live @stability experimental */
+/**
+ * @hime5 plover-todo.todos.server.list-todos-live
+ * @stability experimental
+ */
 export const ListTodosLive = ListTodos.toLayer(
   Effect.gen(function* build() {
     const store = yield* TodoStore;
@@ -21,7 +24,10 @@ const added = Metric.counter("todo.added", {
   incremental: true,
 });
 
-/** @hime5 plover-todo.todos.server.add-todo-live @stability experimental */
+/**
+ * @hime5 plover-todo.todos.server.add-todo-live
+ * @stability experimental
+ */
 export const AddTodoLive = AddTodo.toLayer(
   Effect.gen(function* build() {
     const store = yield* TodoStore;

@@ -11,10 +11,16 @@ const EXTENSION = /\.[a-z0-9]+$/iu;
 /** @hime5 plover.prerender-paths.trailing-slash */
 const TRAILING_SLASH = /\/$/u;
 
-/** @hime5 plover.prerender-paths.prerender-header @internal */
+/**
+ * @hime5 plover.prerender-paths.prerender-header
+ * @internal
+ */
 export const PRERENDER_HEADER = "x-plover-prerender";
 
-/** @hime5 plover.prerender-paths.prerender-list @internal */
+/**
+ * @hime5 plover.prerender-paths.prerender-list
+ * @internal
+ */
 export const PRERENDER_LIST = "_prerender";
 
 /** @internal */
@@ -59,7 +65,10 @@ export const fileOf = (base: string, page: string): string => {
   return `${relative}.html`;
 };
 
-/** @internal */
+/**
+ * @hime5 plover.prerender-paths.prerender-target
+ * @internal
+ */
 export interface PrerenderTarget {
   readonly root: string;
   readonly worker: string;

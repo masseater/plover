@@ -10,10 +10,16 @@ import { staticOutput } from "./static-output.ts";
 /** @hime5 plover.build-app.worker-file */
 const WORKER_FILE = "index.js";
 
-/** @hime5 plover.build-app.worker @internal */
+/**
+ * @hime5 plover.build-app.worker
+ * @internal
+ */
 export const WORKER = "ssr";
 
-/** @hime5 plover.build-app.client @internal */
+/**
+ * @hime5 plover.build-app.client
+ * @internal
+ */
 export const CLIENT = "client";
 
 const environmentOf = (

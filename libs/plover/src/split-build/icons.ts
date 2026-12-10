@@ -4,7 +4,10 @@ import type { PlatformError } from "effect";
 
 import { BuildError } from "./build-error.ts";
 
-/** @hime5 plover.icons.icon @internal */
+/**
+ * @hime5 plover.icons.icon
+ * @internal
+ */
 export const ICON = "src/icon.svg";
 
 /** @hime5 plover.icons.favicon */
@@ -41,6 +44,7 @@ const ONE = 1;
 /** @hime5 plover.icons.bits-per-pixel */
 const BITS_PER_PIXEL = 32;
 
+/** @hime5 plover.icons.field */
 interface Field {
   readonly bytes: number;
   readonly value: number;

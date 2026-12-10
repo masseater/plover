@@ -34,14 +34,17 @@ const ModuleType = Schema.Literals(["ESModule", "CommonJS", "Text", "Data", "Com
 /** @hime5 plover.bundled-worker.wasm */
 const WASM = ".wasm";
 
+/** @hime5 plover.bundled-worker.bundle-file */
 type BundleFile = Readonly<{ path: string; content: string | Uint8Array; type?: string }>;
 
+/** @hime5 plover.bundled-worker.worker-module */
 type WorkerModule = Readonly<{
   type: typeof ModuleType.Type;
   path: string;
   contents: string | Uint8Array;
 }>;
 
+/** @hime5 plover.bundled-worker.compatibility */
 type Compatibility = Readonly<{ date: string; flags: readonly string[] }>;
 
 const moduleOf = (file: BundleFile): WorkerModule => ({

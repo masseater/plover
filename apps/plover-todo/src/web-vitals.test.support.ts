@@ -19,6 +19,7 @@ new PerformanceObserver((list) => {
 /** @hime5 plover-todo.web-vitals.test.support.read */
 const READ = "globalThis.__vitals";
 
+/** @hime5 plover-todo.web-vitals.test.support.vitals */
 const Vitals = Schema.Struct({ lcp: Schema.Finite, cls: Schema.Finite, inp: Schema.Finite });
 
 const decodeVitals = Schema.decodeUnknownEffect(Vitals);

@@ -38,8 +38,10 @@ const GATEWAY_TIMEOUT = 504;
 /** @hime5 plover.retry.transient */
 const TRANSIENT = [TIMEOUT, TOO_MANY, BAD_GATEWAY, UNAVAILABLE, GATEWAY_TIMEOUT];
 
+/** @hime5 plover.retry.answer */
 type Answer = HttpClientResponse.HttpClientResponse;
 
+/** @hime5 plover.retry.attempt */
 type Attempt = Result.Result<Answer, HttpClientError.HttpClientError>;
 
 const settled = (attempt: Attempt): boolean =>

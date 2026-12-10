@@ -44,7 +44,10 @@ const answered = (
     }),
   );
 
-/** @hime5 plover.problem-answers.problem-answers-layer @internal */
+/**
+ * @hime5 plover.problem-answers.problem-answers-layer
+ * @internal
+ */
 export const problemAnswersLayer: Layer.Layer<never, never, HttpRouter.HttpRouter> =
   HttpRouter.middleware(
     (effect) =>
