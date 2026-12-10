@@ -8,7 +8,10 @@ import { InspectPage } from "#/inspect/index.ts";
 import { NotFoundPage } from "#/not-found/index.ts";
 import { WHY_COPY, WhyPage } from "#/why/index.ts";
 
-/** @hime5 injection-bisect-demo.app.app @stability experimental */
+/**
+ * @hime5 injection-bisect-demo.app.app
+ * @stability experimental
+ */
 export const app = pages(AppRoute, {
   shell: layout(AppRoute, {
     name: "SiteStage",

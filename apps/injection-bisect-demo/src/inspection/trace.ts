@@ -3,10 +3,12 @@ import { Array as Arr, pipe } from "effect";
 
 import type { InspectEvent } from "./event.ts";
 
+/** @hime5 injection-bisect-demo.trace.answer */
 export type Answer =
   | { readonly status: "pending" }
   | (Probe & { readonly status: "answered"; readonly answeredAt: number });
 
+/** @hime5 injection-bisect-demo.trace.row */
 export interface Row {
   readonly id: number;
   readonly depth: number;
@@ -16,11 +18,13 @@ export interface Row {
   readonly answer: Answer;
 }
 
+/** @hime5 injection-bisect-demo.trace.phase */
 export type Phase =
   | { readonly status: "running" }
   | { readonly status: "done"; readonly detection: Detection }
   | { readonly status: "failed"; readonly reason: string };
 
+/** @hime5 injection-bisect-demo.trace.trace */
 export interface Trace {
   readonly rows: readonly Row[];
   readonly phase: Phase;

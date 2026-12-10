@@ -8,12 +8,16 @@ import { COPY } from "#/config/index.ts";
 /** @hime5 injection-bisect-demo.run-trigger.no-key */
 const NO_KEY = "";
 
+/** @hime5 injection-bisect-demo.run-trigger.run-trigger-message */
 const RunTriggerMessage = UiSchema.TaggedEnum({
   ChangedApiKey: { apiKey: Schema.Redacted(Schema.String) },
   Pressed: {},
 });
 
-/** @stability experimental */
+/**
+ * @hime5 injection-bisect-demo.run-trigger.run-trigger-events
+ * @stability experimental
+ */
 export const RunTriggerEvents = UiSchema.TaggedEnum({
   Submitted: { apiKey: Schema.Redacted(Schema.String) },
 });

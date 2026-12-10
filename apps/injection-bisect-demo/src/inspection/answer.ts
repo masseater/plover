@@ -5,11 +5,13 @@ import { EXAMPLES } from "./examples.ts";
 import type { Example } from "./examples.ts";
 import type { Phase } from "./trace.ts";
 
+/** @hime5 injection-bisect-demo.answer.span */
 export interface Span {
   readonly start: number;
   readonly end: number;
 }
 
+/** @hime5 injection-bisect-demo.answer.grade */
 export type Grade =
   | { readonly status: "unknown" }
   | { readonly status: "pending" }

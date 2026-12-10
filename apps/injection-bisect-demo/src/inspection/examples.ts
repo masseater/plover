@@ -1,3 +1,4 @@
+/** @hime5 injection-bisect-demo.examples.example */
 export type Example =
   | {
       readonly kind: "injected";

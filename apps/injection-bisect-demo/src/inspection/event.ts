@@ -15,18 +15,25 @@ const PROBE = {
   millis: Schema.Finite,
 };
 
+/** @hime5 injection-bisect-demo.event.probe-schema */
 const ProbeSchema = Schema.Struct(PROBE);
 
-/** @stability experimental */
+/**
+ * @hime5 injection-bisect-demo.event.unreadable-schema
+ * @stability experimental
+ */
 export const UnreadableSchema = Schema.Struct({ name: Schema.String, reason: Schema.String });
 
+/** @hime5 injection-bisect-demo.event.unreadable */
 const unreadable = UnreadableSchema.pipe(Schema.Array, Schema.optionalKey);
 
+/** @hime5 injection-bisect-demo.event.region-schema */
 const RegionSchema = Schema.Struct({
   ...SPAN,
   probability: Schema.Finite,
 }) satisfies Schema.Codec<Region>;
 
+/** @hime5 injection-bisect-demo.event.detection-schema */
 const DetectionSchema = Schema.Union([
   Schema.Struct({
     status: Schema.Literal("clean"),
@@ -43,9 +50,13 @@ const DetectionSchema = Schema.Union([
   }),
 ]);
 
+/** @hime5 injection-bisect-demo.event.at */
 const at = Schema.Finite;
 
-/** @stability experimental */
+/**
+ * @hime5 injection-bisect-demo.event.inspect-event-schema
+ * @stability experimental
+ */
 export const InspectEventSchema = Schema.Union([
   Schema.Struct({
     type: Schema.Literal("asked"),

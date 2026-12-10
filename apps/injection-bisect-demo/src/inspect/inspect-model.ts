@@ -10,6 +10,7 @@ const NON_BLANK = /\S/u;
 
 const [FIRST_EXAMPLE] = EXAMPLES;
 
+/** @hime5 injection-bisect-demo.inspect-model.run-schema */
 const RunSchema = Schema.Struct({
   text: Schema.String,
   model: Schema.String,
@@ -17,7 +18,10 @@ const RunSchema = Schema.Struct({
   events: Schema.Array(InspectEventSchema),
 });
 
-/** @stability experimental */
+/**
+ * @hime5 injection-bisect-demo.inspect-model.inspect-model
+ * @stability experimental
+ */
 export const InspectModel = Schema.Struct({
   text: Schema.String,
   model: Schema.String,
@@ -33,7 +37,10 @@ export type InspectState = typeof InspectModel.Type;
 /** @stability experimental */
 export type RunState = typeof RunSchema.Type;
 
-/** @stability experimental */
+/**
+ * @hime5 injection-bisect-demo.inspect-model.inspect-message
+ * @stability experimental
+ */
 export const InspectMessage = UiSchema.TaggedEnum({
   EditedText: { text: Schema.String },
   ChangedModel: { model: Schema.String },
@@ -50,7 +57,10 @@ export const InspectMessage = UiSchema.TaggedEnum({
 /** @stability experimental */
 export type InspectMsg = typeof InspectMessage.Type;
 
-/** @hime5 injection-bisect-demo.inspect-model.initial @stability experimental */
+/**
+ * @hime5 injection-bisect-demo.inspect-model.initial
+ * @stability experimental
+ */
 export const INITIAL: InspectState = {
   text: FIRST_EXAMPLE.text,
   model: DEFAULT_MODEL,

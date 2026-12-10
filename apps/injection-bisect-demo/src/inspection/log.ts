@@ -7,6 +7,7 @@ import { COPY } from "#/config/index.ts";
 import type { InspectEvent } from "./event.ts";
 import { COUNT, DOLLARS, PERCENT } from "./format.ts";
 
+/** @hime5 injection-bisect-demo.log.log-line */
 export interface LogLine {
   readonly key: string;
   readonly tone: "asked" | "answered" | "done" | "failed";

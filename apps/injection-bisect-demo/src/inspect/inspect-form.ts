@@ -15,7 +15,10 @@ import { OverlaidText } from "./overlaid-text.ts";
 /** @hime5 injection-bisect-demo.inspect-form.row */
 const ROW = "flex flex-wrap gap-2";
 
-/** @stability experimental */
+/**
+ * @hime5 injection-bisect-demo.inspect-form.part
+ * @stability experimental
+ */
 export type Part = Readonly<{ html: Html.H<InspectMsg>; model: InspectState }>;
 
 const sourceBar = ({ html, model }: Part): HtmlElement<InspectMsg, "div"> =>

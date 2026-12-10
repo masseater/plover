@@ -4,7 +4,10 @@ import { UiSchema } from "effect/ui";
 
 import { UnreadableSchema } from "./event.ts";
 
-/** @stability experimental */
+/**
+ * @hime5 injection-bisect-demo.opening.opening
+ * @stability experimental
+ */
 export const Opening = UiSchema.TaggedEnum({
   Idle: {},
   Reading: { name: Schema.String },

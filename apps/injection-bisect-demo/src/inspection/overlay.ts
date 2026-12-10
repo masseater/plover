@@ -6,8 +6,10 @@ import { answerOf } from "./answer.ts";
 import { traceOf } from "./trace.ts";
 import type { Answer, Phase, Row, Trace } from "./trace.ts";
 
+/** @hime5 injection-bisect-demo.overlay.tone */
 export type Tone = "none" | "pending" | "miss" | "hit" | "injection";
 
+/** @hime5 injection-bisect-demo.overlay.piece */
 export interface Piece {
   readonly start: number;
   readonly text: string;
@@ -15,6 +17,7 @@ export interface Piece {
   readonly answer: boolean;
 }
 
+/** @hime5 injection-bisect-demo.overlay.span */
 interface Span {
   readonly start: number;
   readonly end: number;

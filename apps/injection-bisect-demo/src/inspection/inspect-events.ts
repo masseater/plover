@@ -9,6 +9,7 @@ import { Cause, Clock, Effect, Queue, Stream } from "effect";
 
 import type { InspectEvent } from "#/inspection/event.ts";
 
+/** @hime5 injection-bisect-demo.inspect-events.finished */
 type Finished =
   | {
       readonly type: "done";
@@ -16,6 +17,7 @@ type Finished =
     }
   | { readonly type: "failed"; readonly reason: string };
 
+/** @hime5 injection-bisect-demo.inspect-events.request */
 export interface Request {
   readonly text: string;
   readonly apiKey: string;

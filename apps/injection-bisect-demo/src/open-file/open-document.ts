@@ -10,13 +10,16 @@ import type { OpenedState } from "./opened.ts";
 /** @hime5 injection-bisect-demo.open-document.first */
 const FIRST = 0;
 
+/** @hime5 injection-bisect-demo.open-document.read */
 export type Read = (input: ReadInput) => Effect.Effect<Document, ReadError>;
 
+/** @hime5 injection-bisect-demo.open-document.picked */
 export interface Picked {
   readonly name: string;
   readonly load: () => Promise<ArrayBuffer>;
 }
 
+/** @hime5 injection-bisect-demo.open-document.kept */
 interface Kept {
   readonly text: string;
   readonly unreadable: readonly Unreadable[];
