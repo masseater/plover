@@ -1,12 +1,10 @@
 import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
 import type { PlatformError } from "effect";
-import { Window } from "happy-dom";
+
+import { attributeOf, elementsOf } from "./html-ast.ts";
 
 /** @hime5 plover.prerender-paths.origin */
 const ORIGIN = "http://plover.invalid";
-
-/** @hime5 plover.prerender-paths.window */
-const window = new Window({ url: ORIGIN });
 
 /**
  * @hime5 plover.prerender-paths.prerender-header
@@ -71,18 +69,16 @@ const pathnameOf = (rawHref: string): Option.Option<string> => {
 /** @internal */
 export const linksOf =
   (base: string) =>
-  (html: string): readonly string[] => {
-    const document = new window.DOMParser().parseFromString(html, "text/html");
-    return pipe(
-      Arr.fromIterable(document.querySelectorAll("[href]")),
-      Arr.map((element) => Option.fromNullishOr(element.getAttribute("href"))),
+  (html: string): readonly string[] =>
+    pipe(
+      elementsOf(html),
+      Arr.map((element) => attributeOf(element, "href")),
       Arr.getSomes,
       Arr.map(pathnameOf),
       Arr.getSomes,
       Arr.filter(isPageLink(base)),
       Arr.dedupe,
     );
-  };
 
 /** @internal */
 export const fileOf = (base: string, page: string): string => {

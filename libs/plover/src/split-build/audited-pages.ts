@@ -1,12 +1,9 @@
 import { Array as Arr, Effect, HashMap, Option, Schema, Struct, pipe } from "effect";
-import { Window } from "happy-dom";
 
 import { accessibilityProblems } from "./accessibility.ts";
+import { attributeOf, elementsOf, textContentOf } from "./html-ast.ts";
 import { checkedPage } from "./page-checks.ts";
 import type { Checked } from "./page-checks.ts";
-
-/** @hime5 plover.audited-pages.window */
-const window = new Window({ url: "http://plover.invalid" });
 
 /** @internal */
 export const audited = (page: string, html: string): Effect.Effect<Checked> =>
@@ -20,9 +17,6 @@ export const audited = (page: string, html: string): Effect.Effect<Checked> =>
 /** @hime5 plover.audited-pages.audits-per-route */
 const AUDITS_PER_ROUTE = 5;
 
-/** @hime5 plover.audited-pages.state-selector */
-const STATE_SELECTOR = 'script#state[type="application/json"]';
-
 /** @hime5 plover.audited-pages.shown-route */
 const ShownRoute = Schema.Struct({ _tag: Schema.String });
 
@@ -31,18 +25,19 @@ const Shell = Schema.Struct({ "/Plover": Schema.Struct({ route: ShownRoute }) })
 
 const decodeShell = Schema.decodeUnknownOption(Schema.fromJsonString(Shell));
 
-const routeOf = (html: string): Option.Option<string> => {
-  const document = new window.DOMParser().parseFromString(html, "text/html");
-  const stateElement = document.querySelector(STATE_SELECTOR);
-  if (stateElement === null) {
-    return Option.none();
-  }
-  return pipe(
-    Option.fromNullishOr(stateElement.textContent),
+const routeOf = (html: string): Option.Option<string> =>
+  pipe(
+    elementsOf(html),
+    Arr.findFirst(
+      (element) =>
+        element.tagName === "script" &&
+        Option.contains(attributeOf(element, "id"), "state") &&
+        Option.contains(attributeOf(element, "type"), "application/json"),
+    ),
+    Option.map(textContentOf),
     Option.flatMap(decodeShell),
     Option.map((shell) => Struct.get(shell["/Plover"].route, "_tag")),
   );
-};
 
 /**
  * @hime5 plover.audited-pages.audits

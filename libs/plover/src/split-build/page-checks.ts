@@ -1,8 +1,6 @@
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
-import { Window } from "happy-dom";
 
-/** @hime5 plover.page-checks.window */
-const window = new Window({ url: "http://plover.invalid" });
+import { attributeOf, elementsOf, hasAttribute, outerHtmlOf, textContentOf } from "./html-ast.ts";
 
 /** @hime5 plover.page-checks.one */
 const ONE = 1;
@@ -17,38 +15,39 @@ export interface Checked {
   readonly problems: readonly string[];
 }
 
-const nonEmpty = (value: string | null | undefined): Option.Option<string> =>
-  pipe(Option.fromNullishOr(value), Option.filter(Str.isNonEmpty));
-
 const problemWhen = (problem: boolean, message: string): readonly string[] =>
   Arr.filter([message], () => problem);
 
-const elementText = (
-  element: Readonly<{ textContent: string | null }> | null,
-): Option.Option<string> =>
-  pipe(
-    Option.fromNullishOr(element),
-    Option.flatMap((found) => nonEmpty(found.textContent)),
-  );
-
-const metaContent = (
-  element: Readonly<{ getAttribute: (name: string) => string | null }> | null,
-): Option.Option<string> =>
-  pipe(
-    Option.fromNullishOr(element),
-    Option.flatMap((found) => nonEmpty(found.getAttribute("content"))),
-  );
-
 /** @internal */
 export const checkedPage = (page: string, html: string): Checked => {
-  const document = new window.DOMParser().parseFromString(html, "text/html");
-  const title = elementText(document.querySelector("title"));
-  const description = metaContent(document.querySelector('meta[name="description"]'));
-  const headings = document.querySelectorAll("h1").length;
+  const elements = elementsOf(html);
+  const title = pipe(
+    elements,
+    Arr.findFirst((element) => element.tagName === "title"),
+    Option.map(textContentOf),
+    Option.filter(Str.isNonEmpty),
+  );
+  const description = pipe(
+    elements,
+    Arr.findFirst(
+      (element) =>
+        element.tagName === "meta" && Option.contains(attributeOf(element, "name"), "description"),
+    ),
+    Option.flatMap((element) => attributeOf(element, "content")),
+    Option.filter(Str.isNonEmpty),
+  );
+  const headings = pipe(
+    elements,
+    Arr.filter((element) => element.tagName === "h1"),
+  ).length;
   const unsized = pipe(
-    Arr.fromIterable(document.querySelectorAll("img")),
-    Arr.filter((image) => !(image.hasAttribute("width") && image.hasAttribute("height"))),
-    Arr.map((image) => image.outerHTML),
+    elements,
+    Arr.filter(
+      (element) =>
+        element.tagName === "img" &&
+        !(hasAttribute(element, "width") && hasAttribute(element, "height")),
+    ),
+    Arr.map(outerHtmlOf),
   );
   const problems = [
     ...problemWhen(Option.isNone(title), `${page} has no <title>. Give the route a title in head.`),
