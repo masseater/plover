@@ -3,7 +3,8 @@ import { tracedStackProps } from "@masseater.dev/cloudflare-account/traced-provi
 import { Stack } from "alchemy";
 import { Effect } from "effect";
 
-import { APP_NAME, requireAppPrefix, BASE_PATH } from "./src/config/index.ts";
+import { APP_NAME, requireAppPrefix } from "./src/app-name.ts";
+import { BASE_PATH } from "./src/config/index.ts";
 
 export default Stack(
   APP_NAME,
