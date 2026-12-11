@@ -23,8 +23,10 @@ import {
   WORKER_ID,
   loadOf,
 } from "./load-sources.ts";
-import { isServerFilePath, SERVER_FILE_GLOBS } from "./server-files.ts";
+import { isServerFilePath } from "./server-files.ts";
 import type { Sources } from "./source-context.ts";
+
+export { clientGuard } from "./client-guard.ts";
 
 /** @hime5 plover.plugin.worker-entry */
 const WORKER_ENTRY = "virtual:plover/worker";
@@ -98,19 +100,6 @@ export const keys = (): Plugin => ({
     filter: { id: { include: TYPESCRIPT, exclude: NODE_MODULES }, code: IMPORTS_PLOVER },
     handler: (code, id): Promise<DerivedKeys | null> =>
       Effect.runPromise(deriveKeys({ file: id, code }).pipe(Effect.map(Option.getOrNull))),
-  },
-});
-
-/** @internal */
-export const clientGuard = (): Plugin => ({
-  name: "plover:client-guard",
-  enforce: "pre",
-  applyToEnvironment: (environment) => environment.name === CLIENT,
-  load: {
-    filter: { id: [...SERVER_FILE_GLOBS, exactRegex(IMPLEMENTATIONS)] },
-    handler(id): never {
-      return this.error(`${id} is a server module and cannot be part of the browser build.`);
-    },
   },
 });
 

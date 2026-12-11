@@ -1,5 +1,5 @@
 /** @stability experimental */
-export { compatibility } from "#/config/index.ts";
+export { compatibility } from "#/compatibility.ts";
 /** @stability experimental */
 export { loginBindings, loginMigrations, website } from "#/deploy-site/index.ts";
 /** @stability experimental */

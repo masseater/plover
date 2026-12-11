@@ -13,6 +13,12 @@ export default defineConfig({
         { dependencies: ["miniflare"] },
     },
   },
+  run: {
+    tasks: {
+      verify: { command: [], dependsOn: ["browser-imports"] },
+      "browser-imports": { command: "node bin/check-browser-imports.ts", cache: false },
+    },
+  },
   test: {
     isolate: false,
     include: ["src/**/*.test.ts"],

@@ -16,7 +16,7 @@ import type { HttpClientResponse } from "effect/http";
 import { preview } from "vite-plus";
 import type { PreviewServer } from "vite-plus";
 
-import { toolingCompatibility } from "#/config/index.ts";
+import { toolingCompatibility } from "#/compatibility.ts";
 import { Listing } from "#/model/index.ts";
 
 import { audited, sampled } from "./audited-pages.ts";

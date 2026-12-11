@@ -5,7 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { Array as Arr, Config, Effect, Predicate, pipe } from "effect";
 import type { Plugin, PluginOption } from "vite-plus";
 
-import { toolingCompatibility } from "#/config/index.ts";
+import { toolingCompatibility } from "#/compatibility.ts";
 
 import { STYLES, exists } from "./app-files.ts";
 import { clientGuard, keys, plover } from "./plugin.ts";

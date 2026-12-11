@@ -3,7 +3,7 @@ import type { Providers, Workers } from "@alchemy.run/cloudflare";
 import type { InputProps } from "alchemy/Input";
 import type { Effect } from "effect";
 
-import { compatibility } from "#/config/index.ts";
+import { compatibility } from "#/compatibility.ts";
 
 /** @stability experimental */
 export type WebsiteProps<Bindings extends Workers.WorkerBindingProps> = InputProps<
