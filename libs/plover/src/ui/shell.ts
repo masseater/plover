@@ -1,4 +1,4 @@
-import { Array as Arr, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Schema, String as Str } from "effect";
 import { Head, Router, UiSchema } from "effect/ui";
 import type { Component, View } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
@@ -48,13 +48,14 @@ export const titleOf = (site: Site, page: PageHead): string => {
   return `${page.title} | ${site.name}`;
 };
 
-/** @hime5 plover.shell.trailing-slash */
-const TRAILING_SLASH = /\/$/u;
-
 const fileIn =
   (base: string) =>
-  (file: string): string =>
-    `${pipe(base, Str.replace(TRAILING_SLASH, ""))}/${file}`;
+  (file: string): string => {
+    if (Str.endsWith("/")(base)) {
+      return `${Str.takeLeft(base.length - "/".length)(base)}/${file}`;
+    }
+    return `${base}/${file}`;
+  };
 
 const iconEntries = (base: string): readonly HtmlHead.Entry[] => {
   const file = fileIn(base);

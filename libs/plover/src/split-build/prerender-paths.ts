@@ -1,15 +1,12 @@
-import { groupOf } from "@r_masseater/node-repo/text";
 import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
 import type { PlatformError } from "effect";
+import { Window } from "happy-dom";
 
-/** @hime5 plover.prerender-paths.link */
-const LINK = /href="(?<href>[^"#?]*)/gu;
+/** @hime5 plover.prerender-paths.origin */
+const ORIGIN = "http://plover.invalid";
 
-/** @hime5 plover.prerender-paths.extension */
-const EXTENSION = /\.[a-z0-9]+$/iu;
-
-/** @hime5 plover.prerender-paths.trailing-slash */
-const TRAILING_SLASH = /\/$/u;
+/** @hime5 plover.prerender-paths.window */
+const window = new Window({ url: ORIGIN });
 
 /**
  * @hime5 plover.prerender-paths.prerender-header
@@ -24,8 +21,12 @@ export const PRERENDER_HEADER = "x-plover-prerender";
 export const PRERENDER_LIST = "_prerender";
 
 /** @internal */
-export const withoutTrailingSlash = (base: string): string =>
-  pipe(base, Str.replace(TRAILING_SLASH, ""));
+export const withoutTrailingSlash = (base: string): string => {
+  if (Str.endsWith("/")(base)) {
+    return Str.takeLeft(base.length - "/".length)(base);
+  }
+  return base;
+};
 
 /** @internal */
 export const pagePath =
@@ -37,24 +38,51 @@ export const pagePath =
     return `${withoutTrailingSlash(base)}${path}`;
   };
 
+const hasNoExtension = (pathname: string): boolean =>
+  pipe(
+    Str.split(pathname, "/"),
+    Arr.last,
+    Option.filter((segment) => segment !== "" && segment !== ".."),
+    Option.flatMap((segment) =>
+      pipe(
+        Str.lastIndexOf(".")(segment),
+        Option.filter((index) => Str.isNonEmpty(Str.takeLeft(index)(segment))),
+      ),
+    ),
+    Option.isNone,
+  );
+
 const isPageLink =
   (base: string) =>
   (href: string): boolean =>
-    Str.startsWith(base)(href) && !EXTENSION.test(href) && !Str.startsWith(`${base}_`)(href);
+    Str.startsWith(base)(href) && hasNoExtension(href) && !Str.startsWith(`${base}_`)(href);
 
-const hrefOf = (match: RegExpMatchArray): readonly string[] =>
-  Option.toArray(groupOf("href")(match));
+const pathnameOf = (rawHref: string): Option.Option<string> => {
+  if (!Str.startsWith("/")(rawHref) || !URL.canParse(rawHref, ORIGIN)) {
+    return Option.none();
+  }
+  const url = new URL(rawHref, ORIGIN);
+  if (url.origin === ORIGIN) {
+    return Option.some(url.pathname);
+  }
+  return Option.none();
+};
 
 /** @internal */
 export const linksOf =
   (base: string) =>
-  (html: string): readonly string[] =>
-    pipe(
-      Arr.fromIterable(Str.matchAll(LINK)(html)),
-      Arr.flatMap(hrefOf),
+  (html: string): readonly string[] => {
+    const document = new window.DOMParser().parseFromString(html, "text/html");
+    return pipe(
+      Arr.fromIterable(document.querySelectorAll("[href]")),
+      Arr.map((element) => Option.fromNullishOr(element.getAttribute("href"))),
+      Arr.getSomes,
+      Arr.map(pathnameOf),
+      Arr.getSomes,
       Arr.filter(isPageLink(base)),
       Arr.dedupe,
     );
+  };
 
 /** @internal */
 export const fileOf = (base: string, page: string): string => {

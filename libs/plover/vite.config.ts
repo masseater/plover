@@ -18,11 +18,11 @@ export default defineConfig({
     include: ["src/**/*.test.ts"],
     alias: [
       {
-        find: /^#\/remotes\/index\.ts$/u,
+        find: "#/remotes/index.ts",
         replacement: fileURLToPath(new URL("./src/doubles/index.ts", import.meta.url)),
       },
       {
-        find: /^cloudflare:workers$/u,
+        find: "cloudflare:workers",
         replacement: fileURLToPath(new URL("./src/doubles/workers-env.double.ts", import.meta.url)),
       },
     ],

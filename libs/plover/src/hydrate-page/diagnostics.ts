@@ -12,8 +12,15 @@ const UPDATE_BUDGET = "4 millis";
 /** @hime5 plover.diagnostics.frame-budget */
 const FRAME_BUDGET = "16 millis";
 
-/** @hime5 plover.diagnostics.key */
-const KEY = /\[[^\]]*\]$/u;
+const withoutKey = (path: string): string => {
+  if (!Str.endsWith("]")(path)) {
+    return path;
+  }
+  return pipe(
+    Str.lastIndexOf("[")(path),
+    Option.match({ onNone: () => path, onSome: (open) => Str.takeLeft(open)(path) }),
+  );
+};
 
 /** @hime5 plover.diagnostics.problem-attributes */
 const ProblemAttributes = Schema.Struct({
@@ -102,7 +109,7 @@ const observe = (watch: Option.Option<Watch>, lifecycle: Lifecycle, fact: number
     Option.map((previous) => previous.seen),
     Option.getOrElse(() => HashMap.empty<string, Seen>()),
   );
-  const slot = Str.replace(KEY, "")(lifecycle.path);
+  const slot = withoutKey(lifecycle.path);
   const before = pipe(
     HashMap.get(seen, slot),
     Option.getOrElse(() => NOTHING_SEEN),

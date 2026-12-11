@@ -1,11 +1,13 @@
-import { groupOf } from "@r_masseater/node-repo/text";
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
 import { accessibilityProblems } from "./accessibility.ts";
 
-/** @hime5 plover.accessibility.test.rule */
-const RULE = /rule (?<id>[a-z-]+):/u;
+/** @hime5 plover.accessibility.test.rule-prefix */
+const RULE_PREFIX = "rule ";
+
+/** @hime5 plover.accessibility.test.rule-suffix */
+const RULE_SUFFIX = ":";
 
 const document = (body: string): string =>
   `<!doctype html><html lang="en"><head><title>Page</title></head><body><main><h1>Page</h1>${body}</main></body></html>`;
@@ -18,7 +20,14 @@ const BARE = '<img src="a.png"><input id="q"><a href="/b"></a>';
 
 const ruleOf = (problem: string): string =>
   pipe(
-    groupOf("id")(RULE.exec(problem)),
+    Str.indexOf(RULE_PREFIX)(problem),
+    Option.map((start) => Str.slice(start + RULE_PREFIX.length)(problem)),
+    Option.flatMap((rest) =>
+      pipe(
+        Str.indexOf(RULE_SUFFIX)(rest),
+        Option.map((end) => Str.takeLeft(end)(rest)),
+      ),
+    ),
     Option.getOrElse(() => problem),
   );
 

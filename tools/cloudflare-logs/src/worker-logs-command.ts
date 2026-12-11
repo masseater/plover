@@ -9,6 +9,8 @@ import {
   Effect,
   Layer,
   Option,
+  Predicate,
+  Record as Rec,
   Schema,
   String as Str,
   pipe,
@@ -21,19 +23,48 @@ const LIMIT = 500;
 /** @hime5 cloudflare-logs.worker-logs-command.minute */
 const MINUTE = 60_000;
 
-/** @hime5 cloudflare-logs.worker-logs-command.query-string */
-const QUERY_STRING = /\?[^"]*"/gu;
-
-/** @hime5 cloudflare-logs.worker-logs-command.secret-parameter */
-const SECRET_PARAMETER = /(?<name>context|token)=[^&" ]*/gu;
+/** @hime5 cloudflare-logs.worker-logs-command.secret-keys */
+const SECRET_KEYS: readonly string[] = ["context=", "token="];
 
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-const redact = (json: string): string =>
-  pipe(json, Str.replaceAll(QUERY_STRING, '"'), Str.replaceAll(SECRET_PARAMETER, "$<name>=***"));
+const redactToken = (token: string): string =>
+  pipe(
+    SECRET_KEYS,
+    Arr.findFirst((prefix) => Str.startsWith(prefix)(token)),
+    Option.match({ onNone: () => token, onSome: (prefix) => `${prefix}***` }),
+  );
+
+const redactSegment = (segment: string): string =>
+  pipe(Str.split(segment, "&"), Arr.map(redactToken), Arr.join("&"));
+
+const stripQuery = (text: string): string => {
+  if (URL.canParse(text)) {
+    const parsed = new URL(text);
+    parsed.search = "";
+    return parsed.toString();
+  }
+  return Arr.headNonEmpty(Str.split(text, "?"));
+};
+
+const redactString = (text: string): string =>
+  pipe(stripQuery(text), Str.split(" "), Arr.map(redactSegment), Arr.join(" "));
+
+const redactValue = (value: unknown): unknown => {
+  if (Predicate.isString(value)) {
+    return redactString(value);
+  }
+  if (Arr.isArray(value)) {
+    return pipe(value, Arr.map(redactValue));
+  }
+  if (Predicate.isObject(value)) {
+    return pipe(value, Rec.map(redactValue));
+  }
+  return value;
+};
 
 const printJson = (value: unknown): Effect.Effect<void, Schema.SchemaError> =>
-  encodeJson(value).pipe(Effect.flatMap((json) => Console.log(redact(json))));
+  encodeJson(redactValue(value)).pipe(Effect.flatMap((json) => Console.log(json)));
 
 const needleOf = (needle: string): { readonly needle?: { readonly value: string } } =>
   pipe(

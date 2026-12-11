@@ -1,12 +1,9 @@
 import type { AxeResults, Result } from "axe-core";
-import { Array as Arr, Effect, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 import { Window } from "happy-dom";
 
 /** @hime5 plover.accessibility.origin */
 const ORIGIN = "http://plover.invalid";
-
-/** @hime5 plover.accessibility.script */
-const SCRIPT = /<script\b[^>]*>[\s\S]*?<\/script>/giu;
 
 /** @hime5 plover.accessibility.offline */
 const OFFLINE = {
@@ -41,11 +38,25 @@ const auditor = loaded.pipe(
   Effect.runSync,
 );
 
+const withoutScripts = (html: string): string => {
+  const document = new window.DOMParser().parseFromString(html, "text/html");
+  for (const script of document.querySelectorAll("script")) {
+    script.remove();
+  }
+  return pipe(
+    Option.fromNullishOr(document.doctype),
+    Option.match({
+      onNone: () => document.documentElement.outerHTML,
+      onSome: (doctype) => `<!DOCTYPE ${doctype.name}>${document.documentElement.outerHTML}`,
+    }),
+  );
+};
+
 const shown = (page: string, html: string): Effect.Effect<void> =>
   Effect.sync(() => {
     window.happyDOM.setURL(`${ORIGIN}${page}`);
     window.document.open();
-    window.document.write(pipe(html, Str.replaceAll(SCRIPT, "")));
+    window.document.write(withoutScripts(html));
     window.document.close();
   });
 

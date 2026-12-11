@@ -267,7 +267,7 @@ export const browserClicks = (
   }).pipe(Effect.scoped);
 
 /** @hime5 plover-todo.todos.test.support.logs-sent */
-const LOGS_SENT = /\/_otlp\/v1\/logs/u;
+const LOGS_SENT = "/_otlp/v1/logs";
 
 /** @hime5 plover-todo.todos.test.support.hidden */
 const HIDDEN = `
@@ -283,7 +283,10 @@ export const clickedAndLeft = (url: URL): Effect.Effect<void, never, Scope.Scope
     yield* clicked(page);
     yield* bumpedTwice(page);
     yield* Effect.promise(() =>
-      Promise.all([page.waitForResponse(LOGS_SENT), page.evaluate(HIDDEN)]),
+      Promise.all([
+        page.waitForResponse((response) => new URL(response.url()).pathname === LOGS_SENT),
+        page.evaluate(HIDDEN),
+      ]),
     );
     yield* Effect.promise(() => page.goto("about:blank"));
   });

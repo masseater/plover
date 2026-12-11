@@ -47,7 +47,6 @@
     "@opentelemetry/otlp-transformer": "catalog:",
     "@opentelemetry/sdk-logs": "catalog:",
     "@opentelemetry/sdk-trace": "catalog:",
-    "@r_masseater/node-repo": "catalog:",
     "@r_masseater/workers-otel": "catalog:",
     "@resvg/resvg-js": "catalog:",
     "@rolldown/pluginutils": "catalog:",

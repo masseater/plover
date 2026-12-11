@@ -16,10 +16,14 @@ import type { ESTree } from "vite/rolldown/utils";
 import { parseSource } from "./parse-source.ts";
 
 /**
- * @hime5 plover.server-files.server-file
+ * @hime5 plover.server-files.server-file-globs
  * @internal
  */
-export const SERVER_FILE = /\.server\.tsx?$/u;
+export const SERVER_FILE_GLOBS: readonly string[] = ["**/*.server.ts", "**/*.server.tsx"];
+
+/** @internal */
+export const isServerFilePath = (file: string): boolean =>
+  Str.endsWith(".server.ts")(file) || Str.endsWith(".server.tsx")(file);
 
 /** @hime5 plover.server-files.node-modules */
 const NODE_MODULES = "node_modules";
@@ -215,7 +219,7 @@ export const parseServerFile = ({
   );
 
 const isServerFile = (relative: string): boolean =>
-  SERVER_FILE.test(relative) && !pipe(relative, Str.split("/"), Arr.contains(NODE_MODULES));
+  isServerFilePath(relative) && !pipe(relative, Str.split("/"), Arr.contains(NODE_MODULES));
 
 /** @internal */
 export const scanServerFiles = ({

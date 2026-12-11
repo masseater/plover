@@ -23,7 +23,7 @@ import {
   WORKER_ID,
   loadOf,
 } from "./load-sources.ts";
-import { SERVER_FILE } from "./server-files.ts";
+import { isServerFilePath, SERVER_FILE_GLOBS } from "./server-files.ts";
 import type { Sources } from "./source-context.ts";
 
 /** @hime5 plover.plugin.worker-entry */
@@ -54,7 +54,7 @@ const invalidate = (server: ViteDevServer): void => {
 const refresh =
   (server: ViteDevServer) =>
   (file: string): void => {
-    if (SERVER_FILE.test(file) || Str.endsWith(`/${APP}`)(file)) {
+    if (isServerFilePath(file) || Str.endsWith(`/${APP}`)(file)) {
       invalidate(server);
       server.ws.send({ type: "full-reload" });
     }
@@ -82,13 +82,13 @@ const watch =
   };
 
 /** @hime5 plover.plugin.typescript */
-const TYPESCRIPT = /\.tsx?$/u;
+const TYPESCRIPT = ["**/*.ts", "**/*.tsx"];
 
 /** @hime5 plover.plugin.node-modules */
-const NODE_MODULES = /\/node_modules\//u;
+const NODE_MODULES = "**/node_modules/**";
 
 /** @hime5 plover.plugin.imports-plover */
-const IMPORTS_PLOVER = /["']@masseater\.dev\/plover["']/u;
+const IMPORTS_PLOVER = ['"@masseater.dev/plover"', "'@masseater.dev/plover'"];
 
 /** @internal */
 export const keys = (): Plugin => ({
@@ -107,7 +107,7 @@ export const clientGuard = (): Plugin => ({
   enforce: "pre",
   applyToEnvironment: (environment) => environment.name === CLIENT,
   load: {
-    filter: { id: [SERVER_FILE, exactRegex(IMPLEMENTATIONS)] },
+    filter: { id: [...SERVER_FILE_GLOBS, exactRegex(IMPLEMENTATIONS)] },
     handler(id): never {
       return this.error(`${id} is a server module and cannot be part of the browser build.`);
     },

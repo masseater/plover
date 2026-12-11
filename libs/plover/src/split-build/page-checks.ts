@@ -1,26 +1,11 @@
-import { groupOf } from "@r_masseater/node-repo/text";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Window } from "happy-dom";
 
-/** @hime5 plover.page-checks.title */
-const TITLE = /<title[^>]*>(?<text>[^<]*)<\/title>/u;
-
-/** @hime5 plover.page-checks.description */
-const DESCRIPTION = /<meta name="description" content="(?<text>[^"]*)"/u;
-
-/** @hime5 plover.page-checks.h1 */
-const H1 = /<h1[\s>]/gu;
+/** @hime5 plover.page-checks.window */
+const window = new Window({ url: "http://plover.invalid" });
 
 /** @hime5 plover.page-checks.one */
 const ONE = 1;
-
-/** @hime5 plover.page-checks.image */
-const IMAGE = /<img\b[^>]*>/gu;
-
-/** @hime5 plover.page-checks.width */
-const WIDTH = /\swidth=/u;
-
-/** @hime5 plover.page-checks.height */
-const HEIGHT = /\sheight=/u;
 
 /**
  * @hime5 plover.page-checks.checked
@@ -32,27 +17,43 @@ export interface Checked {
   readonly problems: readonly string[];
 }
 
-const textOf = (pattern: RegExp, html: string): Option.Option<string> =>
-  pipe(groupOf("text")(pattern.exec(html)), Option.filter(Str.isNonEmpty));
-
-const unsized = (html: string): readonly string[] =>
-  pipe(
-    Arr.fromIterable(Str.matchAll(IMAGE)(html)),
-    Arr.map(([tag]) => tag),
-    Arr.filter((tag) => !(WIDTH.test(tag) && HEIGHT.test(tag))),
-  );
+const nonEmpty = (value: string | null | undefined): Option.Option<string> =>
+  pipe(Option.fromNullishOr(value), Option.filter(Str.isNonEmpty));
 
 const problemWhen = (problem: boolean, message: string): readonly string[] =>
   Arr.filter([message], () => problem);
 
+const elementText = (
+  element: Readonly<{ textContent: string | null }> | null,
+): Option.Option<string> =>
+  pipe(
+    Option.fromNullishOr(element),
+    Option.flatMap((found) => nonEmpty(found.textContent)),
+  );
+
+const metaContent = (
+  element: Readonly<{ getAttribute: (name: string) => string | null }> | null,
+): Option.Option<string> =>
+  pipe(
+    Option.fromNullishOr(element),
+    Option.flatMap((found) => nonEmpty(found.getAttribute("content"))),
+  );
+
 /** @internal */
 export const checkedPage = (page: string, html: string): Checked => {
-  const title = textOf(TITLE, html);
-  const headings = Arr.length(Arr.fromIterable(Str.matchAll(H1)(html)));
+  const document = new window.DOMParser().parseFromString(html, "text/html");
+  const title = elementText(document.querySelector("title"));
+  const description = metaContent(document.querySelector('meta[name="description"]'));
+  const headings = document.querySelectorAll("h1").length;
+  const unsized = pipe(
+    Arr.fromIterable(document.querySelectorAll("img")),
+    Arr.filter((image) => !(image.hasAttribute("width") && image.hasAttribute("height"))),
+    Arr.map((image) => image.outerHTML),
+  );
   const problems = [
     ...problemWhen(Option.isNone(title), `${page} has no <title>. Give the route a title in head.`),
     ...problemWhen(
-      Option.isNone(textOf(DESCRIPTION, html)),
+      Option.isNone(description),
       `${page} has no description. Give the route a description in head.`,
     ),
     ...problemWhen(
@@ -60,7 +61,7 @@ export const checkedPage = (page: string, html: string): Checked => {
       `${page} has ${headings.toString()} <h1> elements. A page has exactly one.`,
     ),
     ...pipe(
-      unsized(html),
+      unsized,
       Arr.map((tag) => `${page} has ${tag} without width and height. Give every image its size.`),
     ),
   ];

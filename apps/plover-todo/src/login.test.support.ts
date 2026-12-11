@@ -255,7 +255,7 @@ export const signedOutWithPasskey = (page: Page, url: URL): Effect.Effect<string
     yield* pressed(page, "add-passkey");
     yield* said(page, "The passkey was added.");
     yield* pressed(page, "sign-out");
-    yield* Effect.promise(() => page.waitForURL(/\/sign-in/u));
+    yield* Effect.promise(() => page.waitForURL((target) => target.pathname === "/sign-in"));
     return page.url();
   });
 

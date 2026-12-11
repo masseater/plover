@@ -45,7 +45,7 @@ const JOINED = [
 ];
 
 /** @hime5 plover.platform-limits.wildcard */
-const WILDCARD = /\*/gu;
+const WILDCARD = "*";
 
 /** @hime5 plover.platform-limits.module-extensions */
 const MODULE_EXTENSIONS = [".js", ".mjs", ".wasm"];

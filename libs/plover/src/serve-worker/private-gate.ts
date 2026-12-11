@@ -6,9 +6,6 @@ import type { AccessSettings, KeysOf } from "./access-check.ts";
 /** @hime5 plover.private-gate.local-hosts */
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-/** @hime5 plover.private-gate.port */
-const PORT = /:\d+$/u;
-
 /**
  * @hime5 plover.private-gate.unguarded
  * @internal
@@ -81,7 +78,10 @@ export interface Gate {
   readonly keysOf: KeysOf;
 }
 
-const isLocal = (host: string): boolean => LOCAL_HOSTS.has(pipe(host, Str.replace(PORT, "")));
+const isLocal = (host: string): boolean => {
+  const url = `http://${host}`;
+  return URL.canParse(url) && LOCAL_HOSTS.has(new URL(url).hostname);
+};
 
 const isOpen =
   (path: string) =>

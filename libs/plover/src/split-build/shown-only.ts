@@ -14,13 +14,13 @@ const MODULE = `${REACTIVITY}/AsyncResult`;
 const ASYNC_RESULT = "AsyncResult";
 
 /** @hime5 plover.shown-only.typescript */
-const TYPESCRIPT = /\.tsx?$/u;
+const TYPESCRIPT = ["**/*.ts", "**/*.tsx"];
 
 /** @hime5 plover.shown-only.node-modules */
-const NODE_MODULES = /\/node_modules\//u;
+const NODE_MODULES = "**/node_modules/**";
 
 /** @hime5 plover.shown-only.mentions */
-const MENTIONS = /["']effect\/reactivity/u;
+const MENTIONS = ['"effect/reactivity', "'effect/reactivity"];
 
 type Specifier = ESTree.ImportDeclaration["specifiers"][number];
 
