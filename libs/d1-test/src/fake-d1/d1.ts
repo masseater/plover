@@ -1,3 +1,4 @@
+import type { D1Database } from "@cloudflare/workers-types";
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { tailRuntimeEnv } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import {
@@ -6,6 +7,7 @@ import {
   FileSystem,
   ManagedRuntime,
   Path,
+  Schema,
   String as Str,
   pipe,
 } from "effect";
@@ -17,11 +19,15 @@ import { heldByWorker, reopenable } from "#/miniflare.ts";
 /** @hime5 d1-test.d1.source */
 export type Source = Readonly<{ migrations: string; tables: readonly string[] }>;
 
-export type Database = Awaited<ReturnType<Miniflare["getD1Database"]>>;
+/** @hime5 d1-test.d1.d1-binding */
+const D1Binding = Schema.declare(
+  (input: unknown): input is D1Database =>
+    typeof input === "object" && input !== null && "prepare" in input && "batch" in input,
+);
 
 /** @hime5 d1-test.d1.handle */
 export type D1 = Readonly<{
-  database: Effect.Effect<Database>;
+  database: Effect.Effect<D1Database>;
   resetDatabase: Effect.Effect<void>;
   closeDatabase: Effect.Effect<void>;
 }>;
@@ -58,7 +64,7 @@ const migrationStatements = Effect.fn("d1Test.migrations")(function* migrationSt
   return pipe(files, Arr.flatMap(statementsIn));
 });
 
-const runAll = (database: Database, statements: readonly string[]): Effect.Effect<void> =>
+const runAll = (database: D1Database, statements: readonly string[]): Effect.Effect<void> =>
   Effect.forEach(statements, (sql) => Effect.promise(() => database.prepare(sql).run()), {
     concurrency: 1,
     discard: true,
@@ -81,7 +87,8 @@ export const makeD1 = (source: Source): D1 => {
       }),
     prepare: (miniflare) =>
       Effect.gen(function* migrate() {
-        const found = yield* Effect.promise(() => miniflare.getD1Database(BINDING));
+        const binding: unknown = yield* Effect.promise(() => miniflare.getD1Database(BINDING));
+        const found = yield* Schema.decodeUnknownEffect(D1Binding)(binding).pipe(Effect.orDie);
         const statements = yield* Effect.promise(() =>
           services.runPromise(migrationStatements(source.migrations).pipe(Effect.orDie)),
         );

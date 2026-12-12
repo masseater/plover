@@ -77,7 +77,7 @@ What the skills teach with the official modules, used directly:
 
 - Resources and bindings in the stack: Alchemy, with the owner's account helpers.
 - Configuration and secrets: Effect `Config`.
-- A database: D1 through `@effect/sql-d1`, with committed migrations.
+- A database: D1 through drizzle's Effect adapter, with drizzle-kit migrations applied on deploy.
 - Sign-in: Cloudflare Access, the owner passkey package, or Better Auth.
 - Background jobs: Cloudflare Queues. Scheduled tasks: cron triggers. Durable processes: `effect/workflow` on Cloudflare Workflows.
 - Files: R2. A cache: KV.

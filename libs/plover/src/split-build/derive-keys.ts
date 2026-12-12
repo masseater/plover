@@ -1,7 +1,10 @@
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option, Record, pipe } from "effect";
 import { RolldownMagicString } from "vite/rolldown";
 import { Visitor } from "vite/rolldown/utils";
 import type { ESTree } from "vite/rolldown/utils";
+
+import { Command } from "#/command.ts";
+import { Query } from "#/query.ts";
 
 import { parseSource } from "./parse-source.ts";
 
@@ -9,10 +12,10 @@ import { parseSource } from "./parse-source.ts";
 const PLOVER = "@masseater.dev/plover";
 
 /** @hime5 plover.derive-keys.keyed */
-const KEYED = new Set(["Query", "Command"]);
+const KEYED: ReadonlySet<string> = new Set(Record.keys({ Query, Command }));
 
 /** @hime5 plover.derive-keys.makers */
-const MAKERS = new Set(["Service", "InfiniteService", "StreamService"]);
+const MAKERS: ReadonlySet<string> = new Set([...Record.keys(Query), ...Record.keys(Command)]);
 
 /** @hime5 plover.derive-keys.insertion */
 interface Insertion {

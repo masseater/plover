@@ -1,85 +1,108 @@
 ---
 name: store-data-in-d1
 description: >
-  Use when a plover app must store and read relational data in D1: a Japan database with committed
-  SQL migrations in the stack, the D1 client of Effect SQL in server code, schemas decoded with
-  Effect Schema, atomic writes with batch, and a test against a real migrated database.
+  Use when a plover app must store and read relational data in D1: a Japan database in the stack
+  with drizzle-kit migrations that Alchemy applies on deploy, drizzle schemas, queries through the
+  Effect adapter of drizzle from @masseater.dev/plover/d1, atomic writes, and a test against a real
+  migrated database.
 ---
 
 # store-data-in-d1
 
-This skill exists to let an AI add a table and read and write it from server code with the official Effect SQL D1 client, with migrations that deploy by themselves.
+This skill exists to let an AI add a table and read and write it from server code with drizzle's Effect adapter, with migrations that deploy by themselves.
 
-D1 is used through `@effect/sql-d1`, the official Effect SQL driver. plover wraps nothing. Queries are Effects with `SqlError` in the error channel, and each one is a span.
+The schema is drizzle, drizzle-kit writes the migrations, and queries run through `drizzle-orm/effect-d1`. `@masseater.dev/plover/d1` builds that database from the D1 binding and adds the atomic write that the adapter lacks. Queries are Effects with `EffectDrizzleQueryError` in the error channel, and each one is a span.
 
 ## 前提
 
 - <skill:@masseater.dev/plover#declare-plover-stack>
 
-## Declare the database and its migrations
+## Declare the schema and its migrations
 
-Write ordered `.sql` files and name the directory in the stack. Each deploy applies the files that are new and records them in one table. An applied file is never edited or deleted, and a new file must sort after every applied one.
+Write the tables in `*.table.ts` files and point drizzle-kit at them.
 
-```sql
--- migrations/0001_notes.sql
-CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL);
+```ts no-check
+// drizzle.config.ts
+import { defineConfig } from "drizzle-kit";
+
+export default defineConfig({ dialect: "sqlite", schema: "./src/**/*.table.ts" });
 ```
 
 ```ts no-check
-const DB = yield * japanDatabase("Notes", { migrations: "./migrations", name: Option.none() });
+// src/notes/notes.table.ts
+import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+export const notes = sqliteTable("notes", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  title: text().notNull(),
+});
+```
+
+`drizzle-kit generate` writes one directory per change under `drizzle/`. Name that directory in the stack. Each deploy applies the migrations that are new and records them in one table. An applied migration is never edited or deleted.
+
+```ts no-check
+const DB = yield * japanDatabase("Notes", { migrations: "./drizzle", name: Option.none() });
 ```
 
 The database goes into the `env` of the website, as the stack skill shows.
 
-## Provide the client
+## Provide the database
 
 ```ts no-check
-import { D1Client } from "@effect/sql-d1";
-import { Effect, Layer } from "effect";
+import type { D1Database } from "@cloudflare/workers-types";
+import { drizzleD1Layer } from "@masseater.dev/plover/d1";
+import type { D1Drizzle } from "@masseater.dev/plover/d1";
+import { Context, Effect, Layer } from "effect";
 
 import { env } from "#/env/index.server.ts";
 
-export const SqlLive = Layer.unwrap(Effect.sync(() => D1Client.layer({ db: env.DB })));
+export class NotesDb extends Context.Service<NotesDb, D1Drizzle>()("notes/NotesDb") {}
+
+export const NotesDbLive = Layer.unwrap(Effect.sync(() => drizzleD1Layer(NotesDb, env.DB, {})));
 ```
 
-Give `SqlLive` to the `layer` of `server`. It provides `D1Client` and the generic `SqlClient`, so a service that does not care about the engine depends on `SqlClient`.
+Give `NotesDbLive` to the `layer` of `server`. Where an entry point holds the binding itself, `withDrizzleD1(NotesDb, binding, {})` provides the service to one Effect. Type the binding with the `D1Database` of `@cloudflare/workers-types`, not the global one.
 
-## Query and decode
+## Query
 
 ```ts no-check
-import { Effect, Schema } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
-
-export class Note extends Schema.Class<Note>("Note")({ id: Schema.Number, title: Schema.String }) {}
+import { asc } from "drizzle-orm";
+import { Effect } from "effect";
 
 export const ListNotesLive = ListNotes.toLayer(
   Effect.gen(function* build() {
-    const sql = yield* SqlClient.SqlClient;
-    const list = SqlSchema.findAll({
-      Request: Schema.Void,
-      Result: Note,
-      execute: () => sql`SELECT id, title FROM notes ORDER BY id`,
-    });
-    return () => list(undefined).pipe(Effect.orDie);
+    const { db } = yield* NotesDb;
+    return () => db.select().from(notes).orderBy(asc(notes.id)).pipe(Effect.orDie);
   }),
 );
 ```
 
-A `Schema.Class` in a shared module is the row, the query result and the validation at once. Interpolated values are parameters, never string concatenation.
+A drizzle query is an Effect, so it is yielded or piped like any other.
 
 ## Write atomically
 
-D1 has no interactive transaction, so `sql.withTransaction` is unavailable. Use `D1Client.batch([...])` for writes that must succeed together. The statements run in order in one round trip and roll back together.
+D1 has no interactive transaction, so `db.transaction` fails, and the adapter has no `batch`. Pass the writes that must succeed together to `atomically` of the service. It runs them in order in one D1 batch and rolls them back together.
+
+```ts no-check
+export const publish = (id: number, title: string) =>
+  Effect.gen(function* published() {
+    const { db, atomically } = yield* NotesDb;
+    yield* atomically([
+      db.insert(notes).values({ title }),
+      db.delete(drafts).where(eq(drafts.id, id)),
+    ]);
+  });
+```
 
 ## Test it
 
-Test against a real migrated D1 from Miniflare with the d1-test workspace. A table or column that the migrations lack then fails the test.
+Test against a real migrated D1 from Miniflare with the d1-test workspace, and provide the service with `withDrizzleD1` on its database. A table or column that the migrations lack then fails the test.
 
 ## Common mistakes
 
 ### HIGH: Editing an applied migration
 
-The deploy fails with `RewrittenMigrationHistoryError`. Add a new file that makes the change.
+The deploy fails with `RewrittenMigrationHistoryError`. Change the schema and generate a new migration.
 
 ### HIGH: Creating the database without the Japan helper
 
@@ -87,6 +110,6 @@ A bare `D1.Database` is placed by Cloudflare. Use `japanDatabase`.
 
 ### MEDIUM: Using a transaction
 
-`withTransaction` does not exist on this driver. Use `batch`.
+`db.transaction` does not work on D1. Use `atomically`.
 
-This skill describes [`infra/cloudflare-account/src/relocate-database`](../../../../infra/cloudflare-account/src/relocate-database) and [`libs/d1-test/AGENTS.md`](../../../d1-test/AGENTS.md).
+This skill describes [`src/drizzle-d1`](../../src/drizzle-d1), [`infra/cloudflare-account/src/relocate-database`](../../../../infra/cloudflare-account/src/relocate-database) and [`libs/d1-test/AGENTS.md`](../../../d1-test/AGENTS.md).

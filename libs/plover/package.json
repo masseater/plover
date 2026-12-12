@@ -30,7 +30,8 @@
     "./bridge": "./src/bridge.ts",
     "./stack": "./src/stack.ts",
     "./worker-startup": "./src/worker-startup.ts",
-    "./login": "./src/login.ts"
+    "./login": "./src/login.ts",
+    "./d1": "./src/d1.ts"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:stack",
@@ -38,6 +39,7 @@
     "@better-auth/passkey": "catalog:",
     "@effect/opentelemetry": "catalog:",
     "@effect/platform-node": "catalog:",
+    "@effect/sql-d1": "catalog:stack",
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/browser-instrumentation": "catalog:",
     "@opentelemetry/browser-sdk": "catalog:",
@@ -54,6 +56,7 @@
     "alchemy": "catalog:stack",
     "axe-core": "catalog:",
     "better-auth": "catalog:stack",
+    "drizzle-orm": "catalog:stack",
     "effect": "catalog:stack",
     "happy-dom": "catalog:",
     "jose": "catalog:",
