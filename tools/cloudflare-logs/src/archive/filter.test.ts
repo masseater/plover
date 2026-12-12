@@ -1,0 +1,327 @@
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
+import { Array as Arr, Number as Num, String as Str, pipe } from "effect";
+import { array, constantFrom, integer, record, stringMatching } from "fast-check";
+
+import { matchesEventFilter, mergeLogEvents } from "./filter.ts";
+import type { LogOrigin } from "./parse.ts";
+
+/** @hime5 cloudflare-logs.archive.filter.test.runs */
+const RUNS = 100;
+
+/** @hime5 cloudflare-logs.archive.filter.test.one */
+const ONE = 1;
+
+/** @hime5 cloudflare-logs.archive.filter.test.zero */
+const ZERO = 0;
+
+/** @hime5 cloudflare-logs.archive.filter.test.neg-one */
+const NEG_ONE = -1;
+
+/** @hime5 cloudflare-logs.archive.filter.test.max-events */
+const MAX_EVENTS = 6;
+
+/** @hime5 cloudflare-logs.archive.filter.test.max-limit */
+const MAX_LIMIT = 8;
+
+/** @hime5 cloudflare-logs.archive.filter.test.min-time */
+const MIN_TIME = 1000;
+
+/** @hime5 cloudflare-logs.archive.filter.test.max-time */
+const MAX_TIME = 1020;
+
+/** @hime5 cloudflare-logs.archive.filter.test.time-pad */
+const TIME_PAD = 5;
+
+/** @hime5 cloudflare-logs.archive.filter.test.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+
+/** @hime5 cloudflare-logs.archive.filter.test.authority */
+const AUTHORITY = "tools/cloudflare-logs/AGENTS.md and repository#2281";
+
+/** @hime5 cloudflare-logs.archive.filter.test.token-pattern */
+const TOKEN_PATTERN = /^[a-z0-9]{2,8}$/u;
+
+/** @hime5 cloudflare-logs.archive.filter.test.services */
+const SERVICES: readonly string[] = ["masseater-api-prod", "masseater-web", "cron-worker"];
+
+/** @hime5 cloudflare-logs.archive.filter.test.service-filters */
+const SERVICE_FILTERS: readonly string[] = ["", "masseater-api", "masseater", "other-worker"];
+
+/** @hime5 cloudflare-logs.archive.filter.test.levels */
+const LEVELS: readonly string[] = ["debug", "info", "warn", "error"];
+
+/** @hime5 cloudflare-logs.archive.filter.test.messages */
+const MESSAGES: readonly string[] = ["failed", "older", "newest", "started"];
+
+/** @hime5 cloudflare-logs.archive.filter.test.needle-source */
+type NeedleSource = "empty" | "message" | "error" | "workers" | "source" | "missing";
+
+/** @hime5 cloudflare-logs.archive.filter.test.needle-sources */
+const NEEDLE_SOURCES: readonly NeedleSource[] = [
+  "empty",
+  "message",
+  "error",
+  "workers",
+  "source",
+  "missing",
+];
+
+/** @hime5 cloudflare-logs.archive.filter.test.field-check */
+interface FieldCheck {
+  readonly observations: readonly Observation[];
+  readonly checkpoint: string;
+  readonly law: string;
+  readonly expected: unknown;
+}
+
+/** @hime5 cloudflare-logs.archive.filter.test.plain-event */
+interface PlainEvent {
+  readonly time: number;
+  readonly level: string;
+  readonly service: string;
+  readonly message: string;
+  readonly origin: LogOrigin;
+}
+
+/** @hime5 cloudflare-logs.archive.filter.test.filter-event-input */
+interface FilterEventInput {
+  readonly time: number;
+  readonly level: string;
+  readonly service: string;
+  readonly message: string;
+  readonly error: string;
+  readonly workers: unknown;
+  readonly source: unknown;
+  readonly origin: LogOrigin;
+}
+
+/** @hime5 cloudflare-logs.archive.filter.test.filter-plan */
+interface FilterPlan {
+  readonly eventTime: number;
+  readonly from: number;
+  readonly to: number;
+  readonly eventService: string;
+  readonly filterService: string;
+  readonly messageToken: string;
+  readonly errorToken: string;
+  readonly workersToken: string;
+  readonly sourceToken: string;
+  readonly needleSource: NeedleSource;
+}
+
+const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
+  for (const entry of observations) {
+    if (entry.checkpoint === checkpoint) {
+      return entry.value;
+    }
+  }
+  return { missingCheckpoint: checkpoint };
+};
+
+const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Verdict =>
+  differs(checkpoint, law, observedAt(observations, checkpoint), expected) ?? pass;
+
+const resolveNeedle = (plan: FilterPlan): string => {
+  const needles: Readonly<Record<FilterPlan["needleSource"], string>> = {
+    empty: "",
+    message: Str.toUpperCase(plan.messageToken),
+    error: Str.toUpperCase(plan.errorToken),
+    workers: plan.workersToken,
+    source: plan.sourceToken,
+    missing: "zzzz-not-present",
+  };
+  return needles[plan.needleSource];
+};
+
+const compareStrings = (left: string, right: string): number => {
+  if (left < right) {
+    return NEG_ONE;
+  }
+  if (left > right) {
+    return ONE;
+  }
+  return ZERO;
+};
+
+const compareMergedEvents = (left: PlainEvent, right: PlainEvent): number => {
+  const comparisons = [
+    right.time - left.time,
+    compareStrings(left.service, right.service),
+    compareStrings(left.level, right.level),
+    compareStrings(left.message, right.message),
+    compareStrings(left.origin, right.origin),
+  ];
+  for (const delta of comparisons) {
+    if (delta !== ZERO) {
+      return delta;
+    }
+  }
+  return ZERO;
+};
+
+const dedupeEvents = (events: readonly PlainEvent[]): PlainEvent[] => {
+  const seen = new Set<string>();
+  const deduped: PlainEvent[] = [];
+  for (const event of events) {
+    const key = `${String(event.time)}\0${event.service}\0${event.message}\0${event.level}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      deduped.push(event);
+    }
+  }
+  return deduped;
+};
+
+const expectedMerge = (
+  telemetry: readonly PlainEvent[],
+  archive: readonly PlainEvent[],
+  limit: number,
+): readonly PlainEvent[] => {
+  if (limit <= ZERO) {
+    return Arr.empty();
+  }
+  const deduped = dedupeEvents([...telemetry, ...archive]);
+  deduped.sort(compareMergedEvents);
+  return Arr.take(deduped, limit);
+};
+
+/** @hime5 cloudflare-logs.archive.filter.test.filter-plan-arb */
+const filterPlanArb = record({
+  eventTime: integer({ min: MIN_TIME, max: MAX_TIME }),
+  from: integer({ min: MIN_TIME - TIME_PAD, max: MAX_TIME + TIME_PAD }),
+  to: integer({ min: MIN_TIME - TIME_PAD, max: MAX_TIME + TIME_PAD }),
+  eventService: constantFrom(...SERVICES),
+  filterService: constantFrom(...SERVICE_FILTERS),
+  messageToken: stringMatching(TOKEN_PATTERN),
+  errorToken: stringMatching(TOKEN_PATTERN),
+  workersToken: stringMatching(TOKEN_PATTERN),
+  sourceToken: stringMatching(TOKEN_PATTERN),
+  needleSource: constantFrom(...NEEDLE_SOURCES),
+});
+
+oracleProperty({
+  id: "cloudflare-logs.archive.matches-event-filter",
+  owns: ["src/archive/filter.ts#matchesEventFilter"],
+  law: {
+    statement:
+      "matchesEventFilter returns true iff event.time is within [from, to], filter.service is empty or a substring of event.service, and filter.needle is empty or a case-insensitive substring of searchable text in message, error, workers, or source.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on generated events with structured workers/source payloads and filter combinations.",
+  },
+  histories: {
+    arbitrary: filterPlanArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => {
+    const inBounds = Num.between({ minimum: plan.from, maximum: plan.to })(plan.eventTime);
+    const serviceOk =
+      plan.filterService.length === ZERO || Str.includes(plan.filterService)(plan.eventService);
+    const needle = Str.toLowerCase(resolveNeedle(plan));
+    const haystackParts = [
+      `msg-${plan.messageToken}`,
+      `err-${plan.errorToken}`,
+      "fetch",
+      plan.workersToken,
+      plan.sourceToken,
+    ];
+    const haystack = Str.toLowerCase(Arr.join(haystackParts, "\n"));
+    const needleOk = needle.length === ZERO || Str.includes(needle)(haystack);
+    return inBounds && serviceOk && needleOk;
+  },
+  driver: (plan, observe) => {
+    const event: FilterEventInput = {
+      time: plan.eventTime,
+      level: "error",
+      service: plan.eventService,
+      message: `msg-${plan.messageToken}`,
+      error: `err-${plan.errorToken}`,
+      workers: { eventType: "fetch", logs: [{ Message: [plan.workersToken] }] },
+      source: { region: plan.sourceToken },
+      origin: "r2",
+    };
+    const filter = {
+      service: plan.filterService,
+      needle: resolveNeedle(plan),
+      from: plan.from,
+      to: plan.to,
+    };
+    observe("matched", matchesEventFilter(filter)(event));
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "matched",
+      law: "event filter matches time bounds, service substring, and case-insensitive needle",
+      expected,
+    }),
+});
+
+/** @hime5 cloudflare-logs.archive.filter.test.event-base-arb */
+const eventBaseArb = record({
+  time: integer({ min: MIN_TIME, max: MAX_TIME }),
+  level: constantFrom(...LEVELS),
+  service: constantFrom(...SERVICES),
+  message: constantFrom(...MESSAGES),
+});
+
+const withOrigin = (
+  items: readonly {
+    readonly time: number;
+    readonly level: string;
+    readonly service: string;
+    readonly message: string;
+  }[],
+  origin: LogOrigin,
+): readonly PlainEvent[] =>
+  pipe(
+    items,
+    Arr.map((item) => ({
+      time: item.time,
+      level: item.level,
+      service: item.service,
+      message: item.message,
+      origin,
+    })),
+  );
+
+/** @hime5 cloudflare-logs.archive.filter.test.merge-plan-arb */
+const mergePlanArb = record({
+  telemetry: array(eventBaseArb, { minLength: ZERO, maxLength: MAX_EVENTS }).map((items) =>
+    withOrigin(items, "telemetry"),
+  ),
+  archive: array(eventBaseArb, { minLength: ZERO, maxLength: MAX_EVENTS }).map((items) =>
+    withOrigin(items, "r2"),
+  ),
+  limit: integer({ min: NEG_ONE, max: MAX_LIMIT }),
+});
+
+oracleProperty({
+  id: "cloudflare-logs.archive.merge-log-events",
+  owns: ["src/archive/filter.ts#mergeLogEvents"],
+  law: {
+    statement:
+      "mergeLogEvents returns an empty array when limit <= 0, otherwise deduplicates telemetry then archive events by (time, service, message, level) keeping the first occurrence, sorts by time descending then service/level/message/origin ascending, and truncates to limit.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on generated telemetry and archive event lists with overlapping timestamps and fields.",
+  },
+  histories: {
+    arbitrary: mergePlanArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => expectedMerge(plan.telemetry, plan.archive, plan.limit),
+  driver: (plan, observe) => {
+    observe("merged", mergeLogEvents(plan.telemetry, plan.archive, plan.limit));
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "merged",
+      law: "merged events are deduplicated, ordered, and truncated to limit",
+      expected,
+    }),
+});

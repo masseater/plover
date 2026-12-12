@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "description": "Reads the run logs of Cloudflare Workers.",
+  "bin": {
+    "worker-logs": "./bin/worker-logs.ts"
+  },
   "type": "module",
   "imports": {
     "#/*": "./src/*"
@@ -14,7 +17,9 @@
   },
   "devDependencies": {
     "@r_masseater/workers-otel": "catalog:",
+    "@tanstack/oracles": "catalog:",
     "@types/node": "catalog:",
+    "fast-check": "catalog:",
     "vite-plus": "catalog:stack"
   }
 }

@@ -101,3 +101,5 @@ export const tracing: Effect.Effect<void, never, Scope.Scope> = tracingLayer.pip
   Layer.build,
   Effect.asVoid,
 );
+
+export { sampledFetch } from "./request-metrics.ts";

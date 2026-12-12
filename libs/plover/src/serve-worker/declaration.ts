@@ -11,7 +11,7 @@ import type { HttpServerError, HttpServerRequest, HttpServerResponse } from "eff
 
 import { service } from "#/remotes/index.ts";
 
-import { tracing } from "./telemetry.ts";
+import { sampledFetch, tracing } from "./telemetry.ts";
 import { metrics, metricsReceiver } from "./worker-metrics.ts";
 
 /**
@@ -46,6 +46,6 @@ export const workerOf = (
       yield* tracing;
       const flush = yield* metrics;
       const fetch = yield* app.pipe(Layer.merge(metricsReceiver), HttpRouter.toHttpEffect);
-      return { fetch: guarded(Effect.ensuring(fetch, flush)) };
+      return { fetch: sampledFetch(guarded(Effect.ensuring(fetch, flush))) };
     }),
   );
