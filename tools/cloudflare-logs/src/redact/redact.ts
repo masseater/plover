@@ -1,0 +1,39 @@
+import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
+
+/** @hime5 cloudflare-logs.redact.secret-keys */
+const SECRET_KEYS: readonly string[] = ["context=", "token="];
+
+const redactToken = (token: string): string =>
+  pipe(
+    SECRET_KEYS,
+    Arr.findFirst((prefix) => Str.startsWith(prefix)(token)),
+    Option.match({ onNone: () => token, onSome: (prefix) => `${prefix}***` }),
+  );
+
+const redactSegment = (segment: string): string =>
+  pipe(Str.split(segment, "&"), Arr.map(redactToken), Arr.join("&"));
+
+const stripQuery = (text: string): string => {
+  if (URL.canParse(text)) {
+    const parsed = new URL(text);
+    parsed.search = "";
+    return parsed.toString();
+  }
+  return Arr.headNonEmpty(Str.split(text, "?"));
+};
+
+export const redactString = (text: string): string =>
+  pipe(stripQuery(text), Str.split(" "), Arr.map(redactSegment), Arr.join(" "));
+
+export const redactValue = (value: unknown): unknown => {
+  if (Predicate.isString(value)) {
+    return redactString(value);
+  }
+  if (Arr.isArray(value)) {
+    return pipe(value, Arr.map(redactValue));
+  }
+  if (Predicate.isObject(value)) {
+    return pipe(value, Rec.map(redactValue));
+  }
+  return value;
+};
