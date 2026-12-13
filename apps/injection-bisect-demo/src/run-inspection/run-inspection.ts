@@ -18,8 +18,12 @@ export class RunInspection extends Command.Service<RunInspection>()(
     stream: true,
     mode: "switch",
   },
-) {
-  public static readonly live = this.toLayer(({ apiKey, ...request }) =>
-    inspectEvents({ ...request, apiKey: Redacted.value(apiKey) }),
-  );
-}
+) {}
+
+/**
+ * @hime5 injection-bisect-demo.run-inspection.run-inspection-live
+ * @stability experimental
+ */
+export const runInspectionLive = RunInspection.toLayer(({ apiKey, ...request }) =>
+  inspectEvents({ ...request, apiKey: Redacted.value(apiKey) }),
+);

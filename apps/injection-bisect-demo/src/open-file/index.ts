@@ -1,5 +1,5 @@
 /** @stability experimental */
-export { OpenFile } from "./open-file.ts";
+export { OpenFile, openFileLive } from "./open-file.ts";
 /** @stability experimental */
 export { Opened } from "./opened.ts";
 /** @stability experimental */

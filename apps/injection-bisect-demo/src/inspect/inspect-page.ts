@@ -4,8 +4,8 @@ import { Html } from "effect/ui/html";
 
 import { INITIAL, InspectMessage, InspectModel, isReady } from "#/inspect/inspect-model.ts";
 import { EXAMPLES, Opening, openedOf, unreadableOf } from "#/inspection/index.ts";
-import { OpenFile, Opened } from "#/open-file/index.ts";
-import { RunInspection } from "#/run-inspection/index.ts";
+import { OpenFile, openFileLive, Opened } from "#/open-file/index.ts";
+import { RunInspection, runInspectionLive } from "#/run-inspection/index.ts";
 
 import { InspectView } from "./inspect-view.ts";
 
@@ -84,5 +84,5 @@ export const InspectPageNoDeps = Html.component({
 
 /** @stability experimental */
 export const InspectPage = InspectPageNoDeps.pipe(
-  Component.provide(Layer.mergeAll(OpenFile.live, RunInspection.live)),
+  Component.provide(Layer.mergeAll(openFileLive, runInspectionLive)),
 );

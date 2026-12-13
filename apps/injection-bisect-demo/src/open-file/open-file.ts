@@ -10,11 +10,15 @@ export class OpenFile extends Command.Service<OpenFile>()("open-file/OpenFile", 
   args: { file: Schema.instanceOf(File) },
   success: Opened,
   mode: "switch",
-}) {
-  public static readonly live = this.toLayer(({ file }) =>
-    openDocument({
-      picked: { name: file.name, load: (): Promise<ArrayBuffer> => file.arrayBuffer() },
-      read: (input) => readDocument({ ...input, readers: DEFAULT_READERS }),
-    }),
-  );
-}
+}) {}
+
+/**
+ * @hime5 injection-bisect-demo.open-file.open-file-live
+ * @stability experimental
+ */
+export const openFileLive = OpenFile.toLayer(({ file }) =>
+  openDocument({
+    picked: { name: file.name, load: (): Promise<ArrayBuffer> => file.arrayBuffer() },
+    read: (input) => readDocument({ ...input, readers: DEFAULT_READERS }),
+  }),
+);

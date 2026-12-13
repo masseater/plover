@@ -1,2 +1,2 @@
 /** @stability experimental */
-export { RunInspection } from "./run-inspection.ts";
+export { RunInspection, runInspectionLive } from "./run-inspection.ts";
