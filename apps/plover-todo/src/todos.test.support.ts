@@ -1,10 +1,10 @@
 import { fileURLToPath } from "node:url";
 
 import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
-import { Array as Arr, Effect, FileSystem, Path, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, FileSystem, Path, Record as Rec, String as Str, pipe } from "effect";
 import type { PlatformError, Scope } from "effect";
 import { Miniflare } from "miniflare";
-import type { WorkerOptions } from "miniflare";
+import type { MiniflareOptions } from "miniflare";
 import { chromium } from "playwright-core";
 import type { Browser, Page } from "playwright-core";
 import { createBuilder } from "vite-plus";
@@ -84,43 +84,43 @@ const SSR = `${ROOT}/dist/ssr`;
 /** @hime5 plover-todo.todos.test.support.entry */
 const ENTRY = "index.js";
 
-const moduleOf = (file: string): Readonly<{ type: "ESModule"; path: string }> => ({
-  type: "ESModule",
-  path: `${SSR}/${file}`,
-});
+/** @hime5 plover-todo.todos.test.support.ssr-module */
+type SsrModule = Readonly<{ type: "esm"; contents: string }>;
 
 /** @hime5 plover-todo.todos.test.support.ssr-modules */
 const ssrModules = Effect.gen(function* modules() {
   const fs = yield* FileSystem.FileSystem;
   const files = yield* fs.readDirectory(SSR, { recursive: true });
   const scripts = pipe(files, Arr.filter(Str.endsWith(".js")));
-  const entry = pipe(
-    scripts,
-    Arr.filter((file) => file === ENTRY),
-  );
-  const rest = pipe(
-    scripts,
-    Arr.filter((file) => file !== ENTRY),
-  );
-  return pipe([...entry, ...rest], Arr.map(moduleOf));
+  const read = (
+    file: string,
+  ): Effect.Effect<readonly [string, SsrModule], PlatformError.PlatformError> =>
+    fs
+      .readFileString(`${SSR}/${file}`)
+      .pipe(Effect.map((contents) => [file, { type: "esm", contents }] as const));
+  return yield* Effect.forEach(scripts, read, { concurrency: 1 });
 });
+
+/** @internal */
+export type AppWorker = NonNullable<MiniflareOptions["workers"]>[number];
 
 /**
  * @hime5 plover-todo.todos.test.support.app-options
  * @internal
  */
 export const appOptions: Effect.Effect<
-  WorkerOptions,
+  AppWorker,
   PlatformError.PlatformError,
   FileSystem.FileSystem
 > = ssrModules.pipe(
   Effect.map((modules) => ({
-    name: "app",
-    modulesRoot: SSR,
-    modules: [...modules],
-    compatibilityDate: COMPATIBILITY_DATE,
-    compatibilityFlags: ["nodejs_compat"],
-    assets: { directory: `${ROOT}/dist/client`, routerConfig: { has_user_worker: true } },
+    config: {
+      name: "app",
+      compatibilityDate: COMPATIBILITY_DATE,
+      compatibilityFlags: ["nodejs_compat"],
+      manifest: { mainModule: ENTRY, modules: Rec.fromEntries(modules) },
+      assets: { directory: `${ROOT}/dist/client`, hasUserWorker: true },
+    },
   })),
 );
 
@@ -133,16 +133,24 @@ const disposed = (miniflare: Miniflare): Effect.Effect<void> =>
  */
 export const withMiniflare = Effect.acquireRelease(
   appOptions.pipe(
-    Effect.map((options) => new Miniflare({ ...options, unsafeRuntimeEnv: tailRuntimeEnv })),
+    Effect.map((app) => new Miniflare({ workers: [app], unsafeRuntimeEnv: tailRuntimeEnv })),
   ),
   disposed,
 );
 
 const tracedWith =
   (tail: Effect.Success<ReturnType<typeof tailWorker>>) =>
-  (options: WorkerOptions): Miniflare =>
+  (app: AppWorker): Miniflare =>
     new Miniflare({
-      workers: [{ ...options, streamingTails: [tail.name] }, tail],
+      workers: [
+        {
+          config: {
+            ...app.config,
+            experimental: { streamingTailConsumers: [{ worker: tail.config.name }] },
+          },
+        },
+        tail,
+      ],
       unsafeRuntimeEnv: tailRuntimeEnv,
     });
 

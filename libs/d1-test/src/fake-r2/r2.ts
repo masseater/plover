@@ -19,6 +19,15 @@ const BINDING = "BUCKET";
 /** @hime5 d1-test.r2.empty-worker */
 const EMPTY_WORKER = "export default { fetch: () => new Response(null) };";
 
+/** @hime5 d1-test.r2.worker-name */
+const WORKER_NAME = "r2";
+
+/** @hime5 d1-test.r2.main-module */
+const MAIN_MODULE = "worker.mjs";
+
+/** @hime5 d1-test.r2.compatibility-date */
+const COMPATIBILITY_DATE = "2026-12-01";
+
 const keysIn = (bucket: Bucket): Effect.Effect<readonly string[]> =>
   Effect.promise(() => bucket.list()).pipe(
     Effect.map(({ objects }) =>
@@ -44,9 +53,19 @@ export const makeR2 = (): R2 => {
   const opened = reopenable({
     make: () =>
       new Miniflare({
-        modules: true,
-        script: EMPTY_WORKER,
-        r2Buckets: [BINDING],
+        workers: [
+          {
+            config: {
+              name: WORKER_NAME,
+              compatibilityDate: COMPATIBILITY_DATE,
+              manifest: {
+                mainModule: MAIN_MODULE,
+                modules: { [MAIN_MODULE]: { type: "esm", contents: EMPTY_WORKER } },
+              },
+              env: { [BINDING]: { type: "r2", name: BINDING } },
+            },
+          },
+        ],
         unsafeRuntimeEnv: tailRuntimeEnv,
       }),
     prepare: (miniflare) => Effect.promise(() => miniflare.getR2Bucket(BINDING)),

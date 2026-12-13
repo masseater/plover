@@ -10,9 +10,19 @@ import {
 } from "@alchemy.run/cloudflare/Workers/Sources/Rolldown";
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { tailRuntimeEnv } from "@r_masseater/workers-otel/vitest-otlp/workers";
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Predicate,
+  Record as Rec,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
 import type { Scope } from "effect";
 import { Miniflare } from "miniflare";
+import type { MiniflareOptions } from "miniflare";
 
 const taggedError = Schema.TaggedError;
 
@@ -37,15 +47,47 @@ const WASM = ".wasm";
 /** @hime5 plover.bundled-worker.bundle-file */
 type BundleFile = Readonly<{ path: string; content: string | Uint8Array; type?: string }>;
 
+/** @hime5 plover.bundled-worker.manifest-type */
+const MANIFEST_TYPES = {
+  ESModule: "esm",
+  CommonJS: "cjs",
+  Text: "text",
+  Data: "data",
+  CompiledWasm: "wasm",
+} as const;
+
 /** @hime5 plover.bundled-worker.worker-module */
 type WorkerModule = Readonly<{
-  type: typeof ModuleType.Type;
+  type: (typeof MANIFEST_TYPES)[typeof ModuleType.Type];
   path: string;
-  contents: string | Uint8Array;
+  contents: string | Uint8Array<ArrayBuffer>;
 }>;
 
 /** @hime5 plover.bundled-worker.compatibility */
 type Compatibility = Readonly<{ date: string; flags: readonly string[] }>;
+
+type Manifest = NonNullable<NonNullable<MiniflareOptions["workers"]>[number]["config"]["manifest"]>;
+
+const ownedContents = (content: string | Uint8Array): string | Uint8Array<ArrayBuffer> => {
+  if (Predicate.isString(content)) {
+    return content;
+  }
+  return Uint8Array.from(content);
+};
+
+const manifestOf = (modules: readonly WorkerModule[]): Manifest => ({
+  mainModule: pipe(
+    Arr.head(modules),
+    Option.map(({ path }) => path),
+    Option.getOrElse(() => ""),
+  ),
+  modules: Rec.fromEntries(
+    pipe(
+      modules,
+      Arr.map(({ path, type, contents }) => [path, { type, contents }] as const),
+    ),
+  ),
+});
 
 const moduleOf = (file: BundleFile): WorkerModule => ({
   type: pipe(
@@ -55,9 +97,10 @@ const moduleOf = (file: BundleFile): WorkerModule => ({
       Option.liftPredicate("CompiledWasm" as const, () => pipe(file.path, Str.endsWith(WASM))),
     ),
     Option.getOrElse(() => "ESModule" as const),
+    (type) => MANIFEST_TYPES[type],
   ),
   path: file.path,
-  contents: file.content,
+  contents: ownedContents(file.content),
 });
 
 const failed = (main: URL, cause: unknown): WorkerStartFailed =>
@@ -89,9 +132,16 @@ const started = (
     Effect.sync(
       () =>
         new Miniflare({
-          modules: Arr.copy(modules),
-          compatibilityDate: compatibility.date,
-          compatibilityFlags: [...compatibility.flags],
+          workers: [
+            {
+              config: {
+                name: STARTUP_ID,
+                compatibilityDate: compatibility.date,
+                compatibilityFlags: [...compatibility.flags],
+                manifest: manifestOf(modules),
+              },
+            },
+          ],
           unsafeRuntimeEnv: tailRuntimeEnv,
         }),
     ),

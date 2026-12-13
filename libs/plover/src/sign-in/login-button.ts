@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { RunLogin } from "./login-commands.ts";
+import { RunLogin, runLoginLayer } from "./login-commands.ts";
 import {
   ButtonAction,
   LoginLanguage,
@@ -42,5 +42,5 @@ const LoginButtonNoDeps = Html.component({
 
 /** @stability experimental */
 export const LoginButton = LoginButtonNoDeps.pipe(
-  Component.provide(RunLogin.layer, { server: false }),
+  Component.provide(runLoginLayer, { server: false }),
 );

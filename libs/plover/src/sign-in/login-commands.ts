@@ -17,15 +17,19 @@ const ACTIONS = {
 export class RunLogin extends Command.Service<RunLogin>()("plover/RunLogin", {
   args: { action: Action, email: Schema.String },
   success: Outcome,
-}) {
-  public static readonly layer = this.toLayer(
-    Effect.succeed(({ action, email }) =>
-      ACTIONS[action](email).pipe(
-        Effect.match({
-          onSuccess: () => Outcome.Succeeded(),
-          onFailure: () => Outcome.Failed(),
-        }),
-      ),
+}) {}
+
+/**
+ * @hime5 plover.login-commands.run-login-layer
+ * @internal
+ */
+export const runLoginLayer = RunLogin.toLayer(
+  Effect.succeed(({ action, email }) =>
+    ACTIONS[action](email).pipe(
+      Effect.match({
+        onSuccess: () => Outcome.Succeeded(),
+        onFailure: () => Outcome.Failed(),
+      }),
     ),
-  );
-}
+  ),
+);

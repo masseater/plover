@@ -44,6 +44,15 @@ const BREAKPOINT = "--> statement-breakpoint";
 /** @hime5 d1-test.d1.empty-worker */
 const EMPTY_WORKER = "export default { fetch: () => new Response(null) };";
 
+/** @hime5 d1-test.d1.worker-name */
+const WORKER_NAME = "d1";
+
+/** @hime5 d1-test.d1.main-module */
+const MAIN_MODULE = "worker.mjs";
+
+/** @hime5 d1-test.d1.compatibility-date */
+const COMPATIBILITY_DATE = "2026-12-01";
+
 const statementsIn = (sql: string): readonly string[] =>
   pipe(sql, Str.split(BREAKPOINT), Arr.map(Str.trim), Arr.filter(Str.isNonEmpty));
 
@@ -80,9 +89,19 @@ export const makeD1 = (source: Source): D1 => {
   const opened = reopenable({
     make: () =>
       new Miniflare({
-        modules: true,
-        script: EMPTY_WORKER,
-        d1Databases: [BINDING],
+        workers: [
+          {
+            config: {
+              name: WORKER_NAME,
+              compatibilityDate: COMPATIBILITY_DATE,
+              manifest: {
+                mainModule: MAIN_MODULE,
+                modules: { [MAIN_MODULE]: { type: "esm", contents: EMPTY_WORKER } },
+              },
+              env: { [BINDING]: { type: "d1", id: BINDING } },
+            },
+          },
+        ],
         unsafeRuntimeEnv: tailRuntimeEnv,
       }),
     prepare: (miniflare) =>
