@@ -71,7 +71,7 @@ In server code, write a caught error to an Effect log with its cause, such as `E
 
 - A group is one type and one place in the app's code. The four failure types of plover, `PloverServerDefect`, `PloverServerDenied`, `PloverServerRejected` and `PloverTransportFailure`, group by type and the first line of the message, such as `HTTP 400 AddTodo`, so that the 400 of two endpoints stay apart.
 - Read the counts beside the `denominator` section: the period really counted, the events read, the Worker's head sampling rate, and the `exception` events of Cloudflare by origin. A 5xx that Cloudflare answers, such as an exceeded CPU time, appears twice, as the Worker's exception and as the browser's `PloverServerRejected`.
-- `probes` holds what plover's probe made. It never counts in `issues`. With the secret `PLOVER_PROBE_SECRET` in the `x-plover-probe` header, `<base>_plover/probe` answers a page that throws a TypeError and calls a command that dies on the Worker; without it, the path answers 404. Dispatching the `task` workflow with the task `probe-production` opens it in the deployed apps in Chrome and in the WebKit of an iPhone.
+- `probes` holds what plover's probe made. It never counts in `issues`. With the secret `PLOVER_PROBE_SECRET`, which the credential broker generates and hands to the deploy and to the `task` workflow, in the `x-plover-probe` header, `<base>_plover/probe` answers a page that throws a TypeError and calls a command that dies on the Worker; without it, the path answers 404. Dispatching the `task` workflow with the task `probe-production` opens it in the deployed apps in Chrome and in the WebKit of an iPhone.
 
 In the browser:
 
