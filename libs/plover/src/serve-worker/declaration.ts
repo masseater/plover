@@ -12,7 +12,7 @@ import type { HttpServerError, HttpServerRequest, HttpServerResponse } from "eff
 import { service } from "#/remotes/index.ts";
 
 import { sampledFetch, tracing } from "./telemetry.ts";
-import { metrics, metricsReceiver } from "./worker-metrics.ts";
+import { metricsLayer, metricsReceiver } from "./worker-metrics.ts";
 
 /**
  * @hime5 plover.declaration.fetch
@@ -43,9 +43,8 @@ export const workerOf = (
     service,
     {},
     Effect.gen(function* construct() {
-      yield* tracing;
-      const flush = yield* metrics;
+      yield* tracing(metricsLayer);
       const fetch = yield* app.pipe(Layer.merge(metricsReceiver), HttpRouter.toHttpEffect);
-      return { fetch: sampledFetch(guarded(Effect.ensuring(fetch, flush))) };
+      return { fetch: sampledFetch(guarded(fetch)) };
     }),
   );

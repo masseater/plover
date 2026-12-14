@@ -198,6 +198,10 @@ For every message the build can print, [errors](references/errors.md) gives the 
 
 ## Common mistakes
 
+### HIGH: Waiting inside a request on something the isolate built
+
+The `layer` of `server` is built once per isolate and shared by every request. A request that waits on work another request started through it, such as the flush of an exporter built there, a `Deferred` or a promise kept in that layer, has no I/O of its own left, and workerd cancels it with `The Workers runtime canceled this request because it detected that your Worker's code had hung`. Requests that arrive together all fail this way. Build what a request waits on inside the request, for example with `Layer.build` in the handler or `Effect.provide` around it.
+
 ### HIGH: Importing a server file from browser code
 
 Wrong:

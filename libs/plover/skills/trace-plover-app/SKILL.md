@@ -20,7 +20,7 @@ On the Worker:
 - A span for each request, with `http.route` and the response status.
 - A span for each query and command call, named by its key, under the request span of `<base>_api/<key>`.
 - A span for each query and command run, as a child of the page request or of the call.
-- Every Effect `Metric` the app updates in server code, such as `Metric.counter("todo.added")` in a command. plover exports them at the end of each request as delta values, so the app adds no exporter and no wrapper around `Metric`.
+- Every Effect `Metric` the app updates in server code, such as `Metric.counter("todo.added")` in a command. plover exports them after each response as delta values, so the app adds no exporter and no wrapper around `Metric`.
 
 In the browser:
 

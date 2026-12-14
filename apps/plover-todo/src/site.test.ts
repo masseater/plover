@@ -1,7 +1,7 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Path, pipe, Array as Arr, String as Str } from "effect";
 import type { PlatformError } from "effect";
-import type { Miniflare } from "miniflare";
+import type { Miniflare, RequestInit } from "miniflare";
 import { expect, test } from "vite-plus/test";
 
 import { app } from "./app.ts";
@@ -89,6 +89,36 @@ const siteAnswers = (
     };
   });
 
+/** @hime5 plover-todo.site.test.burst-targets */
+const BURST_TARGETS: readonly Readonly<{ path: string; init?: RequestInit }>[] = [
+  { path: "/" },
+  { path: "/api/todos" },
+  { path: "/robots.txt" },
+  { path: "/assets/missing-burst.js" },
+  { path: "/nope" },
+  { path: "/_otlp/v1/logs", init: { method: "POST", body: "{}" } },
+];
+
+/** @hime5 plover-todo.site.test.burst-rounds */
+const BURST_ROUNDS = 14;
+
+/** @hime5 plover-todo.site.test.server-errors-from */
+const SERVER_ERRORS_FROM = 500;
+
+const burstStatuses = (miniflare: Miniflare): Effect.Effect<readonly number[]> =>
+  Effect.gen(function* burst() {
+    const url = yield* Effect.promise(() => miniflare.ready);
+    return yield* Effect.forEach(
+      Arr.flatten(Arr.replicate(BURST_TARGETS, BURST_ROUNDS)),
+      ({ path, init }) =>
+        Effect.promise(() => miniflare.dispatchFetch(new URL(path, url), init)).pipe(
+          Effect.tap((answer) => textOf(answer)),
+          Effect.map((answer) => answer.status),
+        ),
+      { concurrency: "unbounded" },
+    );
+  });
+
 /** @hime5 plover-todo.site.test.not-found */
 const NOT_FOUND = 404;
 
@@ -113,4 +143,18 @@ test("plover serves what every app needs without app code: icons, a 404 and an e
       manifest: "application/manifest+json",
       head: [true, true, true, true, true],
     });
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
+test("a Worker that has just started answers many requests that arrive together without hanging", () =>
+  Effect.gen(function* together() {
+    yield* built;
+    const miniflare = yield* withMiniflare;
+    const statuses = yield* burstStatuses(miniflare);
+
+    expect(
+      pipe(
+        statuses,
+        Arr.filter((status) => status >= SERVER_ERRORS_FROM),
+      ),
+    ).toStrictEqual([]);
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));

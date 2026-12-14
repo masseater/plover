@@ -1,6 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { serverPageHeaders } from "@r_masseater/workers-otel/security-headers";
-import { waitForLogs, waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
+import { clearTelemetry, waitForLogs, waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
 import type { ReceivedSpan } from "@r_masseater/workers-otel/vitest-otlp";
 import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import {
@@ -544,6 +544,56 @@ test("a metric the app records in a command reaches Workers Logs next to plover'
       added: { service: "plover-todo", kind: "sum", value: 1 },
       command: { service: "plover-todo", kind: "sum", attributes: { "plover.outcome": "success" } },
     });
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
+/** @hime5 plover-todo.todos.test.adds */
+const ADDS = 2;
+
+/** @hime5 plover-todo.todos.test.one-added */
+const ONE_ADDED = 1;
+
+/** @hime5 plover-todo.todos.test.none-added */
+const NONE_ADDED = 0;
+
+const addedOverRest = (miniflare: Miniflare, url: URL): Effect.Effect<void> =>
+  Effect.promise(() =>
+    miniflare.dispatchFetch(new URL("/_api/AddTodo", url), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: '{"title":"over rest"}',
+    }),
+  ).pipe(Effect.flatMap(textOf), Effect.asVoid);
+
+const isAdded = (annotations: Annotations): boolean =>
+  annotations["metricName"] === "todo.added" &&
+  Predicate.isNumber(annotations["value"]) &&
+  annotations["value"] > NONE_ADDED;
+
+/** @hime5 plover-todo.todos.test.added-values */
+const addedValues = waitForLogs({
+  where: ({ body }) =>
+    pipe(
+      decodeLine(body),
+      Option.exists((line) => line.message === "otlp.metric" && isAdded(line.annotations)),
+    ),
+  count: ADDS,
+  timeout: BROWSER_EXPORT,
+}).pipe(
+  Effect.map(Arr.flatMap(({ body }) => Option.toArray(decodeLine(body)))),
+  Effect.map(Arr.map(({ annotations }) => annotations["value"])),
+);
+
+test("each request sends only the metric updates it made itself", () =>
+  Effect.gen(function* perRequest() {
+    yield* built;
+    const miniflare = yield* withTracedMiniflare;
+    const url = yield* Effect.promise(() => miniflare.ready);
+    yield* clearTelemetry;
+    yield* addedOverRest(miniflare, url);
+    yield* addedOverRest(miniflare, url);
+    const values = yield* addedValues;
+
+    expect(values).toStrictEqual(Arr.replicate(ONE_ADDED, ADDS));
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
 
 test("plover traces its own build: the prerender of each page and the size of each output file", () =>

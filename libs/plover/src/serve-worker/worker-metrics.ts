@@ -1,8 +1,8 @@
 import { browserMetrics } from "@r_masseater/workers-otel/workers-tracing/browser-metrics";
-import { Context, Effect, Layer } from "effect";
-import type { Scope } from "effect";
+import { Duration, Effect, Layer, Metric } from "effect";
 import { FetchHttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
-import { OtlpExporter, OtlpMetrics, OtlpSerialization } from "effect/observability";
+import { OtlpMetrics, OtlpSerialization } from "effect/observability";
+import type { OtlpExporter } from "effect/observability";
 
 import { metricsPath } from "#/config/index.ts";
 import { base, service } from "#/remotes/index.ts";
@@ -12,9 +12,6 @@ const BAD_REQUEST = 400;
 
 /** @hime5 plover.worker-metrics.in-process */
 const IN_PROCESS = "http://localhost";
-
-/** @hime5 plover.worker-metrics.between-requests */
-const BETWEEN_REQUESTS = "1 hour";
 
 const receiveMetrics = browserMetrics({ service });
 
@@ -30,17 +27,21 @@ const received = (
 const receivedInProcess = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
   receiveMetrics(new Request(input, init));
 
-/** @hime5 plover.worker-metrics.metrics-layer */
-const metricsLayer: Layer.Layer<OtlpExporter.Flusher> = OtlpMetrics.layer({
+/**
+ * @hime5 plover.worker-metrics.metrics-layer
+ * @internal
+ */
+export const metricsLayer: Layer.Layer<OtlpExporter.Flusher> = OtlpMetrics.layer({
   url: new URL(metricsPath(base), IN_PROCESS).href,
   headers: { origin: IN_PROCESS },
   resource: { serviceName: service },
   temporality: "delta",
-  exportInterval: BETWEEN_REQUESTS,
+  exportInterval: Duration.infinity,
 }).pipe(
   Layer.provide(OtlpSerialization.layerJson),
   Layer.provide(FetchHttpClient.layer),
   Layer.provide(Layer.succeed(FetchHttpClient.Fetch)(receivedInProcess)),
+  Layer.provideMerge(Layer.sync(Metric.MetricRegistry, () => new Map())),
 );
 
 /**
@@ -52,11 +53,3 @@ export const metricsReceiver: Layer.Layer<never, never, HttpRouter.HttpRouter> =
   metricsPath(base),
   received,
 );
-
-/**
- * @hime5 plover.worker-metrics.metrics
- * @internal
- */
-export const metrics: Effect.Effect<Effect.Effect<void>, never, Scope.Scope> = Layer.build(
-  metricsLayer,
-).pipe(Effect.map((built) => Context.get(built, OtlpExporter.Flusher).flush));

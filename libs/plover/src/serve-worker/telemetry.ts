@@ -12,6 +12,7 @@ import {
   HttpServerResponse,
 } from "effect/http";
 import { OtlpLogger, OtlpSerialization, OtlpTracer } from "effect/observability";
+import type { OtlpExporter } from "effect/observability";
 
 import { logsPath, metricsPath, reportsPath, tracesPath } from "#/config/index.ts";
 import { base, devTelemetry, service } from "#/remotes/index.ts";
@@ -92,14 +93,10 @@ const tracingLayer: Layer.Layer<never> = Layer.mergeAll(
  */
 export const telemetryLayer: Layer.Layer<never, never, HttpRouter.HttpRouter> = receivers;
 
-/**
- * @hime5 plover.serve-worker.telemetry.tracing
- * @internal
- */
-export const tracing: Effect.Effect<void, never, Scope.Scope> = tracingLayer.pipe(
-  telemetry,
-  Layer.build,
-  Effect.asVoid,
-);
+/** @internal */
+export const tracing = (
+  metrics: Layer.Layer<OtlpExporter.Flusher>,
+): Effect.Effect<void, never, Scope.Scope> =>
+  Layer.mergeAll(tracingLayer, metrics).pipe(telemetry, Layer.build, Effect.asVoid);
 
 export { sampledFetch } from "./request-metrics.ts";
