@@ -1,7 +1,10 @@
 import { text } from "node:stream/consumers";
 
+import { withSqliteStore } from "@r_masseater/node-repo/sqlite-store";
 import { Array as Arr, Effect, FileSystem, Option, Path, Schema, pipe } from "effect";
 import type { PlatformError } from "effect";
+import { SqlClient } from "effect/sql";
+import type { SqlError } from "effect/sql";
 import type { Connect } from "vite-plus";
 
 import { logsPath, metricsPath, reportsPath, tracesPath } from "#/config/index.ts";
@@ -13,7 +16,7 @@ import { runForked } from "./load-sources.ts";
 const DIRECTORY = ".plover";
 
 /** @hime5 plover.dev-telemetry.telemetry */
-const TELEMETRY = "telemetry";
+const TELEMETRY = "telemetry.db";
 
 /** @hime5 plover.dev-telemetry.ignore-all */
 const IGNORE_ALL = "*\n";
@@ -95,18 +98,22 @@ export const appended = (
   body: string,
 ): Effect.Effect<
   void,
-  PlatformError.PlatformError | Schema.SchemaError,
+  PlatformError.PlatformError | Schema.SchemaError | SqlError.SqlError,
   FileSystem.FileSystem | Path.Path
 > =>
   Effect.gen(function* append() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const directory = path.join(root, DIRECTORY);
-    yield* fs.makeDirectory(path.join(directory, TELEMETRY), { recursive: true });
+    yield* fs.makeDirectory(directory, { recursive: true });
     yield* fs.writeFileString(path.join(directory, ".gitignore"), IGNORE_ALL);
     const line = yield* decodeJson(body).pipe(Effect.flatMap(encodeJson));
-    const file = path.join(directory, TELEMETRY, `${signal.name}.jsonl`);
-    yield* fs.writeFileString(file, `${line}\n`, { flag: "a" });
+    const inserted = Effect.gen(function* insert() {
+      const sql = yield* SqlClient.SqlClient;
+      yield* sql`CREATE TABLE IF NOT EXISTS telemetry (signal TEXT NOT NULL, body TEXT NOT NULL)`;
+      yield* sql`INSERT INTO telemetry ${sql.insert({ signal: signal.name, body: line })}`;
+    });
+    yield* inserted.pipe(withSqliteStore({ file: path.join(directory, TELEMETRY) }));
   });
 
 const answered = (response: Response, status: number): void => {

@@ -1,5 +1,8 @@
-import { fileURLToPath } from "node:url";
+import { enableCompileCache } from "node:module";
 
-import { runBrowserImportsCheck } from "#/split-build/index.ts";
+enableCompileCache();
+
+const { fileURLToPath } = await import("node:url");
+const { runBrowserImportsCheck } = await import("#/split-build/index.ts");
 
 await runBrowserImportsCheck(fileURLToPath(new URL("../../..", import.meta.url)));
