@@ -1,37 +1,39 @@
 import { FileButton } from "@masseater.dev/effect-ui";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
+import { formatList, verbatim } from "@masseater.dev/plover";
+import type { LocalizedText } from "@masseater.dev/plover";
 import type { Unreadable } from "@r_masseater/injection-bisect";
 import { Array as Arr, Option, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { COPY } from "#/config/index.ts";
+import { messages } from "#/config/index.ts";
 import { Opening } from "#/inspection/index.ts";
 import type { OpeningState } from "#/inspection/index.ts";
 
 /** @hime5 injection-bisect-demo.open-file-control.shown-names */
 const SHOWN_NAMES = 3;
 
-/** @hime5 injection-bisect-demo.open-file-control.space */
-const SPACE = "　";
+/** @hime5 injection-bisect-demo.open-file-control.names */
+const NAMES: Intl.ListFormatOptions = { type: "unit", style: "long" };
 
-const namesOf = (unreadable: readonly Unreadable[]): string => {
+const namesOf = (unreadable: readonly Unreadable[]): LocalizedText => {
   const [shown, rest] = pipe(
     unreadable,
-    Arr.map(({ name }) => name),
+    Arr.map(({ name }) => verbatim(name)),
     Arr.splitAt(SHOWN_NAMES),
   );
   if (Arr.isReadonlyArrayEmpty(rest)) {
-    return pipe(shown, Arr.join(SPACE));
+    return formatList(shown, NAMES);
   }
-  return pipe([...shown, COPY.others(rest.length)], Arr.join(SPACE));
+  return formatList([...shown, messages.text("others", { count: rest.length })], NAMES);
 };
 
-const statusOf = (opening: OpeningState): string =>
+const statusOf = (opening: OpeningState): LocalizedText =>
   Opening.match(opening, {
-    Idle: () => "",
-    Reading: ({ name }) => `${COPY.reading}: ${name}`,
-    Failed: ({ name, reason }) => `${COPY.unreadable}: ${name} (${reason})`,
-    Partial: ({ unreadable }) => `${COPY.unread}${SPACE}${namesOf(unreadable)}`,
+    Idle: () => verbatim(""),
+    Reading: ({ name }) => messages.text("readingFile", { name }),
+    Failed: ({ name, reason }) => messages.text("unreadableFile", { name, reason }),
+    Partial: ({ unreadable }) => messages.text("unreadParts", { names: namesOf(unreadable) }),
   });
 
 /** @stability experimental */
@@ -47,6 +49,6 @@ export const OpenFileControl = <Msg>({
   html.div
     .class("flex items-center gap-2")
     .children(
-      FileButton({ html, label: COPY.open, accept: Option.none(), onChoose }),
+      FileButton({ html, label: messages.text("open"), accept: Option.none(), onChoose }),
       html.output.class("text-muted-foreground text-xs").children(statusOf(opening)),
     );

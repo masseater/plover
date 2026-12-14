@@ -2,7 +2,7 @@ import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { Array as Arr, Option, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { COPY } from "#/config/index.ts";
+import { messages } from "#/config/index.ts";
 import { InspectMessage } from "#/inspect/inspect-model.ts";
 import type { InspectMsg, InspectState } from "#/inspect/inspect-model.ts";
 import { MAX_CHARS, piecesOf, traceOf } from "#/inspection/index.ts";
@@ -54,13 +54,13 @@ export const OverlaidText = ({
   model,
 }: Readonly<{ html: Html.H<InspectMsg>; model: InspectState }>): HtmlElement<InspectMsg, "div"> =>
   html.div
-    .attr("data-slot", "highlight-textarea")
+    .attrs({ "data-slot": "highlight-textarea", translate: "no" })
     .class("grid")
     .children(
       overlayOf({ html, model }),
       html.textarea
         .class(LAYER, FIELD)
-        .attrs({ "aria-label": COPY.text, maxlength: String(MAX_CHARS) })
+        .attrs({ "aria-label": messages.text("text"), maxlength: String(MAX_CHARS) })
         .value(model.text)
         .on("input", ({ value }) => InspectMessage.EditedText({ text: value })),
     );

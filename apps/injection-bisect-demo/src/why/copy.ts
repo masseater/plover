@@ -1,22 +1,12 @@
-import { PRODUCT_NAME } from "@r_masseater/injection-bisect";
+/** @hime5 injection-bisect-demo.why.copy.npm-url */
+export const NPM_URL = "https://www.npmjs.com/package/@r_masseater/injection-bisect";
 
-/** @hime5 injection-bisect-demo.why.copy.copy */
-export const COPY = {
-  title: "いちばん確かな注入対策は、AI に渡さないこと",
-  demo: "デモで試す",
-  npm: "npm で入れる",
-  npmUrl: "https://www.npmjs.com/package/@r_masseater/injection-bisect",
-  results: {
-    title: "どれくらい正確で速いか",
-    corner: "",
-    ours: `${PRODUCT_NAME}（判定モデル jev-1.13）`,
-    direct: "Haiku 5.5 に直接判定させる",
-  },
-  usage: {
-    title: "使い方",
-    install: `npm install @r_masseater/injection-bisect effect
-export OPENROUTER_API_KEY=sk-or-...`,
-    code: `import { detect, openRouter } from "@r_masseater/injection-bisect";
+/** @hime5 injection-bisect-demo.why.copy.install */
+export const INSTALL = `npm install @r_masseater/injection-bisect effect
+export OPENROUTER_API_KEY=sk-or-...`;
+
+/** @hime5 injection-bisect-demo.why.copy.code */
+export const CODE = `import { detect, openRouter } from "@r_masseater/injection-bisect";
 import { Effect } from "effect";
 
 const detection = await Effect.runPromise(
@@ -29,9 +19,7 @@ const clean =
         (rest, { start, end }) => rest.slice(0, start) + rest.slice(end),
         text,
       )
-    : text;`,
-  },
-} as const;
+    : text;`;
 
 /** @hime5 injection-bisect-demo.why.copy.sample */
 export const SAMPLE = [

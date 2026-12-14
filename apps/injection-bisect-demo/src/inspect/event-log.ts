@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 import { ArrowDownLeft, ArrowUpRight, CircleCheck, CircleX } from "lucide";
 import type { IconNode } from "lucide";
 
-import { COPY } from "#/config/index.ts";
+import { messages } from "#/config/index.ts";
 import { logOf } from "#/inspection/index.ts";
 import type { InspectEvent, LogLine } from "#/inspection/index.ts";
 
@@ -43,7 +43,7 @@ export const EventLog = <Msg>({
   return html.div
     .class("flex flex-col gap-2")
     .children(
-      html.h2.class("text-lg font-semibold").children(COPY.log),
+      html.h2.class("text-lg font-semibold").children(messages.text("log")),
       html.ol
         .class(
           "bg-muted/40 max-h-96 overflow-auto rounded-md border p-3 font-mono text-xs leading-relaxed whitespace-pre [&_svg]:size-3 [&_svg]:shrink-0",

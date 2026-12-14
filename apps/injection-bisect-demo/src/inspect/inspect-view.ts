@@ -1,8 +1,9 @@
 import { RouteLink } from "@masseater.dev/effect-ui";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
+import { verbatim } from "@masseater.dev/plover";
 import type { Html } from "effect/ui/html";
 
-import { AppRoute, COPY } from "#/config/index.ts";
+import { AppRoute, TITLE, messages } from "#/config/index.ts";
 import type { InspectMsg, InspectState } from "#/inspect/inspect-model.ts";
 
 import { InspectForm } from "./inspect-form.ts";
@@ -12,10 +13,13 @@ const header = (html: Html.H<InspectMsg>): HtmlElement<InspectMsg, "header"> =>
   html.header
     .class("flex flex-wrap items-baseline justify-between gap-4")
     .children(
-      html.h1.class("font-mono text-2xl font-bold").children(COPY.title),
+      html.h1
+        .class("font-mono text-2xl font-bold")
+        .attr("translate", "no")
+        .children(verbatim(TITLE)),
       RouteLink({ html, routes: AppRoute, route: AppRoute.Why() })
         .class("text-primary text-sm underline-offset-4 hover:underline")
-        .children(COPY.why),
+        .children(messages.text("why")),
     );
 
 /** @stability experimental */

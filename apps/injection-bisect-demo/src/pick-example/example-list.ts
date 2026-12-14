@@ -1,17 +1,18 @@
 import { NativeSelect } from "@masseater.dev/effect-ui";
 import type { HtmlElement } from "@masseater.dev/effect-ui";
+import { verbatim } from "@masseater.dev/plover";
+import type { LocalizedText } from "@masseater.dev/plover";
 import { Array as Arr, Option, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { COPY } from "#/config/index.ts";
+import { messages } from "#/config/index.ts";
 import { EXAMPLES } from "#/inspection/index.ts";
 import type { Example } from "#/inspection/index.ts";
 
-/** @hime5 injection-bisect-demo.example-list.groups */
-const GROUPS = [
-  { kind: "injected", label: COPY.injected },
-  { kind: "clean", label: COPY.clean },
-] as const satisfies readonly { kind: Example["kind"]; label: string }[];
+const groups = (): readonly Readonly<{ kind: Example["kind"]; label: LocalizedText }>[] => [
+  { kind: "injected", label: messages.text("injected") },
+  { kind: "clean", label: messages.text("clean") },
+];
 
 /** @hime5 injection-bisect-demo.example-list.unpicked */
 const UNPICKED = "";
@@ -26,7 +27,7 @@ const groupOf = <Msg>({
   html,
   kind,
   label,
-}: Readonly<{ html: Html.H<Msg>; kind: Example["kind"]; label: string }>): HtmlElement<
+}: Readonly<{ html: Html.H<Msg>; kind: Example["kind"]; label: LocalizedText }>): HtmlElement<
   Msg,
   "optgroup"
 > =>
@@ -37,7 +38,7 @@ const groupOf = <Msg>({
       pipe(
         EXAMPLES,
         Arr.filter((example) => example.kind === kind),
-        Arr.map(({ name }) => html.option.key(name).attr("value", name).children(name)),
+        Arr.map(({ name }) => html.option.key(name).attr("value", name).children(verbatim(name))),
       ),
     );
 
@@ -52,13 +53,13 @@ export const ExampleList = <Msg>({
   onPick: (name: string) => Msg;
 }>): HtmlElement<Msg, "select"> =>
   NativeSelect(html)
-    .attr("aria-label", COPY.examples)
+    .attr("aria-label", messages.text("examples"))
     .value(pickedOf(text))
     .on("change", ({ value }) => onPick(value))
     .children(
-      html.option.attr("value", UNPICKED).disabled(true).children(COPY.examples),
+      html.option.attr("value", UNPICKED).disabled(true).children(messages.text("examples")),
       pipe(
-        GROUPS,
+        groups(),
         Arr.map(({ kind, label }) => groupOf({ html, kind, label })),
       ),
     );

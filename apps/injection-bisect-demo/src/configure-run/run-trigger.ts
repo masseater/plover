@@ -3,7 +3,7 @@ import { Redacted, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { COPY } from "#/config/index.ts";
+import { messages } from "#/config/index.ts";
 
 /** @hime5 injection-bisect-demo.run-trigger.no-key */
 const NO_KEY = "";
@@ -42,12 +42,13 @@ export const RunTrigger = Html.component({
       return step.emit(RunTriggerEvents.Submitted({ apiKey: step.model.apiKey }));
     },
   },
-  view: (html, model) =>
-    html.div.class("contents").children(
+  view: (html, model) => {
+    const label = messages.text("apiKey");
+    return html.div.class("contents").children(
       html.div.class("flex-1").children(
         ApiKeyInput({
           html,
-          label: COPY.apiKey,
+          label,
           apiKey: model.apiKey,
           onChange: (apiKey) => RunTriggerMessage.ChangedApiKey({ apiKey }),
         }),
@@ -56,6 +57,7 @@ export const RunTrigger = Html.component({
         html,
         props: { disabled: !html.props.ready || !hasKey(model.apiKey) },
         onPress: RunTriggerMessage.Pressed(),
-      }).children(COPY.submit),
-    ),
+      }).children(messages.text("submit")),
+    );
+  },
 });

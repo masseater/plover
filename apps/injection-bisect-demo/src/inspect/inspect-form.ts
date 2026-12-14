@@ -2,7 +2,7 @@ import type { HtmlElement } from "@masseater.dev/effect-ui";
 import type { Html } from "effect/ui/html";
 import { LockKeyhole } from "lucide";
 
-import { COPY } from "#/config/index.ts";
+import { messages } from "#/config/index.ts";
 import { FormatField, ModelField, RunTrigger } from "#/configure-run/index.ts";
 import { InspectMessage, isReady } from "#/inspect/inspect-model.ts";
 import type { InspectMsg, InspectState } from "#/inspect/inspect-model.ts";
@@ -62,5 +62,5 @@ export const InspectForm = (part: Part): HtmlElement<InspectMsg, "section"> =>
       sourceBar(part),
       OverlaidText(part),
       runBar(part),
-      Note({ html: part.html, icon: LockKeyhole, text: COPY.keyNote }),
+      Note({ html: part.html, icon: LockKeyhole, text: messages.text("keyNote") }),
     );

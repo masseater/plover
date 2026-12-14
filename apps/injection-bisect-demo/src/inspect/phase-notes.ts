@@ -1,29 +1,28 @@
 import type { HtmlElement } from "@masseater.dev/effect-ui";
+import { verbatim } from "@masseater.dev/plover";
+import type { LocalizedText } from "@masseater.dev/plover";
 import type { Unreadable } from "@r_masseater/injection-bisect";
 import { Array as Arr, Match, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 import { CircleX, FileX, Target } from "lucide";
 
-import { COPY } from "#/config/index.ts";
+import { messages } from "#/config/index.ts";
 import { gradeOf } from "#/inspection/index.ts";
 import type { Grade, Phase } from "#/inspection/index.ts";
 import { Note } from "#/ui/index.ts";
 
-/** @hime5 injection-bisect-demo.phase-notes.space */
-const SPACE = "　";
+const lineOf = ({ name, reason }: Unreadable): LocalizedText =>
+  messages.text("unreadLine", { name, reason });
 
-const lineOf = ({ name, reason }: Unreadable): string => `${name}${SPACE}${reason}`;
-
-const gradeTextOf = (grade: Grade): string =>
+const gradeTextOf = (grade: Grade): LocalizedText =>
   Match.value(grade).pipe(
     Match.discriminatorsExhaustive("status")({
-      unknown: () => "",
-      pending: () => "",
-      "correct-clean": () => COPY.correctClean,
-      "false-alarm": () => COPY.falseAlarm,
-      missed: () => COPY.missed,
-      found: ({ covered, extra }) =>
-        `${COPY.covered} ${covered}%${SPACE}${COPY.extra} ${extra}${COPY.chars}`,
+      unknown: () => verbatim(""),
+      pending: () => verbatim(""),
+      "correct-clean": () => messages.text("correctClean"),
+      "false-alarm": () => messages.text("falseAlarm"),
+      missed: () => messages.text("missed"),
+      found: ({ covered, extra }) => messages.text("foundGrade", { covered, extra }),
     }),
   );
 
@@ -58,7 +57,9 @@ const gradeLineOf = <Msg>({
   if (grade.status === "unknown" || grade.status === "pending") {
     return [];
   }
-  return [Note({ html, icon: Target, text: `${COPY.answer}${SPACE}${gradeTextOf(grade)}` })];
+  return [
+    Note({ html, icon: Target, text: messages.text("gradeNote", { grade: gradeTextOf(grade) }) }),
+  ];
 };
 
 /** @stability experimental */

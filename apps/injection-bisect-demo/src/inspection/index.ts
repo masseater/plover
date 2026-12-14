@@ -10,8 +10,10 @@ export type { Trace, Phase, Answer, Row } from "./trace.ts";
 /** @stability experimental */
 export { inspectEvents } from "./inspect-events.ts";
 export { MAX_CHARS, MODELS } from "./models.ts";
-export { COUNT, DOLLARS, PERCENT } from "./format.ts";
+/** @stability experimental */
+export { count, dollars, millis, percent } from "./format.ts";
 export { logOf } from "./log.ts";
+/** @stability experimental */
 export type { LogLine } from "./log.ts";
 export { EXAMPLES } from "./examples.ts";
 export type { Example } from "./examples.ts";

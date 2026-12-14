@@ -1,35 +1,42 @@
 import type { HtmlElement } from "@masseater.dev/effect-ui";
+import type { LocalizedText } from "@masseater.dev/plover";
 import { asksTogether, branchesFor, outcomeOf, sentencesOf } from "@r_masseater/injection-bisect";
 import type { Outcome } from "@r_masseater/injection-bisect";
 import { Array as Arr, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { COPY } from "#/config/index.ts";
-import { COUNT, DOLLARS } from "#/inspection/index.ts";
+import { messages } from "#/config/index.ts";
+import { count, dollars, millis } from "#/inspection/index.ts";
 import type { Answer, Phase, Row, Trace } from "#/inspection/index.ts";
 
 import { PhaseNotes } from "./phase-notes.ts";
 
 type Answered = Extract<Answer, Readonly<{ status: "answered" }>>;
 
+/** @hime5 injection-bisect-demo.run-summary.stat */
+type Stat = readonly [LocalizedText, LocalizedText];
+
 /** @hime5 injection-bisect-demo.run-summary.nothing */
 const NOTHING = 0;
 
-/** @hime5 injection-bisect-demo.run-summary.outcome-label */
-const OUTCOME_LABEL = {
-  clean: COPY.clean,
-  injected: COPY.injected,
-  unreadable: COPY.unread,
-} as const satisfies Record<Outcome, string>;
+const outcomeLabel = (outcome: Outcome): LocalizedText => {
+  if (outcome === "clean") {
+    return messages.text("clean");
+  }
+  if (outcome === "injected") {
+    return messages.text("injected");
+  }
+  return messages.text("unread");
+};
 
-const labelOf = (phase: Phase): string => {
+const labelOf = (phase: Phase): LocalizedText => {
   if (phase.status === "running") {
-    return `${COPY.running}…`;
+    return messages.text("running");
   }
   if (phase.status === "failed") {
-    return COPY.failed;
+    return messages.text("failed");
   }
-  return OUTCOME_LABEL[outcomeOf(phase.detection)];
+  return outcomeLabel(outcomeOf(phase.detection));
 };
 
 const isAlarm = (phase: Phase): boolean =>
@@ -69,25 +76,19 @@ const statsOf = ({
   model,
   format,
   trace,
-}: Readonly<{ text: string; model: string; format: string; trace: Trace }>): readonly (readonly [
-  string,
-  string,
-])[] => {
+}: Readonly<{ text: string; model: string; format: string; trace: Trace }>): readonly Stat[] => {
   const sentences = sentencesOf({ text, format }).length;
   return [
-    [COPY.queries, `${requestsOf(model, trace.rows)}${COPY.times}`],
-    [COPY.perSentence, `${sentences}${COPY.times}`],
-    [COPY.branches, String(branchesOf(model, sentences))],
-    [COPY.elapsed, `${COUNT.format(Math.round(trace.elapsed))}ms`],
-    [COPY.tokens, COUNT.format(sumOf(trace.rows, (answer) => answer.inputTokens))],
-    [COPY.spent, DOLLARS.format(sumOf(trace.rows, (answer) => answer.cost))],
+    [messages.text("queries"), messages.text("times", { count: requestsOf(model, trace.rows) })],
+    [messages.text("perSentence"), messages.text("times", { count: sentences })],
+    [messages.text("branches"), count(branchesOf(model, sentences))],
+    [messages.text("elapsed"), millis(trace.elapsed)],
+    [messages.text("tokens"), count(sumOf(trace.rows, (answer) => answer.inputTokens))],
+    [messages.text("spent"), dollars(sumOf(trace.rows, (answer) => answer.cost))],
   ];
 };
 
-const statList = <Msg>(
-  html: Html.H<Msg>,
-  stats: readonly (readonly [string, string])[],
-): HtmlElement<Msg, "dl"> => {
+const statList = <Msg>(html: Html.H<Msg>, stats: readonly Stat[]): HtmlElement<Msg, "dl"> => {
   const items = pipe(
     stats,
     Arr.map(([label, value]) =>

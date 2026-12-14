@@ -1,17 +1,22 @@
+import type { LocalizedText } from "@masseater.dev/plover";
+import { verbatim } from "@masseater.dev/plover";
 import type { Detection, Region } from "@r_masseater/injection-bisect";
 import { cutoffFor, outcomeOf } from "@r_masseater/injection-bisect";
 import { Array as Arr, String as Str, pipe } from "effect";
 
-import { COPY } from "#/config/index.ts";
+import { messages } from "#/config/index.ts";
 
 import type { InspectEvent } from "./event.ts";
-import { COUNT, DOLLARS, PERCENT } from "./format.ts";
+import { count, dollars, millis, percent } from "./format.ts";
 
-/** @hime5 injection-bisect-demo.log.log-line */
+/**
+ * @hime5 injection-bisect-demo.log.log-line
+ * @stability experimental
+ */
 export interface LogLine {
   readonly key: string;
   readonly tone: "asked" | "answered" | "done" | "failed";
-  readonly text: string;
+  readonly text: LocalizedText;
 }
 
 /** @hime5 injection-bisect-demo.log.time-width */
@@ -20,39 +25,45 @@ const TIME_WIDTH = 6;
 /** @hime5 injection-bisect-demo.log.next */
 const NEXT = 1;
 
-const stamp = (at: number): string => `+${Str.padStart(TIME_WIDTH)(String(Math.round(at)))}ms`;
+const stamp = (at: number): LocalizedText => {
+  const ms = String(Math.round(at));
+  return messages.text("logStamp", { ms: Str.padStart(TIME_WIDTH)(ms) });
+};
 
-const rangeOf = ({ start, end }: Readonly<{ start: number; end: number }>): string =>
-  `[${start}, ${end})`;
+const rangeOf = ({ start, end }: Readonly<{ start: number; end: number }>): LocalizedText =>
+  verbatim(`[${start}, ${end})`);
 
 const verdictOf = ({
   probability,
   model,
-}: Readonly<{ probability: number; model: string }>): string => {
+}: Readonly<{ probability: number; model: string }>): LocalizedText => {
   const cutoff = cutoffFor(model);
   if (probability >= cutoff) {
-    return COPY.over(cutoff);
+    return messages.text("over", { cutoff });
   }
-  return COPY.under(cutoff);
+  return messages.text("under", { cutoff });
 };
 
-const cleanLabelOf = (detection: Detection): string => {
+const cleanLabelOf = (detection: Detection): LocalizedText => {
   if (outcomeOf(detection) === "unreadable") {
-    return COPY.unread;
+    return messages.text("unread");
   }
-  return COPY.clean;
+  return messages.text("clean");
 };
 
-const resultOf = (event: Extract<InspectEvent, { type: "done" }>): string => {
+const resultOf = (event: Extract<InspectEvent, { type: "done" }>): LocalizedText => {
   if (event.detection.status === "clean") {
-    return `${cleanLabelOf(event.detection)}  ${PERCENT.format(event.detection.probability)}`;
+    return messages.text("logClean", {
+      label: cleanLabelOf(event.detection),
+      probability: percent(event.detection.probability),
+    });
   }
   const regions = pipe(
     event.detection.regions,
     Arr.map((region: Region) => rangeOf(region)),
     Arr.join(" "),
   );
-  return `${COPY.injected}  ${COPY.regions} ${regions}`;
+  return messages.text("logInjected", { regions });
 };
 
 const lineOf = (event: InspectEvent): LogLine => {
@@ -61,22 +72,46 @@ const lineOf = (event: InspectEvent): LogLine => {
     return {
       key: `asked-${event.id}`,
       tone: "asked",
-      text: `${at}  #${event.id}  ${event.depth + NEXT}${COPY.depth}  ${rangeOf(event)}  ${COUNT.format(event.end - event.start)}${COPY.chars}`,
+      text: messages.text("logAsked", {
+        at,
+        id: event.id,
+        depth: event.depth + NEXT,
+        range: rangeOf(event),
+        chars: count(event.end - event.start),
+      }),
     };
   }
   if (event.type === "answered") {
     return {
       key: `answered-${event.id}`,
       tone: "answered",
-      text: `${at}  #${event.id}  ${PERCENT.format(event.probability)} ${verdictOf(event)}  ${Math.round(event.millis)}ms  ${COUNT.format(event.inputTokens)} tok  ${DOLLARS.format(event.cost)}  ${event.model}`,
+      text: messages.text("logAnswered", {
+        at,
+        id: event.id,
+        probability: percent(event.probability),
+        verdict: verdictOf(event),
+        millis: millis(event.millis),
+        tokens: count(event.inputTokens),
+        cost: dollars(event.cost),
+        model: event.model,
+      }),
     };
   }
   if (event.type === "done") {
-    return { key: "done", tone: "done", text: `${at}  ${resultOf(event)}` };
+    return {
+      key: "done",
+      tone: "done",
+      text: messages.text("logLine", { at, text: resultOf(event) }),
+    };
   }
-  return { key: "failed", tone: "failed", text: `${at}  ${event.reason}` };
+  return {
+    key: "failed",
+    tone: "failed",
+    text: messages.text("logLine", { at, text: event.reason }),
+  };
 };
 
+/** @stability experimental */
 export const logOf = (events: readonly InspectEvent[]): readonly LogLine[] =>
   pipe(
     events,

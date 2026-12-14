@@ -2,7 +2,7 @@ import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { Array as Arr, String as Str, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { COPY } from "#/config/index.ts";
+import { messages } from "#/config/index.ts";
 import type { InspectMsg } from "#/inspect/inspect-model.ts";
 import type { Trace } from "#/inspection/index.ts";
 
@@ -44,7 +44,7 @@ export const TraceView = ({
   html.div
     .class("flex flex-col gap-2")
     .children(
-      html.h2.class("text-lg font-semibold").children(COPY.trace),
+      html.h2.class("text-lg font-semibold").children(messages.text("trace")),
       Legend(html),
       html.ol.class("flex flex-col").attr("role", "list").children(rowsOf({ html, text, trace })),
     );

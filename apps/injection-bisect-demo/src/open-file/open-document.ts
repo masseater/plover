@@ -1,8 +1,8 @@
 import type { Document, ReadError, ReadInput, Unreadable } from "@r_masseater/injection-bisect";
 import { Effect, String as Str } from "effect";
 
-import { COPY } from "#/config/index.ts";
-import { COUNT, MAX_CHARS } from "#/inspection/index.ts";
+import { messages } from "#/config/index.ts";
+import { count, MAX_CHARS } from "#/inspection/index.ts";
 
 import { Opened } from "./opened.ts";
 import type { OpenedState } from "./opened.ts";
@@ -41,7 +41,10 @@ const keptOf = (name: string, { text, unreadable = [] }: Document): Kept => {
   }
   return {
     text: Str.slice(FIRST, MAX_CHARS)(text),
-    unreadable: [...unreadable, { name, reason: COPY.beyond(COUNT.format(MAX_CHARS)) }],
+    unreadable: [
+      ...unreadable,
+      { name, reason: messages.text("beyond", { chars: count(MAX_CHARS) }) },
+    ],
   };
 };
 
