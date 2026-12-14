@@ -3,7 +3,7 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, pipe } from "effect";
 import { array, boolean, constantFrom, integer, record, stringMatching } from "fast-check";
 
-import { redactString, redactValue } from "./redact.ts";
+import { redactLines, redactString, redactValue } from "./redact.ts";
 
 /** @hime5 cloudflare-logs.redact.test.runs */
 const RUNS = 100;
@@ -208,4 +208,72 @@ oracleProperty({
       law: "nested structure is recursively redacted with primitives preserved",
       expected,
     }),
+});
+
+/** @hime5 cloudflare-logs.redact.test.stack-line */
+interface StackLine {
+  readonly path: string;
+  readonly secret: string;
+  readonly query: boolean;
+}
+
+const rawLine = (line: StackLine): string => {
+  if (line.query) {
+    return `GET /${line.path}?branch=${line.secret}&per_page=10 - 404`;
+  }
+  return `    at run (https://a.dev/${line.path}.js:1:2)`;
+};
+
+const redactedLine = (line: StackLine): string => {
+  if (line.query) {
+    return `GET /${line.path}`;
+  }
+  return rawLine(line);
+};
+
+/** @hime5 cloudflare-logs.redact.test.lines-plan-arb */
+const linesPlanArb = array(
+  record({
+    path: stringMatching(SAFE_TOKEN),
+    secret: stringMatching(SAFE_TOKEN),
+    query: boolean(),
+  }),
+  { minLength: ONE, maxLength: MAX_PARTS },
+);
+
+oracleProperty({
+  id: "cloudflare-logs.redact.redact-lines",
+  owns: ["src/redact/redact.ts#redactLines", "src/redact/redact.ts#redactValue"],
+  law: {
+    statement:
+      "redactLines and redactValue redact each line of a text alone, so a query in one line of a message is cut from that line only and every later line, such as the frames of a stack, stays.",
+    authority: "masseater/masseater.dev#2385",
+    limits: "Evaluated on generated messages mixing request lines with queries and Chrome frames.",
+  },
+  histories: {
+    arbitrary: linesPlanArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (lines) => pipe(lines, Arr.map(redactedLine), Arr.join("\n")),
+  driver: (lines, observe) => {
+    const text = pipe(lines, Arr.map(rawLine), Arr.join("\n"));
+    observe("lines", redactLines(text));
+    observe("value", redactValue({ stacktrace: text }));
+  },
+  check: (_plan, observations, expected) =>
+    combineVerdicts([
+      checkField({
+        observations,
+        checkpoint: "lines",
+        law: "each line is redacted alone",
+        expected,
+      }),
+      checkField({
+        observations,
+        checkpoint: "value",
+        law: "a string in a value is redacted line by line",
+        expected: { stacktrace: expected },
+      }),
+    ]),
 });

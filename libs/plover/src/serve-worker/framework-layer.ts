@@ -3,12 +3,12 @@ import { Layer } from "effect";
 import { apps } from "#/implementations/index.ts";
 
 import { missingAssetsLayer } from "./missing-assets.ts";
-import { pageSecurityFor } from "./page-security.ts";
 import { prerenderLayer } from "./prerender-route.ts";
+import { probeLayer } from "./probe.ts";
 import { restLayer } from "./rest-layer.ts";
 import { rpcLayer } from "./rpc-layer.ts";
 import { siteFilesLayer } from "./site-files.ts";
-import { speculationRulesFor } from "./speculation-rules.ts";
+import { pageRulesFor } from "./speculation-rules.ts";
 import { telemetryLayer } from "./telemetry.ts";
 
 /**
@@ -19,9 +19,9 @@ export const frameworkLayer = Layer.mergeAll(
   restLayer,
   rpcLayer,
   telemetryLayer,
-  pageSecurityFor(apps),
-  speculationRulesFor(apps),
+  pageRulesFor(apps),
   prerenderLayer,
+  probeLayer,
   missingAssetsLayer,
   siteFilesLayer,
 );

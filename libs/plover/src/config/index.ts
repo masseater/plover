@@ -3,6 +3,7 @@ export {
   authPath,
   logsPath,
   metricsPath,
+  probePath,
   reportsPath,
   rpcPath,
   speculationRulesPath,

@@ -29,3 +29,6 @@ export const speculationRulesPath = (base: Path): Path => `${base}${SPECULATION_
 
 /** @internal */
 export const authPath = (base: Path): Path => `${base}_auth`;
+
+/** @internal */
+export const probePath = (base: Path): Path => `${base}_plover/probe`;

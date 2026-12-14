@@ -8,10 +8,10 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import type { Plugin, ResolvedConfig, UserConfig, ViteDevServer } from "vite-plus";
+import type { Plugin, ResolvedConfig, ViteDevServer } from "vite-plus";
 
-import { APP, CLIENT_ENTRY } from "./app-files.ts";
-import { CLIENT, WORKER, buildBoth } from "./build-app.ts";
+import { APP, CLIENT_ENTRY, WORKER_ENTRY } from "./app-files.ts";
+import { appConfig, buildBoth } from "./build-app.ts";
 import { deriveKeys } from "./derive-keys.ts";
 import type { DerivedKeys } from "./derive-keys.ts";
 import { devTelemetry } from "./dev-telemetry.ts";
@@ -27,12 +27,6 @@ import { isServerFilePath } from "./server-files.ts";
 import type { Sources } from "./source-context.ts";
 
 export { clientGuard } from "./client-guard.ts";
-
-/** @hime5 plover.plugin.worker-entry */
-const WORKER_ENTRY = "virtual:plover/worker";
-
-/** @hime5 plover.plugin.runtime-flag */
-const RUNTIME_FLAG = "globalThis.__ALCHEMY_RUNTIME__";
 
 /** @hime5 plover.plugin.state */
 interface State {
@@ -103,23 +97,8 @@ export const keys = (): Plugin => ({
   },
 });
 
-const workerConfig = (): UserConfig => ({
-  appType: "custom",
-  define: { [RUNTIME_FLAG]: "true" },
-  builder: {},
-  environments: {
-    [CLIENT]: {
-      build: { manifest: true, rolldownOptions: { input: { index: CLIENT_ENTRY } } },
-    },
-    [WORKER]: {
-      optimizeDeps: { rolldownOptions: { transform: { define: { [RUNTIME_FLAG]: "true" } } } },
-      build: { emitAssets: false, rolldownOptions: { input: { index: WORKER_ENTRY } } },
-    },
-  },
-});
-
 /** @internal */
-export const plover = (): Plugin => {
+export const plover = (browserSampleRate: number): Plugin => {
   const state: State = {
     config: MutableRef.make(Option.none()),
     server: MutableRef.make(Option.none()),
@@ -129,12 +108,13 @@ export const plover = (): Plugin => {
     config: MutableRef.get(state.config),
     server: MutableRef.get(state.server),
     built: MutableRef.get(state.built),
+    browserSampleRate,
   }));
   return {
     name: "plover",
     enforce: "pre",
     sharedDuringBuild: true,
-    config: workerConfig,
+    config: appConfig,
     configResolved: (config): void => {
       MutableRef.set(state.config, Option.some(config));
     },

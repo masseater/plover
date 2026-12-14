@@ -1,6 +1,6 @@
-import { Array as Arr, Effect, Layer, MutableHashMap, Predicate, Stream, pipe } from "effect";
-import { FetchHttpClient } from "effect/http";
-import type { HttpClient } from "effect/http";
+import type { Stream } from "effect";
+import { Array as Arr, Effect, Layer, MutableHashMap, pipe } from "effect";
+import { FetchHttpClient, HttpClient } from "effect/http";
 import { RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
 import type { RpcClientError } from "effect/rpc";
 
@@ -11,6 +11,7 @@ import type { Implementation, RemoteService, Shape, UnsupportedService } from "#
 import { base, services } from "#/remotes/index.ts";
 
 import { restLayer } from "./rest-remote.ts";
+import { classified, statusChecked } from "./rpc-failures.ts";
 import type { Shelf } from "./single-flight.ts";
 
 type Service<Self, Failure> = RemoteService<Self, unknown, Failure>;
@@ -19,9 +20,6 @@ type Service<Self, Failure> = RemoteService<Self, unknown, Failure>;
 type Transport = HttpClient.HttpClient | RpcClient.Protocol;
 
 type Remoted<Self> = Layer.Layer<Self, never, Transport>;
-
-const isTransportError = (cause: unknown): cause is RpcClientError.RpcClientError =>
-  Predicate.isTagged(cause, "RpcClientError");
 
 const streamed =
   <Self, Failure>(service: Service<Self, Failure>) =>
@@ -32,7 +30,7 @@ const streamed =
     ) => Stream.Stream<unknown, Failure | RpcClientError.RpcClientError>,
   ): Implementation<unknown, Failure> =>
   (args) =>
-    call(service.key, args).pipe(Stream.catchIf(isTransportError, Stream.die));
+    call(service.key, args).pipe(classified(service.key));
 
 const streamLayer = <Self, Failure>(service: Service<Self, Failure>): Remoted<Self> => {
   const group = service.pipe(streamRpc, RpcGroup.make);
@@ -59,9 +57,12 @@ const remoteOf =
 
 const transportAt = (origin: string): Layer.Layer<Transport> => {
   const protocol = RpcClient.layerProtocolHttp({ url: `${origin}${rpcPath(base)}` });
+  const checkedClient = Layer.effect(HttpClient.HttpClient)(
+    HttpClient.HttpClient.pipe(Effect.map(statusChecked)),
+  ).pipe(Layer.provide(FetchHttpClient.layer));
   return Layer.mergeAll(
     FetchHttpClient.layer,
-    protocol.pipe(Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson])),
+    protocol.pipe(Layer.provide([checkedClient, RpcSerialization.layerNdjson])),
   );
 };
 

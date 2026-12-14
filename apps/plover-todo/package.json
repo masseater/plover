@@ -12,11 +12,15 @@
     "effect": "catalog:stack"
   },
   "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:stack",
     "@bufbuild/protobuf": "catalog:",
     "@cloudflare/workers-types": "catalog:",
     "@effect/platform-node": "catalog:",
+    "@r_masseater/node-repo": "catalog:",
     "@r_masseater/workers-otel": "catalog:",
     "@types/node": "catalog:",
+    "alchemy": "catalog:stack",
+    "cloudflare-logs": "workspace:*",
     "miniflare": "catalog:",
     "playwright-core": "catalog:",
     "typescript": "catalog:stack",

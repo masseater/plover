@@ -1,7 +1,15 @@
 import { page, pages } from "@masseater.dev/plover";
 
 import { TodoRoute } from "#/config/index.ts";
-import { AboutPage, AccountPage, BrokenPage, SignInPage, TodosPage } from "#/todos/index.ts";
+import {
+  AboutPage,
+  AccountPage,
+  BrokenPage,
+  FailuresPage,
+  SignInPage,
+  TicksPage,
+  TodosPage,
+} from "#/todos/index.ts";
 
 /** @hime5 plover-todo.app.site */
 const SITE = {
@@ -25,6 +33,15 @@ export const app = pages(TodoRoute, {
     }),
     Broken: page(BrokenPage, {
       head: () => ({ title: "Broken", description: "A page whose view fails on purpose." }),
+    }),
+    Failures: page(FailuresPage, {
+      head: () => ({
+        title: "Failures",
+        description: "Buttons that fail in each way plover reports.",
+      }),
+    }),
+    Ticks: page(TicksPage, {
+      head: () => ({ title: "Ticks", description: "A stream that dies after its first numbers." }),
     }),
     SignIn: page(SignInPage, {
       head: () => ({ title: "Sign in", description: "Sign in to the plover sample app." }),

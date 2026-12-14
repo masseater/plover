@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
 import { APP, STYLES, asId, exists, presentIds } from "./app-files.ts";
 import { lines, literal } from "./codegen.ts";
@@ -17,19 +17,36 @@ export interface ClientModule {
   readonly app: string;
   readonly styles: readonly string[];
   readonly runtime: string;
+  readonly browserSampleRate: number;
+  readonly dev: boolean;
 }
 
+/** @hime5 plover.client-source.serve */
+const SERVE = "serve";
+
+/** @hime5 plover.client-source.options */
+const options = Schema.encodeEffect(
+  Schema.fromJsonString(Schema.Struct({ browserSampleRate: Schema.Finite, dev: Schema.Boolean })),
+);
+
 /** @internal */
-export const clientModule = ({ app, styles, runtime }: ClientModule): Code =>
+export const clientModule = ({
+  app,
+  styles,
+  runtime,
+  browserSampleRate,
+  dev,
+}: ClientModule): Code =>
   Effect.all(
     {
       start: literal(runtime),
       root: literal(app),
       sheets: Effect.forEach(styles, (sheet) => literal(sheet), { concurrency: 1 }),
+      measured: options({ browserSampleRate, dev }),
     },
     { concurrency: 1 },
   ).pipe(
-    Effect.map(({ start, root, sheets }) =>
+    Effect.map(({ start, root, sheets, measured }) =>
       lines([
         `import { start } from ${start};`,
         `import { app } from ${root};`,
@@ -38,7 +55,7 @@ export const clientModule = ({ app, styles, runtime }: ClientModule): Code =>
           Arr.map((sheet) => `import ${sheet};`),
         ),
         "",
-        "start(app);",
+        `start(app, ${measured});`,
       ]),
     ),
   );
@@ -53,5 +70,7 @@ export const clientSource = (sources: Sources): Generated =>
       app: asId(APP),
       styles: presentIds(STYLES, styles && !linked),
       runtime: CLIENT_RUNTIME,
+      browserSampleRate: sources.browserSampleRate,
+      dev: config.command === SERVE,
     });
   });

@@ -8,6 +8,8 @@ export const TodoRoute = Route.union({
   Home: Route.make("/"),
   About: Route.make("/about"),
   Broken: Route.make("/broken"),
+  Failures: Route.make("/failures"),
+  Ticks: Route.make("/ticks"),
   SignIn: Route.make("/sign-in"),
   Account: Route.make("/account"),
   NotFound: Route.make("/*"),

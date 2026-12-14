@@ -15,7 +15,11 @@ import { serviceNameOf } from "./sources.ts";
 /** @hime5 plover.vite-plugins.plover-options */
 export interface PloverOptions {
   readonly cloudflare?: CloudflareVitePluginOptions;
+  readonly browserSampleRate?: number;
 }
+
+/** @hime5 plover.vite-plugins.all-sampled */
+const ALL_SAMPLED = 1;
 
 /** @hime5 plover.vite-plugins.alchemy-injected */
 const ALCHEMY_INJECTED = "ALCHEMY_CLOUDFLARE_VITE_INJECTED";
@@ -94,7 +98,7 @@ export const plugin = (options: PloverOptions = {}): Promise<Plugin[]> =>
       const styles = yield* exists(root, STYLES);
       const found = yield* flattened([
         ...styled(styles),
-        plover(),
+        plover(options.browserSampleRate ?? ALL_SAMPLED),
         clientGuard(),
         shownOnly(),
         ...workerPlugins(options, alchemy, name),

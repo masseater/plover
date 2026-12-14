@@ -13,6 +13,7 @@ export interface Sources {
   readonly config: Option.Option<ResolvedConfig>;
   readonly server: Option.Option<ViteDevServer>;
   readonly built: Option.Option<string>;
+  readonly browserSampleRate: number;
 }
 
 /**

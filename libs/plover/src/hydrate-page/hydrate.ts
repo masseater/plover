@@ -9,8 +9,9 @@ import { base } from "#/remotes/index.ts";
 import { routerOf } from "./document-router.ts";
 import { prefetchHits } from "./framework-metrics.ts";
 import { hydrated } from "./hydration.ts";
+import { launchedWith } from "./probe.ts";
+import type { BrowserOptions } from "./probe.ts";
 import { remoteLayer } from "./remote-layer.ts";
-import { telemetryLayer } from "./telemetry.ts";
 
 /**
  * @hime5 plover.hydrate.start-failure
@@ -21,6 +22,7 @@ export type StartFailure = Schema.SchemaError | Cause.NoSuchElementError | Unsup
 /** @internal */
 export const hydrate = <Shown extends Readonly<{ _tag: string }>>(
   definition: App<Shown>,
+  options: BrowserOptions,
 ): Effect.Effect<never, StartFailure> => {
   const { routes, published = false } = definition;
   return pipe(
@@ -28,12 +30,12 @@ export const hydrate = <Shown extends Readonly<{ _tag: string }>>(
     Layer.provide(registryLayer),
     Layer.provide(remoteLayer),
     Layer.provide(routerOf(routes, base, published)),
-    Layer.provide(telemetryLayer),
-    Layer.launch,
+    launchedWith(options),
   );
 };
 
 /** @internal */
 export const start = <Shown extends Readonly<{ _tag: string }>>(
   definition: App<Shown>,
-): Fiber.Fiber<never, StartFailure> => Effect.runFork(hydrate(definition));
+  options: BrowserOptions,
+): Fiber.Fiber<never, StartFailure> => Effect.runFork(hydrate(definition, options));

@@ -15,6 +15,7 @@ export type LogOrigin = "telemetry" | "r2";
 
 /** @hime5 cloudflare-logs.archive.parse.log-event */
 export interface LogEvent {
+  readonly id?: string;
   readonly time: number;
   readonly level?: string;
   readonly service?: string;

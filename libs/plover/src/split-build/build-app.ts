@@ -1,9 +1,12 @@
 import { Effect, MutableRef, Option, Path } from "effect";
-import type { BuildEnvironment, ViteBuilder } from "vite-plus";
+import type { BuildEnvironment, UserConfig, ViteBuilder } from "vite-plus";
 
+import { CLIENT_ENTRY, WORKER_ENTRY } from "./app-files.ts";
 import { BuildError } from "./build-error.ts";
+import { mapsHidden } from "./hidden-maps.ts";
 import { runTraced } from "./load-sources.ts";
 import { takeTemplate } from "./page-template.ts";
+import { sourcemapPathTransformOf } from "./source-map-paths.ts";
 import { stackChecked } from "./stack-settings.ts";
 import { staticOutput } from "./static-output.ts";
 
@@ -21,6 +24,35 @@ export const WORKER = "ssr";
  * @internal
  */
 export const CLIENT = "client";
+
+/** @hime5 plover.build-app.runtime-flag */
+const RUNTIME_FLAG = "globalThis.__ALCHEMY_RUNTIME__";
+
+/** @internal */
+export const appConfig = (config: UserConfig): UserConfig => {
+  const sourcemapPathTransform = sourcemapPathTransformOf(config.root);
+  return {
+    appType: "custom",
+    define: { [RUNTIME_FLAG]: "true" },
+    builder: {},
+    environments: {
+      [CLIENT]: {
+        build: {
+          manifest: true,
+          sourcemap: "hidden",
+          rolldownOptions: { input: { index: CLIENT_ENTRY }, output: { sourcemapPathTransform } },
+        },
+      },
+      [WORKER]: {
+        optimizeDeps: { rolldownOptions: { transform: { define: { [RUNTIME_FLAG]: "true" } } } },
+        build: {
+          emitAssets: false,
+          rolldownOptions: { input: { index: WORKER_ENTRY }, output: { sourcemapPathTransform } },
+        },
+      },
+    },
+  };
+};
 
 const environmentOf = (
   builder: ViteBuilder,
@@ -45,11 +77,12 @@ export const buildBoth =
         MutableRef.set(built, Option.some(template));
         yield* Effect.promise(() => builder.build(worker));
         const { root, base } = worker.config;
-        yield* staticOutput({
+        const output = {
           root,
           base,
           worker: path.resolve(root, worker.config.build.outDir, WORKER_FILE),
           client: path.resolve(client.config.root, client.config.build.outDir),
-        });
+        };
+        yield* mapsHidden(output.client).pipe(Effect.andThen(staticOutput(output)));
       }),
     );

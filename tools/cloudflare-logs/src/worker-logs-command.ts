@@ -17,6 +17,8 @@ import { FetchHttpClient } from "effect/http";
 
 import { mergeLogEvents, readArchiveEvents } from "#/archive/index.ts";
 import type { LogEvent } from "#/archive/index.ts";
+import { needleOf, printIssues, readIssues, withFailures } from "#/issues/index.ts";
+import type { IssuesReport } from "#/issues/index.ts";
 import { redactValue } from "#/redact/index.ts";
 import { splitTimeWindow } from "#/window/index.ts";
 import type { TimeRange } from "#/window/index.ts";
@@ -28,7 +30,7 @@ const DEFAULT_LIMIT = 500;
 const MINUTE = 60_000;
 
 /** @hime5 cloudflare-logs.worker-logs-command.default-archive-bucket */
-const DEFAULT_ARCHIVE_BUCKET = "masseater-dev-worker-logs-jp";
+const DEFAULT_ARCHIVE_BUCKET = "masseater-dev-worker-logs-japan";
 
 /** @hime5 cloudflare-logs.worker-logs-command.default-archive-prefixes */
 const DEFAULT_ARCHIVE_PREFIXES = "failures,sample";
@@ -60,12 +62,6 @@ const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 const printJson = (value: unknown): Effect.Effect<void, Schema.SchemaError> =>
   encodeJson(redactValue(value)).pipe(Effect.flatMap((json) => Console.log(json)));
-
-const needleOf = (needle: string): { readonly needle?: { readonly value: string } } =>
-  pipe(
-    Option.liftPredicate(needle, Str.isNonEmpty),
-    Option.match({ onNone: () => ({}), onSome: (value) => ({ needle: { value } }) }),
-  );
 
 const parsePrefixes = (raw: string): readonly string[] =>
   pipe(Str.split(raw, ","), Arr.map(Str.trim), Arr.filter(Str.isNonEmpty));
@@ -105,6 +101,7 @@ const queryTelemetryEvents = Effect.fn("cloudflare-logs.query-telemetry")(functi
     Option.getOrElse(() => Arr.empty()),
     Arr.map(({ timestamp, metadata, workers, source }): LogEvent => ({
       time: timestamp,
+      ...optionalField("id", metadata.id),
       ...optionalField("level", metadata.level),
       ...optionalField("service", metadata.service),
       ...optionalField("message", metadata.message),
@@ -149,32 +146,68 @@ const resolveFromMs = (
     onNone: () => Config.Number("MINUTES").pipe(Effect.map((minutes) => to - minutes * MINUTE)),
   });
 
-/** @hime5 cloudflare-logs.worker-logs-command.worker-logs */
-const workerLogs = Effect.gen(function* workerLogs() {
-  const config = yield* readConfig;
-  const nowMs = yield* DateTime.now.pipe(Effect.map(DateTime.toEpochMillis));
-  const to = Option.getOrElse(config.toMsOption, () => nowMs);
-  const from = yield* resolveFromMs(config.fromMsOption, to);
-  const window = splitTimeWindow({
-    from,
-    to,
-    now: nowMs,
-    includeArchiveForRecent: config.includeArchiveForRecent,
+const printEvents = Effect.fn("cloudflare-logs.print-events")(function* printEvents(
+  events: readonly LogEvent[],
+  report: Option.Option<IssuesReport>,
+) {
+  const annotate = Option.match(report, {
+    onNone:
+      () =>
+      (event: LogEvent): unknown =>
+        event,
+    onSome: (found) => withFailures(found),
   });
-  const telemetryEvents = yield* window.telemetry.pipe(
-    Option.match({
-      onNone: () => Effect.succeed(Arr.empty<LogEvent>()),
-      onSome: (timeframe) =>
-        queryTelemetryEvents({
-          accountId: config.accountId,
-          service: config.service,
-          needle: config.needle,
-          limit: config.limit,
-          timeframe,
-        }),
-    }),
-  );
-  const archiveEvents = yield* window.archive.pipe(
+  yield* Effect.forEach(events, (event) => printJson(annotate(event)), {
+    concurrency: 1,
+    discard: true,
+  });
+  yield* Option.match(report, { onNone: () => Effect.void, onSome: printIssues });
+});
+
+type Window = ReturnType<typeof splitTimeWindow>;
+
+const reportOf = (
+  config: WorkerLogsConfig,
+  window: Window,
+  requested: TimeRange,
+): Effect.Effect<
+  Option.Option<IssuesReport>,
+  Effect.Error<ReturnType<typeof readIssues>>,
+  Effect.Services<ReturnType<typeof readIssues>>
+> =>
+  Option.match(window.telemetry, {
+    onNone: () => Effect.succeedNone,
+    onSome: (counted) =>
+      readIssues({
+        accountId: config.accountId,
+        service: config.service,
+        needle: config.needle,
+        counted,
+        requested,
+      }).pipe(Effect.asSome),
+  });
+
+const telemetryOf = (
+  config: WorkerLogsConfig,
+  window: Window,
+): ReturnType<typeof queryTelemetryEvents> | Effect.Effect<readonly LogEvent[]> =>
+  Option.match(window.telemetry, {
+    onNone: () => Effect.succeed(Arr.empty<LogEvent>()),
+    onSome: (timeframe) =>
+      queryTelemetryEvents({
+        accountId: config.accountId,
+        service: config.service,
+        needle: config.needle,
+        limit: config.limit,
+        timeframe,
+      }),
+  });
+
+const archiveOf = (
+  config: WorkerLogsConfig,
+  window: Window,
+): ReturnType<typeof readArchiveEvents> | Effect.Effect<readonly LogEvent[]> =>
+  window.archive.pipe(
     Option.filter(() => Str.isNonEmpty(config.archiveBucket)),
     Option.match({
       onNone: () => Effect.succeed(Arr.empty<LogEvent>()),
@@ -193,9 +226,27 @@ const workerLogs = Effect.gen(function* workerLogs() {
         }),
     }),
   );
+
+/** @hime5 cloudflare-logs.worker-logs-command.worker-logs */
+const workerLogs = Effect.gen(function* workerLogs() {
+  const config = yield* readConfig;
+  const nowMs = yield* DateTime.now.pipe(Effect.map(DateTime.toEpochMillis));
+  const to = Option.getOrElse(config.toMsOption, () => nowMs);
+  const from = yield* resolveFromMs(config.fromMsOption, to);
+  const window = splitTimeWindow({
+    from,
+    to,
+    now: nowMs,
+    includeArchiveForRecent: config.includeArchiveForRecent,
+  });
+  const report = yield* reportOf(config, window, { from, to });
+  const [telemetryEvents, archiveEvents] = yield* Effect.all(
+    [telemetryOf(config, window), archiveOf(config, window)],
+    { concurrency: 1 },
+  );
   const events = mergeLogEvents(telemetryEvents, archiveEvents, config.limit);
   yield* Console.log(`count ${String(events.length)}`);
-  yield* Effect.forEach(events, (event) => printJson(event), { concurrency: 1, discard: true });
+  yield* printEvents(events, report);
 });
 
 /** @hime5 cloudflare-logs.worker-logs-command.services */

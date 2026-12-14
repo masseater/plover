@@ -20,6 +20,12 @@ export const TYPES = "src/generated/plover.ts";
 export const ENTRY = "src/entry.server.ts";
 
 /**
+ * @hime5 plover.app-files.worker-entry
+ * @internal
+ */
+export const WORKER_ENTRY = "virtual:plover/worker";
+
+/**
  * @hime5 plover.app-files.app
  * @internal
  */

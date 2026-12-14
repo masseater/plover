@@ -234,8 +234,12 @@ const routeIn =
   (context: Context.Context<Remote>): Layer.Layer<never, never, HttpRouter.HttpRouter> => {
     const path: HttpRouter.PathInput = `${apiPath(base)}${endpoint.service.key}`;
     const handle = handled(endpoint, queries);
+    const served =
+      (request: Request) =>
+      (current: Context.Context<never>): Effect.Effect<Response> =>
+        handle(request).pipe(Effect.provideContext(current), Effect.provideContext(context));
     return HttpRouter.add(methodOf(endpoint.service), path, (request) =>
-      handle(request).pipe(Effect.provideContext(context)),
+      Effect.context().pipe(Effect.flatMap(served(request))),
     );
   };
 

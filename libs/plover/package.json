@@ -31,15 +31,18 @@
     "./stack": "./src/stack.ts",
     "./worker-startup": "./src/worker-startup.ts",
     "./login": "./src/login.ts",
-    "./d1": "./src/d1.ts"
+    "./d1": "./src/d1.ts",
+    "./sourcemaps": "./src/sourcemaps.ts"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:stack",
     "@alchemy.run/cloudflare-runtime": "catalog:stack",
     "@better-auth/passkey": "catalog:",
+    "@distilled.cloud/cloudflare": "catalog:stack",
     "@effect/opentelemetry": "catalog:",
     "@effect/platform-node": "catalog:",
     "@effect/sql-d1": "catalog:stack",
+    "@jridgewell/trace-mapping": "catalog:",
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/browser-instrumentation": "catalog:",
     "@opentelemetry/browser-sdk": "catalog:",
@@ -52,6 +55,7 @@
     "@r_masseater/workers-otel": "catalog:",
     "@resvg/resvg-js": "catalog:",
     "@rolldown/pluginutils": "catalog:",
+    "@sentry/browser": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "alchemy": "catalog:stack",
     "axe-core": "catalog:",

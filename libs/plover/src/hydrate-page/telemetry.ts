@@ -74,24 +74,36 @@ const atomTracing = Layer.effectDiscard(
   }),
 );
 
-const telemetryOf = (urls: Urls): Layer.Layer<OtelTracer> => {
-  const processors = processorsOf(urls.traces, urls.logs);
-  return Layer.provide(
+/**
+ * @hime5 plover.telemetry.browser-options
+ * @internal
+ */
+export interface BrowserOptions {
+  readonly browserSampleRate: number;
+  readonly dev: boolean;
+}
+
+const telemetryOf = (urls: Urls, processors: Processors, dev: boolean): Layer.Layer<OtelTracer> =>
+  Layer.provide(
     Layer.mergeAll(
       layerGlobal,
       atomTracing,
       diagnosticsLayer,
-      effectLogs(processors),
+      effectLogs(processors, dev),
       effectMetrics(urls.metrics),
     ),
     sdkLayer(urls, processors),
   );
-};
 
-/**
- * @hime5 plover.hydrate-page.telemetry.telemetry-layer
- * @internal
- */
-export const telemetryLayer: Layer.Layer<OtelTracer> = Layer.unwrap(
-  Effect.sync(() => telemetryOf(urlsOf(globalThis.location.href))),
-);
+/** @internal */
+export const telemetryLayer = ({
+  browserSampleRate,
+  dev,
+}: BrowserOptions): Layer.Layer<OtelTracer> =>
+  Layer.unwrap(
+    Effect.gen(function* telemetry() {
+      const urls = urlsOf(globalThis.location.href);
+      const processors = yield* processorsOf(urls.traces, urls.logs, browserSampleRate);
+      return telemetryOf(urls, processors, dev);
+    }),
+  );

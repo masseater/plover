@@ -6,6 +6,8 @@ import type {
   HttpClientResponse,
 } from "effect/http";
 
+import { lostOr } from "#/server-failures/index.ts";
+
 import { retried as retriedTimes } from "./framework-metrics.ts";
 
 /** @hime5 plover.retry.retries */
@@ -53,6 +55,7 @@ const settled = (attempt: Attempt): boolean =>
 const retried = (
   client: HttpClient.HttpClient,
   request: HttpClientRequest.HttpClientRequest,
+  key: string,
 ): Effect.Effect<Answer> =>
   Effect.gen(function* attempted() {
     const attempts = MutableRef.make(NO_ATTEMPTS);
@@ -66,16 +69,17 @@ const retried = (
       }),
     );
     yield* retriedTimes(MutableRef.get(attempts) - FIRST_ATTEMPT, request.method);
-    return yield* Effect.fromResult(attempt).pipe(Effect.orDie);
+    return yield* Effect.fromResult(attempt).pipe(Effect.mapError(lostOr(key)), Effect.orDie);
   });
 
 /** @internal */
 export const executed = (
   client: HttpClient.HttpClient,
   request: HttpClientRequest.HttpClientRequest,
+  key: string,
 ): Effect.Effect<HttpClientResponse.HttpClientResponse> => {
   if (request.method === "GET") {
-    return retried(client, request);
+    return retried(client, request, key);
   }
-  return client.execute(request).pipe(Effect.orDie);
+  return client.execute(request).pipe(Effect.mapError(lostOr(key)), Effect.orDie);
 };

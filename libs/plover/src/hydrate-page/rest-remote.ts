@@ -8,6 +8,7 @@ import { Refreshed, isOptimistic, targetsOf } from "#/refresh.ts";
 import { answerOf, cursorOf, jsonOf, jsonText, methodOf } from "#/remote.ts";
 import type { Implementation, RemoteService, Shape } from "#/remote.ts";
 import { base } from "#/remotes/index.ts";
+import { lostOr, serverFailure, transportFailure } from "#/server-failures/index.ts";
 
 import { measuredCommand, waitedForPage } from "./framework-metrics.ts";
 import { executed } from "./retry.ts";
@@ -100,10 +101,18 @@ const rejected =
 
 const isSuccess = (status: number): boolean => status >= SUCCESS && status < REDIRECTION;
 
+const bodyOf =
+  (key: string) =>
+  (answer: Answer): Effect.Effect<string> =>
+    answer.text.pipe(
+      Effect.mapError((lost) => transportFailure(key, lost)),
+      Effect.orDie,
+    );
+
 const answered =
   <Self, Failure>(service: Service<Self, Failure>, shape: Shape) =>
   (answer: Answer): Effect.Effect<unknown, Failure> => {
-    const text = answer.text.pipe(Effect.orDie);
+    const text = bodyOf(service.key)(answer);
     if (answer.status === EMPTY) {
       return Effect.void;
     }
@@ -111,7 +120,9 @@ const answered =
       return text.pipe(Effect.flatMap(rejected(service)));
     }
     if (!isSuccess(answer.status)) {
-      return text.pipe(Effect.flatMap(Effect.die));
+      return text.pipe(
+        Effect.flatMap((body) => Effect.die(serverFailure(answer.status, service.key, body))),
+      );
     }
     const decode = decodedWith(answerOf(service, shape));
     return text.pipe(Effect.flatMap(decode));
@@ -137,8 +148,7 @@ const unwrapped =
       }
       return decodedWith(answerOf(service, shape))(text);
     };
-    return answer.text.pipe(
-      Effect.orDie,
+    return bodyOf(service.key)(answer).pipe(
       Effect.flatMap(decodedWith(Refreshed)),
       Effect.tap(({ refreshed }) => shelved(shelf)(refreshed)),
       Effect.flatMap((envelope) => value(envelope.value)),
@@ -152,7 +162,7 @@ const sent =
       endpoint.origin,
       endpoint.service,
     )(call).pipe(
-      Effect.flatMap((request) => executed(client, request)),
+      Effect.flatMap((request) => executed(client, request, endpoint.service.key)),
       Effect.flatMap(answered(endpoint.service, endpoint.shape)),
     );
 
@@ -169,7 +179,11 @@ const commanded =
               endpoint.service,
             )(call).pipe(
               Effect.map(withRefresh(header)),
-              Effect.flatMap((request) => client.execute(request).pipe(Effect.orDie)),
+              Effect.flatMap((request) =>
+                client
+                  .execute(request)
+                  .pipe(Effect.mapError(lostOr(endpoint.service.key)), Effect.orDie),
+              ),
               Effect.flatMap(unwrapped(endpoint)),
             ),
         }),

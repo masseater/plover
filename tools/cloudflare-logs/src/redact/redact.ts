@@ -25,9 +25,12 @@ const stripQuery = (text: string): string => {
 export const redactString = (text: string): string =>
   pipe(stripQuery(text), Str.split(" "), Arr.map(redactSegment), Arr.join(" "));
 
+export const redactLines = (text: string): string =>
+  pipe(Str.split(text, "\n"), Arr.map(redactString), Arr.join("\n"));
+
 export const redactValue = (value: unknown): unknown => {
   if (Predicate.isString(value)) {
-    return redactString(value);
+    return redactLines(value);
   }
   if (Arr.isArray(value)) {
     return pipe(value, Arr.map(redactValue));
