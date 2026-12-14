@@ -17,6 +17,7 @@ export default defineConfig({
   plugins: [plover(), otlp(), lapse()],
   test: {
     include: ["src/**/*.test.ts"],
+    setupFiles: ["./src/vitest.setup.ts"],
     testTimeout: 120_000,
     fileParallelism: false,
     sequence: { groupOrder: 1 },

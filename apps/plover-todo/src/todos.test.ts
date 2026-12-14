@@ -2,31 +2,332 @@ import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { serverPageHeaders } from "@r_masseater/workers-otel/security-headers";
 import { waitForLogs, waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
 import type { ReceivedSpan } from "@r_masseater/workers-otel/vitest-otlp";
-import { Array as Arr, Duration, Effect, Option, Predicate, pipe } from "effect";
-import type { Cause } from "effect";
+import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
+import {
+  Array as Arr,
+  Duration,
+  Effect,
+  Option,
+  Predicate,
+  pipe,
+  Schema,
+  Record as Rec,
+  String as Str,
+  FileSystem,
+  Path,
+} from "effect";
+import type { Cause, Scope, PlatformError } from "effect";
+import { Miniflare } from "miniflare";
+import type { Page, Browser } from "playwright-core";
 import { expect, test } from "vite-plus/test";
 
-import {
-  COMMAND,
-  EVERY_VITAL,
+import { TodoStore } from "./todo-store.ts";
+
+const { appRoot, built, appWorker, running, withMiniflare, withBrowser } = ploverTodo;
+
+/** @hime5 plover-todo.todos.test.command */
+const COMMAND = {
+  scope: "effect",
+  attributes: { path: "/Plover/TodosPage[page]", message: "ClickedAdd" },
+};
+
+/** @hime5 plover-todo.todos.test.vitals */
+const VITALS = ["ttfb", "fcp", "lcp", "inp", "cls"];
+
+/** @hime5 plover-todo.todos.test.every-vital */
+const EVERY_VITAL = pipe(
   VITALS,
-  decodeLine,
-  hasAttribute,
-  measured,
-} from "./telemetry.test.support.ts";
-import type { Annotations } from "./telemetry.test.support.ts";
-import {
-  browserAdd,
-  browserClicks,
-  browserRefresh,
-  built,
-  policyViolations,
-  clickedAndLeft,
-  serverCodeIn,
-  withMiniflare,
-  withTracedMiniflare,
-  workerAnswers,
-} from "./todos.test.support.ts";
+  Arr.map(() => true),
+);
+
+/** @hime5 plover-todo.todos.test.line */
+const Line = Schema.Struct({
+  message: Schema.String,
+  annotations: Schema.Record(Schema.String, Schema.Unknown),
+});
+
+const decodeLine = Schema.decodeUnknownOption(Schema.fromJsonString(Line));
+
+type Annotations = (typeof Line.Type)["annotations"];
+
+const decodeAttributes = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
+
+const attributeOf =
+  (key: string) =>
+  (annotations: Annotations): Option.Option<unknown> =>
+    pipe(
+      decodeAttributes(annotations["attributes"]),
+      Option.flatMap((attributes) => Rec.get(attributes, key)),
+    );
+
+const hasAttribute =
+  (key: string, value: unknown) =>
+  (annotations: Annotations): boolean =>
+    pipe(
+      attributeOf(key)(annotations),
+      Option.exists((found) => found === value),
+    );
+
+const isCount =
+  (key: string) =>
+  (annotations: Annotations): boolean =>
+    pipe(attributeOf(key)(annotations), Option.exists(Predicate.isNumber));
+
+const measured = ({
+  vitals,
+  hydrated,
+  hidden,
+}: Readonly<{
+  vitals: readonly Annotations[];
+  hydrated: Annotations;
+  hidden: Annotations;
+}>): Readonly<{
+  attributed: readonly boolean[];
+  sized: boolean;
+  device: boolean;
+  dwell: boolean;
+}> => ({
+  attributed: pipe(
+    vitals,
+    Arr.map((vital) => Predicate.isString(vital["body"])),
+  ),
+  sized: isCount("plover.ssr.state_bytes")(hydrated),
+  device:
+    isCount("browser.viewport.width")(hydrated) && isCount("browser.hardware_concurrency")(hidden),
+  dwell: isCount("browser.page.visible_duration")(hidden),
+});
+
+/** @hime5 plover-todo.todos.test.settle-milliseconds */
+const SETTLE_MILLISECONDS = 1500;
+
+/** @hime5 plover-todo.todos.test.list-call */
+const LIST_CALL = "/_api/ListTodos";
+
+const listCallsOf = (page: Page): Effect.Effect<() => number> =>
+  Effect.sync(() => {
+    const urls: string[] = [];
+    page.on("request", (request) => {
+      urls.push(request.url());
+    });
+    return () => pipe(urls, Arr.filter(Str.includes(LIST_CALL)), Arr.length);
+  });
+
+const shown = (page: Page, selector: string, text = "second"): Effect.Effect<void> =>
+  Effect.promise(() => page.locator(selector).filter({ hasText: text }).waitFor());
+
+const clicked = (page: Page): Effect.Effect<readonly string[]> =>
+  Effect.promise(() => page.click("#add")).pipe(
+    Effect.andThen(shown(page, "#added")),
+    Effect.andThen(shown(page, "#todos li")),
+    Effect.andThen(Effect.promise(() => page.locator("#todos li").allTextContents())),
+  );
+
+const browserAdd = (
+  url: URL,
+): Effect.Effect<Readonly<{ calls: number; todos: readonly string[] }>> =>
+  Effect.gen(function* add() {
+    const browser = yield* withBrowser;
+    const page = yield* Effect.promise(() => browser.newPage());
+    yield* Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }));
+    yield* Effect.sleep(SETTLE_MILLISECONDS);
+    const listCalls = yield* listCallsOf(page);
+    const todos = yield* clicked(page);
+    yield* Effect.sleep(SETTLE_MILLISECONDS);
+    return { calls: listCalls(), todos };
+  }).pipe(Effect.scoped);
+
+/** @hime5 plover-todo.todos.test.policy-violation */
+const POLICY_VIOLATION = "Content Security Policy";
+
+/** @hime5 plover-todo.todos.test.violations */
+const violations: string[] = [];
+
+const watched = (page: Page): Page =>
+  page.on("console", (message) => {
+    if (pipe(message.text(), Str.includes(POLICY_VIOLATION))) {
+      violations.push(message.text());
+    }
+  });
+
+const opened = (browser: Browser, url: URL): Effect.Effect<Page> =>
+  Effect.promise(() => browser.newPage()).pipe(
+    Effect.map(watched),
+    Effect.tap((page) => Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }))),
+  );
+
+const bumpedTwice = (page: Page): Effect.Effect<readonly string[]> =>
+  Effect.promise(() => page.click("#bump")).pipe(
+    Effect.andThen(shown(page, "#doubled", "2")),
+    Effect.andThen(Effect.promise(() => page.click("#bump"))),
+    Effect.andThen(shown(page, "#doubled", "4")),
+    Effect.andThen(Effect.promise(() => page.locator("#doubled").allTextContents())),
+  );
+
+const browserClicks = (
+  url: URL,
+): Effect.Effect<Readonly<{ todos: readonly string[]; doubled: readonly string[] }>> =>
+  Effect.gen(function* clicks() {
+    const browser = yield* withBrowser;
+    const page = yield* opened(browser, url);
+    const todos = yield* clicked(page);
+    const doubled = yield* bumpedTwice(page);
+    return { todos, doubled };
+  }).pipe(Effect.scoped);
+
+const browserRefresh = (url: URL): Effect.Effect<Readonly<{ before: number; after: number }>> =>
+  Effect.gen(function* refresh() {
+    const browser = yield* withBrowser;
+    const page = yield* Effect.promise(() => browser.newPage());
+    const listCalls = yield* listCallsOf(page);
+    yield* Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }));
+    yield* Effect.sleep(SETTLE_MILLISECONDS);
+    const before = listCalls();
+    yield* Effect.promise(() => page.click("#refresh"));
+    yield* Effect.sleep(SETTLE_MILLISECONDS);
+    return { before, after: listCalls() };
+  }).pipe(Effect.scoped);
+
+const policyViolations = (): readonly string[] => [...violations];
+
+/** @hime5 plover-todo.todos.test.logs-sent */
+const LOGS_SENT = "/_otlp/v1/logs";
+
+/** @hime5 plover-todo.todos.test.hidden */
+const HIDDEN = `
+Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+document.dispatchEvent(new Event("visibilitychange"));
+`;
+
+const clickedAndLeft = (url: URL): Effect.Effect<void, never, Scope.Scope> =>
+  Effect.gen(function* clickOnce() {
+    const browser = yield* withBrowser;
+    const page = yield* opened(browser, url);
+    yield* clicked(page);
+    yield* bumpedTwice(page);
+    yield* Effect.promise(() =>
+      Promise.all([
+        page.waitForResponse((response) => new URL(response.url()).pathname === LOGS_SENT),
+        page.evaluate(HIDDEN),
+      ]),
+    );
+    yield* Effect.promise(() => page.goto("about:blank"));
+  });
+
+const scriptsIn = (
+  ...segments: readonly string[]
+): Effect.Effect<string, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
+  Effect.gen(function* joined() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const directory = path.join(appRoot, "dist", ...segments);
+    const files = yield* fs.readDirectory(directory, { recursive: true });
+    const read = (file: string): Effect.Effect<string, PlatformError.PlatformError> =>
+      fs.readFileString(path.join(directory, file));
+    const scripts = pipe(files, Arr.filter(Str.endsWith(".js")));
+    const code = yield* Effect.forEach(scripts, read, { concurrency: 1 });
+    return pipe(code, Arr.join("\n"));
+  });
+
+/** @hime5 plover-todo.todos.test.client-code */
+const clientCode = scriptsIn("client", "assets");
+
+/** @hime5 plover-todo.todos.test.worker-code */
+const workerCode = scriptsIn("ssr");
+
+/** @hime5 plover-todo.todos.test.server-code-in */
+const serverCodeIn = Effect.gen(function* bundles() {
+  const client = yield* clientCode;
+  const worker = yield* workerCode;
+  return {
+    client: pipe(client, Str.includes(TodoStore.key)),
+    worker: pipe(worker, Str.includes(TodoStore.key)),
+  };
+});
+
+type AppWorker = Effect.Success<typeof ploverTodo.appWorker>;
+
+const tracedWith =
+  (tail: Effect.Success<ReturnType<typeof tailWorker>>) =>
+  (app: AppWorker): Miniflare =>
+    new Miniflare({
+      workers: [
+        {
+          config: {
+            ...app.config,
+            experimental: { streamingTailConsumers: [{ worker: tail.config.name }] },
+          },
+        },
+        tail,
+      ],
+      unsafeRuntimeEnv: tailRuntimeEnv,
+    });
+
+/** @hime5 plover-todo.todos.test.with-traced-miniflare */
+const withTracedMiniflare = running(
+  tailWorker({ serviceName: "plover-todo" }).pipe(
+    Effect.flatMap((tail) => appWorker.pipe(Effect.map(tracedWith(tail)))),
+  ),
+);
+
+type Answer = Awaited<ReturnType<Miniflare["dispatchFetch"]>>;
+
+const fetched = (miniflare: Miniflare, url: URL): Effect.Effect<Answer> =>
+  Effect.promise(() => miniflare.dispatchFetch(url));
+
+const textOf = (answer: Answer): Effect.Effect<string> => Effect.promise(() => answer.text());
+
+/** @hime5 plover-todo.todos.test.prerendered-file */
+const prerenderedFile = Effect.gen(function* prerendered() {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  return yield* fs.exists(path.join(appRoot, "dist", "client", "about.html"));
+});
+
+/** @hime5 plover-todo.todos.test.prerendered */
+const PRERENDERED = "plover-todo prerendered at build time";
+
+/** @hime5 plover-todo.todos.test.rendered */
+const RENDERED = '<ul id="todos"><li>first</li></ul>';
+
+const workerAnswers = (
+  miniflare: Miniflare,
+): Effect.Effect<
+  Readonly<{
+    rendered: boolean;
+    missing: number;
+    missingPage: boolean;
+    api: unknown;
+    policy: string | null;
+    prerendered: Readonly<{ file: boolean; served: boolean; policy: string | null }>;
+  }>,
+  PlatformError.PlatformError,
+  FileSystem.FileSystem | Path.Path
+> =>
+  Effect.gen(function* answers() {
+    const url = yield* Effect.promise(() => miniflare.ready);
+    const answer = yield* fetched(miniflare, url);
+    const page = yield* textOf(answer);
+    const missing = yield* fetched(miniflare, new URL("/nope", url));
+    const missingPage = yield* textOf(missing);
+    const api = yield* fetched(miniflare, new URL("/api/todos", url)).pipe(
+      Effect.flatMap((response) => Effect.promise(() => response.json())),
+    );
+    const about = yield* fetched(miniflare, new URL("/about", url));
+    const aboutPage = yield* textOf(about);
+    const file = yield* prerenderedFile;
+    return {
+      prerendered: {
+        file,
+        served: pipe(aboutPage, Str.includes(PRERENDERED)),
+        policy: about.headers.get("content-security-policy"),
+      },
+      rendered: pipe(page, Str.includes(RENDERED)),
+      missing: missing.status,
+      missingPage: pipe(missingPage, Str.includes('<h1 id="missing">Not found</h1>')),
+      api,
+      policy: answer.headers.get("content-security-policy"),
+    };
+  });
 
 /** @hime5 plover-todo.todos.test.not-found */
 const NOT_FOUND = 404;
@@ -276,4 +577,64 @@ test("a command answers the queries it invalidates in its own response, so the p
     const added = yield* browserAdd(url);
 
     expect(added).toStrictEqual({ calls: 0, todos: ["first", "second"] });
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
+/** @hime5 plover-todo.todos.test.web-vitals-vitals */
+const Vitals = Schema.Struct({ lcp: Schema.Finite, cls: Schema.Finite, inp: Schema.Finite });
+
+/** @hime5 plover-todo.todos.test.web-vitals-recorder */
+const RECORDER = `
+globalThis.__vitals = { lcp: 0, cls: 0, inp: 0 };
+new PerformanceObserver((list) => {
+  for (const entry of list.getEntries()) globalThis.__vitals.lcp = entry.startTime;
+}).observe({ type: "largest-contentful-paint", buffered: true });
+new PerformanceObserver((list) => {
+  for (const entry of list.getEntries()) if (!entry.hadRecentInput) globalThis.__vitals.cls += entry.value;
+}).observe({ type: "layout-shift", buffered: true });
+new PerformanceObserver((list) => {
+  for (const entry of list.getEntries()) globalThis.__vitals.inp = Math.max(globalThis.__vitals.inp, entry.duration);
+}).observe({ type: "event", buffered: true, durationThreshold: 16 });
+`;
+
+/** @hime5 plover-todo.todos.test.web-vitals-read */
+const READ = "globalThis.__vitals";
+
+const decodeVitals = Schema.decodeUnknownEffect(Vitals);
+
+const measuredVitals = (url: URL): Effect.Effect<typeof Vitals.Type, Schema.SchemaError> =>
+  Effect.gen(function* measure() {
+    const browser = yield* withBrowser;
+    const page = yield* Effect.promise(() => browser.newPage());
+    yield* Effect.promise(() => page.addInitScript(RECORDER));
+    yield* Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }));
+    yield* Effect.promise(() => page.click("#add"));
+    yield* Effect.promise(() => page.locator("#todos li").filter({ hasText: "second" }).waitFor());
+    const recorded = yield* Effect.promise((): Promise<unknown> => page.evaluate(READ));
+    return yield* decodeVitals(recorded);
+  }).pipe(Effect.scoped);
+
+/** @hime5 plover-todo.todos.test.web-vitals-lcp-budget */
+const LCP_BUDGET = 2500;
+
+/** @hime5 plover-todo.todos.test.web-vitals-cls-budget */
+const CLS_BUDGET = 0.1;
+
+/** @hime5 plover-todo.todos.test.web-vitals-inp-budget */
+const INP_BUDGET = 200;
+
+/** @hime5 plover-todo.todos.test.web-vitals-nothing */
+const NOTHING = 0;
+
+test("a plover page loads and answers a click within the Web Vitals budget", () =>
+  Effect.gen(function* vitals() {
+    yield* built;
+    const miniflare = yield* withMiniflare;
+    const url = yield* Effect.promise(() => miniflare.ready);
+    const { lcp, cls, inp } = yield* measuredVitals(url);
+
+    expect({
+      lcp: lcp > NOTHING && lcp <= LCP_BUDGET,
+      cls: cls <= CLS_BUDGET,
+      inp: inp <= INP_BUDGET,
+    }).toStrictEqual({ lcp: true, cls: true, inp: true });
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));

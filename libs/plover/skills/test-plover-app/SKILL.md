@@ -13,7 +13,7 @@ This skill exists to give an AI the one test shape that proves the split, the ca
 
 A plover app is correct only when it works on the Workers runtime. A mock of the Worker or of its routes does not prove that, and a build does not either, because the build passes even when the Worker fails to load. The test therefore builds the app, runs the built output in Miniflare, and drives it with a real browser.
 
-The sample app's test and its support module are the model. Copy their structure for another app and change the names.
+The sample app's test and the test environment that its `vitest.setup.ts` puts on `globalThis` through `test.setupFiles` are the model. Copy their structure for another app and change the names.
 
 ## 前提
 
@@ -76,4 +76,4 @@ alchemy bundles it differently from the Vite build, so a side effect it drops or
 
 The browser exports its spans when the page unloads. Closing it abruptly can drop the last spans, and the assertion waits until its timeout.
 
-This skill describes [`apps/plover-todo/src/todos.test.ts`](../../../../apps/plover-todo/src/todos.test.ts) and [`apps/plover-todo/src/todos.test.support.ts`](../../../../apps/plover-todo/src/todos.test.support.ts).
+This skill describes [`apps/plover-todo/src/todos.test.ts`](../../../../apps/plover-todo/src/todos.test.ts) and [`apps/plover-todo/src/vitest.setup.ts`](../../../../apps/plover-todo/src/vitest.setup.ts).

@@ -1,0 +1,96 @@
+import { fileURLToPath } from "node:url";
+
+import { tailRuntimeEnv } from "@r_masseater/workers-otel/vitest-otlp/workers";
+import { Array as Arr, Effect, FileSystem, Record as Rec, String as Str, pipe } from "effect";
+import type { PlatformError, Scope } from "effect";
+import { Miniflare } from "miniflare";
+import type { MiniflareOptions } from "miniflare";
+import { chromium } from "playwright-core";
+import { createBuilder } from "vite-plus";
+
+type AppWorker = NonNullable<MiniflareOptions["workers"]>[number];
+
+/** @hime5 plover-todo.vitest-setup.root */
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+
+/** @hime5 plover-todo.vitest-setup.ssr */
+const SSR = `${ROOT}/dist/ssr`;
+
+/** @hime5 plover-todo.vitest-setup.ssr-module */
+type SsrModule = Readonly<{ type: "esm"; contents: string }>;
+
+/** @hime5 plover-todo.vitest-setup.compatibility-date */
+const COMPATIBILITY_DATE = "2026-11-01";
+
+/** @hime5 plover-todo.vitest-setup.entry */
+const ENTRY = "index.js";
+
+/** @hime5 plover-todo.vitest-setup.built */
+const built = Effect.promise(() =>
+  createBuilder({ root: ROOT, mode: "production", logLevel: "silent" }),
+).pipe(Effect.flatMap((builder) => Effect.promise(() => builder.buildApp())));
+
+/** @hime5 plover-todo.vitest-setup.ssr-modules */
+const ssrModules = Effect.gen(function* modules() {
+  const fs = yield* FileSystem.FileSystem;
+  const files = yield* fs.readDirectory(SSR, { recursive: true });
+  const scripts = pipe(files, Arr.filter(Str.endsWith(".js")));
+  const read = (
+    file: string,
+  ): Effect.Effect<readonly [string, SsrModule], PlatformError.PlatformError> =>
+    fs
+      .readFileString(`${SSR}/${file}`)
+      .pipe(Effect.map((contents) => [file, { type: "esm", contents }] as const));
+  return yield* Effect.forEach(scripts, read, { concurrency: 1 });
+});
+
+/** @hime5 plover-todo.vitest-setup.app-worker */
+const appWorker: Effect.Effect<AppWorker, PlatformError.PlatformError, FileSystem.FileSystem> =
+  ssrModules.pipe(
+    Effect.map((modules) => ({
+      config: {
+        name: "app",
+        compatibilityDate: COMPATIBILITY_DATE,
+        compatibilityFlags: ["nodejs_compat"],
+        manifest: { mainModule: ENTRY, modules: Rec.fromEntries(modules) },
+        assets: { directory: `${ROOT}/dist/client`, hasUserWorker: true },
+      },
+    })),
+  );
+
+const disposed = (miniflare: Miniflare): Effect.Effect<void> =>
+  Effect.promise(() => miniflare.dispose());
+
+const running = <Failure, Needs>(
+  miniflare: Effect.Effect<Miniflare, Failure, Needs>,
+): Effect.Effect<Miniflare, Failure, Needs | Scope.Scope> =>
+  Effect.acquireRelease(miniflare, disposed);
+
+/** @hime5 plover-todo.vitest-setup.with-miniflare */
+const withMiniflare = running(
+  appWorker.pipe(
+    Effect.map((app) => new Miniflare({ workers: [app], unsafeRuntimeEnv: tailRuntimeEnv })),
+  ),
+);
+
+/** @hime5 plover-todo.vitest-setup.with-browser */
+const withBrowser = Effect.acquireRelease(
+  Effect.promise(() => chromium.launch({ channel: "chrome" })),
+  (browser) => Effect.promise(() => browser.close()),
+);
+
+/** @hime5 plover-todo.vitest-setup.plover-todo */
+const environment = {
+  appRoot: ROOT,
+  built,
+  appWorker,
+  running,
+  withMiniflare,
+  withBrowser,
+} as const;
+
+declare global {
+  var ploverTodo: typeof environment;
+}
+
+globalThis.ploverTodo = environment;
