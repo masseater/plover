@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 
-import { checkedPage, pageProblems } from "./page-checks.ts";
+import { checkedPage, pageProblems, untranslatedIn } from "./page-checks.ts";
 
 /** @hime5 plover.split-build.page-checks.test.one-heading */
 const ONE_HEADING = "<h1>Heading</h1>";
@@ -61,4 +61,13 @@ test("an image without its size is named", () => {
 
 test("an image with its size passes", () => {
   expect(pageProblems([sized])).toStrictEqual([]);
+});
+
+test("x-pseudo text inside marks passes, nested marks included, and bare text is named", () => {
+  const html =
+    '<html><body><p>[!! [!! 5.0 !!] ŝéçöñðš~~ !!]</p><p translate="no">Ann</p><p>Raw</p></body></html>';
+
+  expect(untranslatedIn("/p", html)).toStrictEqual([
+    '/p shows "Raw" untranslated in the x-pseudo locale. Show it through the app\'s defineMessages catalog, a format function or verbatim, or mark user content with translate="no".',
+  ]);
 });

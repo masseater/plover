@@ -4,6 +4,7 @@ import type { Component, Route, Router, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import type { ReactiveServices } from "#/atom/index.ts";
+import type { Localization, LocalizedText } from "#/i18n/index.ts";
 
 import type { Remote } from "./register.ts";
 
@@ -25,7 +26,6 @@ export type ColorScheme = "light" | "dark" | "light dark";
  */
 export interface Site {
   readonly name: string;
-  readonly lang: string;
   readonly themeColor: string;
   readonly colorScheme: ColorScheme;
 }
@@ -35,8 +35,8 @@ export interface Site {
  * @stability experimental
  */
 export interface PageHead {
-  readonly title: string;
-  readonly description: string;
+  readonly title: LocalizedText;
+  readonly description: LocalizedText;
 }
 
 /**
@@ -149,7 +149,7 @@ export type PageTable = Readonly<Record<string, Page<never>>>;
  * @stability experimental
  */
 export interface NotFound {
-  readonly head: PageHead;
+  readonly head: () => PageHead;
   readonly view: ErrorView;
 }
 
@@ -181,6 +181,7 @@ export interface Definition<Routes extends PageRoutes> {
   readonly notFound: NotFound;
   readonly error: ErrorView;
   readonly site: Site;
+  readonly i18n: Localization;
   readonly visibility: Visibility;
   readonly login?: Login<Routes>;
   readonly transitionTypes?: TransitionTypes<Routes["Type"]>;
@@ -211,6 +212,7 @@ export interface App<Shown extends Readonly<{ _tag: string }> = Readonly<{ _tag:
   >;
   readonly routes: RoutesOf<Shown>;
   readonly site: Site;
+  readonly i18n: Localization;
   readonly headOf: (route: Shown) => PageHead;
   readonly missing: (route: Shown) => boolean;
   readonly visibility: Visibility;

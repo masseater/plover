@@ -65,14 +65,13 @@ Create `src/<name>.server.ts` that implements each declaration with `toLayer`, a
 
 ```ts no-check
 import { FailedPage, NotFoundHeading } from "@masseater.dev/effect-ui";
-import { page, pages } from "@masseater.dev/plover";
+import { page, pages, verbatim } from "@masseater.dev/plover";
 
-import { AppRoute } from "#/config/index.ts";
+import { AppRoute, messages } from "#/config/index.ts";
 import { HomePage } from "#/pages/home/index.ts";
 
 const SITE = {
   name: "<name>",
-  lang: "ja",
   themeColor: "#18181b",
   colorScheme: "light dark",
 } as const;
@@ -80,12 +79,18 @@ const SITE = {
 /** @stability experimental */
 export const app = pages(AppRoute, {
   pages: {
-    Home: page(HomePage, { head: () => ({ title: SITE.name, description: "..." }) }),
+    Home: page(HomePage, {
+      head: () => ({ title: verbatim(SITE.name), description: messages.text("homeDescription") }),
+    }),
   },
   notFound: {
-    head: { title: "見つかりません", description: "..." },
+    head: () => ({
+      title: messages.text("notFoundTitle"),
+      description: messages.text("notFoundDescription"),
+    }),
     view: (html) => NotFoundHeading(html),
   },
+  i18n: messages,
   site: SITE,
   error: FailedPage,
   visibility: "private",
@@ -93,6 +98,8 @@ export const app = pages(AppRoute, {
 ```
 
 A page is an `Html.component`. `page(Component, { props: ({ params }) => ..., head })` builds its props from the route, so a page reads `html.props` and never subscribes to the router. A layout shared by every page is a `shell`: a component with `slots: ["page"]` that places `html.slots.page` and gets the current route as its `route` prop. `layout(AppRoute, { name, head, view: (html, page, route) => ... })` writes a shell that has no state, and `plain(name, Schema.Struct({ ... }), (html, props) => ...)` a page that has none. `transitionTypes`, given the route before and after a navigation, names the view transition types the navigation starts.
+
+Every text a page shows comes from the app's catalog, `defineMessages({ locales: ["ja"], defaultLocale: "ja", messages: { key: { ja: "..." } } })` in a config module, shown with `messages.text("key", args)` while a view or a head runs. Numbers, money, dates and lists go through `formatNumber`, `formatMoney`, `formatDateTime` and `formatList`, and data such as a title from the database through `verbatim`, inside an element with `translate="no"` when it is user content. A string literal as a child fails the build.
 
 Draw the icon as `src/icon.svg`. plover makes the favicon, the touch icon and the manifest icons from it.
 

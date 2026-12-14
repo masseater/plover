@@ -31,6 +31,7 @@ A full-stack Effect app on Workers needs a lot of plumbing. plover writes or enf
 - **Pages render on the server and hydrate in the browser.** Pages listed in `prerender` are rendered at build time and served as static assets, without running the Worker.
 - **Cloudflare's pitfalls are handled.** The build fails on any output Cloudflare would reject or misread, such as too many or too large assets, a Worker over 64 MiB, or `_headers` rules whose values Cloudflare would join. A tab open across a deploy gets 404 for a deleted asset instead of HTML. Dev, prerender and production share one compatibility date.
 - **Failures do not leak.** An unexpected failure in a server implementation is logged on the Worker, and the browser only sees `Internal server error`. A typed failure that the declaration names reaches the browser as the same typed value.
+- **Every screen is ready for another language.** Text comes from a typed catalog, numbers, money, dates and lists from `Intl`, and data through `verbatim`. The build fails on a string literal shown as text, on a page that shows untranslated text in the `x-pseudo` locale, and on CSS that names left or right instead of start or end.
 - **Everything is measured with no code.** The Worker and the browser record OpenTelemetry traces and logs by themselves. A click and the Worker's work for it share one trace.
 - **The dev loop follows the files.** Adding, changing or removing a `*.server.ts` file regenerates the registry and reloads the page.
 
@@ -63,6 +64,7 @@ What plover itself provides:
 
 - Effect UI pages with server rendering and hydration.
 - Queries and commands as REST-style URLs, implemented in `*.server.ts` files, with plain, infinite, streaming and no-result shapes.
+- A typed message catalog (`defineMessages`, ICU MessageFormat 2.0 placeholders, plurals and markup) with `Intl` formatters, checked at build time.
 - Prerendering of listed pages into static assets.
 - A build check of every Cloudflare limit, and 404 for missing assets.
 - One compatibility date for dev, prerender and production, from `@masseater.dev/plover/stack`.

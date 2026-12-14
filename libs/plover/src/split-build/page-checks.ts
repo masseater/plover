@@ -1,6 +1,15 @@
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import { attributeOf, elementsOf, hasAttribute, outerHtmlOf, textContentOf } from "./html-ast.ts";
+import { PSEUDO_LOCALE, PSEUDO_CLOSE, PSEUDO_OPEN } from "#/i18n/index.ts";
+
+import {
+  attributeOf,
+  elementsOf,
+  hasAttribute,
+  outerHtmlOf,
+  shownTextsOf,
+  textContentOf,
+} from "./html-ast.ts";
 
 /** @hime5 plover.page-checks.one */
 const ONE = 1;
@@ -105,3 +114,43 @@ export const pageProblems = (checked: readonly Checked[]): readonly string[] => 
   ),
   ...duplicateTitles(checked),
 ];
+
+/**
+ * @hime5 plover.page-checks.pseudo-query
+ * @internal
+ */
+export const PSEUDO_QUERY = `?lang=${PSEUDO_LOCALE}`;
+
+/** @hime5 plover.page-checks.letter */
+const LETTER = /\p{L}/u;
+
+const innermostOf = (text: string): Option.Option<readonly [number, number]> =>
+  pipe(
+    Str.indexOf(PSEUDO_CLOSE)(text),
+    Option.flatMap((close) =>
+      pipe(
+        Str.takeLeft(close)(text),
+        Str.lastIndexOf(PSEUDO_OPEN),
+        Option.map((open) => [open, close + PSEUDO_CLOSE.length] as const),
+      ),
+    ),
+  );
+
+const outsideMarks = (text: string): string =>
+  Option.match(innermostOf(text), {
+    onNone: () => text,
+    onSome: ([open, end]) => outsideMarks(`${Str.takeLeft(open)(text)}${Str.slice(end)(text)}`),
+  });
+
+/** @internal */
+export const untranslatedIn = (page: string, html: string): readonly string[] =>
+  pipe(
+    shownTextsOf(html),
+    Arr.filter((text) => LETTER.test(outsideMarks(text))),
+    Arr.map(Str.trim),
+    Arr.dedupe,
+    Arr.map(
+      (text) =>
+        `${page} shows "${text}" untranslated in the x-pseudo locale. Show it through the app's defineMessages catalog, a format function or verbatim, or mark user content with translate="no".`,
+    ),
+  );

@@ -6,6 +6,74 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## Screen text, numbers and dates go through a typed catalog
+
+`pages()` requires `i18n`, a catalog from `defineMessages`, and every text a page shows is a `LocalizedText`: a message from the catalog, a value from a format function, or data passed through `verbatim`. `Site.lang` is gone, because the catalog's locales decide `lang` and `dir`. `PageHead` takes `LocalizedText`, `notFound.head` is a function, and `MagicLinkLogin` and `LoginButton` take no `lang`. The `@masseater.dev/effect-ui` parts that took a string label, such as `ColumnHeading`, take `LocalizedText`.
+
+Old form:
+
+```ts no-check
+const SITE = { name: "<name>", lang: "ja", themeColor: "#18181b", colorScheme: "light dark" } as const;
+const TEXT = { empty: "まだありません" } as const;
+
+export const app = pages(AppRoute, {
+  notFound: { head: { title: "見つかりません", description: "..." }, view: NotFoundHeading },
+  site: SITE,
+  ...
+});
+
+html.p.children(TEXT.empty);
+html.p.children(`${count} 件`);
+html.time.children(date.toLocaleDateString("ja-JP"));
+html.h1.children(item.title);
+```
+
+New form:
+
+```ts no-check
+export const messages = defineMessages({
+  locales: ["ja"],
+  defaultLocale: "ja",
+  messages: {
+    notFoundTitle: { ja: "見つかりません" },
+    notFoundDescription: { ja: "..." },
+    empty: { ja: "まだありません" },
+    count: { ja: "{$count} 件" },
+  },
+});
+
+export const app = pages(AppRoute, {
+  notFound: {
+    head: () => ({
+      title: messages.text("notFoundTitle"),
+      description: messages.text("notFoundDescription"),
+    }),
+    view: NotFoundHeading,
+  },
+  i18n: messages,
+  site: { name: "<name>", themeColor: "#18181b", colorScheme: "light dark" },
+  ...
+});
+
+html.p.children(messages.text("empty"));
+html.p.children(messages.text("count", { count }));
+html.time.children(formatDateTime(utc, { timeZone: "Asia/Tokyo", dateStyle: "medium" }));
+html.h1.attr("translate", "no").children(verbatim(item.title));
+```
+
+Call `messages.text` while a view or a head runs, never at module level: a module constant that holds text becomes a function. A message with links or emphasis uses markup, `{#link}…{/link}`, and `messages.rich(key, args)` gives its parts. Format numbers with `formatNumber`, money with `formatMoney`, dates with `formatDateTime` (`dateStyle` and `timeStyle`, or the fields `year`, `month`, `day`, `weekday`, `hour` and `minute`), relative times with `formatRelative`, lists with `formatList(items, Intl.ListFormatOptions)`, and cut text with `truncateGraphemes`. Mark user content, names and code with `translate="no"`.
+
+The build fails on:
+
+- `plover/i18n-only/raw-text`: a string literal or template as a child or a label.
+- `plover/i18n-only/joined-text`: a template that joins messages; give the message a placeholder instead.
+- `plover/i18n-only/date-format`: `toLocaleString`, `toLocaleDateString` and the other locale methods.
+- `plover/i18n-only/cut-text`: `substring` and `substr` on shown text.
+- A prerendered page that shows a letter outside a message, a format function, `verbatim` or a `translate="no"` element when it renders in the `x-pseudo` locale. The message names the page and the text.
+- A physical CSS property in the bundled stylesheet, such as `margin-left`, `left` or `text-align: left`; use the logical one, such as `margin-inline-start`, `inset-inline-start` or `text-align: start`.
+
+Find it: `vp check` reports every string passed where `LocalizedText` is required; build the app for the rest.
+
 ## The app's files moved from src/app/ to src/
 
 plover reads `app.ts`, `entry.server.ts`, `styles.css` and `icon.svg` from `src/` and writes the generated module to `src/generated/plover.ts`, because an app is a module tree and `src/app/` is a layer name that the layered-tree rule rejects.

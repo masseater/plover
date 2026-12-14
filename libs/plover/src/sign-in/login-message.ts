@@ -39,12 +39,6 @@ export const LoginModel = Schema.Struct({
 });
 
 /**
- * @hime5 plover.login-message.login-language
- * @stability experimental
- */
-export const LoginLanguage = Schema.Literals(["en", "ja"]);
-
-/**
  * @hime5 plover.login-message.action
  * @internal
  */

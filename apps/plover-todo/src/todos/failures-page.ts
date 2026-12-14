@@ -1,4 +1,4 @@
-import { shown } from "@masseater.dev/plover";
+import { shown, verbatim } from "@masseater.dev/plover";
 import { Schema } from "effect";
 import { Command } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -13,6 +13,7 @@ import {
   ThrowTypeError,
   ThrowWithId,
 } from "#/failures/index.ts";
+import { messages } from "#/messages.ts";
 import { AddTodo } from "#/todo/index.ts";
 
 /** @stability experimental */
@@ -35,29 +36,41 @@ export const FailuresPage = Html.component({
   },
   view: (html) => {
     const fragile = shown(html.queries.fragile, {
-      loading: () => "loading",
-      failed: () => "failed",
-      ready: (value) => value,
+      loading: () => messages.text("loading"),
+      failed: () => messages.text("loadFailed"),
+      ready: verbatim,
     });
     return html.main.children(
-      html.h1.children("Failures"),
+      html.h1.children(messages.text("failures")),
       html.p.attr("id", "fragile").children(fragile),
-      html.button.attr("id", "throw").on("click", FailureMessage.ClickedThrow()).children("Throw"),
+      html.button
+        .attr("id", "throw")
+        .on("click", FailureMessage.ClickedThrow())
+        .children(messages.text("throw")),
       html.button
         .attr("id", "throw-id")
         .on("click", FailureMessage.ClickedThrowId())
-        .children("Throw with id"),
-      html.button.attr("id", "die").on("click", FailureMessage.ClickedDie()).children("Die"),
+        .children(messages.text("throwWithId")),
+      html.button
+        .attr("id", "die")
+        .on("click", FailureMessage.ClickedDie())
+        .children(messages.text("die")),
       html.button
         .attr("id", "explode")
         .on("click", FailureMessage.ClickedExplode())
-        .children("Explode"),
+        .children(messages.text("explode")),
       html.button
         .attr("id", "collapse")
         .on("click", FailureMessage.ClickedCollapse())
-        .children("Collapse"),
-      html.button.attr("id", "ping").on("click", FailureMessage.ClickedPing()).children("Ping"),
-      html.button.attr("id", "add").on("click", FailureMessage.ClickedAdd()).children("Add"),
+        .children(messages.text("collapse")),
+      html.button
+        .attr("id", "ping")
+        .on("click", FailureMessage.ClickedPing())
+        .children(messages.text("ping")),
+      html.button
+        .attr("id", "add")
+        .on("click", FailureMessage.ClickedAdd())
+        .children(messages.text("add")),
     );
   },
 });

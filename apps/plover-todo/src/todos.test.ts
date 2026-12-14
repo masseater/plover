@@ -287,7 +287,7 @@ const prerenderedFile = Effect.gen(function* prerendered() {
 const PRERENDERED = "plover-todo prerendered at build time";
 
 /** @hime5 plover-todo.todos.test.rendered */
-const RENDERED = '<ul id="todos"><li>first</li></ul>';
+const RENDERED = '<ul id="todos"><li translate="no">first</li></ul>';
 
 const workerAnswers = (
   miniflare: Miniflare,

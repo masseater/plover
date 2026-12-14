@@ -57,3 +57,30 @@ export const textContentOf = (element: DefaultTreeAdapterTypes.Element): string 
 /** @internal */
 export const outerHtmlOf = (element: DefaultTreeAdapterTypes.Element): string =>
   serializeOuter(element);
+
+/** @hime5 plover.html-ast.unread */
+const UNREAD: ReadonlySet<string> = new Set(["script", "style", "noscript", "template", "head"]);
+
+const isKept = (node: DefaultTreeAdapterTypes.Element): boolean =>
+  !UNREAD.has(node.tagName) && !Option.contains(attributeOf(node, "translate"), "no");
+
+/** @internal */
+export const shownTextsOf = (html: string): readonly string[] => {
+  const texts: string[] = [];
+  const collect = (node: DefaultTreeAdapterTypes.Node): void => {
+    if (defaultTreeAdapter.isTextNode(node)) {
+      texts.push(defaultTreeAdapter.getTextNodeContent(node));
+      return;
+    }
+    if (defaultTreeAdapter.isElementNode(node) && !isKept(node)) {
+      return;
+    }
+    if ("childNodes" in node) {
+      for (const child of node.childNodes) {
+        collect(child);
+      }
+    }
+  };
+  collect(parse(html));
+  return texts;
+};

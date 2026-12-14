@@ -48,13 +48,10 @@ export const app = pages(AppRoute, {
 });
 ```
 
-Place the parts from `@masseater.dev/plover/login`. `MagicLinkLogin` emails a sign-in link; `LoginButton` with `action: "passkey"` signs in with a passkey, `"add-passkey"` registers one for the signed-in person, and `"sign-out"` signs out. `lang` is `"en"` or `"ja"`.
+Place the parts from `@masseater.dev/plover/login`. `MagicLinkLogin` emails a sign-in link; `LoginButton` with `action: "passkey"` signs in with a passkey, `"add-passkey"` registers one for the signed-in person, and `"sign-out"` signs out. Both show their text in the locale of the page.
 
 ```ts no-check
-html.main.children(
-  MagicLinkLogin(html, { props: { lang: "ja" } }),
-  LoginButton(html, { props: { action: "passkey", lang: "ja" } }),
-);
+html.main.children(MagicLinkLogin(html), LoginButton(html, { props: { action: "passkey" } }));
 ```
 
 A person first signs in with an email link, then adds a passkey on a page that shows `LoginButton` with `"add-passkey"`. Only addresses in `PLOVER_LOGIN_EMAILS` receive a link or pass the guard.

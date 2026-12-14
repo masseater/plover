@@ -22,7 +22,7 @@ import { Listing } from "#/model/index.ts";
 import { audited, sampled } from "./audited-pages.ts";
 import type { Audits, Sampled } from "./audited-pages.ts";
 import { BuildError } from "./build-error.ts";
-import { pageProblems } from "./page-checks.ts";
+import { PSEUDO_QUERY, pageProblems, untranslatedIn } from "./page-checks.ts";
 import type { Checked } from "./page-checks.ts";
 import {
   PRERENDER_HEADER,
@@ -242,14 +242,34 @@ const followed = (state: Crawl, { checked, audits }: Sampled, links: readonly st
 
 /** @hime5 plover.prerender.output */
 interface Output {
+  readonly site: Site;
   readonly target: PrerenderTarget;
   readonly kept: boolean;
 }
 
+const withPseudo =
+  (site: Site, page: string) =>
+  (found: Sampled): Effect.Effect<Sampled, Failure> =>
+    htmlOf(site, `${page}${PSEUDO_QUERY}`).pipe(
+      Effect.map(
+        Option.match({
+          onNone: () => found,
+          onSome: (html) => ({
+            ...found,
+            checked: {
+              ...found.checked,
+              problems: [...found.checked.problems, ...untranslatedIn(page, html)],
+            },
+          }),
+        }),
+      ),
+    );
+
 const recorded =
-  ({ target, kept }: Output, state: Crawl, page: string) =>
-  (html: string): Effect.Effect<Crawl, PlatformError.PlatformError, Files> =>
+  ({ site, target, kept }: Output, state: Crawl, page: string) =>
+  (html: string): Effect.Effect<Crawl, Failure, Files> =>
     sampled(state.audits, page, html).pipe(
+      Effect.flatMap(withPseudo(site, page)),
       Effect.map((found) => followed(state, found, linksOf(target.base)(html))),
       Effect.tap(() => written(target, page, html).pipe(Effect.when(Effect.succeed(kept)))),
     );
@@ -291,7 +311,7 @@ export const prerender = (
       const site = yield* running(target);
       const { paths, page, published, guarded } = yield* listingFrom(site, target.base);
       const kept = !guarded;
-      const rendered = yield* crawl(site, { target, kept })({
+      const rendered = yield* crawl(site, { site, target, kept })({
         queue: paths,
         seen: HashSet.fromIterable(paths),
         written: [],

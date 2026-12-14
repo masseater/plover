@@ -1,9 +1,10 @@
-import { shown, shownList } from "@masseater.dev/plover";
+import { formatNumber, shown, shownList } from "@masseater.dev/plover";
 import { subscribe } from "@masseater.dev/plover/atom";
 import { Array as Arr, Schema, pipe } from "effect";
 import { Html } from "effect/ui/html";
 
 import { BumpCount, INITIAL_COUNT, doubled } from "#/count/index.ts";
+import { messages } from "#/messages.ts";
 import { AddTodo, ListTodos, RefreshTodos, TodoMessage } from "#/todo/index.ts";
 
 /** @stability experimental */
@@ -34,27 +35,33 @@ export const TodosPage = Html.component({
   },
   view: (html, model) => {
     const todos = shownList(html.queries.todos, {
-      loading: () => [html.li.attr("role", "status").children("Loading")],
-      failed: () => [html.li.attr("role", "alert").children("failed")],
-      empty: () => [html.li.children("No todos yet")],
+      loading: () => [html.li.attr("role", "status").children(messages.text("loading"))],
+      failed: () => [html.li.attr("role", "alert").children(messages.text("loadFailed"))],
+      empty: () => [html.li.children(messages.text("noTodos"))],
       ready: (found) =>
         pipe(
           found,
-          Arr.map((todo) => html.li.children(todo)),
+          Arr.map((todo) => html.li.attr("translate", "no").children(todo)),
         ),
     });
     const added = pipe(model.added, Arr.join(","));
     return html.main.children(
-      html.h1.children("Todos"),
+      html.h1.children(messages.text("todos")),
       html.ul.attr("id", "todos").children(todos),
-      html.p.attr("id", "added").children(added),
-      html.p.attr("id", "doubled").children(String(model.doubled)),
+      html.p.attr("id", "added").attr("translate", "no").children(added),
+      html.p.attr("id", "doubled").children(formatNumber(model.doubled)),
       html.button
         .attr("id", "refresh")
         .on("click", TodoMessage.ClickedRefresh())
-        .children("Refresh"),
-      html.button.attr("id", "bump").on("click", TodoMessage.ClickedBump()).children("Bump"),
-      html.button.attr("id", "add").on("click", TodoMessage.ClickedAdd()).children("Add"),
+        .children(messages.text("refresh")),
+      html.button
+        .attr("id", "bump")
+        .on("click", TodoMessage.ClickedBump())
+        .children(messages.text("bump")),
+      html.button
+        .attr("id", "add")
+        .on("click", TodoMessage.ClickedAdd())
+        .children(messages.text("add")),
     );
   },
 });

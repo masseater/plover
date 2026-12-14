@@ -3,6 +3,8 @@ import type { Cause, Layer, Schema } from "effect";
 import { Router } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import type { Localization } from "#/i18n/index.ts";
+import { setPageLocale } from "#/i18n/index.ts";
 import type { App, AppServices } from "#/model/index.ts";
 
 import { hydrationOf, renderedPage } from "./rendered-page.ts";
@@ -23,18 +25,26 @@ const reported = ({ text, state }: RenderedPage): Effect.Effect<void> => {
 /** @hime5 plover.hydration.reported-page */
 const reportedPage = renderedPage.pipe(Effect.tap(reported), Effect.withSpan("plover.hydrate"));
 
+const localeSetter =
+  ({ locales, defaultLocale }: Localization) =>
+  (): void => {
+    setPageLocale(locales, defaultLocale);
+  };
+
 /** @internal */
 export const hydrated = <Shown extends Readonly<{ _tag: string }>>({
   root,
   routes,
+  i18n,
   preload = (): Effect.Effect<void> => Effect.void,
 }: App<Shown>): Layer.Layer<
   never,
   Schema.SchemaError | Cause.NoSuchElementError,
   Exclude<AppServices, Html.Host>
-> =>
-  hydrationOf(
-    root,
-    Router.props(routes).pipe(Effect.tap(({ route }) => preload(route))),
-    reportedPage,
+> => {
+  const props = Effect.sync(localeSetter(i18n)).pipe(
+    Effect.andThen(Router.props(routes)),
+    Effect.tap(({ route }) => preload(route)),
   );
+  return hydrationOf(root, props, reportedPage);
+};

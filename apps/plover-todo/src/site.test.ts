@@ -69,7 +69,7 @@ const siteAnswers = (
       [
         `<title data-eui>About | ${app.site.name}</title>`,
         '<meta name="description" content="What the plover sample app proves."',
-        `<html lang="${app.site.lang}"`,
+        `<html lang="${app.i18n.defaultLocale}"`,
         '<meta name="robots" content="noindex, nofollow"',
         '<link rel="manifest" href="/manifest.webmanifest"',
       ],

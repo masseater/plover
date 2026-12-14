@@ -64,6 +64,7 @@
     "effect": "catalog:stack",
     "happy-dom": "catalog:",
     "jose": "catalog:",
+    "lightningcss": "catalog:",
     "miniflare": "catalog:",
     "oxfmt": "catalog:",
     "parse5": "catalog:",

@@ -39,6 +39,7 @@ export const pages = <Routes extends PageRoutes>(
       prefetch: prefetchOf(routes, map),
       routes,
       site,
+      i18n: definition.i18n,
       headOf: page,
       error,
       visibility,

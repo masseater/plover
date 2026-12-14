@@ -48,7 +48,7 @@ export const headOf =
   <Route extends Tagged>({ pages, notFound }: Pick<RootParts<Route>, "pages" | "notFound">) =>
   (route: Route): PageHead =>
     Option.match(pageOf(pages, route), {
-      onNone: () => notFound.head,
+      onNone: notFound.head,
       onSome: (found) => found.head(route),
     });
 

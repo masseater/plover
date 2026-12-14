@@ -1,8 +1,9 @@
-import { shown } from "@masseater.dev/plover";
+import { formatNumber, shown } from "@masseater.dev/plover";
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 
 import { FailureMessage, Ticks } from "#/failures/index.ts";
+import { messages } from "#/messages.ts";
 
 /** @stability experimental */
 export const TicksPage = Html.component({
@@ -15,12 +16,12 @@ export const TicksPage = Html.component({
   update: (step) => step.model,
   view: (html) => {
     const ticks = shown(html.queries.ticks, {
-      loading: () => "loading",
-      failed: () => "failed",
-      ready: String,
+      loading: () => messages.text("loading"),
+      failed: () => messages.text("loadFailed"),
+      ready: (value) => formatNumber(value),
     });
     return html.main.children(
-      html.h1.children("Ticks"),
+      html.h1.children(messages.text("ticks")),
       html.p.attr("id", "ticks").children(ticks),
     );
   },

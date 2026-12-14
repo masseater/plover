@@ -3,18 +3,12 @@ import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { RunLogin, runLoginLayer } from "./login-commands.ts";
-import {
-  ButtonAction,
-  LoginLanguage,
-  ButtonMessage,
-  LoginModel,
-  settled,
-} from "./login-message.ts";
-import { textOf } from "./login-text.ts";
+import { ButtonAction, ButtonMessage, LoginModel, settled } from "./login-message.ts";
+import { buttonTextOf, loginMessages } from "./login-text.ts";
 
 const LoginButtonNoDeps = Html.component({
   name: "LoginButton",
-  props: Schema.Struct({ action: ButtonAction, lang: LoginLanguage }),
+  props: Schema.Struct({ action: ButtonAction }),
   model: LoginModel,
   message: ButtonMessage,
 }).make({
@@ -28,14 +22,14 @@ const LoginButtonNoDeps = Html.component({
     Failed: settled("failed"),
   },
   view: (html, model) => {
-    const text = textOf(html.props.lang);
-    const { label, done } = text.buttons[html.props.action];
+    const { label, done } = buttonTextOf(html.props.action);
     return html.div
       .attr("data-plover-login", html.props.action)
       .children(
         html.button.attr("type", "button").on("click", ButtonMessage.Clicked()).children(label),
         model.status === "done" && html.p.attr("role", "status").children(done),
-        model.status === "failed" && html.p.attr("role", "alert").children(text.failed),
+        model.status === "failed" &&
+          html.p.attr("role", "alert").children(loginMessages.text("failed")),
       );
   },
 });

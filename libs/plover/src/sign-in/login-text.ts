@@ -1,44 +1,53 @@
-import type { ButtonAction, LoginLanguage } from "./login-message.ts";
+import { defineMessages } from "#/i18n/index.ts";
+import type { LocalizedText } from "#/i18n/index.ts";
+
+import { Action } from "./login-message.ts";
+import type { ButtonAction } from "./login-message.ts";
 
 /**
- * @hime5 plover.login-text.login-text
+ * @hime5 plover.login-text.login-messages
  * @internal
  */
-export interface LoginText {
-  readonly email: string;
-  readonly send: string;
-  readonly sent: string;
-  readonly failed: string;
-  readonly buttons: Readonly<
-    Record<typeof ButtonAction.Type, Readonly<{ label: string; done: string }>>
-  >;
+export const loginMessages = defineMessages({
+  locales: ["en", "ja"],
+  defaultLocale: "en",
+  messages: {
+    email: { en: "Email address", ja: "メールアドレス" },
+    send: { en: "Email me a sign-in link", ja: "ログイン用のリンクをメールで受け取る" },
+    sent: {
+      en: "Check your inbox for the sign-in link.",
+      ja: "届いたメールのリンクを開いてください。",
+    },
+    failed: {
+      en: "That did not work. Try again.",
+      ja: "うまくいきませんでした。もう一度試してください。",
+    },
+    passkey: { en: "Sign in with a passkey", ja: "パスキーでログイン" },
+    passkeyDone: { en: "Signed in.", ja: "ログインしました。" },
+    addPasskey: { en: "Add a passkey for this device", ja: "この端末のパスキーを登録" },
+    addPasskeyDone: { en: "The passkey was added.", ja: "パスキーを登録しました。" },
+    signOut: { en: "Sign out", ja: "ログアウト" },
+    signOutDone: { en: "Signed out.", ja: "ログアウトしました。" },
+  },
+});
+
+/**
+ * @hime5 plover.login-text.button-text
+ * @internal
+ */
+export interface ButtonText {
+  readonly label: LocalizedText;
+  readonly done: LocalizedText;
 }
 
-/** @hime5 plover.login-text.texts */
-const TEXTS: Readonly<Record<typeof LoginLanguage.Type, LoginText>> = {
-  en: {
-    email: "Email address",
-    send: "Email me a sign-in link",
-    sent: "Check your inbox for the sign-in link.",
-    failed: "That did not work. Try again.",
-    buttons: {
-      passkey: { label: "Sign in with a passkey", done: "Signed in." },
-      "add-passkey": { label: "Add a passkey for this device", done: "The passkey was added." },
-      "sign-out": { label: "Sign out", done: "Signed out." },
-    },
-  },
-  ja: {
-    email: "メールアドレス",
-    send: "ログイン用のリンクをメールで受け取る",
-    sent: "届いたメールのリンクを開いてください。",
-    failed: "うまくいきませんでした。もう一度試してください。",
-    buttons: {
-      passkey: { label: "パスキーでログイン", done: "ログインしました。" },
-      "add-passkey": { label: "この端末のパスキーを登録", done: "パスキーを登録しました。" },
-      "sign-out": { label: "ログアウト", done: "ログアウトしました。" },
-    },
-  },
-};
-
 /** @internal */
-export const textOf = (lang: typeof LoginLanguage.Type): LoginText => TEXTS[lang];
+export const buttonTextOf = (action: typeof ButtonAction.Type): ButtonText => {
+  const { text } = loginMessages;
+  if (action === Action.enums.passkey) {
+    return { label: text("passkey"), done: text("passkeyDone") };
+  }
+  if (action === Action.enums.addPasskey) {
+    return { label: text("addPasskey"), done: text("addPasskeyDone") };
+  }
+  return { label: text("signOut"), done: text("signOutDone") };
+};

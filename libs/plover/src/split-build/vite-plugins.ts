@@ -8,8 +8,8 @@ import type { Plugin, PluginOption } from "vite-plus";
 import { toolingCompatibility } from "#/compatibility.ts";
 
 import { STYLES, exists } from "./app-files.ts";
+import { gates } from "./gates.ts";
 import { clientGuard, keys, plover } from "./plugin.ts";
-import { shownOnly } from "./shown-only.ts";
 import { serviceNameOf } from "./sources.ts";
 
 /** @hime5 plover.vite-plugins.plover-options */
@@ -100,7 +100,7 @@ export const plugin = (options: PloverOptions = {}): Promise<Plugin[]> =>
         ...styled(styles),
         plover(options.browserSampleRate ?? ALL_SAMPLED),
         clientGuard(),
-        shownOnly(),
+        ...gates(),
         ...workerPlugins(options, alchemy, name),
       ]);
       return [keys(), ...pipe(found, Arr.map(outsideTests))];

@@ -1,8 +1,10 @@
-import { Array as Arr, Schema, String as Str } from "effect";
+import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 import { Head, Router, UiSchema } from "effect/ui";
 import type { Component, View } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 
+import { isMultilingual, currentLocale, directionOf } from "#/i18n/index.ts";
+import type { Localization, ShownLocale } from "#/i18n/index.ts";
 import type {
   AppServices,
   Held,
@@ -23,6 +25,7 @@ export interface ShellParts<Route extends Readonly<{ _tag: string }>> {
   readonly prefetch: Router.PrefetchMap<Router.Routes>;
   readonly routes: RoutesOf<Route>;
   readonly site: Site;
+  readonly i18n: Localization;
   readonly headOf: (route: Route) => PageHead;
   readonly error: ErrorView;
   readonly visibility: Visibility;
@@ -67,8 +70,12 @@ const iconEntries = (base: string): readonly HtmlHead.Entry[] => {
   ];
 };
 
-const siteEntries = (site: Site, base: string): readonly HtmlHead.Entry[] => [
-  HtmlHead.lang(site.lang),
+const shownLocale = (i18n: Localization): ShownLocale =>
+  Option.getOrElse(currentLocale(), (): ShownLocale => i18n.defaultLocale);
+
+const siteEntries = (site: Site, i18n: Localization, base: string): readonly HtmlHead.Entry[] => [
+  HtmlHead.lang(shownLocale(i18n)),
+  HtmlHead.dir(directionOf(shownLocale(i18n))),
   HtmlHead.meta({ name: "theme-color", content: site.themeColor }),
   HtmlHead.meta({ name: "color-scheme", content: site.colorScheme }),
   HtmlHead.meta({ property: "og:site_name", content: site.name }),
@@ -79,13 +86,36 @@ const siteEntries = (site: Site, base: string): readonly HtmlHead.Entry[] => [
 /** @hime5 plover.shell.noindex */
 const NOINDEX = HtmlHead.meta({ name: "robots", content: "noindex, nofollow" });
 
-const visibilityEntries = (visibility: Visibility, path: string): readonly HtmlHead.Entry[] => {
+/** @hime5 plover.shell.x-default */
+const X_DEFAULT = "x-default";
+
+const alternateEntries = (i18n: Localization, url: string): readonly HtmlHead.Entry[] => {
+  if (!isMultilingual(i18n)) {
+    return [];
+  }
+  return [
+    ...pipe(
+      i18n.locales,
+      Arr.map((locale) =>
+        HtmlHead.link({ rel: "alternate", hreflang: locale, href: `${url}?lang=${locale}` }),
+      ),
+    ),
+    HtmlHead.link({ rel: "alternate", hreflang: X_DEFAULT, href: url }),
+  ];
+};
+
+const visibilityEntries = (
+  visibility: Visibility,
+  i18n: Localization,
+  path: string,
+): readonly HtmlHead.Entry[] => {
   if (visibility === "private") {
     return [NOINDEX];
   }
   const url = `${visibility.origin}${path}`;
   return [
     ...Arr.filter([NOINDEX], () => !visibility.indexed),
+    ...alternateEntries(i18n, url),
     HtmlHead.link({ rel: "canonical", href: url }),
     HtmlHead.meta({ property: "og:url", content: url }),
     HtmlHead.meta({ property: "og:image", content: `${visibility.origin}${visibility.image}` }),
@@ -111,6 +141,7 @@ export const shellOf = <Route extends Readonly<{ _tag: string }>>({
   prefetch,
   routes,
   site,
+  i18n,
   headOf,
   error,
   visibility,
@@ -134,8 +165,8 @@ export const shellOf = <Route extends Readonly<{ _tag: string }>>({
       Router.prefetch<Router.Routes, typeof prefetch>(routes, prefetch),
     ],
     head: ({ model }) => [
-      ...siteEntries(site, routes.base()),
-      ...visibilityEntries(visibility, routes.printPath(model.route)),
+      ...siteEntries(site, i18n, routes.base()),
+      ...visibilityEntries(visibility, i18n, routes.printPath(model.route)),
       ...pageEntries(site, headOf(model.route)),
     ],
     view: (html, model) =>

@@ -2,6 +2,7 @@ import type { Layer } from "effect";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 
+import { isMultilingual } from "#/i18n/index.ts";
 import { apps, version } from "#/implementations/index.ts";
 import type { AnyApp, Public } from "#/model/index.ts";
 import { base } from "#/remotes/index.ts";
@@ -24,10 +25,10 @@ const pngIcon = (size: number): Readonly<Record<string, string>> => ({
   type: "image/png",
 });
 
-const manifestOf = ({ site }: AnyApp): Readonly<Record<string, unknown>> => ({
+const manifestOf = ({ site, i18n }: AnyApp): Readonly<Record<string, unknown>> => ({
   name: site.name,
   short_name: site.name,
-  lang: site.lang,
+  lang: i18n.defaultLocale,
   start_url: base,
   scope: base,
   display: "standalone",
@@ -69,13 +70,30 @@ const escaped = (text: string): string =>
 const pagesOf = ({ prerender = [] }: AnyApp): readonly string[] =>
   pipe([base, ...prerender], Arr.dedupe);
 
+const alternatesOf = ({ i18n }: AnyApp, url: string): string => {
+  if (!isMultilingual(i18n)) {
+    return "";
+  }
+  return pipe(
+    i18n.locales,
+    Arr.map(
+      (locale) =>
+        `<xhtml:link rel="alternate" hreflang="${locale}" href="${escaped(`${url}?lang=${locale}`)}"/>`,
+    ),
+    Arr.join(""),
+  );
+};
+
 const sitemapOf = (app: AnyApp, { origin }: Public): string => {
   const urls = pipe(
     pagesOf(app),
-    Arr.map((path) => `<url><loc>${escaped(`${origin}${path}`)}</loc></url>`),
+    Arr.map((path) => {
+      const url = `${origin}${path}`;
+      return `<url><loc>${escaped(url)}</loc>${alternatesOf(app, url)}</url>`;
+    }),
     Arr.join(""),
   );
-  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls}</urlset>`;
 };
 
 const textFile = (path: string, body: string, contentType: string): HttpRouter.Route =>
