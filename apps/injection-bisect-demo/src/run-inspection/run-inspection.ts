@@ -6,6 +6,7 @@ import { InspectEventSchema, UnreadableSchema, inspectEvents } from "#/inspectio
 /** @stability experimental */
 export class RunInspection extends Command.Service<RunInspection>()({
   impact: "reversible",
+  invalidates: () => [],
   access: Access.public,
   args: {
     text: Schema.String,

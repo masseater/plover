@@ -8,6 +8,7 @@ import { Opened } from "#/open-file/opened.ts";
 /** @stability experimental */
 export class OpenFile extends Command.Service<OpenFile>()({
   impact: "reversible",
+  invalidates: () => [],
   access: Access.public,
   args: { file: Schema.instanceOf(File) },
   success: Opened,
