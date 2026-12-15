@@ -81,6 +81,7 @@
     "better-auth": "catalog:stack",
     "drizzle-orm": "catalog:stack",
     "effect": "catalog:stack",
+    "fontaine": "catalog:",
     "happy-dom": "catalog:",
     "jose": "catalog:",
     "lightningcss": "catalog:",

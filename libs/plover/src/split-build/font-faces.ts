@@ -1,4 +1,5 @@
 import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
+import { FontaineTransform } from "fontaine";
 import { transform } from "lightningcss";
 import type { FontFaceProperty, FontFaceRule, TokenOrValue } from "lightningcss";
 import type { Plugin } from "vite-plus";
@@ -191,3 +192,12 @@ export const fontFaces = (): Plugin => ({
     }
   },
 });
+
+/** @internal */
+export const fallbackFaces = (): readonly Plugin[] =>
+  Arr.ensure(
+    FontaineTransform.vite({
+      fallbacks: {},
+      fallbackName: (family) => `${family}${FALLBACK_SUFFIX}`,
+    }),
+  );

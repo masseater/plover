@@ -28,6 +28,9 @@ export const CLIENT = "client";
 /** @hime5 plover.build-app.runtime-flag */
 const RUNTIME_FLAG = "globalThis.__ALCHEMY_RUNTIME__";
 
+/** @hime5 plover.build-app.pure-wrappers */
+const PURE_WRAPPERS = ["kitComponent", "kitElement"];
+
 /** @internal */
 export const appConfig = (config: UserConfig): UserConfig => {
   const sourcemapPathTransform = sourcemapPathTransformOf(config.root);
@@ -40,7 +43,11 @@ export const appConfig = (config: UserConfig): UserConfig => {
         build: {
           manifest: true,
           sourcemap: "hidden",
-          rolldownOptions: { input: { index: CLIENT_ENTRY }, output: { sourcemapPathTransform } },
+          rolldownOptions: {
+            input: { index: CLIENT_ENTRY },
+            output: { sourcemapPathTransform },
+            treeshake: { manualPureFunctions: PURE_WRAPPERS },
+          },
         },
       },
       [WORKER]: {
