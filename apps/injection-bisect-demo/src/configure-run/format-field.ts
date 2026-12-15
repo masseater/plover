@@ -30,8 +30,7 @@ export const FormatField = <Msg>({
   format: string;
   onChange: (format: string) => Msg;
 }>): HtmlElement<Msg, "select"> =>
-  NativeSelect(html)
-    .attr("aria-label", messages.text("format"))
+  NativeSelect(html, { label: messages.text("format") })
     .value(format)
     .on("change", ({ value }) => onChange(value))
     .children(

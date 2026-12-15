@@ -17,8 +17,7 @@ export const ModelField = <Msg>({
   model: string;
   onChange: (model: string) => Msg;
 }>): HtmlElement<Msg, "select"> =>
-  Text(NativeSelect(html), { mono: true })
-    .attr("aria-label", messages.text("model"))
+  Text(NativeSelect(html, { label: messages.text("model") }), { mono: true })
     .value(model)
     .on("change", ({ value }) => onChange(value))
     .children(

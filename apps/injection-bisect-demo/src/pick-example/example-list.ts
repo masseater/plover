@@ -54,8 +54,7 @@ export const ExampleList = <Msg>({
   text: string;
   onPick: (name: string) => Msg;
 }>): HtmlElement<Msg, "select"> =>
-  NativeSelect(html)
-    .attr("aria-label", messages.text("examples"))
+  NativeSelect(html, { label: messages.text("examples") })
     .value(pickedOf(text))
     .on("change", ({ value }) => onPick(value))
     .children(

@@ -46,8 +46,7 @@ export const OverlaidText = ({
     .attr("translate", "no")
     .children(
       overlayOf({ html, model }),
-      TextArea(html)
-        .attrs({ "aria-label": messages.text("text"), maxlength: String(MAX_CHARS) })
-        .value(model.text)
+      TextArea(html, { label: messages.text("text"), value: model.text })
+        .attr("maxlength", String(MAX_CHARS))
         .on("input", ({ value }) => InspectMessage.EditedText({ text: value })),
     );

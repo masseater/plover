@@ -1,5 +1,5 @@
 import type { HtmlElement } from "@masseater.dev/plover/ui";
-import { Page } from "@masseater.dev/plover/ui";
+import { Main } from "@masseater.dev/plover/ui";
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 
@@ -8,7 +8,7 @@ import { Results } from "./results-view.ts";
 import { Usage } from "./usage.ts";
 
 const whyView = <Msg>(html: Html.H<Msg>): HtmlElement<Msg, "main"> =>
-  Page(html.main, { width: "sm", gap: "xl", padding: "xl" }).children(
+  Main(html, { width: "sm", gap: "xl", padding: "xl" }).children(
     Intro(html),
     Results(html),
     Usage(html),

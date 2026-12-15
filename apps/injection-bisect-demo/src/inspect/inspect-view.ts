@@ -1,5 +1,5 @@
 import { verbatim } from "@masseater.dev/plover";
-import { Cluster, Grid, Heading, Link, Page, Text, Tone } from "@masseater.dev/plover/ui";
+import { Cluster, Grid, Heading, Link, Text, Tone, Main } from "@masseater.dev/plover/ui";
 import type { HtmlElement } from "@masseater.dev/plover/ui";
 import type { Html } from "effect/ui/html";
 
@@ -23,7 +23,7 @@ export const InspectView = (
   html: Html.H<InspectMsg>,
   model: InspectState,
 ): HtmlElement<InspectMsg, "main"> =>
-  Page(html.main, { width: "xl", gap: "xl", padding: "lg" }).children(
+  Main(html, { width: "xl", gap: "xl", padding: "lg" }).children(
     header(html),
     Grid(html.div, { columns: 2, gap: "xl" }).children(
       InspectForm({ html, model }),
