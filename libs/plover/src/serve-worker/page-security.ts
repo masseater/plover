@@ -7,6 +7,7 @@ import { HttpEffect, HttpRouter, HttpServerResponse } from "effect/http";
 import { reportsPath, speculationRulesPath } from "#/config/index.ts";
 import type { AnyApp } from "#/model/index.ts";
 import { base } from "#/remotes/index.ts";
+import { POLICY_NAME } from "#/trusted-types.ts";
 
 /** @internal */
 export type Declared = Pick<AnyApp, "csp" | "published">;
@@ -76,7 +77,7 @@ export const pageSourcesOf = (apps: readonly Declared[]): PageSources => {
 const POLICY = "Content-Security-Policy";
 
 /** @hime5 plover.page-security.trusted-types */
-const TRUSTED_TYPES = "require-trusted-types-for 'script'; trusted-types 'none'";
+const TRUSTED_TYPES = `require-trusted-types-for 'script'; trusted-types ${POLICY_NAME}`;
 
 const policyOf = (apps: readonly Declared[]): string => {
   const headers = serverPageHeaders(pageSourcesOf(apps));

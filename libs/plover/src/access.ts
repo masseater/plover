@@ -115,11 +115,17 @@ export const AuthorizedPrincipal = Context.Reference<Option.Option<Principal>>(
 );
 
 /**
+ * @hime5 plover.access.local-client
+ * @internal
+ */
+export const LOCAL_CLIENT = "local";
+
+/**
  * @hime5 plover.access.current-client
  * @internal
  */
 export const CurrentClient = Context.Reference<string>("plover/CurrentClient", {
-  defaultValue: () => "local",
+  defaultValue: () => LOCAL_CLIENT,
 });
 
 /** @hime5 plover.access.unauthorized */

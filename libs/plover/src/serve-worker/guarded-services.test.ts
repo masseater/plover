@@ -134,6 +134,26 @@ test("a client over a service's rate limit gets 429 with Retry-After until the w
     expect(second.headers.get("retry-after")).toMatch(/^[1-9]\d*$/u);
   }).pipe(Effect.runPromise));
 
+test("a request that arrives at a local host, such as the build prerendering every page, is not rate limited", () =>
+  Effect.gen(function* local() {
+    guarded(() => Catalog)(Catalog.key, {
+      access: Access.public,
+      limits: { rateLimit: { requests: 1, window: "1 minute" } },
+    });
+    const call = answer({
+      host: "127.0.0.1",
+      key: Catalog.key,
+      args: '{"shelf":"a"}',
+      headers: { "cf-connecting-ip": "127.0.0.1" },
+    });
+
+    const statuses = yield* Effect.forEach([call, call, call], (sent) => sent, {
+      concurrency: 1,
+    }).pipe(Effect.map(Arr.map((response) => response.status)));
+
+    expect(statuses).toStrictEqual([OK, OK, OK]);
+  }).pipe(Effect.runPromise));
+
 test("a service that runs past its timeout answers 504, and a list over maxItems is a defect", () =>
   Effect.gen(function* bounded() {
     guarded(() => Probe)(Probe.key, { access: Access.public, limits: { timeout: "20 millis" } });

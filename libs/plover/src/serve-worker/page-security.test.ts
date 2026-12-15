@@ -108,7 +108,7 @@ test("a page refuses every string a script would parse as HTML or run as code", 
     const policy = headers.get("content-security-policy");
 
     expect(policy).toContain("require-trusted-types-for 'script'");
-    expect(policy).toContain("trusted-types 'none'");
+    expect(policy).toContain("trusted-types default");
     expect(pageHeadersOf([{}])["Content-Security-Policy"]).toBe(policy);
   }).pipe(Effect.runPromise));
 

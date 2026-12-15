@@ -5,6 +5,7 @@ import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { probePath } from "#/config/index.ts";
 import { base } from "#/remotes/index.ts";
 import { PROBE_META } from "#/source-maps/index.ts";
+import { trustOwnScripts } from "#/trusted-types.ts";
 
 import { telemetryLayer } from "./telemetry.ts";
 import type { BrowserOptions } from "./telemetry.ts";
@@ -46,6 +47,7 @@ export const launchedWith =
   (options: BrowserOptions) =>
   <Failure>(app: Layer.Layer<never, Failure, OtelTracer>): Effect.Effect<never, Failure> =>
     Effect.suspend(() => {
+      trustOwnScripts();
       const chosen = Bool.match(isProbePage(), { onTrue: () => probeLayer, onFalse: () => app });
       return chosen.pipe(Layer.provide(telemetryLayer(options)), Layer.launch);
     });

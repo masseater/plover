@@ -96,6 +96,22 @@ const listingFrom = (site: Site, base: string): Effect.Effect<typeof Listing.Typ
     Effect.map((listing) => ({ ...listing, paths: pipe(listing.paths, Arr.map(pagePath(base))) })),
   );
 
+const answeredOk = (page: string, answer: Answer): Effect.Effect<void, BuildError> => {
+  if (answer.status === OK) {
+    return Effect.void;
+  }
+  return answer.text.pipe(
+    Effect.orDie,
+    Effect.flatMap((body) =>
+      Effect.fail(
+        BuildError.make({
+          message: `plover prerenders ${page}, which answers ${answer.status.toString()} instead of 200, so the site would ship without it. Fix what the page failed on:\n${body}`,
+        }),
+      ),
+    ),
+  );
+};
+
 const htmlOf = (site: Site, page: string): Effect.Effect<Option.Option<string>, Failure> =>
   Effect.gen(function* render() {
     const answer = yield* fetched(site, page);
@@ -104,6 +120,7 @@ const htmlOf = (site: Site, page: string): Effect.Effect<Option.Option<string>, 
         message: `plover prerenders ${page}, which answers 404. Fix the link or the route.`,
       });
     }
+    yield* answeredOk(page, answer);
     if (isPage(answer)) {
       const html = yield* answer.text.pipe(Effect.orDie);
       yield* Effect.annotateCurrentSpan("plover.prerender.html_bytes", encoder.encode(html).length);

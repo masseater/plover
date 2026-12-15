@@ -11,7 +11,7 @@ import {
 import { CurrentTransformer } from "effect/sql/Statement";
 import type { Transformer } from "effect/sql/Statement";
 
-import { CurrentClient } from "#/access.ts";
+import { CurrentClient, LOCAL_CLIENT } from "#/access.ts";
 import type { Guarded } from "#/access.ts";
 import { LimitExceeded } from "#/limit-errors.ts";
 import { maxQueriesOf, rateLimitOf, timeoutOf } from "#/limits.ts";
@@ -70,7 +70,14 @@ const admittedBy =
 
 /** @internal */
 export const rateLimited = (key: string, guard: Guarded): Effect.Effect<void> =>
-  CurrentClient.pipe(Effect.flatMap(admittedBy(key, guard)));
+  CurrentClient.pipe(
+    Effect.flatMap((client) => {
+      if (client === LOCAL_CLIENT) {
+        return Effect.void;
+      }
+      return admittedBy(key, guard)(client);
+    }),
+  );
 
 const isList = (value: unknown): value is readonly unknown[] => Arr.isArray(value);
 

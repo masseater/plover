@@ -315,7 +315,7 @@ const PAGE_POLICY = `${
     report: "/_reports",
     style: ["'sha256-03H/EKQ3LJuQsQVJzaVxXiTovqZXv4fPdrGh2+TOZOc='"],
   })["Content-Security-Policy"]
-}; require-trusted-types-for 'script'; trusted-types 'none'`;
+}; require-trusted-types-for 'script'; trusted-types default`;
 
 /** @hime5 plover-todo.todos.test.browser-export-seconds */
 const BROWSER_EXPORT_SECONDS = 20;
@@ -745,4 +745,38 @@ test("a plover page loads and answers a click within the Web Vitals budget", () 
       cls: cls <= CLS_BUDGET,
       inp: inp <= INP_BUDGET,
     }).toStrictEqual({ lcp: true, cls: true, inp: true });
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
+/** @hime5 plover-todo.todos.test.script-sinks */
+const SCRIPT_SINKS = `(() => {
+  const accepted = (write) => {
+    try {
+      write();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  return {
+    worker: accepted(() => new Worker("/worker.js").terminate()),
+    foreign: accepted(() => {
+      document.createElement("script").src = "https://example.com/worker.js";
+    }),
+    html: accepted(() => {
+      document.createElement("div").innerHTML = "<b>x</b>";
+    }),
+  };
+})()`;
+
+test("a page starts workers from its own origin but refuses scripts from elsewhere and HTML strings", () =>
+  Effect.gen(function* sinks() {
+    yield* built;
+    const miniflare = yield* withMiniflare;
+    const url = yield* Effect.promise(() => miniflare.ready);
+    const browser = yield* withBrowser;
+    const page = yield* Effect.promise(() => browser.newPage());
+    yield* Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }));
+    const answered = yield* Effect.promise((): Promise<unknown> => page.evaluate(SCRIPT_SINKS));
+
+    expect(answered).toStrictEqual({ worker: true, foreign: false, html: false });
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
