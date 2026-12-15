@@ -310,6 +310,9 @@ const taken =
       }),
     );
 
+/** @hime5 plover-todo.failures.test.attempts */
+const ATTEMPTS = 4;
+
 const EVERYWHERE: readonly Step[] = [
   open("failures"),
   click("#throw"),
@@ -325,8 +328,8 @@ const EVERYWHERE: readonly Step[] = [
     kind: "answer",
     pattern: "**/_api/Ping",
     answers: [
-      { status: 502, body: "upstream a" },
-      { status: 502, body: "upstream b" },
+      ...Arr.replicate({ status: 502, body: "upstream a" }, ATTEMPTS),
+      ...Arr.replicate({ status: 502, body: "upstream b" }, ATTEMPTS),
       { status: 404, body: "no such route" },
     ],
   },

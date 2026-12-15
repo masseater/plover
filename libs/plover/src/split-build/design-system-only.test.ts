@@ -114,6 +114,7 @@ const widgetFile = (
     const root = yield* fs.makeTempDirectoryScoped();
     yield* fs.makeDirectory(path.join(root, "src"), { recursive: true });
     yield* fs.writeFileString(path.join(root, "package.json"), manifest);
+    yield* fs.writeFileString(path.join(root, "src", "mount.ts"), "");
     return yield* paintsItself(path.join(root, "src", "mount.ts"));
   }).pipe(Effect.scoped);
 

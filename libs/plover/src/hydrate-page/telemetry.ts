@@ -2,7 +2,7 @@ import { layerGlobal } from "@effect/opentelemetry/OtelTracer";
 import type { OtelTracer } from "@effect/opentelemetry/OtelTracer";
 import { startBrowserSdk } from "@opentelemetry/browser-sdk";
 import type { WebSdk } from "@opentelemetry/browser-sdk";
-import { Effect, Layer, String as Str } from "effect";
+import { Effect, Layer } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { apiPath, logsPath, metricsPath, rpcPath, tracesPath } from "#/config/index.ts";
@@ -14,11 +14,7 @@ import { instrumentations } from "./instrumentations.ts";
 import { processorsOf } from "./processors.ts";
 import type { Processors } from "./processors.ts";
 
-/** @hime5 plover.hydrate-page.telemetry.special */
-const SPECIAL = /[.*+?^${}()|[\]\\]/gu;
-
-const prefixOf = (url: string): RegExp =>
-  new RegExp(`^${Str.replaceAll(SPECIAL, String.raw`\$&`)(url)}`, "u");
+const prefixOf = (url: string): RegExp => new RegExp(`^${RegExp.escape(url)}`, "u");
 
 const tracedByEffect = (page: string): readonly RegExp[] => [
   prefixOf(new URL(apiPath(base), page).href),

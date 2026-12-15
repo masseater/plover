@@ -1,3 +1,5 @@
+import { findPackageJSON } from "node:module";
+
 import {
   Array as Arr,
   Effect,
@@ -382,9 +384,6 @@ export const designFindings = (program: ESTree.Program): readonly Finding[] => {
   return found;
 };
 
-/** @hime5 plover.design-system-only.package-file */
-const PACKAGE_FILE = "package.json";
-
 /** @hime5 plover.design-system-only.plover-field */
 const PloverField = Schema.Struct({ widget: Schema.optional(Schema.Boolean) });
 
@@ -395,22 +394,11 @@ const WidgetManifest = Schema.fromJsonString(
 
 const decodeWidget = Schema.decodeUnknownEffect(WidgetManifest);
 
-const packageOf = (
-  directory: string,
-): Effect.Effect<Option.Option<string>, never, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* found() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const file = path.join(directory, PACKAGE_FILE);
-    if (yield* fs.exists(file).pipe(Effect.orElseSucceed(() => false))) {
-      return Option.some(file);
-    }
-    const parent = path.dirname(directory);
-    if (parent === directory) {
-      return Option.none();
-    }
-    return yield* packageOf(parent);
-  });
+const packageOf = (file: string): Effect.Effect<Option.Option<string>> =>
+  Effect.try({ try: () => findPackageJSON(file, file), catch: Option.none }).pipe(
+    Effect.map(Option.fromUndefinedOr),
+    Effect.orElseSucceed(Option.none),
+  );
 
 /** @internal */
 export const paintsItself = (
@@ -418,8 +406,7 @@ export const paintsItself = (
 ): Effect.Effect<boolean, never, FileSystem.FileSystem | Path.Path> =>
   Effect.gen(function* declared() {
     const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const manifest = yield* packageOf(path.dirname(file));
+    const manifest = yield* packageOf(file);
     return yield* Option.match(manifest, {
       onNone: () => Effect.succeed(false),
       onSome: (found) =>
