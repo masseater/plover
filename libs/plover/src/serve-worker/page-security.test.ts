@@ -102,6 +102,16 @@ test("every page tells the browser to send its reports, CSP violations included,
     expect(headers.get("content-security-policy")).toContain("report-to default");
   }).pipe(Effect.runPromise));
 
+test("a page refuses every string a script would parse as HTML or run as code", () =>
+  Effect.gen(function* trusted() {
+    const headers = yield* policyOf(pageSecurityFor([{}]));
+    const policy = headers.get("content-security-policy");
+
+    expect(policy).toContain("require-trusted-types-for 'script'");
+    expect(policy).toContain("trusted-types 'none'");
+    expect(pageHeadersOf([{}])["Content-Security-Policy"]).toBe(policy);
+  }).pipe(Effect.runPromise));
+
 /** @hime5 plover.page-security.test.missing */
 const MISSING = 404;
 

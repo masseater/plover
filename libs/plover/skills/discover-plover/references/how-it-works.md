@@ -12,6 +12,7 @@ An app declares a query once, in a module that the browser and the Worker both i
 
 ```ts no-check
 export class ListTodos extends Query.Service<ListTodos>()({
+  access: Access.owner,
   success: Schema.Array(Schema.String),
   staleTime: 0,
 }) {}
@@ -62,8 +63,8 @@ A page listed in `prerender` skips step 1: Cloudflare serves the HTML file from 
 
 1. A click sends a message to a page component. Its update runs a command, for example `AddTodo`.
 2. The command's client implementation sends `POST <base>_api/AddTodo` with the arguments as JSON. A query sends `GET` with the arguments in `?args=`.
-3. The Worker's route for that key decodes the arguments and runs the `*.server.ts` implementation inside a span named after the key.
-4. A success goes back as 200 with JSON, and a typed failure as 422, encoded with the schemas that the declaration names. A defect is logged on the Worker, and the browser receives 500 with `Internal server error`.
+3. The Worker's route for that key checks the declaration's `access` against the caller, answering 401 or 403 when it refuses, decodes the arguments and runs the `*.server.ts` implementation inside a span named after the key.
+4. A success goes back as 200 with JSON, and a typed failure as a 422 problem whose `failure` is encoded with the schemas that the declaration names. A defect is logged on the Worker, and the browser receives 500 with `Internal server error`.
 5. The command's `invalidates` list refreshes the queries it names, so the page shows the new state. For the targets whose arguments are known, the browser asks for them in the command's own request, and the Worker runs them after the command and returns them with its result, so the refresh costs no second request.
 
 ## The shapes of a service

@@ -1,4 +1,4 @@
-import { Effect, Layer, Option } from "effect";
+import { Effect, Layer, Option, String as Str } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { authPath } from "#/config/index.ts";
@@ -9,6 +9,21 @@ import { NO_LOGIN_BINDINGS } from "./private-gate.ts";
 
 /** @hime5 plover.login-routes.unavailable */
 const UNAVAILABLE = 503;
+
+/** @hime5 plover.login-routes.sign-out */
+const SIGN_OUT = "/sign-out";
+
+/** @hime5 plover.login-routes.cleared */
+const CLEARED = '"cache", "cookies", "storage"';
+
+const clearedOnSignOut =
+  (url: string) =>
+  (response: HttpServerResponse.HttpServerResponse): HttpServerResponse.HttpServerResponse => {
+    if (Str.endsWith(SIGN_OUT)(new URL(url).pathname)) {
+      return response.pipe(HttpServerResponse.setHeader("clear-site-data", CLEARED));
+    }
+    return response;
+  };
 
 const answered = (
   request: HttpServerRequest.HttpServerRequest,
@@ -22,6 +37,7 @@ const answered = (
       onSome: (found) =>
         Effect.promise(() => authFor(found, new URL(web.url).origin).handler(web)).pipe(
           Effect.map(HttpServerResponse.fromWeb),
+          Effect.map(clearedOnSignOut(web.url)),
         ),
     });
   }).pipe(Effect.withSpan("plover.login"));

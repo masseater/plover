@@ -1,13 +1,13 @@
 import { Array as Arr, Layer, Option, pipe } from "effect";
 import type { HttpRouter } from "effect/http";
 
-import { registryLayer } from "#/atom/index.ts";
-import { apps, implementations } from "#/implementations/index.ts";
+import { apps } from "#/implementations/index.ts";
 import type { Needs } from "#/model/index.ts";
 
 import { workerOf } from "./declaration.ts";
 import type { PloverWorker } from "./declaration.ts";
 import { frameworkLayer } from "./framework-layer.ts";
+import { servedLayer } from "./guarded-services.ts";
 import { loginRoutes } from "./login-routes.ts";
 import { pagesLayer } from "./pages.ts";
 import { loginGuarded } from "./private-guard.ts";
@@ -38,9 +38,6 @@ const neededOf = <LayerError>(
   layer: ServerProvides<LayerError> | undefined,
 ): Layer.Layer<Needs, LayerError> =>
   Layer.mergeAll(Layer.empty, ...Option.toArray(Option.fromUndefinedOr(layer)));
-
-/** @hime5 plover.worker.served-layer */
-const servedLayer = Layer.mergeAll(registryLayer, ...implementations);
 
 /** @hime5 plover.worker.login-page */
 const loginPage = pipe(

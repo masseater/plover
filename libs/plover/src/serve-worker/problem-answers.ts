@@ -1,15 +1,14 @@
-import { Effect, Option, String as Str, pipe } from "effect";
+import { Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 import type { Layer } from "effect";
-import { Headers, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { Headers, HttpRouter, HttpServerRequest } from "effect/http";
+import type { HttpServerResponse } from "effect/http";
 
 import { base } from "#/remotes/index.ts";
 
-/** @hime5 plover.problem-answers.titles */
-const TITLES: Readonly<Record<number, string>> = {
-  404: "Not Found",
-  410: "Gone",
-  500: "Internal Server Error",
-};
+import { problemOf, problemResponse } from "./problem-details.ts";
+
+/** @hime5 plover.problem-answers.answered-statuses */
+const ANSWERED: Readonly<Record<string, true>> = { "404": true, "410": true, "500": true };
 
 const isFramework = (request: HttpServerRequest.HttpServerRequest): boolean =>
   Str.startsWith(`${base}_`)(request.url);
@@ -21,28 +20,17 @@ const wantsProblem = (request: HttpServerRequest.HttpServerRequest): boolean =>
     Option.exists((accept) => Str.includes("json")(accept) && !Str.includes("text/html")(accept)),
   );
 
-const problemOf = (status: number, title: string): HttpServerResponse.HttpServerResponse =>
-  HttpServerResponse.jsonUnsafe(
-    { type: "about:blank", title, status },
-    {
-      status,
-      contentType: "application/problem+json",
-      headers: { "cache-control": "no-store" },
-    },
-  );
-
 const answered = (
   request: HttpServerRequest.HttpServerRequest,
   response: HttpServerResponse.HttpServerResponse,
-): HttpServerResponse.HttpServerResponse =>
-  pipe(
-    Option.fromUndefinedOr(TITLES[response.status]),
-    Option.filter(() => wantsProblem(request)),
-    Option.match({
-      onNone: () => response,
-      onSome: (title) => problemOf(response.status, title),
-    }),
+): Effect.Effect<HttpServerResponse.HttpServerResponse> => {
+  if (!Rec.has(ANSWERED, `${response.status}`) || !wantsProblem(request)) {
+    return Effect.succeed(response);
+  }
+  return problemOf(response.status, request.url, Option.none()).pipe(
+    Effect.map((problem) => problemResponse(problem, {})),
   );
+};
 
 /**
  * @hime5 plover.problem-answers.problem-answers-layer
@@ -54,7 +42,7 @@ export const problemAnswersLayer: Layer.Layer<never, never, HttpRouter.HttpRoute
       Effect.gen(function* problem() {
         const request = yield* HttpServerRequest.HttpServerRequest;
         const response = yield* effect;
-        return answered(request, response);
+        return yield* answered(request, response);
       }),
     { global: true },
   );

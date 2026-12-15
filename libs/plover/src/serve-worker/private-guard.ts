@@ -9,6 +9,7 @@ import type { Fetch } from "./declaration.ts";
 import { loginSettings } from "./login-auth.ts";
 import { Verdicts, verdictOf } from "./private-gate.ts";
 import type { LoginGate } from "./private-gate.ts";
+import { problemAnswer } from "./problem-details.ts";
 import {
   NO_STORE,
   leavingSignIn,
@@ -61,15 +62,28 @@ const toSignIn = (
   request: HttpServerRequest.HttpServerRequest,
   url: URL,
   page: string,
-): HttpServerResponse.HttpServerResponse => {
+): Effect.Effect<HttpServerResponse.HttpServerResponse> => {
   if (!wantsPage(request)) {
-    return HttpServerResponse.text(SIGNED_OUT, { status: UNAUTHORIZED, headers: NO_STORE });
+    return problemAnswer(UNAUTHORIZED, url.href, SIGNED_OUT);
   }
   const next = encodeURIComponent(`${url.pathname}${url.search}`);
-  return HttpServerResponse.empty({
-    status: SEE_OTHER,
-    headers: { ...NO_STORE, location: `${page}?next=${next}` },
-  });
+  return Effect.succeed(
+    HttpServerResponse.empty({
+      status: SEE_OTHER,
+      headers: { ...NO_STORE, location: `${page}?next=${next}` },
+    }),
+  );
+};
+
+const refused = (
+  request: HttpServerRequest.HttpServerRequest,
+  url: URL,
+  reason: string,
+): Effect.Effect<HttpServerResponse.HttpServerResponse> => {
+  if (!wantsPage(request)) {
+    return problemAnswer(FORBIDDEN, url.href, reason);
+  }
+  return Effect.succeed(HttpServerResponse.text(reason, { status: FORBIDDEN, headers: NO_STORE }));
 };
 
 const privateGuarded =
@@ -90,9 +104,8 @@ const privateGuarded =
       );
       return yield* Verdicts.$match(verdict, {
         Pass: () => fetch,
-        Refuse: ({ reason }) =>
-          Effect.succeed(HttpServerResponse.text(reason, { status: FORBIDDEN, headers: NO_STORE })),
-        SignIn: ({ page: signIn }) => Effect.succeed(toSignIn(request, url, signIn)),
+        Refuse: ({ reason }) => refused(request, url, reason),
+        SignIn: ({ page: signIn }) => toSignIn(request, url, signIn),
       });
     });
 

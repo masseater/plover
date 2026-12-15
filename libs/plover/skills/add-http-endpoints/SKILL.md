@@ -82,13 +82,32 @@ yield *
   );
 ```
 
+## Verify a webhook
+
+`verifiedWebhook({ secret })` reads the body of a Standard Webhooks request and fails with `WebhookRefused` unless `webhook-signature` signs `webhook-id.webhook-timestamp.body` with the `whsec_` secret and the timestamp is within five minutes. Decode the body it returns with the schema.
+
+```ts no-check
+import { verifiedWebhook } from "@masseater.dev/plover/security";
+
+const body = yield * verifiedWebhook({ secret: yield * Config.redacted("HOOK_SECRET") });
+```
+
+## Call another service
+
+Server code that fetches a URL it did not write provides `safeHttpClient({ timeout, maxBytes })` over `FetchHttpClient.layer`. It refuses plain http, loopback, private, link-local and cloud metadata hosts, redirects, answers that declare more than `maxBytes`, and answers slower than `timeout`.
+
+## Retire a route
+
+Pass each answer of a route that callers must stop using through `retiring({ deprecatedAt, sunsetAt, link })`, which adds the `Deprecation` and `Sunset` headers and a link to what replaces it.
+
 ## When callers want a contract
 
 A caller that is not an Effect program and wants typed clients and an OpenAPI document needs `effect/http-api`. Declare the API as a plain value that the server and every client import, and serve it from its own Alchemy Worker of the same stack, as the Alchemy Effect HTTP guide shows. `HttpApiBuilder.layer` needs the file system, path and platform services that the `http` option does not provide.
 
 ## Rules
 
-- Verify a webhook's signature before the handler trusts the payload. A schema proves the shape, not the sender.
+- Verify a webhook with `verifiedWebhook` before the handler trusts the payload. A schema proves the shape, not the sender.
+- Fetch a URL that a caller or a stored row supplied only through `safeHttpClient`.
 - Answer a failure that the caller can act on with its status. A defect answers a 500 with no detail.
 - Keep the route behind Cloudflare Access when only the owner calls it.
 
@@ -102,8 +121,12 @@ A caller that is not an Effect program and wants typed clients and an OpenAPI do
 
 A schema proves the shape, not the sender.
 
+### HIGH: Fetching a caller's URL with the plain HTTP client
+
+The Worker can then be made to read internal addresses. Provide `safeHttpClient`.
+
 ### MEDIUM: Letting a typed error escape a route
 
 A route is not a query or command handler. Catch the error and answer it, or the caller sees a 500.
 
-This skill describes [`apps/plover-todo/src/todos-api.ts`](../../../../apps/plover-todo/src/todos-api.ts) and [`libs/plover/src/serve-worker/worker.ts`](../../src/serve-worker/worker.ts).
+This skill describes [`apps/plover-todo/src/todos-api.ts`](../../../../apps/plover-todo/src/todos-api.ts), [`libs/plover/src/serve-worker/worker.ts`](../../src/serve-worker/worker.ts) and [`src/security`](../../src/security).

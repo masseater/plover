@@ -9,6 +9,7 @@ import { shapeOf, streamRpc } from "#/remote.ts";
 import type { Implementation, RemoteService, StreamRpc, UnsupportedService } from "#/remote.ts";
 import { base, services } from "#/remotes/index.ts";
 
+import { bodyLimited } from "./body-limit.ts";
 import { asStream, streamDefects } from "./defects.ts";
 import { sameOriginOnly } from "./same-origin.ts";
 
@@ -51,6 +52,7 @@ const serverOf = (
   );
   return RpcServer.layerHttp({ group, path: rpcPath(base), protocol: "http" }).pipe(
     Layer.provide(sameOriginOnly.layer),
+    Layer.provide(bodyLimited.layer),
     Layer.provide(handlersOf(served)),
     Layer.provide(RpcSerialization.layerNdjson),
   );

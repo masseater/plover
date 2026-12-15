@@ -94,6 +94,26 @@ export const publish = (id: number, title: string) =>
   });
 ```
 
+## Keep each person's rows apart
+
+A table whose rows belong to a person is reached through `scopedD1Layer` instead of `drizzleD1Layer`. Its service has only `within(run)`, which hands `run` the database together with `subject`, the email of the person the service's access policy admitted or `owner`. Outside a service behind `Access.authenticated`, `Access.owner` or `Access.policy`, `within` is a defect, so a public query cannot read those rows. Filter and stamp every row with `subject`.
+
+```ts no-check
+export class NotesDb extends Context.Service<NotesDb, ScopedD1>()("app/NotesDb") {}
+
+const mine = (yield * NotesDb).within(({ db, subject }) =>
+  db.select().from(notes).where(eq(notes.owner, subject)),
+);
+```
+
+## Keep a multi-step flow in order
+
+`advanceFlow(scope)({ flow, from, to })` moves the subject from one step to the next in one statement and fails with `FlowOutOfOrder` when the subject is not at `from`, so a request cannot skip or repeat a step. Step 0 is a flow not started, and `flowStep(scope)(flow)` reads the current step. Re-export `ploverFlowSteps` from a `*.table.ts` file so that drizzle-kit writes its table.
+
+## Send queue messages with the writes that cause them
+
+`d1Outbox(drizzle, topic, schema)` gives `put(messages)`, an insert to pass to `atomically` with the writes, so the messages exist exactly when the writes do, and `drain(queue)`, which sends the oldest hundred to the queue and deletes them. Call `drain` through `waitUntil` after the request and again from a cron task, so a failed send is retried. Re-export `ploverOutbox` from a `*.table.ts` file so that drizzle-kit writes its table.
+
 ## Test it
 
 Test against a real migrated D1 from Miniflare with the d1-test workspace, and provide the service with `withDrizzleD1` on its database. A table or column that the migrations lack then fails the test.

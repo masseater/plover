@@ -1,9 +1,8 @@
 import { serverPageHeaders } from "@r_masseater/workers-otel/security-headers";
 import type { PageSources } from "@r_masseater/workers-otel/security-headers";
-import { securityHeadersFor } from "@r_masseater/workers-otel/security-headers/http";
-import { Array as Arr, Option, Record as Rec, pipe } from "effect";
-import type { Layer } from "effect";
-import type { HttpRouter } from "effect/http";
+import { isHtml, securityHeadersFor } from "@r_masseater/workers-otel/security-headers/http";
+import { Array as Arr, Effect, Layer, Option, Record as Rec, pipe } from "effect";
+import { HttpEffect, HttpRouter, HttpServerResponse } from "effect/http";
 
 import { reportsPath, speculationRulesPath } from "#/config/index.ts";
 import type { AnyApp } from "#/model/index.ts";
@@ -73,11 +72,43 @@ export const pageSourcesOf = (apps: readonly Declared[]): PageSources => {
   };
 };
 
+/** @hime5 plover.page-security.policy-header */
+const POLICY = "Content-Security-Policy";
+
+/** @hime5 plover.page-security.trusted-types */
+const TRUSTED_TYPES = "require-trusted-types-for 'script'; trusted-types 'none'";
+
+const policyOf = (apps: readonly Declared[]): string => {
+  const headers = serverPageHeaders(pageSourcesOf(apps));
+  return pipe(
+    Option.fromNullishOr(headers[POLICY]),
+    Option.match({
+      onNone: () => TRUSTED_TYPES,
+      onSome: (declared) => `${declared}; ${TRUSTED_TYPES}`,
+    }),
+  );
+};
+
+/** @internal */
+export const pageHeadersOf = (apps: readonly Declared[]): Readonly<Record<string, string>> => ({
+  ...serverPageHeaders(pageSourcesOf(apps)),
+  [POLICY]: policyOf(apps),
+});
+
+const trustedTypesOnly = (policy: string): Layer.Layer<never, never, HttpRouter.HttpRouter> =>
+  HttpRouter.middleware(
+    (effect) =>
+      HttpEffect.withPreResponseHandler(effect, (_request, response) => {
+        if (isHtml(response)) {
+          return Effect.succeed(response.pipe(HttpServerResponse.setHeader(POLICY, policy)));
+        }
+        return Effect.succeed(response);
+      }),
+    { global: true },
+  );
+
 /** @internal */
 export const pageSecurityFor = (
   apps: readonly Declared[],
-): Layer.Layer<never, never, HttpRouter.HttpRouter> => securityHeadersFor(pageSourcesOf(apps));
-
-/** @internal */
-export const pageHeadersOf = (apps: readonly Declared[]): Readonly<Record<string, string>> =>
-  serverPageHeaders(pageSourcesOf(apps));
+): Layer.Layer<never, never, HttpRouter.HttpRouter> =>
+  Layer.mergeAll(trustedTypesOnly(policyOf(apps)), securityHeadersFor(pageSourcesOf(apps)));

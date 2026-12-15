@@ -169,16 +169,22 @@ test("a command answers POST with its message, or 204 when it has none, and is n
     });
   }).pipe(Effect.runPromise));
 
-test("a typed failure answers 422 with the encoded error, and a defect answers 500 without its details", () =>
+test("a typed failure answers a 422 problem that carries the encoded error, and a defect answers 500 without its details", () =>
   Effect.gen(function* failing() {
     const rejected = yield* query(Probe.key, { args: '{"mode":"fail"}' });
     const defect = yield* query(Probe.key, { args: '{"mode":"die"}' });
 
-    expect(rejected).toStrictEqual({
+    expect([rejected.status, rejected.cache, rejected.tag]).toStrictEqual([
+      REJECTED,
+      Option.some("no-store"),
+      Option.none(),
+    ]);
+    expect(Option.getOrUndefined(rejected.body)).toMatchObject({
+      type: "about:blank",
+      title: "Unprocessable Content",
       status: REJECTED,
-      cache: Option.some("no-store"),
-      tag: Option.none(),
-      body: Option.some(REJECTION),
+      instance: `/_api/${Probe.key}`,
+      failure: REJECTION,
     });
     expect(defect.status).toBe(DEFECT);
     expect(String(defect.body)).not.toContain(SECRET);

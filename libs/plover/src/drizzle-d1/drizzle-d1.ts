@@ -4,7 +4,7 @@ import type { AnyRelations, EmptyRelations } from "drizzle-orm";
 import { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import { DefaultServices, make } from "drizzle-orm/effect-d1";
 import type { EffectDrizzleSQLiteD1Config, EffectSQLiteD1Database } from "drizzle-orm/effect-d1";
-import { Array as Arr, Effect, Layer, pipe } from "effect";
+import { Array as Arr, Effect, Function, Layer, pipe } from "effect";
 import type { Context } from "effect";
 
 /** @hime5 plover.drizzle-d1.batched */
@@ -66,17 +66,28 @@ const drizzleOf = <Relations extends AnyRelations>(
   D1Client.D1Client | Layer.Success<typeof DefaultServices>
 > => make(config).pipe(Effect.map((db) => ({ db, atomically: atomicallyWith(db.$client) })));
 
+/** @internal */
+export const d1LayerOf =
+  <Relations extends AnyRelations = EmptyRelations>(
+    binding: D1Database,
+    config: EffectDrizzleSQLiteD1Config<Relations>,
+  ) =>
+  <Identifier, Shape>(
+    service: Context.Key<Identifier, Shape>,
+    shape: (drizzle: D1Drizzle<Relations>) => Shape,
+  ): Layer.Layer<Identifier> => {
+    const client = D1Client.layer({ db: binding }).pipe(Layer.orDie);
+    return Layer.effect(service, drizzleOf(config).pipe(Effect.map(shape))).pipe(
+      Layer.provide(client),
+      Layer.provide(DefaultServices),
+    );
+  };
+
 export const drizzleD1Layer = <Identifier, Relations extends AnyRelations = EmptyRelations>(
   service: Context.Key<Identifier, D1Drizzle<Relations>>,
   binding: D1Database,
   config: EffectDrizzleSQLiteD1Config<Relations>,
-): Layer.Layer<Identifier> => {
-  const client = D1Client.layer({ db: binding }).pipe(Layer.orDie);
-  return Layer.effect(service, drizzleOf(config)).pipe(
-    Layer.provide(client),
-    Layer.provide(DefaultServices),
-  );
-};
+): Layer.Layer<Identifier> => d1LayerOf(binding, config)(service, Function.identity);
 
 export const withDrizzleD1 =
   <Identifier, Relations extends AnyRelations = EmptyRelations>(

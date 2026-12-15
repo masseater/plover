@@ -24,7 +24,19 @@ export type {
   TransitionTypes,
 } from "#/model/index.ts";
 /** @stability experimental */
+export { Access, Principals, authorized } from "#/access.ts";
+/** @stability experimental */
+export type { AccessPolicy, Principal, SignedIn, Verdict } from "#/access.ts";
+/** @stability experimental */
 export { Command } from "#/command.ts";
+/** @stability experimental */
+export { VersionConflict, expectVersion } from "#/conflict.ts";
+/** @stability experimental */
+export { PiiString, SecretString, classified, redactBySchema } from "#/data-class.ts";
+/** @stability experimental */
+export type { DataClass } from "#/data-class.ts";
+/** @stability experimental */
+export type { Limits, RateLimit } from "#/limits.ts";
 /** @stability experimental */
 export { Confirmation } from "#/confirmation.ts";
 /** @stability experimental */

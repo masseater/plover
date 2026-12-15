@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 
+import { Access } from "./access.ts";
 import { Command } from "./command.ts";
 import type { DestructiveArgs } from "./command.ts";
 import { Confirmation } from "./confirmation.ts";
@@ -20,6 +21,10 @@ test("a command states whether it can be undone, and a destructive one takes a c
   expectTypeOf<typeof fields>().not.toExtend<DestructiveArgs>();
 
   expect(() =>
-    make({ impact: "destructive", args: { ...fields, confirmation: Confirmation } }),
+    make({
+      impact: "destructive",
+      access: Access.owner,
+      args: { ...fields, confirmation: Confirmation },
+    }),
   ).toThrow("Command.Service has no key");
 });

@@ -1,0 +1,194 @@
+import { Array as Arr, Context, Effect, Option, Predicate, Schema } from "effect";
+
+import { holdsSecret } from "./data-class.ts";
+import type { Limits } from "./limits.ts";
+
+/**
+ * @hime5 plover.access.principals
+ * @stability experimental
+ */
+export const Principals = Schema.TaggedUnion({
+  Anonymous: {},
+  Person: { email: Schema.String },
+  Owner: { via: Schema.Literals(["access", "local", "login"]) },
+});
+
+/** @stability experimental */
+export type Principal = typeof Principals.Type;
+
+/** @stability experimental */
+export type SignedIn = Exclude<Principal, { readonly _tag: "Anonymous" }>;
+
+/**
+ * @hime5 plover.access.anonymous
+ * @internal
+ */
+export const anonymous: Principal = Principals.cases.Anonymous.make({});
+
+const taggedError = Schema.TaggedError;
+
+/**
+ * @hime5 plover.access.verdict
+ * @stability experimental
+ */
+export type Verdict = "allowed" | "unauthenticated" | "forbidden";
+
+/**
+ * @hime5 plover.access.access-policy
+ * @stability experimental
+ */
+export interface AccessPolicy {
+  readonly name: "public" | "authenticated" | "owner" | "policy";
+  readonly verdict: (principal: Principal, args: unknown) => Verdict;
+}
+
+const signedIn = (principal: Principal): principal is SignedIn =>
+  !Principals.guards.Anonymous(principal);
+
+const whenSignedIn =
+  (allows: (principal: SignedIn) => boolean) =>
+  (principal: Principal): Verdict => {
+    if (!signedIn(principal)) {
+      return "unauthenticated";
+    }
+    if (allows(principal)) {
+      return "allowed";
+    }
+    return "forbidden";
+  };
+
+/** @hime5 plover.access.public */
+const publicAccess: AccessPolicy = { name: "public", verdict: () => "allowed" };
+
+/** @hime5 plover.access.authenticated */
+const authenticated: AccessPolicy = {
+  name: "authenticated",
+  verdict: whenSignedIn(() => true),
+};
+
+/** @hime5 plover.access.owner */
+const owner: AccessPolicy = {
+  name: "owner",
+  verdict: whenSignedIn(Principals.guards.Owner),
+};
+
+const policy = <Args>(
+  reads: Schema.Codec<Args, unknown>,
+  allows: (principal: SignedIn, args: Args) => boolean,
+): AccessPolicy => ({
+  name: "policy",
+  verdict: (principal, args) =>
+    whenSignedIn((shown) => Schema.is(reads)(args) && allows(shown, args))(principal),
+});
+
+/**
+ * @hime5 plover.access.access
+ * @stability experimental
+ */
+export const Access = { public: publicAccess, authenticated, owner, policy } as const;
+
+/**
+ * @internal
+ */
+export class AccessDenied extends taggedError<AccessDenied, { readonly brand: unique symbol }>()(
+  "AccessDenied",
+  { verdict: Schema.Literals(["unauthenticated", "forbidden"]) },
+  { identifier: "AccessDenied" },
+) {}
+
+/**
+ * @hime5 plover.access.current-principal
+ * @internal
+ */
+export const CurrentPrincipal = Context.Reference<Effect.Effect<Principal>>(
+  "plover/CurrentPrincipal",
+  { defaultValue: () => Effect.succeed(anonymous) },
+);
+
+/**
+ * @hime5 plover.access.authorized-principal
+ * @internal
+ */
+export const AuthorizedPrincipal = Context.Reference<Option.Option<Principal>>(
+  "plover/AuthorizedPrincipal",
+  { defaultValue: Option.none },
+);
+
+/**
+ * @hime5 plover.access.current-client
+ * @internal
+ */
+export const CurrentClient = Context.Reference<string>("plover/CurrentClient", {
+  defaultValue: () => "local",
+});
+
+/** @hime5 plover.access.unauthorized */
+const UNAUTHORIZED =
+  "This server code reads the signed-in person, but its service is not behind an access policy that admits only signed-in people. Give the service Access.authenticated, Access.owner or Access.policy.";
+
+/**
+ * @hime5 plover.access.authorized
+ * @stability experimental
+ */
+export const authorized: Effect.Effect<SignedIn> = AuthorizedPrincipal.pipe(
+  Effect.map(Option.filter(signedIn)),
+  Effect.flatMap(Option.match({ onNone: () => Effect.die(UNAUTHORIZED), onSome: Effect.succeed })),
+);
+
+/** @hime5 plover.access.guards */
+const guards = new WeakMap<object, Guarded>();
+
+/**
+ * @hime5 plover.access.guarded
+ * @internal
+ */
+export interface Guarded {
+  readonly access: AccessPolicy;
+  readonly limits?: Limits | undefined;
+  readonly maxItems?: number | undefined;
+}
+
+const rememberGuard = <Made>(made: Made, guard: Guarded): Made => {
+  if (Predicate.isObject(made) || Predicate.isFunction(made)) {
+    guards.set(made, guard);
+  }
+  return made;
+};
+
+/** @hime5 plover.access.shared-schemas */
+const SHARED_SCHEMAS = ["success", "error", "page"] as const;
+
+/** @internal */
+export type Shared = Partial<Readonly<Record<(typeof SHARED_SCHEMAS)[number], unknown>>>;
+
+const sharedSecret = (options: Shared): Option.Option<string> =>
+  Arr.findFirst(SHARED_SCHEMAS, (name) => {
+    const schema = options[name];
+    return Schema.isSchema(schema) && holdsSecret(schema);
+  });
+
+/** @internal */
+export const guarded =
+  <Options extends Shared>(made: (key: unknown, options: Options) => unknown) =>
+  (key: unknown, options: Options & Guarded): unknown => {
+    const service = made(key, options);
+    return Option.match(sharedSecret(options), {
+      onNone: () => rememberGuard(service, options),
+      onSome: (name) => {
+        throw new TypeError(
+          `${String(key)} sends a secret field in its ${name} to the browser. Keep secret values on the server and send only what the page shows.`,
+        );
+      },
+    });
+  };
+
+/** @internal */
+export const guardOf = (service: unknown): Option.Option<Guarded> => {
+  if (!Predicate.isObject(service) && !Predicate.isFunction(service)) {
+    return Option.none();
+  }
+  return Option.match(Option.fromUndefinedOr(guards.get(service)), {
+    onNone: () => guardOf(Object.getPrototypeOf(service)),
+    onSome: Option.some,
+  });
+};

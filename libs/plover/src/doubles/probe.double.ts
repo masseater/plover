@@ -8,7 +8,7 @@ export const SECRET = "the database password";
 export const REJECTION = "no such thing";
 
 /** @hime5 probe-mode */
-export const Mode = Schema.Literals(["ok", "fail", "die"]);
+export const Mode = Schema.Literals(["ok", "fail", "die", "slow"]);
 
 /** @stability experimental */
 export class Probe extends Query.Service<Probe>()("Probe", {
@@ -29,6 +29,9 @@ export const ProbeLive = Probe.toLayer(
     }
     if (mode === "die") {
       return Effect.die(SECRET);
+    }
+    if (mode === "slow") {
+      return Effect.never;
     }
     return Effect.succeed("ok");
   }),

@@ -58,6 +58,10 @@ const url = yield * presignPut({ key: `avatars/${userId}.png`, expiresIn: 600 })
 
 A command returns the URL and the key. Another command records the key after the upload finishes. Use `PresignGetObject` for a private download in the same way.
 
+## Check the bytes before storing them
+
+The type a browser claims proves nothing. Pass bytes that reach the Worker through `verifyUpload({ accept, maxBytes })` from `@masseater.dev/plover/security` and store only the `VerifiedUpload` it returns. It fails with `UploadRefused` when the bytes exceed `maxBytes` or do not begin with the signature of an accepted type. Check a direct upload the same way by reading its first bytes from R2 before recording its key.
+
 ## Expire objects
 
 Lifecycle rules delete objects, or move them to cheaper storage, once they reach an age. Pass them to the Japan helper.
@@ -84,4 +88,4 @@ Presign the URL and let the browser upload directly.
 
 Build the key on the server from the user's identity.
 
-This skill describes [`infra/cloudflare-account/AGENTS.md`](../../../../infra/cloudflare-account/AGENTS.md).
+This skill describes [`infra/cloudflare-account/AGENTS.md`](../../../../infra/cloudflare-account/AGENTS.md) and [`src/security/upload.ts`](../../src/security/upload.ts).

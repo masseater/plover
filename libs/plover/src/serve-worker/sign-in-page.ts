@@ -38,9 +38,9 @@ export const requestUrl = (request: HttpServerRequest.HttpServerRequest): Effect
   );
 
 /** @internal */
-export const signedIn =
+export const sessionEmail =
   (request: HttpServerRequest.HttpServerRequest, url: URL) =>
-  (settings: LoginSettings): Effect.Effect<boolean> =>
+  (settings: LoginSettings): Effect.Effect<Option.Option<string>> =>
     Effect.tryPromise({
       try: () =>
         authFor(settings, url.origin).api.getSession({ headers: new Headers(request.headers) }),
@@ -49,12 +49,20 @@ export const signedIn =
       Effect.map((session) =>
         pipe(
           Option.fromNullishOr(session),
-          Option.exists(({ user }) => isAllowed(settings.allowed)(user.email)),
+          Option.map(({ user }) => user.email),
         ),
       ),
-      Effect.orElseSucceed(() => false),
+      Effect.orElseSucceed(Option.none),
       Effect.withSpan("plover.login.session"),
     );
+
+/** @internal */
+export const signedIn =
+  (request: HttpServerRequest.HttpServerRequest, url: URL) =>
+  (settings: LoginSettings): Effect.Effect<boolean> => {
+    const allowed = Option.exists<string>(isAllowed(settings.allowed));
+    return sessionEmail(request, url)(settings).pipe(Effect.map(allowed));
+  };
 
 const isSignInPage = (
   request: HttpServerRequest.HttpServerRequest,

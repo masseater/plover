@@ -8,8 +8,7 @@ import { apps, template } from "#/implementations/index.ts";
 import type { AnyApp, Remote } from "#/model/index.ts";
 import { base } from "#/remotes/index.ts";
 
-import { localeLayer } from "./locale-negotiation.ts";
-import { problemAnswersLayer } from "./problem-answers.ts";
+import { requestLayers } from "./request-layers.ts";
 
 /** @hime5 plover.pages.failed */
 const FAILED = 500;
@@ -59,4 +58,4 @@ export const pagesLayer: Layer.Layer<
   never,
   never,
   Remote | ReactiveServices | HttpRouter.HttpRouter
-> = Layer.mergeAll(problemAnswersLayer, localeLayer, ...pipe(apps, Arr.map(pageOf)));
+> = Layer.mergeAll(requestLayers, ...pipe(apps, Arr.map(pageOf)));

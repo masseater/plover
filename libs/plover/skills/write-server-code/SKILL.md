@@ -24,22 +24,39 @@ Split the work into two files.
 ## Declare it
 
 ```ts no-check
-import { Query } from "@masseater.dev/plover";
+import { Access, Query } from "@masseater.dev/plover";
 import { Schema } from "effect";
 
 export class ListTodos extends Query.Service<ListTodos>()({
+  access: Access.owner,
   success: Schema.Array(Schema.String),
   staleTime: 0,
 }) {}
 ```
 
+Every query and command names who may call it with `access`, and the type check fails on one without it. The Worker checks it before the implementation runs, on every path: REST, RPC and server rendering.
+
+| `access`                        | Admits                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `Access.public`                 | Everyone                                                                                          |
+| `Access.authenticated`          | A signed-in person or the owner                                                                   |
+| `Access.owner`                  | The owner: a valid Cloudflare Access token, an allowed login, or a request to `localhost`         |
+| `Access.policy(schema, allows)` | A signed-in principal and arguments that fit `schema` for which `allows(principal, args)` is true |
+
+A refused call answers 401 when nobody is signed in and 403 otherwise. The implementation reads the admitted principal with `yield* authorized`.
+
+A query whose `success` is an array names `maxItems`, and the type check fails without it. An answer with more items is a defect, so a list that can grow past a known bound is a `Query.InfiniteService` instead.
+
+Every service runs under limits that `limits` can change: `timeout` (10 seconds, then 504), `rateLimit` (`{ requests: 120, window: "1 minute" }` for each client address and service, then 429 with `Retry-After`) and `maxBodyBytes` (256 KiB of arguments, then 413). Raise `timeout` for a command that waits on a model or another slow service, as in `limits: { timeout: "2 minutes" }`.
+
 A command takes `args`, says whether its change can be undone with `impact`, and may list the queries it invalidates. A `"destructive"` command, such as one that deletes, takes a `confirmation: Confirmation` argument, which only `ConfirmDialog` and `UndoNotice` give.
 
 ```ts no-check
-import { Command, Confirmation } from "@masseater.dev/plover";
+import { Access, Command, Confirmation } from "@masseater.dev/plover";
 import { Schema } from "effect";
 
 export class AddTodo extends Command.Service<AddTodo>()({
+  access: Access.owner,
   impact: "reversible",
   args: { title: Schema.String },
   success: TodoMessage,
@@ -47,6 +64,7 @@ export class AddTodo extends Command.Service<AddTodo>()({
 }) {}
 
 export class RemoveTodo extends Command.Service<RemoveTodo>()({
+  access: Access.owner,
   impact: "destructive",
   args: { title: Schema.String, confirmation: Confirmation },
   success: TodoMessage,
@@ -128,6 +146,7 @@ export class TitleTaken extends Schema.TaggedError<TitleTaken>()("TitleTaken", {
 }) {}
 
 export class AddTodo extends Command.Service<AddTodo>()({
+  access: Access.owner,
   impact: "reversible",
   args: { title: Schema.String },
   success: TodoMessage,
@@ -136,6 +155,12 @@ export class AddTodo extends Command.Service<AddTodo>()({
 ```
 
 Fail with it in the implementation as with any Effect failure. Anything the implementation throws or dies with that is not in the declared error is logged on the Worker, and the browser only receives `Internal server error`. Do not put secrets or stack traces in a typed error, because it crosses the network.
+
+A command that saves an edit made on an older copy fails with `expectVersion(expected, current)`, a `VersionConflict` that the Worker answers with 409 and the browser receives as the typed error. Declare it in `error` next to the others.
+
+## Mark personal and secret fields
+
+Give a field that holds personal data `PiiString` and one that holds a credential `SecretString`, or wrap another schema in `classified("pii")` or `classified("secret")`. A pii field reaches the browser but reads `[REDACTED]` in the problem the Worker answers and wherever `redactBySchema(schema)` is applied before logging. A declaration whose `success`, `error` or `page` holds a secret field throws when its module loads, so keep secrets in the server code that uses them.
 
 ## Pick the call shape
 
@@ -153,6 +178,7 @@ The implementation of an infinite query takes the arguments and the cursor, as E
 
 ```ts no-check
 export class Feed extends Query.InfiniteService<Feed>()({
+  access: Access.public,
   args: { room: Schema.String },
   page: FeedPage,
   items: (page) => page.items,
@@ -174,15 +200,18 @@ export const FeedLive = Feed.toLayer(
 What each answer means, so a person can read it in the browser's network panel or with curl:
 
 - 200 with JSON: the encoded success. A query also sends `Cache-Control: private, no-cache` and an `ETag`, and a repeat request with `If-None-Match` gets 304 with no body.
-- 422 with JSON: the encoded typed failure.
+- 422 `application/problem+json` whose `failure` holds the encoded typed failure.
 - 400 `application/problem+json`: the arguments or the cursor do not fit the schema.
+- 401 or 403 `application/problem+json`: `access` refused the caller.
 - 500 `application/problem+json` with `Internal server error`: a defect. The details stay in the Worker's logs.
 
-The browser sends a query again, up to 3 more times with a growing wait from 200 ms, when the network fails or the answer is 408, 429, 502, 503 or 504. It never repeats a command, because a command may change data, and it never repeats a 500, because a defect does not go away on its own. Do not add retries inside the query's implementation for the same failures.
+Every error answer is an RFC 9457 problem with `type`, `title`, `status`, `instance` and, when the request is traced, `traceId`.
+
+The browser sends a query or a command again, up to 3 more times with a growing wait from 200 ms, when the network fails or the answer is 408, 429, 502, 503 or 504. Each command call carries an `Idempotency-Key`, and the Worker answers a repeat of the same key with the first answer, marked `idempotent-replayed: true`, instead of running the command again; the same key with other arguments gets a 422 problem. Nothing repeats a 500, because a defect does not go away on its own. Do not add retries inside the query's implementation for the same failures.
 
 A command answers the queries it invalidates in the same response, so the page refreshes them without a second request. plover does this for every target whose arguments the declaration names: a query that takes no arguments, `Query.entry(args)`, and an optimistic `patch`. A tag or a whole query with arguments is refetched as usual. Nothing in the app changes for it. The browser sends the targets in the `x-plover-refresh` header, and the Worker then answers 200 with `{ value, refreshed }` instead of the plain result. Each refreshed answer is used once, within 10 seconds. A request without the header, such as one from curl, gets the plain answer.
 
-Commands accept only requests from the same origin. Queries and commands are both plain HTTP, so a CDN, a test or curl can call them without a client library.
+Queries and commands accept only requests whose `Sec-Fetch-Site` is `same-origin` or `none` and, for a command, whose `Origin` is the app's own; another site, a sibling subdomain included, gets 403. Queries and commands are both plain HTTP, so a CDN, a test or curl can call them without a client library.
 
 ## Fetch the next page's queries before the click
 

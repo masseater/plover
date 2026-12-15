@@ -36,7 +36,7 @@ export const MISSING = "This app is private. Open it through Cloudflare Access."
  * @hime5 plover.private-gate.verdict
  * @internal
  */
-export type Verdict = Data.TaggedEnum<{
+export type GateVerdict = Data.TaggedEnum<{
   Pass: { readonly via: "local" | "open" | "access" | "login" };
   Refuse: { readonly reason: string };
   SignIn: { readonly page: string };
@@ -46,7 +46,7 @@ export type Verdict = Data.TaggedEnum<{
  * @hime5 plover.private-gate.verdicts
  * @internal
  */
-export const Verdicts = Data.taggedEnum<Verdict>();
+export const Verdicts = Data.taggedEnum<GateVerdict>();
 
 /**
  * @hime5 plover.private-gate.arrival
@@ -78,7 +78,8 @@ export interface Gate {
   readonly keysOf: KeysOf;
 }
 
-const isLocal = (host: string): boolean => {
+/** @internal */
+export const isLocal = (host: string): boolean => {
   const url = `http://${host}`;
   return URL.canParse(url) && LOCAL_HOSTS.has(new URL(url).hostname);
 };
@@ -101,7 +102,7 @@ const throughAccess = (
     Effect.transposeOption,
   );
 
-const byLogin = (login: LoginGate): Effect.Effect<Verdict> =>
+const byLogin = (login: LoginGate): Effect.Effect<GateVerdict> =>
   Option.match(login.signedIn, {
     onNone: () => Effect.succeed(Verdicts.Refuse({ reason: NO_LOGIN_BINDINGS })),
     onSome: (signedIn) =>
@@ -115,7 +116,11 @@ const byLogin = (login: LoginGate): Effect.Effect<Verdict> =>
       ),
   });
 
-const withoutLogin = (arrival: Arrival, gate: Gate, accessed: Option.Option<boolean>): Verdict => {
+const withoutLogin = (
+  arrival: Arrival,
+  gate: Gate,
+  accessed: Option.Option<boolean>,
+): GateVerdict => {
   if (Option.isNone(gate.access)) {
     return Verdicts.Refuse({ reason: UNGUARDED });
   }
@@ -129,7 +134,7 @@ const withoutLogin = (arrival: Arrival, gate: Gate, accessed: Option.Option<bool
 };
 
 /** @internal */
-export const verdictOf = (arrival: Arrival, gate: Gate): Effect.Effect<Verdict> => {
+export const verdictOf = (arrival: Arrival, gate: Gate): Effect.Effect<GateVerdict> => {
   if (isLocal(arrival.host)) {
     return Effect.succeed(Verdicts.Pass({ via: "local" }));
   }

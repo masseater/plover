@@ -1,4 +1,4 @@
-import { Effect, Option, Schema } from "effect";
+import { Array as Arr, Effect, Option, Random, Schema } from "effect";
 import type { Layer } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import type { HttpClientResponse } from "effect/http";
@@ -8,10 +8,10 @@ import { Refreshed, isOptimistic, targetsOf } from "#/refresh.ts";
 import { answerOf, cursorOf, jsonOf, jsonText, methodOf } from "#/remote.ts";
 import type { Implementation, RemoteService, Shape } from "#/remote.ts";
 import { base } from "#/remotes/index.ts";
-import { lostOr, serverFailure, tracedFailure, transportFailure } from "#/server-failures/index.ts";
+import { serverFailure, tracedFailure, transportFailure } from "#/server-failures/index.ts";
 
 import { measuredCommand, waitedForPage } from "./framework-metrics.ts";
-import { executed } from "./retry.ts";
+import { IDEMPOTENCY_KEY, executed } from "./retry.ts";
 import { refreshHeader, shelved, slotOf, taken, withRefresh } from "./single-flight.ts";
 import type { Shelf } from "./single-flight.ts";
 
@@ -21,8 +21,14 @@ const JSON_TYPE = "application/json";
 /** @hime5 plover.rest-remote.empty */
 const EMPTY = 204;
 
+/** @hime5 plover.rest-remote.conflict */
+const CONFLICT = 409;
+
+/** @hime5 plover.rest-remote.unprocessable */
+const UNPROCESSABLE = 422;
+
 /** @hime5 plover.rest-remote.rejected */
-const REJECTED = 422;
+const REJECTED: ReadonlySet<number> = new Set([CONFLICT, UNPROCESSABLE]);
 
 /** @hime5 plover.rest-remote.success */
 const SUCCESS = 200;
@@ -77,10 +83,31 @@ const getOf =
   (params: readonly Param[]): HttpClientRequest.HttpClientRequest =>
     HttpClientRequest.get(url, { urlParams: params });
 
+/** @hime5 plover.rest-remote.key-word */
+const KEY_WORD = 4_294_967_296;
+
+/** @hime5 plover.rest-remote.key-words */
+const KEY_WORDS = 4;
+
+/** @hime5 plover.rest-remote.lowest-word */
+const LOWEST_WORD = 0;
+
+/** @hime5 plover.rest-remote.hex */
+const HEX = 16;
+
+const callKey: Effect.Effect<string> = Random.nextIntBetween(LOWEST_WORD, KEY_WORD).pipe(
+  Effect.replicateEffect(KEY_WORDS),
+  Effect.map(Arr.map((word) => word.toString(HEX))),
+  Effect.map(Arr.join("-")),
+);
+
 const postOf =
   (url: string) =>
-  (text: string): HttpClientRequest.HttpClientRequest =>
-    HttpClientRequest.post(url).pipe(HttpClientRequest.bodyText(text, JSON_TYPE));
+  ([text, key]: readonly [string, string]): HttpClientRequest.HttpClientRequest =>
+    HttpClientRequest.post(url).pipe(
+      HttpClientRequest.bodyText(text, JSON_TYPE),
+      HttpClientRequest.setHeader(IDEMPOTENCY_KEY, key),
+    );
 
 const requestOf =
   <Self, Failure>(origin: string, service: Service<Self, Failure>) =>
@@ -88,7 +115,7 @@ const requestOf =
     const url = urlOf(origin, service);
     const body = jsonText(service.args)(args);
     if (methodOf(service) === "POST") {
-      return body.pipe(Effect.map(postOf(url)));
+      return Effect.all([body, callKey], { concurrency: 1 }).pipe(Effect.map(postOf(url)));
     }
     const params = Effect.all([body, cursorParams(service, cursor)], { concurrency: 1 });
     return params.pipe(Effect.map(([text, more]) => getOf(url)([["args", text], ...more])));
@@ -97,7 +124,9 @@ const requestOf =
 const rejected =
   <Self, Failure>(service: Service<Self, Failure>) =>
   (text: string): Effect.Effect<never, Failure> =>
-    decodedWith(service.error)(text).pipe(Effect.flatMap(Effect.fail));
+    decodedWith(Schema.Struct({ failure: service.error }))(text).pipe(
+      Effect.flatMap(({ failure }) => Effect.fail(failure)),
+    );
 
 const isSuccess = (status: number): boolean => status >= SUCCESS && status < REDIRECTION;
 
@@ -116,7 +145,7 @@ const answered =
     if (answer.status === EMPTY) {
       return Effect.void;
     }
-    if (answer.status === REJECTED) {
+    if (REJECTED.has(answer.status)) {
       return text.pipe(Effect.flatMap(rejected(service)));
     }
     if (!isSuccess(answer.status)) {
@@ -179,11 +208,7 @@ const commanded =
               endpoint.service,
             )(call).pipe(
               Effect.map(withRefresh(header)),
-              Effect.flatMap((request) =>
-                client
-                  .execute(request)
-                  .pipe(Effect.mapError(lostOr(endpoint.service.key)), Effect.orDie),
-              ),
+              Effect.flatMap((request) => executed(client, request, endpoint.service.key)),
               Effect.flatMap(unwrapped(endpoint)),
             ),
         }),

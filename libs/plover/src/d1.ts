@@ -1,2 +1,25 @@
-export { drizzleD1Layer, withDrizzleD1 } from "#/drizzle-d1/index.ts";
-export type { AtomicRows, Atomically, Batched, D1Drizzle } from "#/drizzle-d1/index.ts";
+export {
+  AuthorizedSubject,
+  FlowOutOfOrder,
+  advanceFlow,
+  currentSubject,
+  d1Outbox,
+  drizzleD1Layer,
+  flowStep,
+  ploverFlowSteps,
+  ploverOutbox,
+  scopedD1Layer,
+  withDrizzleD1,
+} from "#/drizzle-d1/index.ts";
+export type {
+  AtomicRows,
+  Atomically,
+  Authorized,
+  Batched,
+  D1Drizzle,
+  D1Outbox,
+  FlowMove,
+  OutboxQueue,
+  ScopedD1,
+  Within,
+} from "#/drizzle-d1/index.ts";

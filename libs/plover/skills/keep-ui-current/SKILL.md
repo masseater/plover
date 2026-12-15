@@ -22,6 +22,7 @@ A query names the keys of the data it reads.
 
 ```ts no-check
 export class ListTodos extends Query.Service<ListTodos>()({
+  access: Access.owner,
   args: { listId: Schema.String },
   success: Schema.Array(Todo),
   reactivityKeys: ({ listId }) => ({ todos: [listId] }),
@@ -32,6 +33,7 @@ A command names what it changes, and may patch the screen before the server answ
 
 ```ts no-check
 export class AddTodo extends Command.Service<AddTodo>()({
+  access: Access.owner,
   impact: "reversible",
   args: { listId: Schema.String, title: Schema.String },
   success: Todo,

@@ -20,6 +20,8 @@ This skill exists to let an AI guard a private app and sign people in with the p
 
 An app whose `visibility` is `"private"` is guarded by its Worker. A request passes when it carries a valid Cloudflare Access token for the app, or, when the app uses plover's login, when it carries the session of an allowed person. With neither configured, the Worker answers every request with 403 and a message that names the fix. Requests to `localhost` are not checked, so `vp dev` and tests that open `127.0.0.1` need no login.
 
+Each query and command also names who may call it with `access`, in a public app too. `Access.owner` admits the same callers as the guard of a private app, and `Access.authenticated` admits anyone signed in with plover's login. See <skill:@masseater.dev/plover#write-server-code>.
+
 | Who signs in                                     | Use                                                         |
 | ------------------------------------------------ | ----------------------------------------------------------- |
 | Only the owner, in a browser or through an agent | Cloudflare Access through `ownerAccess` or `ownerMcpAccess` |
@@ -53,6 +55,8 @@ Place the parts from `@masseater.dev/plover/login`. `MagicLinkLogin` emails a si
 ```ts no-check
 html.main.children(MagicLinkLogin(html), LoginButton(html, { props: { action: "passkey" } }));
 ```
+
+On an `https` origin the session lives in `__Host-plover.*` cookies, which are `Secure`, `HttpOnly`, `SameSite=Lax` and bound to the host, and signing out answers with `Clear-Site-Data: "cache", "cookies", "storage"`.
 
 A person first signs in with an email link, then adds a passkey on a page that shows `LoginButton` with `"add-passkey"`. Only addresses in `PLOVER_LOGIN_EMAILS` receive a link or pass the guard.
 

@@ -1,0 +1,91 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "id": "f5d0da12-7503-4e96-9b8e-91e0e2db5149",
+  "prevIds": ["00000000-0000-0000-0000-000000000000"],
+  "ddl": [
+    {
+      "name": "plover_flow_steps",
+      "entityType": "tables"
+    },
+    {
+      "name": "plover_outbox",
+      "entityType": "tables"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "flow",
+      "entityType": "columns",
+      "table": "plover_flow_steps"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "subject",
+      "entityType": "columns",
+      "table": "plover_flow_steps"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "step",
+      "entityType": "columns",
+      "table": "plover_flow_steps"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": true,
+      "default": null,
+      "generated": null,
+      "name": "id",
+      "entityType": "columns",
+      "table": "plover_outbox"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "topic",
+      "entityType": "columns",
+      "table": "plover_outbox"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "body",
+      "entityType": "columns",
+      "table": "plover_outbox"
+    },
+    {
+      "columns": ["flow", "subject"],
+      "nameExplicit": false,
+      "name": "plover_flow_steps_pk",
+      "entityType": "pks",
+      "table": "plover_flow_steps"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "plover_outbox_pk",
+      "table": "plover_outbox",
+      "entityType": "pks"
+    }
+  ],
+  "renames": []
+}

@@ -3,7 +3,16 @@ import { betterAuth } from "better-auth";
 import type { Auth } from "better-auth";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { env } from "cloudflare:workers";
-import { Array as Arr, Effect, MutableHashMap, Option, Schema, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  MutableHashMap,
+  Option,
+  Record as Rec,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
 
 import { authPath } from "#/config/index.ts";
 import { base, service } from "#/remotes/index.ts";
@@ -19,6 +28,18 @@ const SECONDS_PER_MINUTE = 60;
 
 /** @hime5 plover.login-auth.link-seconds */
 const LINK_SECONDS = LINK_MINUTES * SECONDS_PER_MINUTE;
+
+/** @hime5 plover.login-auth.cookie-names */
+const COOKIE_NAMES = ["session_token", "session_data", "account_data", "dont_remember"] as const;
+
+/** @hime5 plover.login-auth.host-cookie */
+const HOST_COOKIE = { secure: true, httpOnly: true, sameSite: "lax", path: "/" } as const;
+
+/** @hime5 plover.login-auth.host-cookies */
+const HOST_COOKIES = Rec.fromIterableWith(COOKIE_NAMES, (name) => [
+  name,
+  { name: `__Host-plover.${name}`, attributes: HOST_COOKIE },
+]);
 
 /** @hime5 plover.login-auth.subject */
 const SUBJECT = "Your sign-in link";
@@ -123,6 +144,14 @@ export interface LoginOptions {
   plugins: [ReturnType<typeof passkey>, ReturnType<typeof magicLink>];
 }
 
+/** @internal */
+export const cookiesFor = (origin: string): Readonly<{ cookies?: typeof HOST_COOKIES }> => {
+  if (Str.startsWith("https:")(origin)) {
+    return { cookies: HOST_COOKIES };
+  }
+  return {};
+};
+
 const created = (settings: LoginSettings, origin: string): Auth<LoginOptions> =>
   betterAuth<LoginOptions>({
     appName: service,
@@ -131,7 +160,12 @@ const created = (settings: LoginSettings, origin: string): Auth<LoginOptions> =>
     secret: settings.secret,
     database: settings.db,
     trustedOrigins: [origin],
-    advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
+    advanced: {
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+      useSecureCookies: false,
+      cookiePrefix: "plover",
+      ...cookiesFor(origin),
+    },
     rateLimit: { enabled: true },
     plugins: [
       passkey({ rpID: new URL(origin).hostname, rpName: new URL(origin).hostname, origin }),
