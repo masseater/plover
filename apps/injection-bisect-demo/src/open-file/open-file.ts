@@ -1,12 +1,14 @@
+import { Access, Command } from "@masseater.dev/plover";
 import { DEFAULT_READERS, readDocument } from "@r_masseater/injection-bisect";
 import { Schema } from "effect";
-import { Command } from "effect/ui";
 
 import { openDocument } from "#/open-file/open-document.ts";
 import { Opened } from "#/open-file/opened.ts";
 
 /** @stability experimental */
-export class OpenFile extends Command.Service<OpenFile>()("open-file/OpenFile", {
+export class OpenFile extends Command.Service<OpenFile>()({
+  impact: "reversible",
+  access: Access.public,
   args: { file: Schema.instanceOf(File) },
   success: Opened,
   mode: "switch",
