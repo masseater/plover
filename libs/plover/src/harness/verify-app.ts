@@ -104,7 +104,7 @@ export const verifyPloverApp = (options: VerifyOptions): Promise<void> =>
     const [graph, served] = yield* graphIn(options.root).pipe(
       Effect.map((built) => servedOnly(built, options.app)),
     );
-    const staticPages = yield* staticPagesIn(options.root, graph.base);
+    const staticPages = yield* staticPagesIn(options.root);
     const miniflare = yield* servedApp(options);
     const origin = yield* urlOf(miniflare);
     const browser = yield* launchedBrowser;

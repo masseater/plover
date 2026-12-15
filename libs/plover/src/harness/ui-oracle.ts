@@ -30,7 +30,7 @@ interface Seen {
   readonly html: string;
   readonly errors: readonly string[];
   readonly violations: readonly string[];
-  readonly overflowing: boolean;
+  readonly overflowing: string;
 }
 
 /** @hime5 plover.harness.ui-oracle.narrowest */
@@ -52,7 +52,20 @@ const COLLECT_VIOLATIONS = `globalThis.${VIOLATIONS_KEY} = []; document.addEvent
 const READ_VIOLATIONS = `globalThis.${VIOLATIONS_KEY} ?? []`;
 
 /** @hime5 plover.harness.ui-oracle.read-overflow */
-const READ_OVERFLOW = "document.documentElement.scrollWidth > document.documentElement.clientWidth";
+const READ_OVERFLOW = `(() => {
+  const root = document.documentElement;
+  if (root.scrollWidth <= root.clientWidth) return "";
+  const clipped = (node) => { for (let up = node.parentElement; up && up !== document.body; up = up.parentElement) { if (getComputedStyle(up).overflowX !== "visible") return true; } return false; };
+  const wide = [...document.body.querySelectorAll("*")].filter((node) => node.getBoundingClientRect().right > root.clientWidth + 1 && !clipped(node));
+  const innermost = wide.filter((node) => !wide.some((other) => other !== node && node.contains(other)));
+  return innermost.slice(0, 3).map((node) => node.outerHTML.slice(0, 200)).join(", ") || "<html>";
+})()`;
+
+/** @hime5 plover.harness.ui-oracle.root-base */
+const ROOT_BASE = "/";
+
+/** @hime5 plover.harness.ui-oracle.assets-directory */
+const ASSETS_DIRECTORY = "assets/";
 
 /** @hime5 plover.harness.ui-oracle.failed-body */
 const FAILED_BODY = '{"type":"about:blank","title":"Service Unavailable","status":503}';
@@ -162,7 +175,7 @@ const seenIn = (context: BrowserContext, origin: URL, cell: Cell): Effect.Effect
     const violations = yield* Effect.promise((): Promise<readonly string[]> =>
       page.evaluate(READ_VIOLATIONS),
     );
-    const overflowing = yield* Effect.promise((): Promise<boolean> => page.evaluate(READ_OVERFLOW));
+    const overflowing = yield* Effect.promise((): Promise<string> => page.evaluate(READ_OVERFLOW));
     yield* Effect.promise(() => page.close());
     return { html, errors, violations, overflowing };
   });
@@ -175,8 +188,10 @@ const browserFindings = (label: string, seen: Seen): readonly Finding[] => [
   ...pipe(seen.violations, Arr.map(findingOf(CSP_CHECK, label))),
   ...pipe(
     [seen.overflowing],
-    Arr.filter(Boolean),
-    Arr.map(() => findingOf(OVERFLOW_CHECK, label)(`${label} is wider than 320px`)),
+    Arr.filter(Str.isNonEmpty),
+    Arr.map((wide) =>
+      findingOf(OVERFLOW_CHECK, label)(`${label} is wider than 320px because of ${wide}`),
+    ),
   ),
 ];
 
@@ -289,9 +304,25 @@ const cellsOf =
     return pathsOf(site).pipe(Effect.map(variants));
   };
 
+const baseAssetsOf =
+  (base: string) =>
+  (url: URL): boolean =>
+    base !== ROOT_BASE && pipe(url.pathname, Str.startsWith(`${base}${ASSETS_DIRECTORY}`));
+
+const servedFromRoot =
+  (base: string) =>
+  (route: Route): Promise<void> => {
+    const url = new URL(route.request().url());
+    url.pathname = `/${pipe(url.pathname, Str.slice(base.length))}`;
+    return route.continue({ url: url.href });
+  };
+
+/** @hime5 plover.harness.ui-oracle.run */
+type Run = Readonly<{ scenario: Scenario; base: string }>;
+
 const contextFor = (
   browser: Browser,
-  scenario: Scenario,
+  { scenario, base }: Run,
   scheme: Scheme,
 ): Effect.Effect<BrowserContext> =>
   Effect.gen(function* context() {
@@ -302,16 +333,17 @@ const contextFor = (
         timezoneId: scenario.timeZone,
       }),
     );
+    yield* Effect.promise(() => made.route(baseAssetsOf(base), servedFromRoot(base)));
     yield* Effect.promise(() => made.clock.install({ time: scenario.instant }));
     yield* Effect.promise(() => made.clock.resume());
     return made;
   });
 
 const schemeFindings =
-  (browser: Browser, origin: URL, scenario: Scenario) =>
+  (browser: Browser, origin: URL, run: Run) =>
   ([scheme, cells]: readonly [Scheme, readonly Cell[]]): Effect.Effect<readonly Finding[]> =>
     Effect.acquireUseRelease(
-      contextFor(browser, scenario, scheme),
+      contextFor(browser, run, scheme),
       (context) =>
         Effect.forEach(cells, (cell) => cellFindings(context, origin, cell), {
           concurrency: 1,
@@ -340,7 +372,10 @@ export const uiFindings = (
         Arr.filter((scheme) => scheme in bySchemes),
       ),
       (scheme) =>
-        schemeFindings(browser, origin, context.scenario)([scheme, bySchemes[scheme] ?? []]),
+        schemeFindings(browser, origin, {
+          scenario: context.scenario,
+          base: context.graph.base,
+        })([scheme, bySchemes[scheme] ?? []]),
       { concurrency: 1 },
     );
     return Arr.flatten(findings);

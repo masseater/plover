@@ -1,6 +1,7 @@
 import {
   Array as Arr,
   Effect,
+  Fiber,
   HashMap,
   HashSet,
   Option,
@@ -18,7 +19,8 @@ import { audited, sampled } from "./audited-pages.ts";
 import type { Audits, Sampled } from "./audited-pages.ts";
 import { BuildError, checkReport } from "./build-error.ts";
 import type { Check } from "./build-error.ts";
-import { ogFonts, ogWritten } from "./og-images.ts";
+import { ogRenderer, ogWritten } from "./og-images.ts";
+import type { OgRenderer } from "./og-images.ts";
 import { PSEUDO_QUERY, pageProblems, untranslatedIn } from "./page-checks.ts";
 import type { Checked } from "./page-checks.ts";
 import { PRERENDER_LIST, linksOf, pagePath, written, writtenFile } from "./prerender-paths.ts";
@@ -59,6 +61,7 @@ interface Crawl {
   readonly written: readonly string[];
   readonly checked: readonly Checked[];
   readonly audits: Audits;
+  readonly writing: Effect.Effect<void, PlatformError.PlatformError>;
 }
 
 const decodeListing = Schema.decodeUnknownEffect(Listing);
@@ -179,11 +182,12 @@ const followed = (state: Crawl, { checked, audits }: Sampled, links: readonly st
     Arr.filter((link) => !HashSet.has(state.seen, link)),
   );
   return {
-    queue: [...state.queue, ...found],
+    queue: Arr.appendAll(state.queue, found),
     seen: HashSet.union(state.seen, HashSet.fromIterable(found)),
-    written: [...state.written, checked.page],
-    checked: [...state.checked, checked],
+    written: Arr.append(state.written, checked.page),
+    checked: Arr.append(state.checked, checked),
     audits,
+    writing: state.writing,
   };
 };
 
@@ -192,73 +196,99 @@ interface Output {
   readonly site: Site;
   readonly target: PrerenderTarget;
   readonly kept: boolean;
-  readonly fonts: Option.Option<readonly string[]>;
+  readonly render: Option.Option<OgRenderer>;
 }
 
-const withPseudo =
-  (site: Site, page: string) =>
-  (found: Sampled): Effect.Effect<Sampled, Failure> =>
-    htmlOf(site, `${page}${PSEUDO_QUERY}`).pipe(
-      Effect.map(
+/** @hime5 plover.prerender.rendered */
+interface Rendered {
+  readonly page: string;
+  readonly html: string;
+  readonly pseudo: Option.Option<string>;
+}
+
+/** @hime5 plover.prerender.pages-at-once */
+const PAGES_AT_ONCE = 16;
+
+const renderedOf =
+  (site: Site) =>
+  (page: string): Effect.Effect<Option.Option<Rendered>, Failure> =>
+    htmlOf(site, page).pipe(
+      Effect.flatMap(
         Option.match({
-          onNone: () => found,
-          onSome: (html) => ({
-            ...found,
-            checked: {
-              ...found.checked,
-              problems: [...found.checked.problems, ...untranslatedIn(page, html)],
-            },
-          }),
+          onNone: () => Effect.succeedNone,
+          onSome: (html) =>
+            htmlOf(site, `${page}${PSEUDO_QUERY}`).pipe(
+              Effect.map((pseudo) => Option.some({ page, html, pseudo })),
+            ),
         }),
       ),
     );
 
-const keptPage = (
-  { target, kept: keeps, fonts }: Output,
-  page: string,
-  html: string,
-): Effect.Effect<void, PlatformError.PlatformError, Files> => {
-  if (!keeps) {
-    return Effect.void;
-  }
-  return written(target, page, html).pipe(
-    Effect.andThen(
-      Option.match(fonts, {
-        onNone: () => Effect.void,
-        onSome: (found) => ogWritten(target, found)(page, html),
+const withPseudo =
+  ({ page, pseudo }: Rendered) =>
+  (found: Sampled): Sampled =>
+    Option.match(pseudo, {
+      onNone: () => found,
+      onSome: (html) => ({
+        ...found,
+        checked: {
+          ...found.checked,
+          problems: [...found.checked.problems, ...untranslatedIn(page, html)],
+        },
       }),
-    ),
-  );
-};
-
-const recorded =
-  (output: Output, state: Crawl, page: string) =>
-  (html: string): Effect.Effect<Crawl, Failure, Files> =>
-    sampled(state.audits, page, html).pipe(
-      Effect.flatMap(withPseudo(output.site, page)),
-      Effect.map((found) => followed(state, found, linksOf(output.target.base)(html))),
-      Effect.tap(() => keptPage(output, page, html)),
-    );
-
-const visit =
-  (site: Site, output: Output) =>
-  (state: Crawl, page: string): Effect.Effect<Crawl, Failure, Files> => {
-    const next = Option.match({
-      onNone: () => Effect.succeed(state),
-      onSome: recorded(output, state, page),
     });
-    return htmlOf(site, page).pipe(Effect.flatMap(next));
+
+const keptPage =
+  ({ target, kept: keeps, render }: Output) =>
+  ({ page, html }: Rendered): Effect.Effect<void, PlatformError.PlatformError, Files> => {
+    if (!keeps) {
+      return Effect.void;
+    }
+    return written(target, page, html).pipe(
+      Effect.andThen(
+        Option.match(render, {
+          onNone: () => Effect.void,
+          onSome: (found) => ogWritten(target, found)(page, html),
+        }),
+      ),
+    );
   };
 
+const recorded =
+  (output: Output) =>
+  (state: Crawl, rendered: Rendered): Effect.Effect<Crawl> =>
+    sampled(state.audits, rendered.page, rendered.html).pipe(
+      Effect.map(withPseudo(rendered)),
+      Effect.map((found) => followed(state, found, linksOf(output.target.base)(rendered.html))),
+    );
+
+const visited =
+  (output: Output) =>
+  (state: Crawl, pages: readonly string[]): Effect.Effect<Crawl, Failure, Files> =>
+    Effect.gen(function* visit() {
+      const fetchedPages = yield* Effect.forEach(pages, renderedOf(output.site), {
+        concurrency: "unbounded",
+      });
+      const shown = Arr.getSomes(fetchedPages);
+      yield* state.writing;
+      const next = yield* Effect.reduce(shown, () => state, recorded(output));
+      const writing = yield* Effect.forkChild(
+        Effect.forEach(shown, keptPage(output), { concurrency: "unbounded", discard: true }),
+      );
+      return { ...next, writing: Fiber.join(writing) };
+    });
+
 const crawl =
-  (site: Site, output: Output) =>
+  (output: Output) =>
   (state: Crawl): Effect.Effect<Crawl, Failure, Files> =>
     Arr.match(state.queue, {
-      onEmpty: () => Effect.succeed(state),
-      onNonEmpty: ([page, ...rest]) =>
-        visit(site, output)({ ...state, queue: rest }, page).pipe(
-          Effect.flatMap(crawl(site, output)),
-        ),
+      onEmpty: () => state.writing.pipe(Effect.as(state)),
+      onNonEmpty: (queue) => {
+        const [pages, rest] = Arr.splitAt(queue, PAGES_AT_ONCE);
+        return visited(output)({ ...state, queue: rest }, pages).pipe(
+          Effect.flatMap(crawl(output)),
+        );
+      },
     });
 
 /** @internal */
@@ -280,16 +310,17 @@ export const prerender = (
         target.base,
       );
       const kept = !guarded;
-      const fonts = yield* Effect.when(
-        ogFonts,
+      const render = yield* Effect.when(
+        ogRenderer,
         Effect.succeed(Arr.isReadonlyArrayNonEmpty(ledger.routes)),
       );
-      const rendered = yield* crawl(site, { site, target, kept, fonts })({
+      const rendered = yield* crawl({ site, target, kept, render })({
         queue: paths,
         seen: HashSet.fromIterable(paths),
         written: [],
         checked: [],
         audits: HashMap.empty(),
+        writing: Effect.void,
       });
       const missing = yield* missingPage(site, target.base);
       yield* checkedPages(rendered.checked, missing);

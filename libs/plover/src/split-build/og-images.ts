@@ -1,7 +1,8 @@
+import { availableParallelism } from "node:os";
 import { promisify } from "node:util";
+import { Worker } from "node:worker_threads";
 import { inflate } from "node:zlib";
 
-import { Resvg } from "@resvg/resvg-js";
 import {
   Array as Arr,
   Boolean as Bool,
@@ -9,6 +10,8 @@ import {
   FileSystem,
   Option,
   Path,
+  Pool,
+  Schema,
   String as Str,
   pipe,
 } from "effect";
@@ -130,31 +133,27 @@ const fontDirectory: Effect.Effect<string, PlatformError.PlatformError, Path.Pat
   ),
 );
 
-/** @internal */
-export const ogFonts: Effect.Effect<
-  readonly string[],
-  PlatformError.PlatformError,
-  Files | Scope.Scope
-> = Effect.gen(function* fonts() {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const directory = yield* fontDirectory;
-  const temporary = yield* fs.makeTempDirectoryScoped();
-  const names = yield* fs.readDirectory(directory);
-  const chosen = pipe(names, Arr.filter(Str.endsWith(FONT_WEIGHT)));
-  const converted = (
-    name: string,
-    index: number,
-  ): Effect.Effect<string, PlatformError.PlatformError> => {
-    const file = path.join(temporary, `${index.toString()}.ttf`);
-    return fs.readFile(path.join(directory, name)).pipe(
-      Effect.flatMap(sfntOf),
-      Effect.flatMap((sfnt) => fs.writeFile(file, sfnt)),
-      Effect.as(file),
-    );
-  };
-  return yield* Effect.all(pipe(chosen, Arr.map(converted)), { concurrency: 1 });
-});
+const ogFonts: Effect.Effect<readonly string[], PlatformError.PlatformError, Files | Scope.Scope> =
+  Effect.gen(function* fonts() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const directory = yield* fontDirectory;
+    const temporary = yield* fs.makeTempDirectoryScoped();
+    const names = yield* fs.readDirectory(directory);
+    const chosen = pipe(names, Arr.filter(Str.endsWith(FONT_WEIGHT)));
+    const converted = (
+      name: string,
+      index: number,
+    ): Effect.Effect<string, PlatformError.PlatformError> => {
+      const file = path.join(temporary, `${index.toString()}.ttf`);
+      return fs.readFile(path.join(directory, name)).pipe(
+        Effect.flatMap(sfntOf),
+        Effect.flatMap((sfnt) => fs.writeFile(file, sfnt)),
+        Effect.as(file),
+      );
+    };
+    return yield* Effect.all(pipe(chosen, Arr.map(converted)), { concurrency: 1 });
+  });
 
 /** @hime5 plover.og-images.segmenter */
 const segmenter = new Intl.Segmenter("und", { granularity: "grapheme" });
@@ -246,17 +245,64 @@ const blockOf = (text: string, { top, size, width, fill }: TextBlock): string =>
 export const ogSvgOf = ({ title, description }: Shown): string =>
   `${FRAME}${blockOf(title, TITLE)}${blockOf(description, DESCRIPTION)}</svg>`;
 
+/** @hime5 plover.og-images.spare-threads */
+const SPARE_THREADS = 1;
+
+/**
+ * @hime5 plover.og-images.og-renderer
+ * @internal
+ */
+export type OgRenderer = (html: string) => Effect.Effect<Uint8Array>;
+
+const decodePng = Schema.decodeUnknownEffect(Schema.Uint8Array);
+
+/** @hime5 plover.og-images.no-transfer */
+const NO_TRANSFER: [] = [];
+
+const workerOf = (fontFiles: readonly string[]): Effect.Effect<Worker, never, Scope.Scope> =>
+  Effect.acquireRelease(
+    Effect.sync(
+      () =>
+        new Worker(new URL("./og-worker.ts", import.meta.url), {
+          workerData: { fontFiles, family: FONT_FAMILY },
+        }),
+    ),
+    (worker) => Effect.promise(() => worker.terminate()),
+  );
+
+const pngFrom =
+  (svg: string) =>
+  (worker: Worker): Effect.Effect<Uint8Array> =>
+    Effect.callback<Uint8Array>((resume) => {
+      worker.once("message", (png: unknown) => {
+        resume(decodePng(png).pipe(Effect.orDie));
+      });
+      worker.once("error", (cause: unknown) => {
+        resume(Effect.die(cause));
+      });
+      worker.postMessage(svg, NO_TRANSFER);
+    });
+
 /** @internal */
-export const ogPngOf = (fontFiles: readonly string[], html: string): Uint8Array =>
-  new Resvg(ogSvgOf(shownOf(html)), {
-    font: { fontFiles: [...fontFiles], loadSystemFonts: false, defaultFontFamily: FONT_FAMILY },
-  })
-    .render()
-    .asPng();
+export const ogRenderer: Effect.Effect<
+  OgRenderer,
+  PlatformError.PlatformError,
+  Files | Scope.Scope
+> = Effect.gen(function* renderer() {
+  const fontFiles = yield* ogFonts;
+  const pool = yield* Pool.make({
+    acquire: workerOf(fontFiles),
+    size: Math.max(SPARE_THREADS, availableParallelism() - SPARE_THREADS),
+  });
+  return (html) => {
+    const drawn = pngFrom(ogSvgOf(shownOf(html)));
+    return pool.pipe(Pool.get, Effect.flatMap(drawn), Effect.scoped);
+  };
+});
 
 /** @internal */
 export const ogWritten =
-  (target: PrerenderTarget, fontFiles: readonly string[]) =>
+  (target: PrerenderTarget, render: OgRenderer) =>
   (page: string, html: string): Effect.Effect<void, PlatformError.PlatformError, Files> =>
     Effect.gen(function* write() {
       const fs = yield* FileSystem.FileSystem;
@@ -264,5 +310,6 @@ export const ogWritten =
       const relative = pipe(ogImageOf(target.base, page), Str.slice(target.base.length));
       const file = path.join(target.client, relative);
       yield* fs.makeDirectory(path.dirname(file), { recursive: true });
-      yield* fs.writeFile(file, ogPngOf(fontFiles, html));
+      const png = yield* render(html);
+      yield* fs.writeFile(file, png);
     });

@@ -1,4 +1,4 @@
-import { Option, Predicate, pipe } from "effect";
+import { Option, Predicate, Schema, pipe } from "effect";
 
 /**
  * @hime5 plover.trusted-types.policy-name
@@ -7,7 +7,13 @@ import { Option, Predicate, pipe } from "effect";
 export const POLICY_NAME = "default";
 
 /** @hime5 plover.trusted-types.rules */
-type Rules = Readonly<{ createScriptURL: (url: string) => string | null }>;
+type Rules = Readonly<{
+  createScriptURL: (url: string) => string | null;
+  createScript: (input: string) => string | null;
+}>;
+
+/** @hime5 plover.trusted-types.decode-json */
+const decodeJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 
 /** @hime5 plover.trusted-types.factory */
 interface Factory {
@@ -32,9 +38,16 @@ const ownScript = (url: string): string | null =>
   );
 
 /** @internal */
+export const jsonOnly = (input: string): string | null =>
+  decodeJson(input).pipe(Option.as(input), Option.getOrNull);
+
+/** @internal */
 export const trustOwnScripts = (): void => {
   const page: Page = globalThis;
   if (isFactory(page.trustedTypes)) {
-    page.trustedTypes.createPolicy(POLICY_NAME, { createScriptURL: ownScript });
+    page.trustedTypes.createPolicy(POLICY_NAME, {
+      createScriptURL: ownScript,
+      createScript: jsonOnly,
+    });
   }
 };

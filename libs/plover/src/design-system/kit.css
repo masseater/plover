@@ -1660,6 +1660,8 @@ text[data-text] {
 }
 [data-slot="cluster"] > :is([data-slot="input"], [data-slot="native-select"]) {
   inline-size: auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 [data-slot="plot-frame"] {
   position: relative;

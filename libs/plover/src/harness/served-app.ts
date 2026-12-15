@@ -132,30 +132,33 @@ const HTML_SUFFIX = ".html";
 /** @hime5 plover.harness.index-page */
 const INDEX_PAGE = "index";
 
-const pageOf =
-  (base: string) =>
-  (file: string): string => {
-    const name = pipe(file, Str.takeLeft(file.length - HTML_SUFFIX.length));
-    if (name === INDEX_PAGE) {
-      return base;
-    }
-    if (Str.endsWith(`/${INDEX_PAGE}`)(name)) {
-      return `${base}${pipe(name, Str.takeLeft(name.length - INDEX_PAGE.length))}`;
-    }
-    return `${base}${name}`;
-  };
+/** @hime5 plover.harness.index-suffix */
+const INDEX_SUFFIX = `/${INDEX_PAGE}`;
+
+/** @hime5 plover.harness.root-page */
+const ROOT_PAGE = "/";
+
+const pageOf = (file: string): string => {
+  const name = pipe(file, Str.takeLeft(file.length - HTML_SUFFIX.length));
+  if (name === INDEX_PAGE) {
+    return ROOT_PAGE;
+  }
+  if (Str.endsWith(INDEX_SUFFIX)(name)) {
+    return `/${pipe(name, Str.takeLeft(name.length - INDEX_SUFFIX.length))}`;
+  }
+  return `/${name}`;
+};
 
 /** @internal */
 export const staticPagesIn = (
   root: string,
-  base: string,
 ): Effect.Effect<ReadonlySet<string>, PlatformError.PlatformError, Files> =>
   Effect.gen(function* listed() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const client = path.join(root, "dist", "client");
     const files = yield* fs.readDirectory(client, { recursive: true });
-    const pages = pipe(files, Arr.filter(Str.endsWith(HTML_SUFFIX)), Arr.map(pageOf(base)));
+    const pages = pipe(files, Arr.filter(Str.endsWith(HTML_SUFFIX)), Arr.map(pageOf));
     return new Set(pages);
   });
 
