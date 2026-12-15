@@ -26,6 +26,7 @@ export type Phase =
 
 /** @hime5 injection-bisect-demo.trace.trace */
 export interface Trace {
+  readonly sentences: number;
   readonly rows: readonly Row[];
   readonly phase: Phase;
   readonly elapsed: number;
@@ -37,6 +38,8 @@ const START = 0;
 /** @hime5 injection-bisect-demo.trace.pending */
 const PENDING: Answer = { status: "pending" };
 
+type Progress = Exclude<InspectEvent, Readonly<{ type: "planned" }>>;
+
 const answerRow = (row: Row, event: Extract<InspectEvent, { type: "answered" }>): Row => {
   if (row.id !== event.id) {
     return row;
@@ -45,7 +48,7 @@ const answerRow = (row: Row, event: Extract<InspectEvent, { type: "answered" }>)
   return { ...row, answer: { ...probe, status: "answered", answeredAt: at } };
 };
 
-const step = (trace: Trace, event: InspectEvent): Trace => {
+const progressed = (trace: Trace, event: Progress): Trace => {
   const elapsed = Math.max(trace.elapsed, event.at);
   if (event.type === "asked") {
     const { id, depth, start, end, at } = event;
@@ -68,8 +71,15 @@ const step = (trace: Trace, event: InspectEvent): Trace => {
   return { ...trace, elapsed, phase: { status: "failed", reason: event.reason } };
 };
 
+const step = (trace: Trace, event: InspectEvent): Trace => {
+  if (event.type === "planned") {
+    return { ...trace, elapsed: Math.max(trace.elapsed, event.at), sentences: event.sentences };
+  }
+  return progressed(trace, event);
+};
+
 export const traceOf = (events: readonly InspectEvent[]): Trace => {
-  let trace: Trace = { rows: [], phase: { status: "running" }, elapsed: START };
+  let trace: Trace = { sentences: START, rows: [], phase: { status: "running" }, elapsed: START };
   for (const event of events) {
     trace = step(trace, event);
   }

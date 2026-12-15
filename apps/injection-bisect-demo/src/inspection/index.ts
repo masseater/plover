@@ -7,8 +7,6 @@ export { InspectEventSchema, UnreadableSchema } from "./event.ts";
 export type { InspectEvent } from "./event.ts";
 export { traceOf } from "./trace.ts";
 export type { Trace, Phase, Answer, Row } from "./trace.ts";
-/** @stability experimental */
-export { inspectEvents } from "./inspect-events.ts";
 export { MAX_CHARS, MODELS } from "./models.ts";
 /** @stability experimental */
 export { count, dollars, millis, percent } from "./format.ts";

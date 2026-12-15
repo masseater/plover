@@ -20,10 +20,15 @@ const replied = (ask: ReadAsk): Effect.Effect<ReadReply> =>
     ),
   );
 
-const sent = (reply: ReadReply): void => {
-  globalThis.postMessage(reply, { transfer: [] });
-};
+const sentTo =
+  (ports: readonly MessagePort[]) =>
+  (reply: ReadReply): void => {
+    for (const port of ports) {
+      port.postMessage(reply, { transfer: [] });
+    }
+  };
 
-globalThis.addEventListener("message", ({ data }: MessageEvent<unknown>) => {
-  Option.map(askOf(data), (ask) => Effect.runFork(replied(ask).pipe(Effect.map(sent))));
+globalThis.addEventListener("message", ({ data, ports }: MessageEvent<unknown>) => {
+  const send = sentTo(ports);
+  Option.map(askOf(data), (ask) => Effect.runFork(replied(ask).pipe(Effect.map(send))));
 });

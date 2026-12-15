@@ -16,7 +16,7 @@ const runSection = ({
 }: Readonly<{ html: Html.H<InspectMsg>; run: RunState }>): HtmlElement<InspectMsg, "section"> => {
   const trace = traceOf(run.events);
   return Stack(html.section, { gap: "xl" }).children(
-    RunSummary({ html, text: run.text, model: run.model, format: run.format, trace }),
+    RunSummary({ html, text: run.text, model: run.model, trace }),
     TraceView({ html, text: run.text, trace }),
     EventLog({ html, events: run.events }),
   );

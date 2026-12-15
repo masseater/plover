@@ -1,7 +1,7 @@
 import { Access, Command } from "@masseater.dev/plover";
-import { Redacted, Schema } from "effect";
+import { Effect, Redacted, Schema, Stream } from "effect";
 
-import { InspectEventSchema, UnreadableSchema, inspectEvents } from "#/inspection/index.ts";
+import { InspectEventSchema, UnreadableSchema } from "#/inspection/index.ts";
 
 /** @stability experimental */
 export class RunInspection extends Command.Service<RunInspection>()({
@@ -25,5 +25,17 @@ export class RunInspection extends Command.Service<RunInspection>()({
  * @stability experimental
  */
 export const runInspectionLive = RunInspection.toLayer(({ apiKey, ...request }) =>
-  inspectEvents({ ...request, apiKey: Redacted.value(apiKey) }),
+  Stream.unwrap(
+    Effect.all(
+      [
+        Effect.promise(() => import("./inspect-events.ts")),
+        Effect.promise(() => import("./open-router.ts")),
+      ],
+      { concurrency: "unbounded" },
+    ).pipe(
+      Effect.map(([{ inspectEvents }, judging]) =>
+        inspectEvents({ ...request, apiKey: Redacted.value(apiKey) }, judging),
+      ),
+    ),
+  ),
 );

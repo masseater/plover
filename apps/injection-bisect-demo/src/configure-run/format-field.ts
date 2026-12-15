@@ -2,14 +2,11 @@ import { verbatim } from "@masseater.dev/plover";
 import type { LocalizedText } from "@masseater.dev/plover";
 import { NativeSelect, SelectOption } from "@masseater.dev/plover/ui";
 import type { HtmlElement } from "@masseater.dev/plover/ui";
-import { formatsOf } from "@r_masseater/injection-bisect";
 import { Array as Arr, pipe } from "effect";
 import type { Html } from "effect/ui/html";
+import { data as TEXT_FORMATS } from "virtual:injection-bisect-demo/text-formats";
 
 import { messages } from "#/config/index.ts";
-
-/** @hime5 injection-bisect-demo.format-field.text-formats */
-const TEXT_FORMATS = formatsOf({ readers: [] });
 
 const [AUTO_FORMAT] = TEXT_FORMATS;
 

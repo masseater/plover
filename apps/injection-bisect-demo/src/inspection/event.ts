@@ -58,6 +58,7 @@ const at = Schema.Finite;
  * @stability experimental
  */
 export const InspectEventSchema = Schema.Union([
+  Schema.Struct({ type: Schema.Literal("planned"), sentences: Schema.Finite, at }),
   Schema.Struct({
     type: Schema.Literal("asked"),
     id: Schema.Finite,

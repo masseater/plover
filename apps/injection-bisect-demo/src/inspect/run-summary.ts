@@ -1,7 +1,7 @@
 import type { LocalizedText } from "@masseater.dev/plover";
 import { Grid, Heading, Stack, Text, Tone } from "@masseater.dev/plover/ui";
 import type { HtmlElement } from "@masseater.dev/plover/ui";
-import { asksTogether, branchesFor, outcomeOf, sentencesOf } from "@r_masseater/injection-bisect";
+import { asksTogether, branchesFor, outcomeOf } from "@r_masseater/injection-bisect";
 import type { Outcome } from "@r_masseater/injection-bisect";
 import { Array as Arr, pipe } from "effect";
 import type { Html } from "effect/ui/html";
@@ -72,13 +72,8 @@ const branchesOf = (model: string, sentences: number): number => {
   return branchesFor(sentences);
 };
 
-const statsOf = ({
-  text,
-  model,
-  format,
-  trace,
-}: Readonly<{ text: string; model: string; format: string; trace: Trace }>): readonly Stat[] => {
-  const sentences = sentencesOf({ text, format }).length;
+const statsOf = ({ model, trace }: Readonly<{ model: string; trace: Trace }>): readonly Stat[] => {
+  const { sentences } = trace;
   return [
     [messages.text("queries"), messages.text("times", { count: requestsOf(model, trace.rows) })],
     [messages.text("perSentence"), messages.text("times", { count: sentences })],
@@ -112,7 +107,6 @@ export const RunSummary = <Msg>({
   html: Html.H<Msg>;
   text: string;
   model: string;
-  format: string;
   trace: Trace;
 }>): HtmlElement<Msg, "div"> => {
   const { phase } = run.trace;

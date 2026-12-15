@@ -66,7 +66,11 @@ const resultOf = (event: Extract<InspectEvent, { type: "done" }>): LocalizedText
   return messages.text("logInjected", { regions });
 };
 
-const lineOf = (event: InspectEvent): LogLine => {
+type Logged = Exclude<InspectEvent, Readonly<{ type: "planned" }>>;
+
+const isLogged = (event: InspectEvent): event is Logged => event.type !== "planned";
+
+const lineOf = (event: Logged): LogLine => {
   const at = stamp(event.at);
   if (event.type === "asked") {
     return {
@@ -115,5 +119,6 @@ const lineOf = (event: InspectEvent): LogLine => {
 export const logOf = (events: readonly InspectEvent[]): readonly LogLine[] =>
   pipe(
     events,
+    Arr.filter(isLogged),
     Arr.map((event) => lineOf(event)),
   );

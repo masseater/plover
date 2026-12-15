@@ -29,13 +29,15 @@ const answered = ({ bytes, name = "" }: ReadInput): Effect.Effect<unknown, strin
     Effect.try({ try: () => new Worker(workerUrl, { type: "module" }), catch: String }),
     (worker) =>
       Effect.callback<unknown, string>((resume) => {
-        worker.addEventListener("message", ({ data }: MessageEvent<unknown>) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.addEventListener("message", ({ data }: MessageEvent<unknown>) => {
           resume(Effect.succeed(data));
         });
+        port1.start();
         worker.addEventListener("error", ({ message }) => {
           resume(Effect.fail(message));
         });
-        worker.postMessage({ name, bytes }, [bytes.buffer]);
+        worker.postMessage({ name, bytes }, [bytes.buffer, port2]);
       }),
     (worker) =>
       Effect.sync(() => {

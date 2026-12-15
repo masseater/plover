@@ -5,6 +5,9 @@
   "compilerOptions": {
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "resolveJsonModule": true,
-    "types": ["vite/client", "@cloudflare/workers-types", "@r_masseater/msch/vite"]
+    "types": ["vite/client", "@cloudflare/workers-types", "@r_masseater/msch/vite"],
+    "paths": {
+      "virtual:injection-bisect-demo/*": ["./virtual-*.d.ts"]
+    }
   }
 }

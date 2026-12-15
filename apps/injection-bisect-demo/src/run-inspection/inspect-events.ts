@@ -1,13 +1,14 @@
-import {
-  ProbeListener,
-  detect,
+import { ProbeListener, detect, sentencesOf } from "@r_masseater/injection-bisect";
+import type {
+  InjectionJudge,
+  ProbeEvent,
+  Unreadable,
   openRouterPerRequest,
   withApiKey,
 } from "@r_masseater/injection-bisect";
-import type { InjectionJudge, ProbeEvent, Unreadable } from "@r_masseater/injection-bisect";
 import { Cause, Clock, Effect, Queue, Stream } from "effect";
 
-import type { InspectEvent } from "#/inspection/event.ts";
+import type { InspectEvent } from "#/inspection/index.ts";
 
 /** @hime5 injection-bisect-demo.inspect-events.finished */
 type Finished =
@@ -25,6 +26,15 @@ export interface Request {
   readonly format: string;
   readonly unreadable: readonly Unreadable[];
 }
+
+/** @hime5 injection-bisect-demo.inspect-events.judging */
+export interface Judging {
+  readonly openRouterPerRequest: typeof openRouterPerRequest;
+  readonly withApiKey: typeof withApiKey;
+}
+
+/** @hime5 injection-bisect-demo.inspect-events.planned */
+type Planned = Readonly<{ type: "planned"; sentences: number }>;
 
 /** @hime5 injection-bisect-demo.inspect-events.start */
 const START = 0;
@@ -49,15 +59,19 @@ const failedOf = (cause: Cause.Cause<unknown>): InspectEvent => ({
 });
 
 /** @stability experimental */
-export const inspectEvents = (request: Readonly<Request>): Stream.Stream<InspectEvent> =>
+export const inspectEvents = (
+  request: Readonly<Request>,
+  { openRouterPerRequest, withApiKey }: Judging,
+): Stream.Stream<InspectEvent> =>
   Stream.callback<InspectEvent, never, InjectionJudge>((queue) =>
     Effect.gen(function* emit() {
       const startedAt = yield* Clock.currentTimeMillis;
-      const push = (event: ProbeEvent | Finished): Effect.Effect<void> =>
+      const push = (event: Planned | ProbeEvent | Finished): Effect.Effect<void> =>
         Clock.currentTimeMillis.pipe(
           Effect.flatMap((now) => Queue.offer(queue, { ...event, at: now - startedAt })),
           Effect.asVoid,
         );
+      yield* push({ type: "planned", sentences: sentencesOf(request).length });
       const last = yield* finish(request).pipe(Effect.provideService(ProbeListener, push));
       yield* push(last);
       yield* Queue.end(queue);
