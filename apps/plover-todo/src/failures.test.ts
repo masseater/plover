@@ -628,7 +628,9 @@ const LoggedException = Schema.Struct({
   "exception.stacktrace": Schema.String,
 });
 
-const decodeLogs = Schema.decodeUnknownOption(Schema.Array(LoggedException));
+const decodeLogs = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
+
+const decodeException = Schema.decodeUnknownOption(LoggedException);
 
 const exceptionsOf =
   (needle: string) =>
@@ -636,7 +638,9 @@ const exceptionsOf =
     hasError: event["hasError"],
     exceptions: pipe(
       decodeLogs(event["logs"]),
-      Option.getOrElse((): readonly (typeof LoggedException.Type)[] => []),
+      Option.getOrElse((): readonly unknown[] => []),
+      Arr.map((log) => decodeException(log)),
+      Arr.getSomes,
       Arr.map((log) => ({
         type: log["exception.type"],
         message: log["exception.message"],
