@@ -47,7 +47,7 @@ const retiredOf = (app: Listed): readonly string[] =>
   );
 
 /** @internal */
-export const listingOf = (apps: readonly Listed[]): typeof Listing.Type => ({
+export const listingOf = (apps: readonly Listed[]): Omit<typeof Listing.Type, "graph"> => ({
   paths: pipe(apps, Arr.flatMap(pathsOf)),
   page: pageHeadersOf(apps),
   published: anyPublished(apps),

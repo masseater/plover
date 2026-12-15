@@ -1,10 +1,20 @@
-import { Array as Arr, Option, Predicate, pipe } from "effect";
+import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
 import { transform } from "lightningcss";
 import type { FontFaceProperty, FontFaceRule, TokenOrValue } from "lightningcss";
 import type { Plugin } from "vite-plus";
 
-import { cssReports } from "./logical-css.ts";
+import { checkReport } from "./build-error.ts";
+import type { Check } from "./build-error.ts";
+import { cssOf } from "./logical-css.ts";
 import type { Output } from "./logical-css.ts";
+
+/** @hime5 plover.font-faces.check */
+const FONT_CHECK: Check = {
+  invariantId: "plover/font-faces",
+  contract:
+    "Every web font swaps in and has a fallback face on a local font whose metric overrides keep the layout from shifting.",
+  fix: 'defineTheme({ fonts: { body: "m-plus-rounded-1c" } }) adds the font with its size-adjusted fallback face',
+};
 
 /** @hime5 plover.font-faces.metric-overrides */
 const METRIC_OVERRIDES: ReadonlySet<string> = new Set([
@@ -58,39 +68,52 @@ const familyOf = (properties: readonly FontFaceProperty[]): string =>
     Arr.findFirst((property) => property.type === "font-family"),
     Option.flatMap((property) => {
       if (Predicate.isString(property.value)) {
-        return Option.some(`"${property.value}"`);
+        return Option.some(property.value);
       }
       return Option.none();
     }),
     Option.getOrElse(() => UNNAMED),
   );
 
-const faceProblems = (file: string, { properties }: FontFaceRule): readonly string[] => {
-  const family = familyOf(properties);
-  const adjusted = pipe(
+/**
+ * @hime5 plover.font-faces.face
+ * @internal
+ */
+export interface Face {
+  readonly file: string;
+  readonly family: string;
+  readonly web: boolean;
+  readonly adjusted: boolean;
+  readonly display: Option.Option<string>;
+}
+
+/** @hime5 plover.font-faces.fallback-suffix */
+const FALLBACK_SUFFIX = " Fallback";
+
+const faceOf = (file: string, { properties }: FontFaceRule): Face => ({
+  file,
+  family: familyOf(properties),
+  web: pipe(
+    properties,
+    Arr.some(
+      (property) =>
+        property.type === "source" &&
+        pipe(
+          property.value,
+          Arr.some((source) => source.type === "url"),
+        ),
+    ),
+  ),
+  adjusted: pipe(
     properties,
     Arr.some((property) => Option.exists(customOf(property), (name) => METRIC_OVERRIDES.has(name))),
-  );
-  const display = displayOf(properties);
-  return [
-    ...Arr.filter(
-      [
-        `${file} declares @font-face for ${family} without size-adjust, so text shifts when the font arrives. Add size-adjust, ascent-override and descent-override that match the fallback font.`,
-      ],
-      () => !adjusted,
-    ),
-    ...Arr.filter(
-      [
-        `${file} declares @font-face for ${family} without font-display: swap or optional, so text stays hidden while the font loads.`,
-      ],
-      () => !Option.exists(display, (shown) => DISPLAYS.has(shown)),
-    ),
-  ];
-};
+  ),
+  display: displayOf(properties),
+});
 
 /** @internal */
-export const fontFaceProblems = (file: string, code: string): readonly string[] => {
-  const found: string[] = [];
+export const facesIn = (file: string, code: string): readonly Face[] => {
+  const found: Face[] = [];
   transform({
     filename: file,
     code: new TextEncoder().encode(code),
@@ -98,7 +121,7 @@ export const fontFaceProblems = (file: string, code: string): readonly string[] 
     visitor: {
       Rule: {
         "font-face": (rule): void => {
-          found.push(...faceProblems(file, rule.value));
+          found.push(faceOf(file, rule.value));
         },
       },
     },
@@ -106,9 +129,56 @@ export const fontFaceProblems = (file: string, code: string): readonly string[] 
   return found;
 };
 
+const fallbackFor =
+  (faces: readonly Face[]) =>
+  (face: Face): boolean =>
+    pipe(
+      faces,
+      Arr.some(
+        (other) =>
+          !other.web && other.adjusted && other.family === `${face.family}${FALLBACK_SUFFIX}`,
+      ),
+    );
+
+const swapping = (face: Face): boolean =>
+  Option.exists(face.display, (shown) => DISPLAYS.has(shown));
+
 /** @internal */
-export const fontReportsOf: (bundle: Readonly<Record<string, Output>>) => readonly string[] =
-  cssReports(fontFaceProblems);
+export const fontFaceProblems = (faces: readonly Face[]): readonly string[] => {
+  const web = pipe(
+    faces,
+    Arr.filter((face) => face.web),
+  );
+  const unmatched = pipe(
+    web,
+    Arr.filter((face) => !fallbackFor(faces)(face)),
+    Arr.dedupeWith((one, other) => one.family === other.family),
+    Arr.map(
+      (face) =>
+        `${face.file} declares @font-face for "${face.family}" without an @font-face "${face.family}${FALLBACK_SUFFIX}" that takes a local font and sets size-adjust, ascent-override and descent-override, so text shifts when the font arrives.`,
+    ),
+  );
+  const hidden = pipe(
+    web,
+    Arr.filter((face) => !swapping(face)),
+    Arr.map(
+      (face) =>
+        `${face.file} declares @font-face for "${face.family}" without font-display: swap or optional, so text stays hidden while the font loads.`,
+    ),
+  );
+  return [...unmatched, ...hidden];
+};
+
+const facesOfOutput = (output: Output): readonly Face[] =>
+  pipe(
+    cssOf(output),
+    Option.map((code) => facesIn(output.fileName, code)),
+    Option.getOrElse((): readonly Face[] => []),
+  );
+
+/** @internal */
+export const fontReportsOf = (bundle: Readonly<Record<string, Output>>): readonly string[] =>
+  fontFaceProblems(pipe(Rec.values(bundle), Arr.flatMap(facesOfOutput)));
 
 /** @internal */
 export const fontFaces = (): Plugin => ({
@@ -117,7 +187,7 @@ export const fontFaces = (): Plugin => ({
   generateBundle(_options, bundle): void {
     const reports = fontReportsOf(bundle);
     if (Arr.isReadonlyArrayNonEmpty(reports)) {
-      this.error(Arr.join(reports, "\n"));
+      this.error(checkReport(FONT_CHECK, "dist/client")(reports));
     }
   },
 });

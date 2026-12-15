@@ -6,7 +6,7 @@ import { findingsIn } from "./source-gate.ts";
 
 const invariantsOf = (code: string): Promise<readonly string[]> =>
   findingsIn(
-    { name: "flags", reach: "app", findings: expiredFlagFindings("2026-12-15") },
+    { name: "flags", contract: "", reach: "app", findings: expiredFlagFindings("2026-12-15") },
     "/app/src/flags.ts",
     code,
   ).pipe(Effect.map(Arr.map(({ invariantId }) => invariantId)), Effect.runPromise);

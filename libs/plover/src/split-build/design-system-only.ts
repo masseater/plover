@@ -429,6 +429,8 @@ export const paintsItself = (
  */
 export const designGate: Gate = {
   name: "plover:design-system-only",
+  contract:
+    "Pages use only the generated design system of @masseater.dev/plover/ui: no effect/ui/kit import, raw HTML element, .class() or hand-written stylesheet.",
   reach: "workspace",
   findings: designFindings,
   allowed: (file) =>

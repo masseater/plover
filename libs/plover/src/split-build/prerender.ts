@@ -16,7 +16,8 @@ import { Listing } from "#/model/index.ts";
 
 import { audited, sampled } from "./audited-pages.ts";
 import type { Audits, Sampled } from "./audited-pages.ts";
-import { BuildError } from "./build-error.ts";
+import { BuildError, checkReport } from "./build-error.ts";
+import type { Check } from "./build-error.ts";
 import { ogFonts, ogWritten } from "./og-images.ts";
 import { PSEUDO_QUERY, pageProblems, untranslatedIn } from "./page-checks.ts";
 import type { Checked } from "./page-checks.ts";
@@ -24,6 +25,14 @@ import { PRERENDER_LIST, linksOf, pagePath, written, writtenFile } from "./prere
 import type { PrerenderTarget } from "./prerender-paths.ts";
 import { running } from "./preview-site.ts";
 import type { Site } from "./preview-site.ts";
+
+/** @hime5 plover.page.check */
+const PAGE_CHECK: Check = {
+  invariantId: "plover/page",
+  contract:
+    "Every page plover renders passes WCAG 2.2 AA, shows only translated text and has a unique title and description.",
+  fix: "Change the page the problem names as it says, then build again.",
+};
 
 /** @hime5 plover.prerender.ok */
 const OK = 200;
@@ -65,6 +74,7 @@ export interface Prerendered {
   readonly written: readonly string[];
   readonly page: Readonly<Record<string, string>>;
   readonly ledger: (typeof Listing.Type)["ledger"];
+  readonly graph: unknown;
 }
 
 /** @hime5 plover.prerender.missing-probe */
@@ -139,7 +149,9 @@ const checkedPages = (
 ): Effect.Effect<void, BuildError> => {
   const problems = pageProblems([...checked, missing.checked]);
   if (Arr.isReadonlyArrayNonEmpty(problems)) {
-    return Effect.fail(BuildError.make({ message: Arr.join(problems, "\n") }));
+    return Effect.fail(
+      BuildError.make({ message: checkReport(PAGE_CHECK, "dist/client")(problems) }),
+    );
   }
   return Effect.void;
 };
@@ -246,7 +258,10 @@ export const prerender = (
   Effect.scoped(
     Effect.gen(function* pages() {
       const site = yield* running(target);
-      const { paths, page, published, guarded, ledger } = yield* listingFrom(site, target.base);
+      const { paths, page, published, guarded, ledger, graph } = yield* listingFrom(
+        site,
+        target.base,
+      );
       const kept = !guarded;
       const fonts = yield* Effect.when(
         ogFonts,
@@ -271,6 +286,7 @@ export const prerender = (
         ),
         page,
         ledger,
+        graph,
       };
     }),
   );

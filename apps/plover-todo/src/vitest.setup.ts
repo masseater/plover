@@ -1,11 +1,11 @@
 import { fileURLToPath } from "node:url";
 
+import { launchedBrowser } from "@masseater.dev/plover/harness";
 import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import { Array as Arr, Effect, FileSystem, Record as Rec, String as Str, pipe } from "effect";
 import type { PlatformError, Scope } from "effect";
 import { Miniflare } from "miniflare";
 import type { MiniflareOptions } from "miniflare";
-import { chromium } from "playwright-core";
 import { createBuilder } from "vite-plus";
 
 type AppWorker = NonNullable<MiniflareOptions["workers"]>[number];
@@ -96,12 +96,6 @@ const withTracedMiniflare = running(
   ),
 );
 
-/** @hime5 plover-todo.vitest-setup.with-browser */
-const withBrowser = Effect.acquireRelease(
-  Effect.promise(() => chromium.launch({ channel: "chrome" })),
-  (browser) => Effect.promise(() => browser.close()),
-);
-
 /** @hime5 plover-todo.vitest-setup.plover-todo */
 const environment = {
   appRoot: ROOT,
@@ -110,7 +104,7 @@ const environment = {
   running,
   withMiniflare,
   withTracedMiniflare,
-  withBrowser,
+  withBrowser: launchedBrowser,
 } as const;
 
 declare global {

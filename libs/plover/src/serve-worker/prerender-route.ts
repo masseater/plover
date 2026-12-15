@@ -3,8 +3,9 @@ import { Headers, HttpRouter, HttpServerRequest, HttpServerResponse } from "effe
 import type { HttpBody } from "effect/http";
 import { HtmlServer } from "effect/ui/html";
 
+import { appGraphOf } from "#/app-graph.ts";
 import { apps } from "#/implementations/index.ts";
-import { base } from "#/remotes/index.ts";
+import { base, services } from "#/remotes/index.ts";
 
 import { listingOf } from "./prerender-listing.ts";
 
@@ -20,14 +21,11 @@ const prerendering: Effect.Effect<boolean, never, HttpServerRequest.HttpServerRe
     Effect.map((request) => Headers.has(request.headers, HEADER)),
   );
 
-/** @hime5 plover.prerender-route.listing */
-const listing = listingOf(apps);
-
 const answered = (
   on: boolean,
 ): Effect.Effect<HttpServerResponse.HttpServerResponse, HttpBody.HttpBodyError> => {
   if (on) {
-    return HttpServerResponse.json(listing);
+    return HttpServerResponse.json({ ...listingOf(apps), graph: appGraphOf(base, apps, services) });
   }
   return Effect.succeed(HttpServerResponse.empty({ status: NOT_FOUND }));
 };

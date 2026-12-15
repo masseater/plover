@@ -5,12 +5,12 @@ import type { HttpClient } from "effect/http";
 import { APP, exists } from "./app-files.ts";
 import { BuildError } from "./build-error.ts";
 import { measuredOutput } from "./build-telemetry.ts";
+import { listingWritten } from "./graph-file.ts";
 import { HEADERS_FILE, headersWritten } from "./headers-file.ts";
 import { iconsWritten } from "./icons.ts";
 import { limitProblems } from "./platform-limits.ts";
 import type { Asset } from "./platform-limits.ts";
 import { prerender } from "./prerender.ts";
-import { publishedRoutesChecked } from "./published-routes.ts";
 
 /** @hime5 plover.static-output.not-assets */
 const NOT_ASSETS = [HEADERS_FILE, "_redirects", ".assetsignore"];
@@ -90,8 +90,8 @@ export const staticOutput = (
   Effect.gen(function* output() {
     if (yield* exists(built.root, APP)) {
       yield* iconsWritten(built.root, built.client);
-      const { page, ledger } = yield* prerender(built);
-      yield* publishedRoutesChecked(built.root, ledger);
+      const { page, ledger, graph } = yield* prerender(built);
+      yield* listingWritten(built.root, { ledger, graph });
       yield* headersWritten(built.client, built.base, page);
     }
     yield* withinLimits(built);

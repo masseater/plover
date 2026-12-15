@@ -166,13 +166,21 @@ export const currentLocale = (): Option.Option<ShownLocale> =>
   );
 
 /** @internal */
+export const documentLangOf = (shown: ShownLocale, defaultLocale: ShownLocale): string => {
+  if (shown === PSEUDO_LOCALE) {
+    return `${defaultLocale}-${PSEUDO_LOCALE}`;
+  }
+  return shown;
+};
+
+/** @internal */
 export const setPageLocale = (locales: readonly ShownLocale[], fallback: ShownLocale): void => {
   const { lang } = document.documentElement;
   const candidates: readonly ShownLocale[] = [PSEUDO_LOCALE, ...locales];
   setBrowserLocale(
     pipe(
       candidates,
-      Arr.findFirst((locale) => locale === lang),
+      Arr.findFirst((locale) => documentLangOf(locale, fallback) === lang),
       Option.getOrElse(() => fallback),
     ),
   );

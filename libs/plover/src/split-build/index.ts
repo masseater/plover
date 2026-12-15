@@ -2,3 +2,13 @@ export { runBrowserImportsCheck } from "./browser-imports.ts";
 export { plugin } from "./vite-plugins.ts";
 /** @internal */
 export { CLIENT_SOURCEMAPS } from "./hidden-maps.ts";
+/** @internal */
+export { accessibilityProblems } from "./accessibility.ts";
+/** @internal */
+export { PloverDiagnostic, diagnosticsText } from "./build-error.ts";
+/** @internal */
+export type { Check } from "./build-error.ts";
+/** @internal */
+export { GRAPH_FILE } from "./graph-file.ts";
+/** @internal */
+export { checkedPage, untranslatedIn } from "./page-checks.ts";

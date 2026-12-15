@@ -60,6 +60,7 @@ export const expiredFlagFindings =
 /** @internal */
 export const expiredFlagGate = (): Gate => ({
   name: "plover:expired-flags",
+  contract: "Every feature flag and the code it guards is removed by its expiresOn date.",
   reach: "app",
   servers: true,
   findings: expiredFlagFindings(DateTime.formatIsoDateUtc(DateTime.nowUnsafe())),

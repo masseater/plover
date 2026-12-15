@@ -95,6 +95,14 @@ const classesIn =
 const NONE_SEEN: ReadonlySet<SchemaAST.AST> = new Set();
 
 /** @internal */
+export const dataClassesOf = (schema: Schema.Top): readonly DataClass[] =>
+  pipe(
+    [schema.ast, SchemaAST.toEncoded(schema.ast)],
+    Arr.flatMap(classesIn(NONE_SEEN)),
+    Arr.dedupe,
+  );
+
+/** @internal */
 export const holdsSecret = (schema: Schema.Top): boolean =>
   pipe(
     [schema.ast, SchemaAST.toEncoded(schema.ast)],

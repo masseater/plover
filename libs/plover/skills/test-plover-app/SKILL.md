@@ -25,6 +25,7 @@ The sample app's test and the test environment that its `vitest.setup.ts` puts o
 - The Worker renders the page, and an unknown path answers 404.
 - A click in the browser runs a command at `<base>_api/<key>` and changes the page, which proves hydration.
 - The browser's spans and the Worker's spans of one click are linked by the trace ID.
+- Every service and every screen keeps plover's invariants in every state, which the oracle below proves.
 
 ## Rules
 
@@ -36,6 +37,32 @@ The sample app's test and the test environment that its `vitest.setup.ts` puts o
 - Set a long `testTimeout`, such as `120_000`. One browser run takes tens of seconds.
 - Test server code that uses D1 or R2 against the real bindings that Miniflare gives, from the d1-test workspace.
 - Report which assertions ran. If Chrome or Miniflare cannot run in the environment, say that the end-to-end check is not verified. A build does not replace it.
+
+## The oracle
+
+Every app with pages has `src/oracle.test.ts` next to its `app.ts`. `verifyPloverApp` from `@masseater.dev/plover/harness` takes the workspace and the app, builds the workspace, fails when the built Worker does not serve that app, serves the build in Miniflare, reads `dist/plover-graph.json`, and fails with one JSON line per broken invariant:
+
+- Every service that is not public refuses a visitor with 401 or 403 as a problem, every command refuses another site with 403, broken JSON answers 400, no generated input answers 500, and a command sent again with its `Idempotency-Key` gets the same answer and 422 with other arguments.
+- Every route, in each locale and `x-pseudo`, in light and dark, while ready, loading and failed, on a 320px screen, throws no browser error, breaks no CSP, does not scroll sideways, passes axe-core `wcag22aa`, has a title, a description and one `h1`, and shows only catalog text in `x-pseudo`. A route with parameters is checked on one of its static pages, chosen by the seed, and a static page only in its default locale.
+
+```ts
+import { fileURLToPath } from "node:url";
+
+import { verifyPloverApp } from "@masseater.dev/plover/harness";
+import { expect, test } from "vite-plus/test";
+
+import { app } from "./app.ts";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+
+test("every service and every screen passes plover's oracle", { timeout: 1_800_000 }, () =>
+  expect(verifyPloverApp({ root: ROOT, app })).resolves.toBeUndefined(),
+);
+```
+
+The run picks a seed, an edge instant and a time zone, and a failure ends with `PLOVER_SEED=<n>`; set that variable to replay it. Pass `worker` to add Miniflare bindings, `prepare` to fill them, and `knownDefects` only for a service that dies on purpose, with the reason.
+
+Server code that reads the clock, randomness or the network runs in a unit test under `seeded(scenario)`, which puts the clock at the scenario's instant, its time zone and a seeded `Random` around the effect, and `faulty(client)` or `faultyHttpClient`, which answer some calls late, with 429 or 503, or cut them.
 
 ## Workers that alchemy bundles from `main`
 

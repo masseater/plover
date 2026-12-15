@@ -5,6 +5,15 @@ import { Array as Arr, Effect, Number as Num, Order, Record as Rec, pipe } from 
 import type { Plugin } from "vite-plus";
 
 import { CLIENT } from "./build-app.ts";
+import { checkReport } from "./build-error.ts";
+import type { Check } from "./build-error.ts";
+
+/** @hime5 plover.bundle-budget.check */
+const BUDGET_CHECK: Check = {
+  invariantId: "plover/bundle-budget",
+  contract: "Each JavaScript chunk the browser loads stays within its gzip budget.",
+  fix: "Load the heavy part with a dynamic import() so it leaves the first chunk, or remove what the page does not use.",
+};
 
 /** @hime5 plover.bundle-budget.kib */
 const KIB = 1024;
@@ -97,7 +106,7 @@ export const bundleBudget = (): Plugin => ({
   generateBundle(_options, bundle): Promise<void> {
     const failed = (problems: readonly string[]): void => {
       if (Arr.isReadonlyArrayNonEmpty(problems)) {
-        this.error(Arr.join(problems, "\n"));
+        this.error(checkReport(BUDGET_CHECK, "dist/client")(problems));
       }
     };
     return budgetProblems(bundle).pipe(Effect.map(failed), Effect.runPromise);

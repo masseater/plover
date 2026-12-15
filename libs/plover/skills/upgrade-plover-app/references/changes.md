@@ -6,6 +6,31 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## App code reads time, randomness and the network through Effect, and every UI app passes the oracle
+
+The build fails on `Date.now()`, `new Date()` without arguments, `Math.random()`, `crypto.randomUUID()`, a global `fetch`, `setTimeout` and `setInterval` in app code, also when called through `globalThis`, `self` or `window`. Every failure of a plover build check is now one JSON line per problem with `invariantId`, `file`, `line`, `column`, `problem`, `expectedContract` and `fixExample`. A web font needs a face named `"<family> Fallback"` on a local font with `size-adjust`, `ascent-override` and `descent-override`; the theme's fonts carry it. A page in `x-pseudo` carries `lang="<default locale>-x-pseudo"`. A request is the owner's local call when the host of its URL is local, not its `Host` header. Each app with pages has a `src/oracle.test.ts` next to its `app.ts` that runs `verifyPloverApp` with the workspace and that app.
+
+Old form:
+
+```ts no-check
+const now = Date.now();
+const id = crypto.randomUUID();
+const answer = yield * Effect.promise(() => fetch(url));
+```
+
+New form:
+
+```ts no-check
+const now = yield * Clock.currentTimeMillis;
+const id = yield * Random.nextUUIDv4;
+const answer = yield * (yield * HttpClient.HttpClient).get(url);
+```
+
+1. Replace each call that the `plover:determinism` lines name with the `fixExample` they give.
+2. Read build failures as JSON lines, such as with `jq .invariantId`, in scripts that matched their text.
+3. Give the first image of every list that opens a page `priority: "high"`.
+4. Add `src/oracle.test.ts` as in <skill:@masseater.dev/plover#test-plover-app>, list in `knownDefects` only services that die on purpose, and fix every other finding.
+
 ## Commands name what they invalidate, D1 for people declares its lifecycle, and the build checks speed and URLs
 
 Every `Command.Service` takes `invalidates`, `scopedD1Layer` takes one options object with `lifecycle`, and `safeHttpClient` takes `hosts`. The build fails on `console` in app code, on an expired `defineFlag`, on a script over its gzipped budget, on an `@font-face` without fallback metrics, on a `<video>`, `<iframe>` or outer `<svg>` without a size, on a first image in `<main>` without `fetchpriority="high"`, and in a public app on a published route that is neither served nor redirected nor gone.

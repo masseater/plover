@@ -128,6 +128,8 @@ export const sinkFindings = (program: ESTree.Program): readonly Finding[] => {
  */
 export const domSinkGate: Gate = {
   name: "plover:dom-sinks",
+  contract:
+    "Code never writes HTML or script text into the DOM; pages are built from plover's UI parts.",
   reach: "workspace",
   findings: sinkFindings,
 };

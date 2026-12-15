@@ -116,7 +116,8 @@ const unsupportedReason = (service: unknown): Option.Option<string> => {
   return Option.none();
 };
 
-const supportedShape = (service: Readonly<{ success: unknown }>): Shape => {
+/** @internal */
+export const supportedShape = (service: Readonly<{ success: unknown }>): Shape => {
   if (isStreamQuery(service) || isStreamCommand(service)) {
     return "stream";
   }

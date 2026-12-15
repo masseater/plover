@@ -38,6 +38,7 @@ export const consoleFindings = (program: ESTree.Program): readonly Finding[] => 
  */
 export const rawConsoleGate: Gate = {
   name: "plover:raw-console",
+  contract: "App code logs through Effect's logger, which plover traces and redacts.",
   reach: "app",
   servers: true,
   findings: consoleFindings,

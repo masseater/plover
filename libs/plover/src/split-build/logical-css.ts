@@ -3,6 +3,16 @@ import { transform } from "lightningcss";
 import type { Declaration } from "lightningcss";
 import type { Plugin } from "vite-plus";
 
+import { checkReport } from "./build-error.ts";
+import type { Check } from "./build-error.ts";
+
+/** @hime5 plover.logical-css.check */
+const LOGICAL_CHECK: Check = {
+  invariantId: "plover/logical-css",
+  contract: "Stylesheets use logical properties so pages lay out in every writing direction.",
+  fix: "Write margin-inline-start instead of margin-left, inset-inline-end instead of right, and so on.",
+};
+
 /** @hime5 plover.logical-css.logical */
 const LOGICAL: Readonly<Record<string, string>> = {
   "margin-left": "margin-inline-start",
@@ -121,15 +131,15 @@ const message = (file: string, found: readonly Physical[]): string =>
  */
 export type Output = Readonly<{ type: string; fileName: string; source?: unknown }>;
 
-const cssOf = (output: Output): Option.Option<string> => {
+/** @internal */
+export const cssOf = (output: Output): Option.Option<string> => {
   if (output.type === "asset" && Str.endsWith(CSS_EXTENSION)(output.fileName)) {
     return Option.some(String(output.source));
   }
   return Option.none();
 };
 
-/** @internal */
-export const cssReports =
+const cssReports =
   (check: (file: string, code: string) => readonly string[]) =>
   (bundle: Readonly<Record<string, Output>>): readonly string[] =>
     pipe(
@@ -161,7 +171,7 @@ export const logicalCss = (): Plugin => ({
   generateBundle(_options, bundle): void {
     const reports = reportsOf(bundle);
     if (Arr.isReadonlyArrayNonEmpty(reports)) {
-      this.error(Arr.join(reports, "\n"));
+      this.error(checkReport(LOGICAL_CHECK, "dist/client")(reports));
     }
   },
 });

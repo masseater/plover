@@ -8,7 +8,7 @@ import type { Principal } from "#/access.ts";
 import { ACCESS_HEADER, accessSettings, accessVerified, remoteKeys } from "./access-check.ts";
 import { isAllowed, loginSettings } from "./login-auth.ts";
 import type { LoginSettings } from "./login-auth.ts";
-import { isLocal } from "./private-gate.ts";
+import { arrivalHost, isLocal } from "./private-gate.ts";
 import { requestUrl, sessionEmail } from "./sign-in-page.ts";
 
 /** @hime5 plover.principal-layer.request */
@@ -63,7 +63,7 @@ const clientOf = (request: Request): string => request.headers[CLIENT_IP] ?? "lo
 
 const principalOf = (request: Request): Effect.Effect<Principal> =>
   Effect.gen(function* resolve() {
-    if (isLocal(request.headers["host"] ?? "")) {
+    if (isLocal(arrivalHost(request))) {
       return Principals.cases.Owner.make({ via: "local" });
     }
     const accessed = yield* throughAccess(request);

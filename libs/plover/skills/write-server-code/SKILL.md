@@ -283,6 +283,10 @@ The build says how to fix it. Export the layer as `export const AddTodoLive = Ad
 
 The browser bundle contains the declaration module. Put keys and tokens only in `*.server.ts` files and in Worker bindings.
 
+### HIGH: Reading the clock, randomness or the network directly
+
+The build fails on `Date.now()`, `new Date()`, `Math.random()`, `crypto.randomUUID()`, `fetch`, `setTimeout` and `setInterval` in app code, because a seed cannot replay them. Read `Clock.currentTimeMillis` or `DateTime.now`, draw with `Random`, call `HttpClient`, and wait with `Effect.sleep` or a `Schedule`.
+
 ### MEDIUM: Adding fetch calls or API routes for the same work
 
 plover already serves every query and command at `<base>_api/<key>`. A second endpoint is a second source of truth for the same types. When something other than the app's own browser must call the Worker, add an HTTP route to the `http` option of `server` instead.

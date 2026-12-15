@@ -74,6 +74,12 @@ export type { DateTimeOptions } from "./format.ts";
 /** @internal */
 export { isMultilingual } from "./catalog.ts";
 /** @internal */
-export { UiExecutor, currentLocale, localizedExecutor, setPageLocale } from "./locale.ts";
+export {
+  UiExecutor,
+  currentLocale,
+  documentLangOf,
+  localizedExecutor,
+  setPageLocale,
+} from "./locale.ts";
 /** @internal */
 export { PSEUDO_CLOSE, PSEUDO_OPEN } from "./pseudo.ts";

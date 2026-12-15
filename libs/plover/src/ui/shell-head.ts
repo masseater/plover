@@ -4,7 +4,7 @@ import type { View } from "effect/ui";
 import { HtmlHead } from "effect/ui/html";
 import type { Html } from "effect/ui/html";
 
-import { isMultilingual, currentLocale, directionOf } from "#/i18n/index.ts";
+import { currentLocale, directionOf, documentLangOf, isMultilingual } from "#/i18n/index.ts";
 import type { Localization, ShownLocale } from "#/i18n/index.ts";
 import type { PageHead, RoutesOf, Site, Visibility } from "#/model/index.ts";
 import { ogImageOf } from "#/og-image.ts";
@@ -65,7 +65,7 @@ const siteEntries = ({
   i18n: Localization;
   base: string;
 }>): readonly HtmlHead.Entry[] => [
-  HtmlHead.lang(shownLocale(i18n)),
+  HtmlHead.lang(documentLangOf(shownLocale(i18n), i18n.defaultLocale)),
   HtmlHead.dir(directionOf(shownLocale(i18n))),
   HtmlHead.meta({ name: "theme-color", content: backgroundOf(theme) }),
   HtmlHead.meta({ name: "color-scheme", content: theme.colorScheme }),

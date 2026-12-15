@@ -7,7 +7,7 @@ import { base } from "#/remotes/index.ts";
 import { ACCESS_HEADER, accessSettings, remoteKeys } from "./access-check.ts";
 import type { Fetch } from "./declaration.ts";
 import { loginSettings } from "./login-auth.ts";
-import { Verdicts, verdictOf } from "./private-gate.ts";
+import { Verdicts, arrivalHost, verdictOf } from "./private-gate.ts";
 import type { LoginGate } from "./private-gate.ts";
 import { problemAnswer } from "./problem-details.ts";
 import {
@@ -95,7 +95,7 @@ const privateGuarded =
       const login = yield* loginGate(page, request, url);
       const access = yield* accessSettings;
       const arrival = {
-        host: request.headers["host"] ?? "",
+        host: arrivalHost(request),
         path: url.pathname,
         token: Option.fromNullishOr(request.headers[ACCESS_HEADER]),
       };

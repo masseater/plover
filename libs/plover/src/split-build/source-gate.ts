@@ -5,6 +5,7 @@ import type { FileSystem, Path } from "effect";
 import type { Plugin } from "vite-plus";
 import type { ESTree } from "vite/rolldown/utils";
 
+import { diagnosticsText } from "./build-error.ts";
 import { run } from "./load-sources.ts";
 import { parseSource } from "./parse-source.ts";
 
@@ -25,6 +26,7 @@ export interface Finding {
  */
 export interface Gate {
   readonly name: string;
+  readonly contract: string;
   readonly reach: "app" | "workspace";
   readonly servers?: true;
   readonly findings: (program: ESTree.Program, code: string) => readonly Finding[];
@@ -58,13 +60,13 @@ const excludedBy = (gate: Gate): readonly string[] => {
 /** @hime5 plover.source-gate.first-line */
 const FIRST_LINE = 1;
 
-const placeOf = (code: string, at: number): string => {
+const placeOf = (code: string, at: number): Readonly<{ line: number; column: number }> => {
   const lines = Str.split("\n")(Str.takeLeft(at)(code));
   const column = Option.match(Arr.last(lines), {
     onNone: () => FIRST_LINE,
     onSome: (line) => line.length + FIRST_LINE,
   });
-  return `${lines.length.toString()}:${column.toString()}`;
+  return { line: lines.length, column };
 };
 
 /** @hime5 plover.source-gate.plover-package */
@@ -78,15 +80,22 @@ const gated = (gate: Gate, root: string, id: string): boolean => {
 };
 
 /** @internal */
-export const reportOf = (file: string, code: string, findings: readonly Finding[]): string =>
-  pipe(
-    findings,
-    Arr.map(
-      ({ invariantId, at, problem, fix }) =>
-        `${file}:${placeOf(code, at)} [${invariantId}] ${problem} ${fix}`,
-    ),
-    Arr.join("\n"),
-  );
+export const reportOf =
+  (gate: Gate) =>
+  (file: string, code: string, findings: readonly Finding[]): string =>
+    diagnosticsText(
+      pipe(
+        findings,
+        Arr.map(({ invariantId, at, problem, fix }) => ({
+          invariantId,
+          file,
+          ...placeOf(code, at),
+          problem,
+          expectedContract: gate.contract,
+          fixExample: fix,
+        })),
+      ),
+    );
 
 /** @internal */
 export const findingsIn = (
@@ -107,7 +116,7 @@ export const sourceGate = (gate: Gate): Plugin => ({
         return Promise.resolve();
       }
       const report = (findings: readonly Finding[]) => (): never =>
-        this.error(reportOf(id, code, findings));
+        this.error(reportOf(gate)(id, code, findings));
       const fail = (findings: readonly Finding[]): Effect.Effect<void> => {
         const found = Effect.succeed(Arr.isReadonlyArrayNonEmpty(findings));
         return Effect.sync(report(findings)).pipe(Effect.when(found), Effect.asVoid);

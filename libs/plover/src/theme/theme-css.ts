@@ -14,6 +14,7 @@ import type {
   Theme,
   TonePair,
 } from "./define-theme.ts";
+import { fallbackFaces, fontStackOf } from "./font-stacks.ts";
 
 /** @hime5 plover.theme-css.radius */
 const RADIUS: Readonly<Record<Radius, string>> = {
@@ -37,20 +38,6 @@ const SPACING: Readonly<Record<Density, readonly string[]>> = {
   compact: ["0.125rem", "0.25rem", "0.5rem", "0.875rem", "1.5rem"],
   default: ["0.25rem", "0.5rem", "1rem", "1.5rem", "2.5rem"],
   comfortable: ["0.375rem", "0.75rem", "1.25rem", "2rem", "3.25rem"],
-};
-
-/** @hime5 plover.theme-css.font-stacks */
-const STACKS: Readonly<Record<FontName, string>> = {
-  system: "system-ui, sans-serif",
-  "noto-sans-jp": '"Noto Sans JP Variable", system-ui, sans-serif',
-  "zen-kaku-gothic-new": '"Zen Kaku Gothic New", system-ui, sans-serif',
-  "biz-udpgothic": '"BIZ UDPGothic", system-ui, sans-serif',
-  "m-plus-rounded-1c": '"M PLUS Rounded 1c", system-ui, sans-serif',
-  "shippori-mincho-b1": '"Shippori Mincho B1", ui-serif, serif',
-  "dela-gothic-one": '"Dela Gothic One", system-ui, sans-serif',
-  dotgothic16: '"DotGothic16", system-ui, sans-serif',
-  "ibm-plex-mono": '"IBM Plex Mono", ui-monospace, monospace',
-  "roboto-flex": '"Roboto Flex Variable", system-ui, sans-serif',
 };
 
 /** @hime5 plover.theme-css.mono-stack */
@@ -157,7 +144,7 @@ const monoStack = (name: FontName): string => {
   if (name === "system") {
     return MONO;
   }
-  return STACKS[name];
+  return fontStackOf(name);
 };
 
 const shapeVariables = (theme: Theme): readonly string[] => [
@@ -166,8 +153,8 @@ const shapeVariables = (theme: Theme): readonly string[] => [
     SIZES,
     Arr.map((name, index) => `--ds-space-${name}: ${SPACING[theme.density][index] ?? "0"};`),
   ),
-  `--ds-font-body: ${STACKS[theme.fonts.body]};`,
-  `--ds-font-display: ${STACKS[theme.fonts.display]};`,
+  `--ds-font-body: ${fontStackOf(theme.fonts.body)};`,
+  `--ds-font-display: ${fontStackOf(theme.fonts.display)};`,
   `--ds-font-mono: ${monoStack(theme.fonts.mono)};`,
   `--ds-heading-weight: ${WEIGHTS[theme.headingWeight]};`,
   ...pipe(
@@ -228,6 +215,7 @@ export const themeVariables = (theme: Theme): string => {
       "}",
       ...schemeClasses(scheme),
       ...toneRules(theme),
+      ...fallbackFaces(theme),
     ],
     "\n",
   );

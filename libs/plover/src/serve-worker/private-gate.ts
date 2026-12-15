@@ -1,4 +1,5 @@
 import { Array as Arr, Data, Effect, Option, String as Str, pipe } from "effect";
+import type { HttpServerRequest } from "effect/http";
 
 import { accessVerified } from "./access-check.ts";
 import type { AccessSettings, KeysOf } from "./access-check.ts";
@@ -77,6 +78,14 @@ export interface Gate {
   readonly login: Option.Option<LoginGate>;
   readonly keysOf: KeysOf;
 }
+
+/** @internal */
+export const arrivalHost = (request: HttpServerRequest.HttpServerRequest): string => {
+  if (URL.canParse(request.originalUrl)) {
+    return new URL(request.originalUrl).host;
+  }
+  return request.headers["host"] ?? "";
+};
 
 /** @internal */
 export const isLocal = (host: string): boolean => {

@@ -1,0 +1,347 @@
+import { Array as Arr, Effect, Random, String as Str, pipe } from "effect";
+import type { Browser, BrowserContext, Page, Route } from "playwright-core";
+
+import type { AppGraphOf } from "#/app-graph.ts";
+import { PSEUDO_LOCALE } from "#/i18n/index.ts";
+import { accessibilityProblems, checkedPage, untranslatedIn } from "#/split-build/index.ts";
+import type { Check } from "#/split-build/index.ts";
+
+import { findingOf } from "./findings.ts";
+import type { Finding } from "./findings.ts";
+import type { Scenario } from "./seeded-runtime.ts";
+
+/** @hime5 plover.harness.ui-oracle.states */
+const STATES = ["ready", "loading", "failed"] as const;
+
+type State = (typeof STATES)[number];
+
+type Scheme = AppGraphOf["apps"][number]["colorSchemes"][number];
+
+/** @hime5 plover.harness.ui-oracle.cell */
+interface Cell {
+  readonly path: string;
+  readonly lang: string;
+  readonly scheme: Scheme;
+  readonly state: State;
+}
+
+/** @hime5 plover.harness.ui-oracle.seen */
+interface Seen {
+  readonly html: string;
+  readonly errors: readonly string[];
+  readonly violations: readonly string[];
+  readonly overflowing: boolean;
+}
+
+/** @hime5 plover.harness.ui-oracle.narrowest */
+const NARROWEST = { width: 320, height: 720 };
+
+/** @hime5 plover.harness.ui-oracle.settle-ms */
+const SETTLE_MS = 5000;
+
+/** @hime5 plover.harness.ui-oracle.unavailable */
+const UNAVAILABLE = 503;
+
+/** @hime5 plover.harness.ui-oracle.violations-key */
+const VIOLATIONS_KEY = "__ploverViolations";
+
+/** @hime5 plover.harness.ui-oracle.collect-violations */
+const COLLECT_VIOLATIONS = `globalThis.${VIOLATIONS_KEY} = []; document.addEventListener("securitypolicyviolation", (event) => globalThis.${VIOLATIONS_KEY}.push(event.violatedDirective + " " + event.blockedURI));`;
+
+/** @hime5 plover.harness.ui-oracle.read-violations */
+const READ_VIOLATIONS = `globalThis.${VIOLATIONS_KEY} ?? []`;
+
+/** @hime5 plover.harness.ui-oracle.read-overflow */
+const READ_OVERFLOW = "document.documentElement.scrollWidth > document.documentElement.clientWidth";
+
+/** @hime5 plover.harness.ui-oracle.failed-body */
+const FAILED_BODY = '{"type":"about:blank","title":"Service Unavailable","status":503}';
+
+/** @hime5 plover.harness.ui-oracle.page-error-check */
+const PAGE_ERROR_CHECK: Check = {
+  invariantId: "plover:oracle/page-error",
+  contract:
+    "No screen throws an uncaught error in the browser, whatever its data, language or color scheme",
+  fix: "Show a failed query through FailedState instead of letting it throw",
+};
+
+/** @hime5 plover.harness.ui-oracle.csp-check */
+const CSP_CHECK: Check = {
+  invariantId: "plover:oracle/csp",
+  contract: "No screen breaks the page's Content Security Policy",
+  fix: "Declare the source in the app's csp, or load it through plover",
+};
+
+/** @hime5 plover.harness.ui-oracle.overflow-check */
+const OVERFLOW_CHECK: Check = {
+  invariantId: "plover:oracle/overflow",
+  contract: "No screen scrolls sideways on a 320px wide screen",
+  fix: "Lay the screen out with the layout parts of @masseater.dev/plover/ui",
+};
+
+/** @hime5 plover.harness.ui-oracle.accessibility-check */
+const ACCESSIBILITY_CHECK: Check = {
+  invariantId: "plover:oracle/accessibility",
+  contract: "Every screen in every state, language and color scheme passes axe-core wcag22aa",
+  fix: "Use the parts of @masseater.dev/plover/ui, which carry their labels and contrast",
+};
+
+/** @hime5 plover.harness.ui-oracle.page-check */
+const PAGE_CHECK: Check = {
+  invariantId: "plover:oracle/page",
+  contract: "Every screen has a title, a description and one h1",
+  fix: "Give the route a head in the app's pages",
+};
+
+/** @hime5 plover.harness.ui-oracle.untranslated-check */
+const UNTRANSLATED_CHECK: Check = {
+  invariantId: "plover:oracle/untranslated",
+  contract: "Every text shown in the x-pseudo locale comes from the app's catalog",
+  fix: 'messages.text("greeting", { name })',
+};
+
+const isRemoteCall = (url: URL): boolean =>
+  pipe(url.pathname, Str.includes("/_api/")) || pipe(url.pathname, Str.endsWith("/_rpc"));
+
+const held = (): Promise<void> => Promise.resolve();
+
+const failed = (route: Route): Promise<void> =>
+  route.fulfill({
+    status: UNAVAILABLE,
+    contentType: "application/problem+json",
+    body: FAILED_BODY,
+  });
+
+const idle = (page: Page): Effect.Effect<void> =>
+  Effect.tryPromise({
+    try: () => page.waitForLoadState("networkidle", { timeout: SETTLE_MS }),
+    catch: (): "unsettled" => "unsettled",
+  }).pipe(Effect.ignore);
+
+/** @hime5 plover.harness.ui-oracle.routed */
+const ROUTED: Readonly<Record<State, (page: Page) => Effect.Effect<void>>> = {
+  ready: () => Effect.void,
+  loading: (page) => Effect.promise(() => page.route(isRemoteCall, held)).pipe(Effect.asVoid),
+  failed: (page) => Effect.promise(() => page.route(isRemoteCall, failed)).pipe(Effect.asVoid),
+};
+
+/** @hime5 plover.harness.ui-oracle.settled */
+const SETTLED: Readonly<Record<State, (page: Page) => Effect.Effect<void>>> = {
+  ready: (page) => idle(page),
+  loading: () => Effect.void,
+  failed: (page) => idle(page),
+};
+
+const urlOf = (origin: URL, cell: Cell): string => {
+  const url = new URL(cell.path, origin);
+  url.searchParams.set("lang", cell.lang);
+  return url.href;
+};
+
+const opened = (
+  context: BrowserContext,
+): Effect.Effect<Readonly<{ page: Page; errors: string[] }>> =>
+  Effect.promise(() => context.newPage()).pipe(
+    Effect.map((page) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => {
+        errors.push(error.message);
+      });
+      return { page, errors };
+    }),
+  );
+
+const seenIn = (context: BrowserContext, origin: URL, cell: Cell): Effect.Effect<Seen> =>
+  Effect.gen(function* seen() {
+    const { page, errors } = yield* opened(context);
+    yield* Effect.promise(() => page.addInitScript(COLLECT_VIOLATIONS));
+    yield* ROUTED[cell.state](page);
+    yield* Effect.promise(() => page.goto(urlOf(origin, cell), { waitUntil: "domcontentloaded" }));
+    yield* SETTLED[cell.state](page);
+    const html = yield* Effect.promise(() => page.content());
+    const violations = yield* Effect.promise((): Promise<readonly string[]> =>
+      page.evaluate(READ_VIOLATIONS),
+    );
+    const overflowing = yield* Effect.promise((): Promise<boolean> => page.evaluate(READ_OVERFLOW));
+    yield* Effect.promise(() => page.close());
+    return { html, errors, violations, overflowing };
+  });
+
+const labelOf = (cell: Cell): string =>
+  `${cell.path}?lang=${cell.lang} [${cell.scheme}, ${cell.state}]`;
+
+const browserFindings = (label: string, seen: Seen): readonly Finding[] => [
+  ...pipe(seen.errors, Arr.map(findingOf(PAGE_ERROR_CHECK, label))),
+  ...pipe(seen.violations, Arr.map(findingOf(CSP_CHECK, label))),
+  ...pipe(
+    [seen.overflowing],
+    Arr.filter(Boolean),
+    Arr.map(() => findingOf(OVERFLOW_CHECK, label)(`${label} is wider than 320px`)),
+  ),
+];
+
+const cellFindings = (
+  context: BrowserContext,
+  origin: URL,
+  cell: Cell,
+): Effect.Effect<readonly Finding[]> =>
+  Effect.gen(function* checked() {
+    const label = labelOf(cell);
+    const seen = yield* seenIn(context, origin, cell);
+    const accessibility = yield* accessibilityProblems(label, seen.html);
+    const untranslated = pipe(
+      [cell.lang],
+      Arr.filter((lang) => lang === PSEUDO_LOCALE),
+      Arr.flatMap(() => untranslatedIn(label, seen.html)),
+    );
+    return [
+      ...browserFindings(label, seen),
+      ...pipe(accessibility, Arr.map(findingOf(ACCESSIBILITY_CHECK, label))),
+      ...pipe(checkedPage(label, seen.html).problems, Arr.map(findingOf(PAGE_CHECK, label))),
+      ...pipe(untranslated, Arr.map(findingOf(UNTRANSLATED_CHECK, label))),
+    ];
+  });
+
+type App = AppGraphOf["apps"][number];
+
+const segmentsOf = Str.split("/");
+
+const isParam = Str.startsWith(":");
+
+const matches =
+  (route: string) =>
+  (path: string): boolean => {
+    const wanted = segmentsOf(route);
+    const given = segmentsOf(path);
+    return (
+      wanted.length === given.length &&
+      pipe(
+        Arr.zip(wanted, given),
+        Arr.every(([part, value]) => isParam(part) || part === value),
+      )
+    );
+  };
+
+/** @hime5 plover.harness.ui-oracle.site */
+interface Site {
+  readonly app: App;
+  readonly staticPages: ReadonlySet<string>;
+}
+
+const pathFor =
+  ({ app, staticPages }: Site) =>
+  (route: string): Effect.Effect<readonly string[]> => {
+    if (!Str.includes(":")(route)) {
+      return Effect.succeed([route]);
+    }
+    const candidates = pipe(
+      [...app.prerendered, ...staticPages],
+      Arr.dedupe,
+      Arr.filter(matches(route)),
+    );
+    return Random.choice(candidates).pipe(
+      Effect.map(Arr.of),
+      Effect.orElseSucceed((): readonly string[] => []),
+    );
+  };
+
+const pathsOf = (site: Site): Effect.Effect<readonly string[]> =>
+  Effect.forEach(
+    pipe(
+      site.app.routes,
+      Arr.map(({ path }) => path),
+      Arr.filter((path) => !Str.includes("*")(path)),
+    ),
+    pathFor(site),
+    { concurrency: 1 },
+  ).pipe(Effect.map(Arr.flatten));
+
+const langsOf = ({ app, staticPages }: Site, path: string): readonly string[] => {
+  if (staticPages.has(path)) {
+    return [app.defaultLocale];
+  }
+  return [...app.locales, PSEUDO_LOCALE];
+};
+
+const variantsOf =
+  (site: Site) =>
+  (path: string): readonly Cell[] =>
+    pipe(
+      langsOf(site, path),
+      Arr.flatMap((lang) =>
+        pipe(
+          site.app.colorSchemes,
+          Arr.flatMap((scheme) =>
+            pipe(
+              STATES,
+              Arr.map((state) => ({ path, lang, scheme, state })),
+            ),
+          ),
+        ),
+      ),
+    );
+
+const cellsOf =
+  (staticPages: ReadonlySet<string>) =>
+  (app: App): Effect.Effect<readonly Cell[]> => {
+    const site = { app, staticPages };
+    const variants = Arr.flatMap(variantsOf(site));
+    return pathsOf(site).pipe(Effect.map(variants));
+  };
+
+const contextFor = (
+  browser: Browser,
+  scenario: Scenario,
+  scheme: Scheme,
+): Effect.Effect<BrowserContext> =>
+  Effect.gen(function* context() {
+    const made = yield* Effect.promise(() =>
+      browser.newContext({
+        colorScheme: scheme,
+        viewport: NARROWEST,
+        timezoneId: scenario.timeZone,
+      }),
+    );
+    yield* Effect.promise(() => made.clock.install({ time: scenario.instant }));
+    yield* Effect.promise(() => made.clock.resume());
+    return made;
+  });
+
+const schemeFindings =
+  (browser: Browser, origin: URL, scenario: Scenario) =>
+  ([scheme, cells]: readonly [Scheme, readonly Cell[]]): Effect.Effect<readonly Finding[]> =>
+    Effect.acquireUseRelease(
+      contextFor(browser, scenario, scheme),
+      (context) =>
+        Effect.forEach(cells, (cell) => cellFindings(context, origin, cell), {
+          concurrency: 1,
+        }).pipe(Effect.map(Arr.flatten)),
+      (context) => Effect.promise(() => context.close()),
+    );
+
+/** @internal */
+export const uiFindings = (
+  browser: Browser,
+  origin: URL,
+  context: Readonly<{ graph: AppGraphOf; scenario: Scenario; staticPages: ReadonlySet<string> }>,
+): Effect.Effect<readonly Finding[]> =>
+  Effect.gen(function* ui() {
+    const listed = yield* Effect.forEach(context.graph.apps, cellsOf(context.staticPages), {
+      concurrency: 1,
+    });
+    const cells = yield* Random.shuffle(Arr.flatten(listed));
+    const bySchemes = pipe(
+      cells,
+      Arr.groupBy(({ scheme }) => scheme),
+    );
+    const findings = yield* Effect.forEach(
+      pipe(
+        ["light", "dark"] as const,
+        Arr.filter((scheme) => scheme in bySchemes),
+      ),
+      (scheme) =>
+        schemeFindings(browser, origin, context.scenario)([scheme, bySchemes[scheme] ?? []]),
+      { concurrency: 1 },
+    );
+    return Arr.flatten(findings);
+  }).pipe(Random.withSeed(context.scenario.seed));

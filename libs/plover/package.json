@@ -37,12 +37,15 @@
     "./sourcemaps": "./src/sourcemaps.ts",
     "./ui": "./src/ui.ts",
     "./theme": "./src/theme.ts",
-    "./kit.css": "./src/design-system/kit.css"
+    "./kit.css": "./src/design-system/kit.css",
+    "./harness": "./src/harness.ts"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:stack",
     "@alchemy.run/cloudflare-runtime": "catalog:stack",
     "@better-auth/passkey": "catalog:",
+    "@capsizecss/core": "catalog:",
+    "@capsizecss/metrics": "catalog:",
     "@distilled.cloud/cloudflare": "catalog:stack",
     "@effect/opentelemetry": "catalog:",
     "@effect/platform-node": "catalog:",
@@ -85,6 +88,7 @@
     "miniflare": "catalog:",
     "oxfmt": "catalog:",
     "parse5": "catalog:",
+    "playwright-core": "catalog:",
     "vite": "catalog:"
   },
   "devDependencies": {

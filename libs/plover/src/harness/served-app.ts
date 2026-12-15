@@ -1,0 +1,164 @@
+import {
+  Array as Arr,
+  Effect,
+  FileSystem,
+  Option,
+  Path,
+  Record as Rec,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
+import type { PlatformError, Scope } from "effect";
+import { Miniflare } from "miniflare";
+import type { WorkerOptions } from "miniflare";
+import { chromium } from "playwright-core";
+import type { Browser } from "playwright-core";
+import { createBuilder } from "vite-plus";
+
+import { AppGraph } from "#/app-graph.ts";
+import type { AppGraphOf } from "#/app-graph.ts";
+import { toolingCompatibility } from "#/compatibility.ts";
+import { GRAPH_FILE } from "#/split-build/index.ts";
+
+/**
+ * @hime5 plover.harness.app-under-test
+ * @stability experimental
+ */
+export interface AppUnderTest {
+  readonly root: string;
+  readonly worker?: Partial<WorkerConfig>;
+  readonly prepare?: (miniflare: Miniflare) => Effect.Effect<void>;
+}
+
+/** @stability experimental */
+export type WorkerConfig = WorkerOptions["config"];
+
+/** @hime5 plover.harness.entry */
+const ENTRY = "index.js";
+
+/**
+ * @hime5 plover.harness.files
+ * @internal
+ */
+export type Files = FileSystem.FileSystem | Path.Path;
+
+/** @hime5 plover.harness.module */
+type Module = readonly [string, Readonly<{ type: "esm"; contents: string }>];
+
+/** @internal */
+export const builtApp = (root: string): Effect.Effect<void> =>
+  Effect.promise(() => createBuilder({ root, mode: "production", logLevel: "silent" })).pipe(
+    Effect.flatMap((builder) => Effect.promise(() => builder.buildApp())),
+    Effect.asVoid,
+  );
+
+const modulesIn = (
+  ssr: string,
+): Effect.Effect<readonly Module[], PlatformError.PlatformError, Files> =>
+  Effect.gen(function* modules() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const files = yield* fs.readDirectory(ssr, { recursive: true });
+    const found = pipe(files, Arr.filter(Str.endsWith(".js")));
+    const scripts = Arr.sort(found, Str.Order);
+    const read = (file: string): Effect.Effect<Module, PlatformError.PlatformError> =>
+      fs
+        .readFileString(path.join(ssr, file))
+        .pipe(Effect.map((contents) => [file, { type: "esm", contents }] as const));
+    return yield* Effect.forEach(scripts, read, { concurrency: 1 });
+  });
+
+const workerOf = (
+  app: AppUnderTest,
+): Effect.Effect<WorkerOptions, PlatformError.PlatformError, Files> =>
+  Effect.gen(function* worker() {
+    const path = yield* Path.Path;
+    const modules = yield* modulesIn(path.join(app.root, "dist", "ssr"));
+    return {
+      config: {
+        name: "app",
+        compatibilityDate: toolingCompatibility.date,
+        compatibilityFlags: [...toolingCompatibility.flags],
+        manifest: { mainModule: ENTRY, modules: Rec.fromEntries(modules) },
+        assets: { directory: path.join(app.root, "dist", "client"), hasUserWorker: true },
+        ...app.worker,
+      },
+    };
+  });
+
+const disposed = (miniflare: Miniflare): Effect.Effect<void> =>
+  Effect.promise(() => miniflare.dispose());
+
+/** @internal */
+export const servedApp = (
+  app: AppUnderTest,
+): Effect.Effect<Miniflare, PlatformError.PlatformError, Files | Scope.Scope> =>
+  Effect.acquireRelease(
+    workerOf(app).pipe(Effect.map((worker) => new Miniflare({ workers: [worker] }))),
+    disposed,
+  ).pipe(
+    Effect.tap((miniflare) => Effect.promise(() => miniflare.ready)),
+    Effect.tap((miniflare) =>
+      Option.match(Option.fromUndefinedOr(app.prepare), {
+        onNone: () => Effect.void,
+        onSome: (prepare) => prepare(miniflare),
+      }),
+    ),
+  );
+
+/** @stability experimental */
+export const launchedBrowser: Effect.Effect<Browser, never, Scope.Scope> = Effect.acquireRelease(
+  Effect.promise(() => chromium.launch({ channel: "chrome" })),
+  (browser) => Effect.promise(() => browser.close()),
+);
+
+const decodeGraph = Schema.decodeUnknownEffect(Schema.fromJsonString(AppGraph));
+
+/** @internal */
+export const graphIn = (
+  root: string,
+): Effect.Effect<AppGraphOf, PlatformError.PlatformError | Schema.SchemaError, Files> =>
+  Effect.gen(function* graph() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const text = yield* fs.readFileString(path.join(root, "dist", GRAPH_FILE));
+    return yield* decodeGraph(text);
+  });
+
+/** @hime5 plover.harness.html-suffix */
+const HTML_SUFFIX = ".html";
+
+/** @hime5 plover.harness.index-page */
+const INDEX_PAGE = "index";
+
+const pageOf =
+  (base: string) =>
+  (file: string): string => {
+    const name = pipe(file, Str.takeLeft(file.length - HTML_SUFFIX.length));
+    if (name === INDEX_PAGE) {
+      return base;
+    }
+    if (Str.endsWith(`/${INDEX_PAGE}`)(name)) {
+      return `${base}${pipe(name, Str.takeLeft(name.length - INDEX_PAGE.length))}`;
+    }
+    return `${base}${name}`;
+  };
+
+/** @internal */
+export const staticPagesIn = (
+  root: string,
+  base: string,
+): Effect.Effect<ReadonlySet<string>, PlatformError.PlatformError, Files> =>
+  Effect.gen(function* listed() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const client = path.join(root, "dist", "client");
+    const files = yield* fs.readDirectory(client, { recursive: true });
+    const pages = pipe(files, Arr.filter(Str.endsWith(HTML_SUFFIX)), Arr.map(pageOf(base)));
+    return new Set(pages);
+  });
+
+/** @internal */
+export const urlOf = (miniflare: Miniflare): Effect.Effect<URL> =>
+  Effect.promise(() => miniflare.ready);

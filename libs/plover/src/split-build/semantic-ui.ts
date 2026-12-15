@@ -89,6 +89,7 @@ export const semanticFindings = (program: ESTree.Program): readonly Finding[] =>
  */
 export const semanticGate: Gate = {
   name: "plover:semantic-ui",
+  contract: "Pages are built from the generated parts, which carry their roles, names and labels.",
   reach: "workspace",
   findings: semanticFindings,
 };
