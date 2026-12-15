@@ -22,6 +22,11 @@ test("a command made outside a class declaration says the same", () => {
   const make = Command.Service<Unkeyed>();
 
   expect(() =>
-    make({ impact: "reversible", access: Access.public, success: Schema.String }),
+    make({
+      impact: "reversible",
+      invalidates: () => [],
+      access: Access.public,
+      success: Schema.String,
+    }),
   ).toThrow("Command.Service has no key");
 });

@@ -9,12 +9,20 @@ import { FlowOutOfOrder, advanceFlow, flowStep } from "./flow-step.ts";
 import { d1Outbox } from "./outbox.ts";
 import type { OutboxQueue } from "./outbox.ts";
 import { scopedD1Layer } from "./scoped.ts";
-import type { ScopedD1, Within } from "./scoped.ts";
+import type { ScopedD1 } from "./scoped.ts";
+import type { Within } from "./subject.ts";
+import type { UserDataLifecycle } from "./user-data.ts";
 
 /** @hime5 plover.drizzle-d1.scoped.test.test-d1 */
 const testD1 = makeD1({
   migrations: new URL("../../migrations/d1/", import.meta.url).href,
-  tables: ["plover_flow_steps", "plover_outbox"],
+  tables: [
+    "plover_flow_steps",
+    "plover_outbox",
+    "plover_audit_log",
+    "plover_erasures",
+    "plover_deletion_receipts",
+  ],
 });
 
 beforeEach(() => Effect.runPromise(testD1.resetDatabase));
@@ -32,12 +40,19 @@ const asPerson =
     return effect.pipe(Effect.provideService(AuthorizedPrincipal, Option.some(principal)));
   };
 
+/** @hime5 plover.drizzle-d1.scoped.test.lifecycle */
+const lifecycle: UserDataLifecycle = {
+  exportData: () => Effect.succeed({}),
+  eraseData: () => Effect.void,
+  purgeAfterDays: 30,
+};
+
 const run = <Success, Failure>(
   effect: Effect.Effect<Success, Failure, NotesDb>,
 ): Effect.Effect<Exit.Exit<Success, Failure>> =>
   testD1.database.pipe(
     Effect.flatMap((database) =>
-      Layer.build(scopedD1Layer(NotesDb, database, {})).pipe(
+      Layer.build(scopedD1Layer(NotesDb, { binding: database, config: {}, lifecycle })).pipe(
         Effect.flatMap((context) => Effect.provideContext(effect, context)),
         Effect.scoped,
         Effect.exit,
@@ -47,7 +62,8 @@ const run = <Success, Failure>(
 
 const within = <Success, Failure>(
   use: (scope: Within) => Effect.Effect<Success, Failure>,
-): Effect.Effect<Success, Failure, NotesDb> => NotesDb.pipe(Effect.flatMap((db) => db.within(use)));
+): Effect.Effect<Success, Failure | EffectDrizzleQueryError, NotesDb> =>
+  NotesDb.pipe(Effect.flatMap((db) => db.within(use)));
 
 /** @hime5 plover.drizzle-d1.scoped.test.ann */
 const ANN = "ann@example.com";

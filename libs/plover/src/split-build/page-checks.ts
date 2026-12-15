@@ -10,6 +10,7 @@ import {
   shownTextsOf,
   textContentOf,
 } from "./html-ast.ts";
+import { vitalsProblems } from "./vitals-checks.ts";
 
 /** @hime5 plover.page-checks.one */
 const ONE = 1;
@@ -151,6 +152,7 @@ export const checkedPage = (page: string, html: string): Checked => {
       Arr.map((tag) => `${page} has ${tag} without width and height. Give every image its size.`),
     ),
     ...landmarkProblems(page, elements),
+    ...vitalsProblems(page, elements),
   ];
   return { page, title, problems };
 };

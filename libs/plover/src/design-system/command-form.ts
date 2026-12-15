@@ -3,8 +3,10 @@ import { Command, Router, UiSchema } from "effect/ui";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { guardOf } from "#/access.ts";
 import { defineMessages } from "#/i18n/index.ts";
 import type { LocalizedText } from "#/i18n/index.ts";
+import { formToolAttributes } from "#/webmcp/index.ts";
 
 import { flagged } from "./attributed.ts";
 import { ConfirmDialog } from "./confirm.ts";
@@ -92,6 +94,7 @@ export const CommandForm = <Msg, Args, Group extends string>(
     view: (form) =>
       Stack(form.root(html.form), { gap: "md" })
         .attr("data-busy", flagged(busy))
+        .attrs(formToolAttributes(options.command, guardOf(options.command)))
         .children(
           ...options.children,
           Cluster(html.div, { justify: "end" }).children(

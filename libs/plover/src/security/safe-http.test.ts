@@ -36,6 +36,9 @@ test("loopback, private, link-local and metadata hosts are private, public ones 
   expect({ leaked, publicHosts }).toStrictEqual({ leaked: [], publicHosts: [] });
 });
 
+/** @hime5 plover.safe-http.test.hosts */
+const HOSTS = ["example.com", "down.example", "169.254.169.254"];
+
 const answering = (response: Response): Layer.Layer<HttpClient.HttpClient> =>
   Layer.succeed(HttpClient.HttpClient)(
     HttpClient.make((request) =>
@@ -49,14 +52,14 @@ const outcome = (exit: Exit.Exit<number, unknown>): string =>
     onFailure: (cause) =>
       pipe(
         Cause.prettyErrors(cause),
-        Arr.findFirst((found) => Str.includes("plover refused a")(found.message)),
+        Arr.findFirst((found) => Str.includes("plover refused the request")(found.message)),
         Option.map((found) => found.message),
         Option.getOrElse(() => "other"),
       ),
   });
 
 const fetched = (url: string, response: Response): Effect.Effect<string> => {
-  const client = safeHttpClient({ timeout: "1 second", maxBytes: 8 }).pipe(
+  const client = safeHttpClient({ timeout: "1 second", maxBytes: 8, hosts: HOSTS }).pipe(
     Layer.provide(answering(response)),
   );
   const status = HttpClient.get(url).pipe(Effect.map((answer) => answer.status));
@@ -88,13 +91,32 @@ test("only public https answers within the size and without a redirect get throu
       metadata: yield* fetched("https://169.254.169.254/latest", OK),
       redirect: yield* fetched("https://example.com/a", REDIRECT),
       large: yield* fetched("https://example.com/a", LARGE),
+      host: yield* fetched("https://other.example/a", OK),
     };
 
     expect(answers).toStrictEqual({
       ok: "200",
-      scheme: "Transport: plover refused a scheme request (GET http://example.com/a)",
-      metadata: "Transport: plover refused a private request (GET https://169.254.169.254/latest)",
-      redirect: "Transport: plover refused a redirect request (GET https://example.com/a)",
-      large: "Transport: plover refused a size request (GET https://example.com/a)",
+      scheme: "Transport: plover refused the request: scheme (GET http://example.com/a)",
+      metadata:
+        "Transport: plover refused the request: private (GET https://169.254.169.254/latest)",
+      redirect: "Transport: plover refused the request: redirect (GET https://example.com/a)",
+      large: "Transport: plover refused the request: size (GET https://example.com/a)",
+      host: "Transport: plover refused the request: host (GET https://other.example/a)",
+    });
+  }).pipe(Effect.runPromise));
+
+/** @hime5 plover.safe-http.test.trips-after */
+const TRIPS_AFTER = 5;
+
+test("a host that keeps failing is not called again until its cooldown passes", () =>
+  Effect.gen(function* tripped() {
+    const failing = (): Effect.Effect<string> =>
+      fetched("https://down.example/a", new Response("", { status: 503 }));
+    const failures = yield* Effect.all(Arr.makeBy(TRIPS_AFTER, failing), { concurrency: 1 });
+    const refused = yield* fetched("https://down.example/a", OK);
+
+    expect({ failures: Arr.dedupe(failures), refused }).toStrictEqual({
+      failures: ["503"],
+      refused: "Transport: plover refused the request: open (GET https://down.example/a)",
     });
   }).pipe(Effect.runPromise));

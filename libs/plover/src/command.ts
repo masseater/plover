@@ -15,6 +15,26 @@ import type { Limits } from "./limits.ts";
  */
 export type DestructiveArgs = Schema.Struct.Fields & { readonly confirmation: typeof Confirmation };
 
+/** @internal */
+export type Invalidates<
+  In extends EffectCommand.ArgsInput,
+  Success extends Schema.Top,
+  Error extends Schema.Top,
+  Group extends EffectCommand.GroupField<In>,
+> = NonNullable<EffectCommand.Service.Options<In, Success, Error, Group>["invalidates"]>;
+
+/** @internal */
+export type GuardedOptions<
+  In extends EffectCommand.ArgsInput,
+  Success extends Schema.Top,
+  Error extends Schema.Top,
+  Group extends EffectCommand.GroupField<In>,
+> = EffectCommand.Service.Options<In, Success, Error, Group> & {
+  readonly access: AccessPolicy;
+  readonly limits?: Limits | undefined;
+  readonly invalidates: Invalidates<In, Success, Error, Group>;
+};
+
 function Service<Self>(): {
   <
     const In extends EffectCommand.ArgsInput = NoArgs,
@@ -22,10 +42,8 @@ function Service<Self>(): {
     Error extends Schema.Top = Schema.Never,
     const Group extends EffectCommand.GroupField<In> = never,
   >(
-    options: EffectCommand.Service.Options<In, Success, Error, Group> & {
+    options: GuardedOptions<In, Success, Error, Group> & {
       readonly impact: "reversible";
-      readonly access: AccessPolicy;
-      readonly limits?: Limits | undefined;
       readonly stream?: false | undefined;
     },
   ): EffectCommand.Service<Self, string, EffectCommand.ArgsOf<In>, Success, false, Error, Group>;
@@ -35,10 +53,8 @@ function Service<Self>(): {
     Error extends Schema.Top = Schema.Never,
     const Group extends EffectCommand.GroupField<In> = never,
   >(
-    options: EffectCommand.Service.Options<In, Success, Error, Group> & {
+    options: GuardedOptions<In, Success, Error, Group> & {
       readonly impact: "destructive";
-      readonly access: AccessPolicy;
-      readonly limits?: Limits | undefined;
       readonly args: In;
       readonly stream?: false | undefined;
     },
@@ -49,10 +65,8 @@ function Service<Self>(): {
     Error extends Schema.Top = Schema.Never,
     const Group extends EffectCommand.GroupField<In> = never,
   >(
-    options: EffectCommand.Service.Options<In, Success, Error, Group> & {
+    options: GuardedOptions<In, Success, Error, Group> & {
       readonly impact: "reversible";
-      readonly access: AccessPolicy;
-      readonly limits?: Limits | undefined;
       readonly stream: true;
       readonly writes?: undefined;
     },

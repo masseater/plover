@@ -32,6 +32,7 @@
     "./worker-startup": "./src/worker-startup.ts",
     "./login": "./src/login.ts",
     "./security": "./src/security.ts",
+    "./compliance": "./src/compliance.ts",
     "./d1": "./src/d1.ts",
     "./sourcemaps": "./src/sourcemaps.ts",
     "./ui": "./src/ui.ts",

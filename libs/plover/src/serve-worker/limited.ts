@@ -1,9 +1,20 @@
-import { Array as Arr, Clock, Duration, Effect, MutableHashMap, Option, pipe } from "effect";
+import {
+  Array as Arr,
+  Clock,
+  Duration,
+  Effect,
+  MutableHashMap,
+  MutableRef,
+  Option,
+  pipe,
+} from "effect";
+import { CurrentTransformer } from "effect/sql/Statement";
+import type { Transformer } from "effect/sql/Statement";
 
 import { CurrentClient } from "#/access.ts";
 import type { Guarded } from "#/access.ts";
 import { LimitExceeded } from "#/limit-errors.ts";
-import { rateLimitOf, timeoutOf } from "#/limits.ts";
+import { maxQueriesOf, rateLimitOf, timeoutOf } from "#/limits.ts";
 
 /** @hime5 plover.limited.window */
 interface Window {
@@ -83,6 +94,36 @@ const boundedBy =
     return Effect.succeed(value);
   };
 
+/** @hime5 plover.limited.query-count */
+const QUERY_COUNT = "plover.queries";
+
+/** @hime5 plover.limited.no-queries */
+const NO_QUERIES = 0;
+
+const countedQueries = (most: number): Transformer => {
+  const seen = MutableRef.make(NO_QUERIES);
+  return (statement) => {
+    const count = MutableRef.incrementAndGet(seen);
+    if (count > most) {
+      return Effect.die(LimitExceeded.make({ kind: "queries" }));
+    }
+    return Effect.annotateCurrentSpan(QUERY_COUNT, count).pipe(Effect.as(statement));
+  };
+};
+
+const queryBounded =
+  (guard: Guarded) =>
+  <Value, Failure, Needs>(
+    run: Effect.Effect<Value, Failure, Needs>,
+  ): Effect.Effect<Value, Failure, Needs> =>
+    Effect.suspend(() =>
+      Effect.provideService(
+        run,
+        CurrentTransformer,
+        countedQueries(maxQueriesOf(guard.limits ?? {})),
+      ),
+    );
+
 /** @internal */
 export const limited =
   (guard: Guarded) =>
@@ -90,6 +131,7 @@ export const limited =
     run: Effect.Effect<Value, Failure, Needs>,
   ): Effect.Effect<Value, Failure, Needs> =>
     run.pipe(
+      queryBounded(guard),
       Effect.flatMap(boundedBy(guard)),
       Effect.timeoutOrElse({
         duration: timeoutOf(guard.limits ?? {}),

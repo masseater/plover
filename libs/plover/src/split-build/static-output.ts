@@ -1,19 +1,16 @@
-import { assetHeaders } from "@r_masseater/workers-otel/security-headers";
 import { Array as Arr, Effect, FileSystem, Path, pipe } from "effect";
-import type { PlatformError, Schema } from "effect";
+import type { Config, PlatformError, Schema } from "effect";
 import type { HttpClient } from "effect/http";
 
 import { APP, exists } from "./app-files.ts";
 import { BuildError } from "./build-error.ts";
 import { measuredOutput } from "./build-telemetry.ts";
+import { HEADERS_FILE, headersWritten } from "./headers-file.ts";
 import { iconsWritten } from "./icons.ts";
 import { limitProblems } from "./platform-limits.ts";
 import type { Asset } from "./platform-limits.ts";
-import { withoutTrailingSlash } from "./prerender-paths.ts";
 import { prerender } from "./prerender.ts";
-
-/** @hime5 plover.static-output.headers-file */
-const HEADERS_FILE = "_headers";
+import { publishedRoutesChecked } from "./published-routes.ts";
 
 /** @hime5 plover.static-output.not-assets */
 const NOT_ASSETS = [HEADERS_FILE, "_redirects", ".assetsignore"];
@@ -31,22 +28,6 @@ export interface BuiltApp {
   readonly client: string;
   readonly base: string;
 }
-
-const headersWritten = (
-  client: string,
-  base: string,
-  page: Readonly<Record<string, string>>,
-): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* headers() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const file = path.join(client, HEADERS_FILE);
-    if (yield* fs.exists(file)) {
-      return;
-    }
-    const rules = assetHeaders({ page, base: withoutTrailingSlash(base) });
-    yield* fs.writeFileString(file, rules);
-  });
 
 const filesIn = (
   directory: string,
@@ -103,13 +84,14 @@ export const staticOutput = (
   built: BuiltApp,
 ): Effect.Effect<
   void,
-  BuildError | PlatformError.PlatformError | Schema.SchemaError,
+  BuildError | PlatformError.PlatformError | Schema.SchemaError | Config.ConfigError,
   FileSystem.FileSystem | Path.Path | HttpClient.HttpClient
 > =>
   Effect.gen(function* output() {
     if (yield* exists(built.root, APP)) {
       yield* iconsWritten(built.root, built.client);
-      const { page } = yield* prerender(built);
+      const { page, ledger } = yield* prerender(built);
+      yield* publishedRoutesChecked(built.root, ledger);
       yield* headersWritten(built.client, built.base, page);
     }
     yield* withinLimits(built);

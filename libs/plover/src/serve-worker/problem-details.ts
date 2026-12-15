@@ -122,6 +122,7 @@ const REFUSALS = {
   body: { status: 413, detail: "The request body is larger than the service accepts", headers: {} },
   time: { status: 504, detail: "The service did not answer in time", headers: {} },
   items: { status: DEFECT, detail: INTERNAL, headers: {} },
+  queries: { status: DEFECT, detail: INTERNAL, headers: {} },
 } as const satisfies Readonly<Record<string, Answer>>;
 
 /** @hime5 plover.problem-details.too-many */

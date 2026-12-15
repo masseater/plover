@@ -1,38 +1,29 @@
-import cloudflare from "@alchemy.run/cloudflare-runtime/vite";
 import {
   Array as Arr,
   Effect,
   HashMap,
   HashSet,
   Option,
-  Path,
   Schema,
   String as Str,
   pipe,
 } from "effect";
-import type { PlatformError, Scope, FileSystem } from "effect";
-import { Headers, HttpClient, HttpClientRequest } from "effect/http";
-import type { HttpClientResponse } from "effect/http";
-import { preview } from "vite-plus";
-import type { PreviewServer } from "vite-plus";
+import type { PlatformError, FileSystem, Path } from "effect";
+import { Headers } from "effect/http";
+import type { HttpClient, HttpClientResponse } from "effect/http";
 
-import { toolingCompatibility } from "#/compatibility.ts";
 import { Listing } from "#/model/index.ts";
 
 import { audited, sampled } from "./audited-pages.ts";
 import type { Audits, Sampled } from "./audited-pages.ts";
 import { BuildError } from "./build-error.ts";
+import { ogFonts, ogWritten } from "./og-images.ts";
 import { PSEUDO_QUERY, pageProblems, untranslatedIn } from "./page-checks.ts";
 import type { Checked } from "./page-checks.ts";
-import {
-  PRERENDER_HEADER,
-  PRERENDER_LIST,
-  linksOf,
-  pagePath,
-  written,
-  writtenFile,
-} from "./prerender-paths.ts";
+import { PRERENDER_LIST, linksOf, pagePath, written, writtenFile } from "./prerender-paths.ts";
 import type { PrerenderTarget } from "./prerender-paths.ts";
+import { running } from "./preview-site.ts";
+import type { Site } from "./preview-site.ts";
 
 /** @hime5 plover.prerender.ok */
 const OK = 200;
@@ -43,15 +34,6 @@ const MISSING = 404;
 /** @hime5 plover.prerender.html */
 const HTML = "text/html";
 
-/** @hime5 plover.prerender.loopback */
-const LOOPBACK = "127.0.0.1";
-
-/** @hime5 plover.prerender.any-port */
-const ANY_PORT = 0;
-
-/** @hime5 plover.prerender.name */
-const NAME = "plover-prerender";
-
 /** @hime5 plover.prerender.answer */
 type Answer = HttpClientResponse.HttpClientResponse;
 
@@ -60,11 +42,6 @@ type Failure = BuildError | PlatformError.PlatformError | Schema.SchemaError;
 
 /** @hime5 plover.prerender.files */
 type Files = FileSystem.FileSystem | Path.Path;
-
-/** @hime5 plover.prerender.site */
-interface Site {
-  readonly client: HttpClient.HttpClient;
-}
 
 /** @hime5 plover.prerender.crawl */
 interface Crawl {
@@ -87,65 +64,11 @@ const encoder = new TextEncoder();
 export interface Prerendered {
   readonly written: readonly string[];
   readonly page: Readonly<Record<string, string>>;
+  readonly ledger: (typeof Listing.Type)["ledger"];
 }
 
 /** @hime5 plover.prerender.missing-probe */
 const MISSING_PROBE = "plover-missing-page";
-
-const started = (target: PrerenderTarget, path: Path.Path): Promise<PreviewServer> =>
-  preview({
-    configFile: false,
-    root: target.root,
-    base: target.base,
-    logLevel: "warn",
-    environments: {
-      ssr: {
-        build: {
-          outDir: path.dirname(target.worker),
-          rolldownOptions: { input: { [path.parse(target.worker).name]: target.worker } },
-        },
-      },
-      client: { build: { outDir: target.client } },
-    },
-    plugins: [
-      cloudflare({
-        compatibilityDate: toolingCompatibility.date,
-        compatibilityFlags: [...toolingCompatibility.flags],
-        worker: { name: NAME, bindings: [], assets: { runWorkerFirst: true } },
-      }),
-    ],
-    preview: { host: LOOPBACK, port: ANY_PORT, strictPort: false, open: false },
-  });
-
-const originOf = (server: PreviewServer): Effect.Effect<string, BuildError> =>
-  pipe(
-    Option.fromNullishOr(server.resolvedUrls),
-    Option.flatMap((urls) => Arr.head(urls.local)),
-    Option.map((url) => new URL(url).origin),
-    Effect.fromOption,
-    Effect.mapError(() =>
-      BuildError.make({ message: "plover could not start the Worker to prerender pages." }),
-    ),
-  );
-
-const running = (
-  target: PrerenderTarget,
-): Effect.Effect<Site, BuildError, Path.Path | Scope.Scope | HttpClient.HttpClient> =>
-  Effect.gen(function* run() {
-    const path = yield* Path.Path;
-    const server = yield* Effect.acquireRelease(
-      Effect.promise(() => started(target, path)),
-      (opened) => Effect.promise(() => opened.close()),
-    );
-    const origin = yield* originOf(server);
-    const client = yield* HttpClient.HttpClient;
-    return {
-      client: client.pipe(
-        HttpClient.mapRequest(HttpClientRequest.prependUrl(origin)),
-        HttpClient.mapRequest(HttpClientRequest.setHeader(PRERENDER_HEADER, "1")),
-      ),
-    };
-  });
 
 const fetched = (site: Site, path: string): Effect.Effect<Answer> =>
   site.client.get(path).pipe(Effect.orDie);
@@ -160,12 +83,7 @@ const listingFrom = (site: Site, base: string): Effect.Effect<typeof Listing.Typ
   fetched(site, `${base}${PRERENDER_LIST}`).pipe(
     Effect.flatMap(jsonOf),
     Effect.flatMap(decodeListing),
-    Effect.map(({ paths, page, published, guarded }) => ({
-      paths: pipe(paths, Arr.map(pagePath(base))),
-      page,
-      published,
-      guarded,
-    })),
+    Effect.map((listing) => ({ ...listing, paths: pipe(listing.paths, Arr.map(pagePath(base))) })),
   );
 
 const htmlOf = (site: Site, page: string): Effect.Effect<Option.Option<string>, Failure> =>
@@ -245,6 +163,7 @@ interface Output {
   readonly site: Site;
   readonly target: PrerenderTarget;
   readonly kept: boolean;
+  readonly fonts: Option.Option<readonly string[]>;
 }
 
 const withPseudo =
@@ -265,13 +184,31 @@ const withPseudo =
       ),
     );
 
+const keptPage = (
+  { target, kept: keeps, fonts }: Output,
+  page: string,
+  html: string,
+): Effect.Effect<void, PlatformError.PlatformError, Files> => {
+  if (!keeps) {
+    return Effect.void;
+  }
+  return written(target, page, html).pipe(
+    Effect.andThen(
+      Option.match(fonts, {
+        onNone: () => Effect.void,
+        onSome: (found) => ogWritten(target, found)(page, html),
+      }),
+    ),
+  );
+};
+
 const recorded =
-  ({ site, target, kept }: Output, state: Crawl, page: string) =>
+  (output: Output, state: Crawl, page: string) =>
   (html: string): Effect.Effect<Crawl, Failure, Files> =>
     sampled(state.audits, page, html).pipe(
-      Effect.flatMap(withPseudo(site, page)),
-      Effect.map((found) => followed(state, found, linksOf(target.base)(html))),
-      Effect.tap(() => written(target, page, html).pipe(Effect.when(Effect.succeed(kept)))),
+      Effect.flatMap(withPseudo(output.site, page)),
+      Effect.map((found) => followed(state, found, linksOf(output.target.base)(html))),
+      Effect.tap(() => keptPage(output, page, html)),
     );
 
 const visit =
@@ -309,9 +246,13 @@ export const prerender = (
   Effect.scoped(
     Effect.gen(function* pages() {
       const site = yield* running(target);
-      const { paths, page, published, guarded } = yield* listingFrom(site, target.base);
+      const { paths, page, published, guarded, ledger } = yield* listingFrom(site, target.base);
       const kept = !guarded;
-      const rendered = yield* crawl(site, { site, target, kept })({
+      const fonts = yield* Effect.when(
+        ogFonts,
+        Effect.succeed(Arr.isReadonlyArrayNonEmpty(ledger.routes)),
+      );
+      const rendered = yield* crawl(site, { site, target, kept, fonts })({
         queue: paths,
         seen: HashSet.fromIterable(paths),
         written: [],
@@ -329,6 +270,7 @@ export const prerender = (
           Arr.filter(() => kept),
         ),
         page,
+        ledger,
       };
     }),
   );

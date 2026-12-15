@@ -26,6 +26,7 @@ export interface Finding {
 export interface Gate {
   readonly name: string;
   readonly reach: "app" | "workspace";
+  readonly servers?: true;
   readonly findings: (program: ESTree.Program, code: string) => readonly Finding[];
   readonly allowed?: (
     file: string,
@@ -42,7 +43,17 @@ const kept = (findings: readonly Finding[], exempt: ReadonlySet<string>): readon
 const TYPESCRIPT = ["**/*.ts", "**/*.tsx"];
 
 /** @hime5 plover.source-gate.outside-app */
-const OUTSIDE_APP = ["**/node_modules/**", "**/*.server.ts", "**/*.test.ts", "**/src/generated/**"];
+const OUTSIDE_APP = ["**/node_modules/**", "**/*.test.ts", "**/src/generated/**"];
+
+/** @hime5 plover.source-gate.server-files */
+const SERVER_FILES = "**/*.server.ts";
+
+const excludedBy = (gate: Gate): readonly string[] => {
+  if (gate.servers === true) {
+    return OUTSIDE_APP;
+  }
+  return [...OUTSIDE_APP, SERVER_FILES];
+};
 
 /** @hime5 plover.source-gate.first-line */
 const FIRST_LINE = 1;
@@ -90,7 +101,7 @@ export const sourceGate = (gate: Gate): Plugin => ({
   name: gate.name,
   enforce: "pre",
   transform: {
-    filter: { id: { include: TYPESCRIPT, exclude: OUTSIDE_APP } },
+    filter: { id: { include: TYPESCRIPT, exclude: [...excludedBy(gate)] } },
     handler(code, id): Promise<void> {
       if (!gated(gate, this.environment.config.root, id)) {
         return Promise.resolve();

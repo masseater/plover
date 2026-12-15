@@ -129,19 +129,30 @@ const cssOf = (output: Output): Option.Option<string> => {
 };
 
 /** @internal */
-export const reportsOf = (bundle: Readonly<Record<string, Output>>): readonly string[] =>
-  pipe(
-    Rec.values(bundle),
-    Arr.flatMap((output) =>
-      pipe(
-        cssOf(output),
-        Option.map((code) => physicalIn(output.fileName, code)),
-        Option.filter(Arr.isReadonlyArrayNonEmpty),
-        Option.map((found) => message(output.fileName, found)),
-        Option.toArray,
+export const cssReports =
+  (check: (file: string, code: string) => readonly string[]) =>
+  (bundle: Readonly<Record<string, Output>>): readonly string[] =>
+    pipe(
+      Rec.values(bundle),
+      Arr.flatMap((output) =>
+        pipe(
+          cssOf(output),
+          Option.map((code) => check(output.fileName, code)),
+          Option.getOrElse((): readonly string[] => []),
+        ),
       ),
-    ),
+    );
+
+const physicalReport = (file: string, code: string): readonly string[] =>
+  pipe(
+    Option.liftPredicate(physicalIn(file, code), Arr.isReadonlyArrayNonEmpty),
+    Option.map((found) => message(file, found)),
+    Option.toArray,
   );
+
+/** @internal */
+export const reportsOf: (bundle: Readonly<Record<string, Output>>) => readonly string[] =
+  cssReports(physicalReport);
 
 /** @internal */
 export const logicalCss = (): Plugin => ({

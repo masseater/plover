@@ -23,3 +23,37 @@ export const ploverOutbox = sqliteTable("plover_outbox", {
   topic: text().notNull(),
   body: text().notNull(),
 });
+
+/**
+ * @hime5 plover.drizzle-d1.audit-log
+ * @stability experimental
+ */
+export const ploverAuditLog = sqliteTable("plover_audit_log", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  timestamp: text().notNull(),
+  traceId: text("trace_id").notNull(),
+  actor: text().notNull(),
+  command: text().notNull(),
+  args: text().notNull(),
+  outcome: text().notNull(),
+});
+
+/**
+ * @hime5 plover.drizzle-d1.erasures
+ * @stability experimental
+ */
+export const ploverErasures = sqliteTable("plover_erasures", {
+  subject: text().primaryKey(),
+  requestedAt: integer("requested_at").notNull(),
+});
+
+/**
+ * @hime5 plover.drizzle-d1.deletion-receipts
+ * @stability experimental
+ */
+export const ploverDeletionReceipts = sqliteTable("plover_deletion_receipts", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  subjectDigest: text("subject_digest").notNull(),
+  requestedAt: integer("requested_at").notNull(),
+  erasedAt: integer("erased_at").notNull(),
+});

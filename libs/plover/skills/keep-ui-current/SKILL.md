@@ -10,7 +10,7 @@ description: >
 
 This skill exists to let an AI write queries and commands with keys so that every screen of a browser that shows the data stays current, and choose a way to reach other browsers.
 
-There is no client store to sync by hand. Server state reaches the UI only through queries, and keys decide which queries refetch. Effect UI gives `reactivityKeys` on queries and `invalidates` and `optimistic` on commands, all on `effect/reactivity`, and plover provides the one `Reactivity` that the browser uses.
+There is no client store to sync by hand. Server state reaches the UI only through queries, and keys decide which queries refetch. Effect UI gives `reactivityKeys` on queries and `invalidates` and `optimistic` on commands, all on `effect/reactivity`, and plover provides the one `Reactivity` that the browser uses. Every plover command declares `invalidates`, so a command that forgets the queries it changes fails the type check; `() => []` says it changes none.
 
 ## 前提
 

@@ -47,9 +47,9 @@ A refused call answers 401 when nobody is signed in and 403 otherwise. The imple
 
 A query whose `success` is an array names `maxItems`, and the type check fails without it. An answer with more items is a defect, so a list that can grow past a known bound is a `Query.InfiniteService` instead.
 
-Every service runs under limits that `limits` can change: `timeout` (10 seconds, then 504), `rateLimit` (`{ requests: 120, window: "1 minute" }` for each client address and service, then 429 with `Retry-After`) and `maxBodyBytes` (256 KiB of arguments, then 413). Raise `timeout` for a command that waits on a model or another slow service, as in `limits: { timeout: "2 minutes" }`.
+Every service runs under limits that `limits` can change: `timeout` (10 seconds, then 504), `rateLimit` (`{ requests: 120, window: "1 minute" }` for each client address and service, then 429 with `Retry-After`), `maxBodyBytes` (256 KiB of arguments, then 413) and `maxQueries` (50 D1 statements in one call, then a defect). A call that reads a row per item of a list reaches `maxQueries`; read the list in one statement instead of raising it. Raise `timeout` for a command that waits on a model or another slow service, as in `limits: { timeout: "2 minutes" }`.
 
-A command takes `args`, says whether its change can be undone with `impact`, and may list the queries it invalidates. A `"destructive"` command, such as one that deletes, takes a `confirmation: Confirmation` argument, which only `ConfirmDialog` and `UndoNotice` give.
+A command takes `args`, says whether its change can be undone with `impact`, and lists the queries it invalidates in `invalidates`, and the type check fails without it. A command that changes nothing a query reads says so with `invalidates: () => []`. When it finishes, plover records who called it, its arguments with personal and secret fields redacted, its trace id and whether it succeeded as a `plover.audit` log, and in the audit table of a D1 app. A `"destructive"` command, such as one that deletes, takes a `confirmation: Confirmation` argument, which only `ConfirmDialog` and `UndoNotice` give.
 
 ```ts no-check
 import { Access, Command, Confirmation } from "@masseater.dev/plover";

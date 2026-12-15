@@ -4,8 +4,8 @@ import type { Cause, Fiber, Schema } from "effect";
 import { registryLayer } from "#/atom/index.ts";
 import type { App } from "#/model/index.ts";
 import type { UnsupportedService } from "#/remote.ts";
-import { base } from "#/remotes/index.ts";
 
+import { agentTools } from "./agent-tools.ts";
 import { routerOf } from "./document-router.ts";
 import { prefetchHits } from "./framework-metrics.ts";
 import { hydrated } from "./hydration.ts";
@@ -26,10 +26,10 @@ export const hydrate = <Shown extends Readonly<{ _tag: string }>>(
 ): Effect.Effect<never, StartFailure> => {
   const { routes, published = false } = definition;
   return pipe(
-    Layer.mergeAll(hydrated(definition), prefetchHits),
+    Layer.mergeAll(hydrated(definition), prefetchHits, agentTools),
     Layer.provide(registryLayer),
     Layer.provide(remoteLayer),
-    Layer.provide(routerOf(routes, base, published)),
+    Layer.provide(routerOf(routes, published)),
     launchedWith(options),
   );
 };

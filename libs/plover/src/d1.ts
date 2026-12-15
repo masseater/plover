@@ -6,6 +6,9 @@ export {
   d1Outbox,
   drizzleD1Layer,
   flowStep,
+  ploverAuditLog,
+  ploverDeletionReceipts,
+  ploverErasures,
   ploverFlowSteps,
   ploverOutbox,
   scopedD1Layer,
@@ -21,5 +24,7 @@ export type {
   FlowMove,
   OutboxQueue,
   ScopedD1,
+  ScopedD1Options,
+  UserDataLifecycle,
   Within,
 } from "#/drizzle-d1/index.ts";

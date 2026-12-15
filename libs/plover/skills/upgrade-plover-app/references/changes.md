@@ -6,6 +6,46 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## Commands name what they invalidate, D1 for people declares its lifecycle, and the build checks speed and URLs
+
+Every `Command.Service` takes `invalidates`, `scopedD1Layer` takes one options object with `lifecycle`, and `safeHttpClient` takes `hosts`. The build fails on `console` in app code, on an expired `defineFlag`, on a script over its gzipped budget, on an `@font-face` without fallback metrics, on a `<video>`, `<iframe>` or outer `<svg>` without a size, on a first image in `<main>` without `fetchpriority="high"`, and in a public app on a published route that is neither served nor redirected nor gone.
+
+Old form:
+
+```ts no-check
+class Ping extends Command.Service<Ping>()({ access: Access.owner, impact: "reversible" }) {}
+scopedD1Layer(NotesDb, env.DB, {});
+safeHttpClient({ timeout: "5 seconds", maxBytes: 1_000_000 });
+console.log("synced", count);
+```
+
+New form:
+
+```ts no-check
+class Ping extends Command.Service<Ping>()({
+  access: Access.owner,
+  impact: "reversible",
+  invalidates: () => [],
+}) {}
+scopedD1Layer(NotesDb, {
+  binding: env.DB,
+  config: {},
+  lifecycle: { exportData, eraseData, purgeAfterDays: 30 },
+});
+safeHttpClient({ timeout: "5 seconds", maxBytes: 1_000_000, hosts: ["api.example.com"] });
+yield * Effect.log("synced", count);
+```
+
+1. Give each command `invalidates`, the queries it changes, or `() => []`.
+2. Pass `scopedD1Layer` `{ binding, config, lifecycle }`, re-export `ploverAuditLog`, `ploverErasures` and `ploverDeletionReceipts` from a `*.table.ts` file, generate a migration, and copy the two append-only triggers of plover's migration into it.
+3. Give `safeHttpClient` the hosts it calls, or `"user-supplied"`.
+4. Replace `console` in app code with `Effect.log`, `Effect.logWarning` or `Effect.logError`.
+5. Give the first image in `<main>` `fetchpriority="high"` and drop its `loading="lazy"`, and give each `<video>`, `<iframe>` and outer `<svg>` a width and height or a `viewBox`.
+6. In a public app, build once and commit `routes.published.json`.
+7. Set `PLOVER_DELIVERY=live` in the production stack of an app that sends notices through `Notifier`.
+
+Find the old forms by running the type check and the build, which name each one.
+
 ## Every query and command names who may call it, runs under limits, and errors are RFC 9457 problems
 
 Each `Query.Service`, `Query.InfiniteService`, `Query.StreamService` and `Command.Service` of plover takes `access`, and the type check fails on a declaration without it. The Worker checks it on REST, RPC and server rendering and answers a refused call with a 401 or 403 problem. A typed failure is a 422 `application/problem+json` whose `failure` holds the encoded error, and every other error answer of the Worker is a problem with `traceId`. An app declares its services with plover's `Query` and `Command`, never those of `effect/ui`.

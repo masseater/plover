@@ -94,9 +94,17 @@ const body = yield * verifiedWebhook({ secret: yield * Config.redacted("HOOK_SEC
 
 ## Call another service
 
-Server code that fetches a URL it did not write provides `safeHttpClient({ timeout, maxBytes })` over `FetchHttpClient.layer`. It refuses plain http, loopback, private, link-local and cloud metadata hosts, redirects, answers that declare more than `maxBytes`, and answers slower than `timeout`.
+Server code that calls another service provides `safeHttpClient({ timeout, maxBytes, hosts })` over `FetchHttpClient.layer`. `hosts` lists the hosts it may call, or is `"user-supplied"` when a caller or a stored row gives the URL. It refuses plain http, loopback, private, link-local and cloud metadata hosts, unlisted hosts, redirects, answers that declare more than `maxBytes`, and answers slower than `timeout`. After five failures in a row, a 5xx or a refused answer, it stops calling that host for 30 seconds and fails at once.
+
+`<base>_subprocessors.json` lists every outside origin the pages load, from `csp`, and every host a `safeHttpClient` lists, for the privacy page.
+
+## Send mail and other notices
+
+`@masseater.dev/plover/compliance` separates `transactionalNotice` from `marketingNotice`, and a marketing notice cannot be built without an `https` unsubscribe address; it carries `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` of RFC 8058. Provide `notifierLayer(send)` and send through `Notifier`. Unless the Worker's `PLOVER_DELIVERY` is `live`, set only in the production stack, notices stay in the Worker and are logged instead of sent.
 
 ## Retire a route
+
+A public app keeps `routes.published.json` next to its `package.json`, every route path it has published. The build adds new paths to it, and fails when a path in it is gone from the routes until `visibility.redirects` maps it to where it moved or `visibility.gone` lists it. The Worker answers a redirect with 308 and a gone path with a 410 problem. Commit the file; in CI the build fails when it would change it.
 
 Pass each answer of a route that callers must stop using through `retiring({ deprecatedAt, sunsetAt, link })`, which adds the `Deprecation` and `Sunset` headers and a link to what replaces it.
 

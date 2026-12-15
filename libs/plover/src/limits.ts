@@ -17,6 +17,7 @@ export interface Limits {
   readonly timeout?: Duration.Input | undefined;
   readonly rateLimit?: RateLimit | undefined;
   readonly maxBodyBytes?: number | undefined;
+  readonly maxQueries?: number | undefined;
 }
 
 /** @hime5 plover.limits.default-timeout-seconds */
@@ -58,3 +59,10 @@ export const rateLimitOf = (limits: Limits): RateLimit =>
 /** @internal */
 export const maxBodyBytesOf = (limits: Limits): number =>
   Option.getOrElse(Option.fromUndefinedOr(limits.maxBodyBytes), () => DEFAULT_MAX_BODY_BYTES);
+
+/** @hime5 plover.limits.default-max-queries */
+const DEFAULT_MAX_QUERIES = 50;
+
+/** @internal */
+export const maxQueriesOf = (limits: Limits): number =>
+  Option.getOrElse(Option.fromUndefinedOr(limits.maxQueries), () => DEFAULT_MAX_QUERIES);

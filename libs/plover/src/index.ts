@@ -36,6 +36,10 @@ export { PiiString, SecretString, classified, redactBySchema } from "#/data-clas
 /** @stability experimental */
 export type { DataClass } from "#/data-class.ts";
 /** @stability experimental */
+export { defineFlag } from "#/flags.ts";
+/** @stability experimental */
+export type { CalendarDate, Flag, FlagOptions } from "#/flags.ts";
+/** @stability experimental */
 export type { Limits, RateLimit } from "#/limits.ts";
 /** @stability experimental */
 export { Confirmation } from "#/confirmation.ts";

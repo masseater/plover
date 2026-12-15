@@ -1,7 +1,7 @@
 import { Array as Arr, Cause, Effect, Option, Schema, Stream, pipe } from "effect";
 
 import { AccessDenied } from "#/access.ts";
-import { LimitExceeded } from "#/limit-errors.ts";
+import { InternalLimitKinds, LimitExceeded } from "#/limit-errors.ts";
 
 /**
  * @hime5 plover.defects.internal
@@ -20,8 +20,11 @@ const died = (cause: Cause.Cause<unknown>): Effect.Effect<never> =>
  */
 export type Refusal = AccessDenied | LimitExceeded;
 
+const isInternalLimit = Schema.is(InternalLimitKinds);
+
 const isRefusal = (defect: unknown): defect is Refusal =>
-  Schema.is(AccessDenied)(defect) || (Schema.is(LimitExceeded)(defect) && defect.kind !== "items");
+  Schema.is(AccessDenied)(defect) ||
+  (Schema.is(LimitExceeded)(defect) && !isInternalLimit(defect.kind));
 
 const refusalIn = (reason: Cause.Reason<unknown>): Option.Option<Refusal> =>
   pipe(

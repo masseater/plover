@@ -89,6 +89,23 @@ const siteAnswers = (
     };
   });
 
+const operationsAnswers = (
+  miniflare: Miniflare,
+): Effect.Effect<
+  Readonly<{
+    ready: Readonly<{ status: number; ready: boolean }>;
+    subprocessors: Readonly<{ status: number; type: string | null }>;
+  }>
+> =>
+  Effect.gen(function* operations() {
+    const ready = yield* asked(miniflare, "/_ready", "application/json");
+    const subprocessors = yield* asked(miniflare, "/_subprocessors.json", "application/json");
+    return {
+      ready: { status: ready.status, ready: pipe(ready.body, Str.includes('"status":"ready"')) },
+      subprocessors: { status: subprocessors.status, type: subprocessors.type },
+    };
+  });
+
 /** @hime5 plover-todo.site.test.burst-targets */
 const BURST_TARGETS: readonly Readonly<{ path: string; init?: RequestInit }>[] = [
   { path: "/" },
@@ -128,13 +145,14 @@ const SERVER_ERROR = 500;
 /** @hime5 plover-todo.site.test.ok */
 const OK = 200;
 
-test("plover serves what every app needs without app code: icons, a 404 and an error page, problem details, health, robots and a manifest", () =>
+test("plover serves what every app needs without app code: icons, a 404 and an error page, problem details, health, readiness, subprocessors, robots and a manifest", () =>
   Effect.gen(function* site() {
     yield* built;
     const miniflare = yield* withMiniflare;
     const answers = yield* siteAnswers(miniflare);
+    const operations = yield* operationsAnswers(miniflare);
 
-    expect(answers).toStrictEqual({
+    expect({ ...answers, ...operations }).toStrictEqual({
       icons: [true, true, true, true, true],
       problem: { status: NOT_FOUND, type: "application/problem+json" },
       broken: { status: SERVER_ERROR, page: true },
@@ -142,6 +160,8 @@ test("plover serves what every app needs without app code: icons, a 404 and an e
       robots: "User-agent: *\nDisallow: /\n",
       manifest: "application/manifest+json",
       head: [true, true, true, true, true],
+      ready: { status: OK, ready: true },
+      subprocessors: { status: OK, type: "application/json" },
     });
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
 

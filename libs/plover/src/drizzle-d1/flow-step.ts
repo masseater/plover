@@ -4,7 +4,7 @@ import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import { Array as Arr, Effect, Option, Schema } from "effect";
 
 import { ploverFlowSteps } from "./plover.table.ts";
-import type { Within } from "./scoped.ts";
+import type { Within } from "./subject.ts";
 
 const taggedError = Schema.TaggedError;
 

@@ -1,59 +1,61 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import type { AnyRelations, EmptyRelations } from "drizzle-orm";
+import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import type { EffectDrizzleSQLiteD1Config } from "drizzle-orm/effect-d1";
-import { Effect, Schema } from "effect";
-import type { Context, Layer } from "effect";
+import { Effect, Layer } from "effect";
+import type { Context } from "effect";
 
-import { Principals, authorized } from "#/access.ts";
-import type { SignedIn } from "#/access.ts";
+import { AuditSink } from "#/compliance/index.ts";
 
 import { d1LayerOf } from "./drizzle-d1.ts";
 import type { D1Drizzle } from "./drizzle-d1.ts";
-
-/**
- * @hime5 plover.drizzle-d1.authorized
- * @stability experimental
- */
-export const AuthorizedSubject = Schema.String.pipe(Schema.brand("plover/Authorized"));
-
-/** @stability experimental */
-export type Authorized = typeof AuthorizedSubject.Type;
-
-/** @hime5 plover.drizzle-d1.owner-subject */
-const OWNER_SUBJECT = "owner";
-
-const subjectOf = (principal: SignedIn): Authorized => {
-  if (Principals.guards.Owner(principal)) {
-    return AuthorizedSubject.make(OWNER_SUBJECT);
-  }
-  return AuthorizedSubject.make(principal.email);
-};
-
-/**
- * @hime5 plover.drizzle-d1.current-subject
- * @stability experimental
- */
-export const currentSubject: Effect.Effect<Authorized> = authorized.pipe(Effect.map(subjectOf));
-
-/** @stability experimental */
-export type Within<Relations extends AnyRelations = EmptyRelations> = D1Drizzle<Relations> &
-  Readonly<{ subject: Authorized }>;
+import { currentSubject } from "./subject.ts";
+import type { Within } from "./subject.ts";
+import { d1AuditSink, erasurePending, erasureRequested, purgedDue } from "./user-data.ts";
+import type { UserDataLifecycle } from "./user-data.ts";
 
 /** @stability experimental */
 export interface ScopedD1<Relations extends AnyRelations = EmptyRelations> {
   readonly within: <Success, Failure, Requirements>(
     run: (scope: Within<Relations>) => Effect.Effect<Success, Failure, Requirements>,
-  ) => Effect.Effect<Success, Failure, Requirements>;
+  ) => Effect.Effect<Success, Failure | EffectDrizzleQueryError, Requirements>;
+  readonly exportUserData: Effect.Effect<unknown, EffectDrizzleQueryError>;
+  readonly requestErasure: Effect.Effect<void, EffectDrizzleQueryError>;
+  readonly purgeDue: Effect.Effect<number, EffectDrizzleQueryError>;
 }
+
+/**
+ * @stability experimental
+ */
+export interface ScopedD1Options<Relations extends AnyRelations = EmptyRelations> {
+  readonly binding: D1Database;
+  readonly config: EffectDrizzleSQLiteD1Config<Relations>;
+  readonly lifecycle: UserDataLifecycle<Relations>;
+}
+
+const scopedOf =
+  <Relations extends AnyRelations>(lifecycle: UserDataLifecycle<Relations>) =>
+  (drizzle: D1Drizzle<Relations>): ScopedD1<Relations> => {
+    const within: ScopedD1<Relations>["within"] = (run) =>
+      currentSubject.pipe(
+        Effect.tap(erasurePending(drizzle)),
+        Effect.flatMap((subject) => run({ ...drizzle, subject })),
+      );
+    return {
+      within,
+      exportUserData: within(lifecycle.exportData),
+      requestErasure: within(({ subject }) => erasureRequested(drizzle)(subject)),
+      purgeDue: purgedDue(drizzle, lifecycle),
+    };
+  };
 
 /**
  * @stability experimental
  */
 export const scopedD1Layer = <Identifier, Relations extends AnyRelations = EmptyRelations>(
   service: Context.Key<Identifier, ScopedD1<Relations>>,
-  binding: D1Database,
-  config: EffectDrizzleSQLiteD1Config<Relations>,
-): Layer.Layer<Identifier> =>
-  d1LayerOf(binding, config)(service, (drizzle) => ({
-    within: (run) => currentSubject.pipe(Effect.flatMap((subject) => run({ ...drizzle, subject }))),
-  }));
+  { binding, config, lifecycle }: ScopedD1Options<Relations>,
+): Layer.Layer<Identifier> => {
+  const layerOf = d1LayerOf(binding, config);
+  return Layer.mergeAll(layerOf(service, scopedOf(lifecycle)), layerOf(AuditSink, d1AuditSink));
+};

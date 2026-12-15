@@ -6,6 +6,7 @@ import { FailureMessage } from "./failure-message.ts";
 export class Explode extends Command.Service<Explode>()({
   access: Access.owner,
   impact: "reversible",
+  invalidates: () => [],
   args: {},
   success: FailureMessage,
 }) {}

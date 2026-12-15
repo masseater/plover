@@ -1,6 +1,9 @@
 import {
   Array as Arr,
+  Clock,
+  Duration,
   Effect,
+  MutableHashMap,
   Layer,
   Number as Num,
   Option,
@@ -8,9 +11,10 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import type { Duration } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientError } from "effect/http";
 import type { HttpClientRequest, HttpClientResponse } from "effect/http";
+
+import { declareDestinations } from "#/compliance/index.ts";
 
 /**
  * @hime5 plover.safe-http.safe-http-options
@@ -19,6 +23,7 @@ import type { HttpClientRequest, HttpClientResponse } from "effect/http";
 export interface SafeHttpOptions {
   readonly timeout: Duration.Input;
   readonly maxBytes: number;
+  readonly hosts: readonly string[] | "user-supplied";
 }
 
 const taggedError = Schema.TaggedError;
@@ -33,7 +38,7 @@ export class UnsafeDestination extends taggedError<
   "UnsafeDestination",
   {
     url: Schema.String,
-    reason: Schema.Literals(["scheme", "private", "redirect", "size", "time"]),
+    reason: Schema.Literals(["scheme", "private", "host", "redirect", "size", "time", "open"]),
   },
   { identifier: "UnsafeDestination" },
 ) {}
@@ -82,19 +87,83 @@ const unsafe =
       reason: new HttpClientError.TransportError({
         request,
         cause: UnsafeDestination.make({ url: request.url, reason }),
-        description: `plover refused a ${reason} request`,
+        description: `plover refused the request: ${reason}`,
       }),
     });
 
-const refusedReason = (url: URL): Option.Option<Reason> => {
-  if (url.protocol !== HTTPS) {
-    return Option.some("scheme");
-  }
-  if (isPrivateHost(url.hostname)) {
-    return Option.some("private");
-  }
-  return Option.none();
+const isListed = (hosts: SafeHttpOptions["hosts"], hostname: string): boolean =>
+  hosts === "user-supplied" || Arr.contains(hosts, Str.toLowerCase(hostname));
+
+const refusedReason =
+  (hosts: SafeHttpOptions["hosts"]) =>
+  (url: URL): Option.Option<Reason> => {
+    if (url.protocol !== HTTPS) {
+      return Option.some("scheme");
+    }
+    if (isPrivateHost(url.hostname)) {
+      return Option.some("private");
+    }
+    if (!isListed(hosts, url.hostname)) {
+      return Option.some("host");
+    }
+    return Option.none();
+  };
+
+/** @hime5 plover.safe-http.breaker */
+interface Breaker {
+  readonly failures: number;
+  readonly openedAt: number;
+}
+
+/** @hime5 plover.safe-http.breakers */
+const breakers = MutableHashMap.empty<string, Breaker>();
+
+/** @hime5 plover.safe-http.closed */
+const CLOSED: Breaker = { failures: 0, openedAt: 0 };
+
+/** @hime5 plover.safe-http.trip-after */
+const TRIP_AFTER = 5;
+
+/** @hime5 plover.safe-http.cooldown */
+const COOLDOWN = Duration.toMillis(Duration.fromInputUnsafe("30 seconds"));
+
+/** @hime5 plover.safe-http.one-failure */
+const ONE_FAILURE = 1;
+
+/** @hime5 plover.safe-http.server-error */
+const SERVER_ERROR = 500;
+
+const breakerOf = (host: string): Breaker =>
+  breakers.pipe(
+    MutableHashMap.get(host),
+    Option.getOrElse(() => CLOSED),
+  );
+
+const isOpen = (host: string, now: number): boolean => {
+  const { failures, openedAt } = breakerOf(host);
+  return failures >= TRIP_AFTER && now - openedAt < COOLDOWN;
 };
+
+const recorded =
+  (host: string) =>
+  (failed: boolean): Effect.Effect<void> =>
+    Clock.currentTimeMillis.pipe(
+      Effect.flatMap((now) =>
+        Effect.sync(() => {
+          if (!failed) {
+            MutableHashMap.remove(breakers, host);
+            return;
+          }
+          const failures = breakerOf(host).failures + ONE_FAILURE;
+          MutableHashMap.set(breakers, host, { failures, openedAt: now });
+        }),
+      ),
+    );
+
+const breakerReason = (url: URL): Effect.Effect<Option.Option<Reason>> =>
+  Clock.currentTimeMillis.pipe(
+    Effect.map((now) => Option.liftPredicate("open" as const, () => isOpen(url.hostname, now))),
+  );
 
 const declaredBytes = (response: HttpClientResponse.HttpClientResponse): Option.Option<number> =>
   pipe(Option.fromNullishOr(response.headers["content-length"]), Option.flatMap(Num.parse));
@@ -130,15 +199,37 @@ const failedWith =
 /** @hime5 plover.safe-http.manual-redirects */
 const MANUAL_REDIRECTS: globalThis.RequestInit = { redirect: "manual" };
 
+const admitted =
+  (hosts: SafeHttpOptions["hosts"]) =>
+  (
+    request: HttpClientRequest.HttpClientRequest,
+  ): Effect.Effect<HttpClientRequest.HttpClientRequest, HttpClientError.HttpClientError> => {
+    const url = new URL(request.url);
+    return failedWith(request)(request)(refusedReason(hosts)(url)).pipe(
+      Effect.tap(() => breakerReason(url).pipe(Effect.flatMap(failedWith(request)(request)))),
+    );
+  };
+
+const tracked =
+  (request: HttpClientRequest.HttpClientRequest) =>
+  <Failure>(
+    answer: Effect.Effect<HttpClientResponse.HttpClientResponse, Failure>,
+  ): Effect.Effect<HttpClientResponse.HttpClientResponse, Failure> => {
+    const host = new URL(request.url).hostname;
+    return answer.pipe(
+      Effect.tap((found) => recorded(host)(found.status >= SERVER_ERROR)),
+      Effect.tapError(() => recorded(host)(true)),
+    );
+  };
+
 const guardedClient =
-  ({ timeout, maxBytes }: SafeHttpOptions) =>
+  ({ timeout, maxBytes, hosts }: SafeHttpOptions) =>
   (client: HttpClient.HttpClient): HttpClient.HttpClient =>
     client.pipe(
-      HttpClient.mapRequestEffect((request) =>
-        failedWith(request)(request)(refusedReason(new URL(request.url))),
-      ),
+      HttpClient.mapRequestEffect(admitted(hosts)),
       HttpClient.transform((response, request) =>
         response.pipe(
+          tracked(request),
           Effect.flatMap((answer) =>
             answer.pipe(answerReason(maxBytes), failedWith(request)(answer)),
           ),
@@ -155,6 +246,7 @@ const guardedClient =
 export const safeHttpClient = (
   options: SafeHttpOptions,
 ): Layer.Layer<HttpClient.HttpClient, never, HttpClient.HttpClient> => {
+  declareDestinations(options.hosts);
   const guarded = HttpClient.HttpClient.pipe(Effect.map(guardedClient(options)));
   return Layer.effect(HttpClient.HttpClient, guarded);
 };

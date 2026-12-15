@@ -2,11 +2,15 @@ import type { Layer } from "effect";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 
+import { subprocessorsOf } from "#/compliance/index.ts";
 import { isMultilingual } from "#/i18n/index.ts";
 import { apps, version } from "#/implementations/index.ts";
 import type { AnyApp, Public } from "#/model/index.ts";
 import { base } from "#/remotes/index.ts";
 import { backgroundOf } from "#/theme/index.ts";
+
+import { readyRoute } from "./readiness.ts";
+import { retiredRoutes } from "./redirects.ts";
 
 /** @hime5 plover.site-files.cache */
 const CACHE = { "cache-control": "public, max-age=300" };
@@ -97,6 +101,27 @@ const sitemapOf = (app: AnyApp, { origin }: Public): string => {
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls}</urlset>`;
 };
 
+const pageLine =
+  (app: AnyApp, { origin }: Public) =>
+  (path: string): Option.Option<string> =>
+    pipe(
+      app.routes.parse(path),
+      Option.map((route) => {
+        const { title, description } = app.headOf(route);
+        return `- [${title}](${origin}${path}): ${description}`;
+      }),
+    );
+
+const llmsOf = (app: AnyApp, open: Public): string => {
+  const home = pipe(
+    app.routes.parse(base),
+    Option.map((route) => `\n> ${app.headOf(route).description}\n`),
+    Option.getOrElse(() => ""),
+  );
+  const pages = pipe(pagesOf(app), Arr.map(pageLine(app, open)), Arr.getSomes, Arr.join("\n"));
+  return `# ${app.site.name}\n${home}\n## Pages\n\n${pages}\n`;
+};
+
 const textFile = (path: string, body: string, contentType: string): HttpRouter.Route =>
   HttpRouter.route(
     "GET",
@@ -114,17 +139,55 @@ const manifestRoute = (app: AnyApp): HttpRouter.Route =>
     }).pipe(Effect.orDie),
   );
 
-const sitemapRoutes = (app: AnyApp): readonly HttpRouter.Route[] =>
+/** @hime5 plover.site-files.found-elsewhere */
+const FOUND_ELSEWHERE = 302;
+
+const ogFallbackRoutes = (app: AnyApp): readonly HttpRouter.Route[] =>
   pipe(
-    indexedOf(app),
-    Option.map((open) => textFile("sitemap.xml", sitemapOf(app, open), "application/xml")),
+    publicOf(app),
+    Option.map(({ image }) =>
+      HttpRouter.route(
+        "GET",
+        `${base}_og/*`,
+        Effect.succeed(
+          HttpServerResponse.empty({
+            status: FOUND_ELSEWHERE,
+            headers: { ...CACHE, location: image },
+          }),
+        ),
+      ),
+    ),
     Option.toArray,
   );
 
+const indexedRoutes = (app: AnyApp): readonly HttpRouter.Route[] =>
+  pipe(
+    indexedOf(app),
+    Option.map((open) => [
+      textFile("sitemap.xml", sitemapOf(app, open), "application/xml"),
+      textFile("llms.txt", llmsOf(app, open), "text/markdown"),
+    ]),
+    Option.getOrElse((): readonly HttpRouter.Route[] => []),
+  );
+
+const subprocessorsRoute = (app: AnyApp): HttpRouter.Route =>
+  HttpRouter.route(
+    "GET",
+    `${base}_subprocessors.json`,
+    Effect.suspend(() =>
+      HttpServerResponse.json(subprocessorsOf(app.csp ?? {}), { headers: NO_STORE }).pipe(
+        Effect.orDie,
+      ),
+    ),
+  );
+
 const filesOf = (app: AnyApp): readonly HttpRouter.Route[] => [
+  subprocessorsRoute(app),
+  ...retiredRoutes(app),
+  ...ogFallbackRoutes(app),
   manifestRoute(app),
   textFile("robots.txt", robotsOf(app), "text/plain"),
-  ...sitemapRoutes(app),
+  ...indexedRoutes(app),
 ];
 
 /** @hime5 plover.site-files.health */
@@ -140,6 +203,7 @@ const health = HttpRouter.route(
  */
 export const siteFilesLayer: Layer.Layer<never, never, HttpRouter.HttpRouter> = HttpRouter.addAll([
   health,
+  readyRoute,
   ...pipe(
     Arr.head(apps),
     Option.map(filesOf),

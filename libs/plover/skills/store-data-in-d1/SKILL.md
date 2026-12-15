@@ -96,15 +96,29 @@ export const publish = (id: number, title: string) =>
 
 ## Keep each person's rows apart
 
-A table whose rows belong to a person is reached through `scopedD1Layer` instead of `drizzleD1Layer`. Its service has only `within(run)`, which hands `run` the database together with `subject`, the email of the person the service's access policy admitted or `owner`. Outside a service behind `Access.authenticated`, `Access.owner` or `Access.policy`, `within` is a defect, so a public query cannot read those rows. Filter and stamp every row with `subject`.
+A table whose rows belong to a person is reached through `scopedD1Layer` instead of `drizzleD1Layer`. Its `within(run)` hands `run` the database together with `subject`, the email of the person the service's access policy admitted or `owner`. Outside a service behind `Access.authenticated`, `Access.owner` or `Access.policy`, `within` is a defect, so a public query cannot read those rows. Filter and stamp every row with `subject`.
+
+`scopedD1Layer` takes `lifecycle`, and the type check fails without it. `exportData` returns everything the app keeps about the subject, `eraseData` deletes it, and `purgeAfterDays` is how long a request to be forgotten waits before the purge. The service then gives `exportUserData`, `requestErasure`, which refuses every later `within` of that subject, and `purgeDue`, which erases each subject whose wait is over and writes a receipt that holds only a digest of the subject. Call `purgeDue` from a cron task.
 
 ```ts no-check
 export class NotesDb extends Context.Service<NotesDb, ScopedD1>()("app/NotesDb") {}
+
+export const notesDbLayer = scopedD1Layer(NotesDb, {
+  binding: env.DB,
+  config: {},
+  lifecycle: {
+    exportData: ({ db, subject }) => db.select().from(notes).where(eq(notes.owner, subject)),
+    eraseData: ({ db, subject }) => db.delete(notes).where(eq(notes.owner, subject)),
+    purgeAfterDays: 30,
+  },
+});
 
 const mine = (yield * NotesDb).within(({ db, subject }) =>
   db.select().from(notes).where(eq(notes.owner, subject)),
 );
 ```
+
+The same layer writes the audit entry of every command to `plover_audit_log`, which triggers keep append-only. Re-export `ploverAuditLog`, `ploverErasures` and `ploverDeletionReceipts` from a `*.table.ts` file, add the two triggers of plover's own migration to the migration drizzle-kit writes, and read the entries with SQL; nothing in the app updates or deletes them.
 
 ## Keep a multi-step flow in order
 

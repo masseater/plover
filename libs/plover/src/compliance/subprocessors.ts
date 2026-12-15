@@ -1,0 +1,59 @@
+import type { PageSources } from "@r_masseater/workers-otel/security-headers";
+import {
+  Array as Arr,
+  MutableHashSet,
+  Option,
+  Order,
+  Record as Rec,
+  String as Str,
+  pipe,
+} from "effect";
+
+/** @hime5 plover.subprocessors.destinations */
+const destinations = MutableHashSet.empty<string>();
+
+/** @hime5 plover.subprocessors.user-supplied */
+const userSupplied = MutableHashSet.empty<boolean>();
+
+/** @internal */
+export const declareDestinations = (hosts: readonly string[] | "user-supplied"): void => {
+  if (hosts === "user-supplied") {
+    MutableHashSet.add(userSupplied, true);
+    return;
+  }
+  for (const host of hosts) {
+    MutableHashSet.add(destinations, Str.toLowerCase(host));
+  }
+};
+
+/**
+ * @hime5 plover.subprocessors.subprocessors
+ * @stability experimental
+ */
+export interface Subprocessors {
+  readonly browser: Readonly<Record<string, readonly string[]>>;
+  readonly server: readonly string[];
+  readonly userSupplied: boolean;
+}
+
+/** @hime5 plover.subprocessors.source-kinds */
+const SOURCE_KINDS = ["image", "frame", "script", "style", "worker", "font", "connect"] as const;
+
+const isOrigin = (source: string): boolean => Str.startsWith("https://")(source);
+
+const originsOf = (csp: PageSources, kind: (typeof SOURCE_KINDS)[number]): readonly string[] =>
+  pipe(
+    Option.fromUndefinedOr(csp[kind]),
+    Option.getOrElse((): readonly string[] => []),
+    Arr.filter(isOrigin),
+  );
+
+/** @internal */
+export const subprocessorsOf = (csp: PageSources): Subprocessors => ({
+  browser: pipe(
+    Rec.fromIterableWith(SOURCE_KINDS, (kind) => [kind, originsOf(csp, kind)]),
+    Rec.filter(Arr.isReadonlyArrayNonEmpty),
+  ),
+  server: pipe(Arr.fromIterable(destinations), (hosts) => Arr.sort(hosts, Order.String)),
+  userSupplied: MutableHashSet.has(userSupplied, true),
+});

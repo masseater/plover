@@ -3,6 +3,8 @@ import type { Layer } from "effect";
 import type { Route, Router } from "effect/ui";
 import { BrowserRouter } from "effect/ui/html";
 
+import { base } from "#/remotes/index.ts";
+
 const pathOf = (url: string): string => new URL(url, globalThis.location.href).pathname;
 
 const onThisPage = (url: string): boolean => pathOf(url) === globalThis.location.pathname;
@@ -28,7 +30,6 @@ const thisPage = (routes: Route.AnyUnion): Route.AnyUnion => {
 /** @internal */
 export const routerOf = (
   routes: Route.AnyUnion,
-  base: string,
   published: boolean,
 ): Layer.Layer<Router.Services> =>
   BrowserRouter.layer({

@@ -23,6 +23,7 @@ test("a command states whether it can be undone, and a destructive one takes a c
   expect(() =>
     make({
       impact: "destructive",
+      invalidates: () => [],
       access: Access.owner,
       args: { ...fields, confirmation: Confirmation },
     }),

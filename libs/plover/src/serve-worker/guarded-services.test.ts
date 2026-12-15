@@ -1,8 +1,10 @@
-import { Effect, Layer, Option, Schema } from "effect";
+import { Array as Arr, Effect, Layer, MutableRef, Option, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 import { expect, test } from "vite-plus/test";
 
 import { Access, guarded } from "#/access.ts";
+import { AuditSink } from "#/compliance/index.ts";
+import type { AuditEntry } from "#/compliance/index.ts";
 import { Add, Catalog, Greeter, Probe, implementations } from "#/doubles/index.ts";
 
 import { servedLayer } from "./guarded-services.ts";
@@ -15,11 +17,19 @@ const UNAUTHORIZED = 401;
 /** @hime5 plover.guarded-services.test.ok */
 const OK = 200;
 
+/** @hime5 plover.guarded-services.test.audited */
+const auditedEntries = MutableRef.make<readonly AuditEntry[]>([]);
+
 /** @hime5 plover.guarded-services.test.app */
 const app = Layer.mergeAll(restLayer, principalLayer).pipe(
   Layer.provide(servedLayer),
   Layer.provide(implementations),
   Layer.provide(Layer.succeed(Greeter)({ name: "test" })),
+  Layer.provide(
+    Layer.succeed(AuditSink)((entry) =>
+      Effect.sync(() => MutableRef.update(auditedEntries, Arr.append(entry))),
+    ),
+  ),
 );
 
 /** @hime5 plover.guarded-services.test.problem */
@@ -184,4 +194,24 @@ test("a command sent again with the same Idempotency-Key gets the first answer i
       replayed: [false, "true"],
       same: true,
     });
+  }).pipe(Effect.runPromise));
+
+test("every finished command leaves an audit entry with its caller, redacted args and outcome", () =>
+  Effect.gen(function* audit() {
+    guarded(() => Add)(Add.key, { access: Access.public });
+    MutableRef.set(auditedEntries, []);
+
+    yield* posted("bread", "call-audit");
+    yield* answer({ host: "app.example", key: Catalog.key, args: '{"shelf":"a"}' });
+
+    expect(
+      Arr.map(MutableRef.get(auditedEntries), ({ actor, command, args, outcome }) => ({
+        actor,
+        command,
+        args,
+        outcome,
+      })),
+    ).toStrictEqual([
+      { actor: "anonymous", command: Add.key, args: { title: "bread" }, outcome: "succeeded" },
+    ]);
   }).pipe(Effect.runPromise));

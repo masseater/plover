@@ -1,3 +1,5 @@
+import { Notifier, notifierLayer, transactionalNotice } from "@masseater.dev/plover/compliance";
+import type { TransactionalNotice } from "@masseater.dev/plover/compliance";
 import { Effect, Metric } from "effect";
 
 import { AddTodo, ClearTodos, ListTodos, RemoveTodo, TodoMessage } from "#/todo/index.ts";
@@ -18,6 +20,20 @@ export const ListTodosLive = ListTodos.toLayer(
 /** @hime5 plover-todo.todos.server.added */
 const ADDED = 1;
 
+/** @hime5 plover-todo.todos.server.owner-inbox */
+const OWNER_INBOX = "owner@plover-todo.invalid";
+
+/**
+ * @hime5 plover-todo.todos.server.todo-notices
+ * @stability experimental
+ */
+export const todoNotices = notifierLayer(() =>
+  Effect.die(new Error("plover-todo has no mail service")),
+);
+
+const addedNotice = (title: string): TransactionalNotice =>
+  transactionalNotice({ to: OWNER_INBOX, subject: "Todo added", text: title });
+
 /** @hime5 plover-todo.todos.server.added-counter */
 const added = Metric.counter("todo.added", {
   description: "Todos the app added, recorded by the app itself next to plover's own metrics",
@@ -31,11 +47,14 @@ const added = Metric.counter("todo.added", {
 export const AddTodoLive = AddTodo.toLayer(
   Effect.gen(function* build() {
     const store = yield* TodoStore;
+    const notify = yield* Notifier;
+    const announced = (title: string): Effect.Effect<void> => notify(addedNotice(title));
     return ({ title }: Readonly<{ title: string }>): Effect.Effect<typeof TodoMessage.Type> =>
       store
         .add(title)
         .pipe(
           Effect.andThen(Metric.update(added, ADDED)),
+          Effect.andThen(announced(title)),
           Effect.as(TodoMessage.AddedTodo({ title })),
         );
   }),

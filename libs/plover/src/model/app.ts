@@ -31,6 +31,7 @@ export interface Site {
 export interface PageHead {
   readonly title: LocalizedText;
   readonly description: LocalizedText;
+  readonly jsonLd?: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -41,6 +42,8 @@ export interface Public {
   readonly origin: `https://${string}`;
   readonly image: `/${string}`;
   readonly indexed: boolean;
+  readonly redirects?: Readonly<Record<`/${string}`, `/${string}`>>;
+  readonly gone?: readonly `/${string}`[];
 }
 
 /**
