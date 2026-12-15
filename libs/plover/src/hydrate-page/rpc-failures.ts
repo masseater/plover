@@ -3,7 +3,12 @@ import { HttpClient, HttpClientError } from "effect/http";
 import type { HttpClientResponse } from "effect/http";
 import type { RpcClientError } from "effect/rpc";
 
-import { rpcDefect, serverFailure, transportFailure } from "#/server-failures/index.ts";
+import {
+  rpcDefect,
+  serverFailure,
+  tracedStreamFailure,
+  transportFailure,
+} from "#/server-failures/index.ts";
 
 /** @hime5 plover.rpc-failures.body-limit */
 const BODY_LIMIT = 2000;
@@ -80,4 +85,5 @@ export const classified =
     stream.pipe(
       Stream.catchCauseIf(Cause.hasDies, () => Stream.die(rpcDefect(key))),
       Stream.catchIf(isClientError, (clientError) => clientError.pipe(failureOf(key), Stream.die)),
+      tracedStreamFailure,
     );

@@ -5,6 +5,6 @@ export { layout } from "./layout.ts";
 export { plain } from "./plain.ts";
 export type { LayoutParts } from "./layout.ts";
 export { NearEnd } from "./near-end.ts";
-export { settled, shown, shownList, together } from "./shown.ts";
-export type { NotList } from "./shown.ts";
+export { settled, settledList, shown, shownList, together } from "./shown.ts";
+export type { NotList, Shown } from "./shown.ts";
 export { untilUnmount, withHttpClient } from "./component-effects.ts";

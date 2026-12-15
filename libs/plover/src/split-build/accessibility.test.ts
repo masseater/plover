@@ -44,3 +44,10 @@ test("the build names each accessibility rule that a page breaks", () =>
 
     expect(pipe(problems, Arr.map(ruleOf))).toStrictEqual(["image-alt", "label", "link-name"]);
   }).pipe(Effect.runPromise));
+
+test("best practices beyond WCAG, such as one main landmark, fail the build too", () =>
+  Effect.gen(function* landmarks() {
+    const problems = yield* accessibilityProblems("/twice", document("<main>Second</main>"));
+
+    expect(pipe(problems, Arr.map(ruleOf))).toContain("landmark-no-duplicate-main");
+  }).pipe(Effect.runPromise));

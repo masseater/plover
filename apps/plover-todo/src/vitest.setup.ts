@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { tailRuntimeEnv } from "@r_masseater/workers-otel/vitest-otlp/workers";
+import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import { Array as Arr, Effect, FileSystem, Record as Rec, String as Str, pipe } from "effect";
 import type { PlatformError, Scope } from "effect";
 import { Miniflare } from "miniflare";
@@ -73,6 +73,29 @@ const withMiniflare = running(
   ),
 );
 
+const tracedWith =
+  (tail: Effect.Success<ReturnType<typeof tailWorker>>) =>
+  (app: AppWorker): Miniflare =>
+    new Miniflare({
+      workers: [
+        {
+          config: {
+            ...app.config,
+            experimental: { streamingTailConsumers: [{ worker: tail.config.name }] },
+          },
+        },
+        tail,
+      ],
+      unsafeRuntimeEnv: tailRuntimeEnv,
+    });
+
+/** @hime5 plover-todo.vitest-setup.with-traced-miniflare */
+const withTracedMiniflare = running(
+  tailWorker({ serviceName: "plover-todo" }).pipe(
+    Effect.flatMap((tail) => appWorker.pipe(Effect.map(tracedWith(tail)))),
+  ),
+);
+
 /** @hime5 plover-todo.vitest-setup.with-browser */
 const withBrowser = Effect.acquireRelease(
   Effect.promise(() => chromium.launch({ channel: "chrome" })),
@@ -86,6 +109,7 @@ const environment = {
   appWorker,
   running,
   withMiniflare,
+  withTracedMiniflare,
   withBrowser,
 } as const;
 

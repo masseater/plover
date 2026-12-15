@@ -1,10 +1,12 @@
-import { Context, Effect, Layer, Ref } from "effect";
+import { Array as Arr, Context, Effect, Layer, Ref, pipe } from "effect";
 
 export class TodoStore extends Context.Service<
   TodoStore,
   {
     readonly list: Effect.Effect<readonly string[]>;
     readonly add: (title: string) => Effect.Effect<void>;
+    readonly remove: (title: string) => Effect.Effect<void>;
+    readonly clear: Effect.Effect<void>;
     readonly collapse: Effect.Effect<void>;
     readonly collapsed: Effect.Effect<boolean>;
   }
@@ -17,6 +19,14 @@ export const todoStoreLayer = Layer.effect(
     Effect.map(([todos, collapsed]) => ({
       list: Ref.get(todos),
       add: (title: string): Effect.Effect<void> => Ref.update(todos, (items) => [...items, title]),
+      remove: (title: string): Effect.Effect<void> =>
+        Ref.update(todos, (items) =>
+          pipe(
+            items,
+            Arr.filter((item) => item !== title),
+          ),
+        ),
+      clear: Ref.set(todos, []),
       collapse: Ref.set(collapsed, true),
       collapsed: Ref.getAndSet(collapsed, false),
     })),

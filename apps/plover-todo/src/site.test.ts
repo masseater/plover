@@ -80,7 +80,7 @@ const siteAnswers = (
       problem: { status: problem.status, type: problem.type },
       broken: {
         status: broken.status,
-        page: pipe(broken.body, Str.includes('id="failed">Something broke</h1>')),
+        page: pipe(broken.body, Str.includes(">This page could not be shown</h1>")),
       },
       health: health.status,
       robots: robots.body,

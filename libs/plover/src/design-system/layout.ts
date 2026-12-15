@@ -1,9 +1,11 @@
 import { Predicate } from "effect";
+import type { Html } from "effect/ui/html";
 
 import type { RegisteredSeries, RegisteredTone } from "#/model/index.ts";
 
 import { flagged, numberText, shownWhen, styled, trait } from "./attributed.ts";
 import type { Align, Attributed, Edge, Justify, Size, Space } from "./attributed.ts";
+import type { HtmlElement } from "./element.ts";
 
 /**
  * @hime5 plover.design-system.page-width
@@ -21,6 +23,19 @@ export const Page = <Out>(
     "data-gap": options.gap,
     "data-padding": options.padding,
   });
+
+/** @hime5 plover.design-system.main-id */
+const MAIN_ID = "main";
+
+/** @stability experimental */
+export const MainRegion = <Msg>(html: Html.H<Msg>): HtmlElement<Msg, "main"> =>
+  html.main.attrs({ id: MAIN_ID, tabindex: "-1" });
+
+/** @stability experimental */
+export const Main = <Msg>(
+  html: Html.H<Msg>,
+  options: Readonly<{ width?: PageWidth; gap?: Space; padding?: Space }> = {},
+): HtmlElement<Msg, "main"> => Page(MainRegion(html), options);
 
 /** @stability experimental */
 export const Stack = <Out>(

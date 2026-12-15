@@ -3,7 +3,7 @@ import { expect, test } from "vite-plus/test";
 import { checkedPage, pageProblems, untranslatedIn } from "./page-checks.ts";
 
 /** @hime5 plover.split-build.page-checks.test.one-heading */
-const ONE_HEADING = "<h1>Heading</h1>";
+const ONE_HEADING = '<main id="main"><h1>Heading</h1></main>';
 
 const page = (title: string): string =>
   `<html><head><title data-eui>${title}</title><meta name="description" content="About" data-eui></head><body>${ONE_HEADING}</body></html>`;
@@ -29,6 +29,16 @@ test("the build names the page that lacks a title or a description, or has no si
     "/bare has no <title>. Give the route a title in head.",
     "/bare has no description. Give the route a description in head.",
     "/bare has 0 <h1> elements. A page has exactly one.",
+    '/bare has 0 <main> elements. A page has exactly one, <main id="main">, drawn with Main from @masseater.dev/plover/ui.',
+  ]);
+});
+
+test("a page with two main landmarks or a fixed width wider than a phone fails the build", () => {
+  const html = `<html><head><title>Wide</title><meta name="description" content="About"></head><body><main id="main"><h1>Wide</h1><div style="color: red; min-width: 640px">x</div></main><main></main></body></html>`;
+
+  expect(checkedPage("/wide", html).problems).toStrictEqual([
+    '/wide has 2 <main> elements. A page has exactly one, <main id="main">, drawn with Main from @masseater.dev/plover/ui.',
+    '/wide has <div style="color: red; min-width: 640px">x</div> fixed wider than 320px, which breaks a 320px wide screen. Size it with the layout parts of @masseater.dev/plover/ui.',
   ]);
 });
 

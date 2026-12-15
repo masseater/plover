@@ -32,6 +32,7 @@ A command names what it changes, and may patch the screen before the server answ
 
 ```ts no-check
 export class AddTodo extends Command.Service<AddTodo>()({
+  impact: "reversible",
   args: { listId: Schema.String, title: Schema.String },
   success: Todo,
   invalidates: ({ listId }) => [ListTodos.target({ listId })],

@@ -8,7 +8,7 @@ import { Refreshed, isOptimistic, targetsOf } from "#/refresh.ts";
 import { answerOf, cursorOf, jsonOf, jsonText, methodOf } from "#/remote.ts";
 import type { Implementation, RemoteService, Shape } from "#/remote.ts";
 import { base } from "#/remotes/index.ts";
-import { lostOr, serverFailure, transportFailure } from "#/server-failures/index.ts";
+import { lostOr, serverFailure, tracedFailure, transportFailure } from "#/server-failures/index.ts";
 
 import { measuredCommand, waitedForPage } from "./framework-metrics.ts";
 import { executed } from "./retry.ts";
@@ -210,13 +210,16 @@ const fetcher =
     const { service } = endpoint;
     if (methodOf(service) === "POST") {
       const call = { command: service.key, optimistic: isOptimistic(service, args) };
-      return commanded(endpoint, client)({ args, cursor }).pipe(measuredCommand(call));
+      return commanded(
+        endpoint,
+        client,
+      )({ args, cursor }).pipe(measuredCommand(call), tracedFailure);
     }
     const fetched = queried(endpoint, client)({ args, cursor });
     if (endpoint.shape === "infinite" && Option.isSome(cursor)) {
-      return fetched.pipe(waitedForPage(service.key));
+      return fetched.pipe(waitedForPage(service.key), tracedFailure);
     }
-    return fetched;
+    return tracedFailure(fetched);
   };
 
 /** @internal */

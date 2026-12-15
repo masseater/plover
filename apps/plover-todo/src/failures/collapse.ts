@@ -5,6 +5,7 @@ import { Fragile } from "./fragile.ts";
 
 /** @stability experimental */
 export class Collapse extends Command.Service<Collapse>()({
+  impact: "reversible",
   args: {},
   success: FailureMessage,
   invalidates: () => [Fragile],

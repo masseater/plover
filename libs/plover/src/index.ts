@@ -26,13 +26,17 @@ export type {
 /** @stability experimental */
 export { Command } from "#/command.ts";
 /** @stability experimental */
+export { Confirmation } from "#/confirmation.ts";
+/** @stability experimental */
+export type { Confirmed } from "#/confirmation.ts";
+/** @stability experimental */
 export { Query } from "#/query.ts";
 /** @stability experimental */
 export { NearEnd } from "#/ui/index.ts";
 /** @stability experimental */
-export { settled, shown, shownList, together } from "#/ui/index.ts";
+export { settled, settledList, shown, shownList, together } from "#/ui/index.ts";
 /** @stability experimental */
-export type { NotList } from "#/ui/index.ts";
+export type { NotList, Shown } from "#/ui/index.ts";
 /** @stability experimental */
 export { untilUnmount, withHttpClient } from "#/ui/index.ts";
 /** @stability experimental */

@@ -29,17 +29,7 @@ export const pages = <Routes extends PageRoutes>(
   routes: Routes & WithNotFound<Routes>,
   definition: Definition<Routes>,
 ): App<Routes["Type"]> => {
-  const {
-    shell,
-    pages: map,
-    notFound,
-    site,
-    theme,
-    error,
-    visibility,
-    login,
-    ...served
-  } = definition;
+  const { shell, pages: map, notFound, site, theme, visibility, login, ...served } = definition;
   const parts = { pages: map, notFound };
   const page = headOf<Routes["Type"]>(parts);
   return {
@@ -52,7 +42,6 @@ export const pages = <Routes extends PageRoutes>(
       theme,
       i18n: definition.i18n,
       headOf: page,
-      error,
       visibility,
       transitionTypes: served.transitionTypes,
     }),

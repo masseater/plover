@@ -156,19 +156,3 @@ export const EmptyState = <Msg>(
   options: Readonly<{ title: LocalizedText }>,
 ): HtmlElement<Msg, "div"> =>
   styled(html.div, "empty-state").children(html.p.attr("data-text", "").children(options.title));
-
-/** @stability experimental */
-export const FailedState = <Msg>(
-  html: Html.H<Msg>,
-  options: Readonly<{ title: LocalizedText; children?: View.Children<Msg, never> }>,
-): HtmlElement<Msg, "div"> =>
-  styled(html.div, "failed-state", { role: "alert" }).children(
-    html.p.attrs({ "data-text": "", "data-text-bold": "" }).children(options.title),
-    options.children ?? [],
-  );
-
-/** @stability experimental */
-export const SkipLink = <Msg>(
-  html: Html.H<Msg>,
-  options: Readonly<{ target: string }>,
-): HtmlElement<Msg, "a"> => styled(html.a, "skip-link", { href: `#${options.target}` });

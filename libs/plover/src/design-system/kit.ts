@@ -131,8 +131,8 @@ export const DirectionProvider = kitComponent("direction-provider", KitDirection
 /** @stability experimental */
 export const Drawer = kitComponent("drawer", KitDrawer);
 
-/** @stability experimental */
-export const Field = kitComponent("field", KitField);
+/** @internal */
+export const FieldFrame = kitComponent("field", KitField);
 
 /** @stability experimental */
 export const Fieldset = kitComponent("fieldset", KitFieldset);
@@ -140,11 +140,11 @@ export const Fieldset = kitComponent("fieldset", KitFieldset);
 /** @stability experimental */
 export const FileDrop = kitComponent("file-drop", KitFileDrop);
 
-/** @stability experimental */
+/** @internal */
 export const Form = kitComponent("form", KitForm);
 
-/** @stability experimental */
-export const Input = kitElement("input", KitInput);
+/** @internal */
+export const InputPart = kitElement("input", KitInput);
 
 /** @stability experimental */
 export const Menu = kitComponent("menu", KitMenu);

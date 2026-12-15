@@ -16,11 +16,8 @@ export {
   Dialog,
   DirectionProvider,
   Drawer,
-  Field,
   Fieldset,
   FileDrop,
-  Form,
-  Input,
   Menu,
   Menubar,
   Meter,
@@ -70,6 +67,8 @@ export {
   Cluster,
   Code,
   Grid,
+  Main,
+  MainRegion,
   Page,
   Section,
   Series,
@@ -83,16 +82,7 @@ export {
 /** @stability experimental */
 export type { PageWidth } from "./layout.ts";
 /** @stability experimental */
-export {
-  ButtonLink,
-  EmptyState,
-  FailedState,
-  Heading,
-  Image,
-  Link,
-  PageHeader,
-  SkipLink,
-} from "./text.ts";
+export { ButtonLink, EmptyState, Heading, Image, Link, PageHeader } from "./text.ts";
 /** @stability experimental */
 export type {
   ButtonSize,
@@ -120,15 +110,17 @@ export { Icon } from "./icon.ts";
 /** @stability experimental */
 export type { IconSize } from "./icon.ts";
 /** @stability experimental */
-export {
-  ApiKeyInput,
-  FileButton,
-  Label,
-  NativeSelect,
-  SearchForm,
-  SelectOption,
-  TextArea,
-} from "./forms.ts";
+export { ApiKeyInput, FileButton, FilterForm, SearchForm, SelectOption } from "./forms.ts";
+/** @stability experimental */
+export { CommandForm } from "./command-form.ts";
+/** @stability experimental */
+export { ConfirmDialog } from "./confirm.ts";
+/** @stability experimental */
+export { UndoEvents, UndoNotice } from "./undo.ts";
+/** @stability experimental */
+export { Field, HiddenInput, Input, NativeSelect, TextArea } from "./field.ts";
+/** @stability experimental */
+export type { AutofillToken, FieldControl, InputKind, Labelled } from "./field.ts";
 /** @internal */
 export { SLOT } from "./slots.ts";
 /** @stability experimental */
@@ -200,7 +192,7 @@ export {
 /** @stability experimental */
 export type { DiagramBox, DiagramState } from "./diagram.ts";
 /** @stability experimental */
-export { FailedPage, NotFoundHeading } from "./fallback.ts";
+export { FailedPage, FailedState, LoadingState, NotFoundHeading } from "./fallback.ts";
 /** @stability experimental */
 export {
   DomButton,

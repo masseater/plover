@@ -7,7 +7,7 @@ import { designGate, handWrittenSheets, paintsItself } from "./design-system-onl
 import { findingsIn } from "./source-gate.ts";
 
 /** @hime5 plover.design-system-only.test.counts */
-const COUNT = { imports: 3, elements: 7, looks: 4, sheets: 2, domLooks: 5, created: 2 } as const;
+const COUNT = { imports: 3, elements: 8, looks: 4, sheets: 2, domLooks: 5, created: 2 } as const;
 
 const invariantsOf = (code: string): Promise<readonly string[]> =>
   findingsIn(designGate, "/app/src/page.ts", code).pipe(
@@ -72,7 +72,7 @@ test("parts of the design system, layout elements and elements handed to a kit p
   expect(
     invariantsOf(`
       import { Button, Dialog, Heading, Stack } from "@masseater.dev/plover/ui";
-      Stack(html.main, { gap: "md" }).children(
+      Stack(html.section, { gap: "md" }).children(
         Heading(html, { level: 1 }).children(title),
         Button(html, { onPress: Clicked() }).children(label),
         html.p.attr("id", "count").children(count),

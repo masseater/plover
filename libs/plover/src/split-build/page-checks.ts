@@ -27,6 +27,84 @@ export interface Checked {
 const problemWhen = (problem: boolean, message: string): readonly string[] =>
   Arr.filter([message], () => problem);
 
+/** @hime5 plover.page-checks.main-id */
+const MAIN_ID = "main";
+
+/** @hime5 plover.page-checks.narrowest-width */
+const NARROWEST_WIDTH = 320;
+
+/** @hime5 plover.page-checks.width-properties */
+const WIDTH_PROPERTIES: ReadonlySet<string> = new Set([
+  "width",
+  "min-width",
+  "inline-size",
+  "min-inline-size",
+]);
+
+/** @hime5 plover.page-checks.pixels */
+const PIXELS = "px";
+
+const pixelsOf = (value: string): Option.Option<number> =>
+  pipe(
+    Option.some(Str.trim(value)),
+    Option.filter(Str.endsWith(PIXELS)),
+    Option.map((text) => Number(Str.takeLeft(text.length - PIXELS.length)(text))),
+    Option.filter(Number.isFinite),
+  );
+
+const fixedWidthOf = (style: string): Option.Option<number> =>
+  pipe(
+    Str.split(";")(style),
+    Arr.flatMap((declaration) => {
+      const [property, ...values] = Str.split(":")(declaration);
+      return pipe(
+        Option.some(Arr.join(values, ":")),
+        Option.filter(() => WIDTH_PROPERTIES.has(Str.trim(property))),
+        Option.flatMap(pixelsOf),
+        Option.toArray,
+      );
+    }),
+    Arr.head,
+  );
+
+const landmarkProblems = (
+  page: string,
+  elements: ReturnType<typeof elementsOf>,
+): readonly string[] => {
+  const mains = pipe(
+    elements,
+    Arr.filter((element) => element.tagName === "main"),
+  );
+  const named = pipe(
+    mains,
+    Arr.filter((element) => Option.contains(attributeOf(element, "id"), MAIN_ID)),
+  ).length;
+  const wide = pipe(
+    elements,
+    Arr.filter((element) =>
+      pipe(
+        attributeOf(element, "style"),
+        Option.flatMap(fixedWidthOf),
+        Option.exists((width) => width > NARROWEST_WIDTH),
+      ),
+    ),
+    Arr.map(outerHtmlOf),
+  );
+  return [
+    ...problemWhen(
+      mains.length !== ONE || named !== ONE,
+      `${page} has ${mains.length.toString()} <main> elements. A page has exactly one, <main id="main">, drawn with Main from @masseater.dev/plover/ui.`,
+    ),
+    ...pipe(
+      wide,
+      Arr.map(
+        (tag) =>
+          `${page} has ${tag} fixed wider than ${NARROWEST_WIDTH.toString()}px, which breaks a 320px wide screen. Size it with the layout parts of @masseater.dev/plover/ui.`,
+      ),
+    ),
+  ];
+};
+
 /** @internal */
 export const checkedPage = (page: string, html: string): Checked => {
   const elements = elementsOf(html);
@@ -72,6 +150,7 @@ export const checkedPage = (page: string, html: string): Checked => {
       unsized,
       Arr.map((tag) => `${page} has ${tag} without width and height. Give every image its size.`),
     ),
+    ...landmarkProblems(page, elements),
   ];
   return { page, title, problems };
 };

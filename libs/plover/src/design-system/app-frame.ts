@@ -17,15 +17,36 @@ export const frameMessages = defineMessages({
   messages: {
     close: { en: "Close", ja: "閉じる" },
     notifications: { en: "Notifications", ja: "通知" },
+    skip: { en: "Skip to main content", ja: "本文へ移動" },
+    offline: {
+      en: "You are offline. Changes wait until the connection returns.",
+      ja: "オフラインです。接続が戻るまで変更は送られません。",
+    },
   },
 });
+
+const frameNotices = <Msg>(html: Html.H<Msg>, online: boolean): readonly View.Content<Msg>[] => [
+  html.a.attrs({ "data-slot": "skip-link", href: "#main" }).children(frameMessages.text("skip")),
+  ...Arr.filter(
+    [
+      html.p
+        .attrs({ "data-slot": "offline-notice", role: "status" })
+        .children(frameMessages.text("offline")),
+    ],
+    () => !online,
+  ),
+];
 
 /** @internal */
 export const AppFrame = <Msg, Requirements>(
   html: Html.H<Msg>,
-  options: Readonly<{ direction: Direction; content: View.Content<Msg, Requirements> }>,
+  options: Readonly<{
+    direction: Direction;
+    online: boolean;
+    content: View.Content<Msg, Requirements>;
+  }>,
 ): View.Content<Msg, Requirements | Toaster> => {
-  const { direction, content } = options;
+  const { direction, online, content } = options;
   return DirectionProvider(html, {
     props: { direction },
     view: () =>
@@ -54,6 +75,7 @@ export const AppFrame = <Msg, Requirements>(
           );
           const region = frameMessages.text("notifications");
           return html.div.attrs({ "data-slot": "app-frame", dir: direction }).children(
+            ...frameNotices(html, online),
             content,
             ToasterRelay(html, {}),
             toast

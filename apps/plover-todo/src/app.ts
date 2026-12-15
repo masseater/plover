@@ -1,5 +1,5 @@
 import { page, pages, verbatim } from "@masseater.dev/plover";
-import { Heading } from "@masseater.dev/plover/ui";
+import { Heading, Main } from "@masseater.dev/plover/ui";
 
 import { TodoRoute } from "#/config/index.ts";
 import { messages } from "#/messages.ts";
@@ -50,12 +50,10 @@ export const app = pages(TodoRoute, {
   notFound: {
     head: () => ({ title: text("notFound"), description: text("notFoundDescription") }),
     view: (html) =>
-      html.main.children(
+      Main(html).children(
         Heading(html, { level: 1 }).attr("id", "missing").children(text("notFound")),
       ),
   },
-  error: (html) =>
-    html.main.children(Heading(html, { level: 1 }).attr("id", "failed").children(text("failed"))),
   site: SITE,
   theme,
   i18n: messages,

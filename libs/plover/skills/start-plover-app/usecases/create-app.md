@@ -61,11 +61,11 @@ Create `src/<name>.server.ts` that implements each declaration with `toLayer`, a
 
 ## Create app.ts
 
-`src/app.ts` names a page component for every route and what only the app can decide: the site, the 404 page, the page shown when a page fails, and whether the app is public.
+`src/app.ts` names a page component for every route and what only the app can decide: the site, the 404 page and whether the app is public.
 
 ```ts no-check
 import { page, pages, verbatim } from "@masseater.dev/plover";
-import { FailedPage, NotFoundHeading } from "@masseater.dev/plover/ui";
+import { NotFoundHeading } from "@masseater.dev/plover/ui";
 
 import { AppRoute, messages } from "#/config/index.ts";
 import { HomePage } from "#/pages/home/index.ts";
@@ -91,7 +91,6 @@ export const app = pages(AppRoute, {
   i18n: messages,
   theme,
   site: SITE,
-  error: FailedPage,
   visibility: "private",
 });
 ```

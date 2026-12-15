@@ -20,5 +20,7 @@ test("a query made outside a class declaration has no key to derive and says how
 test("a command made outside a class declaration says the same", () => {
   const make = Command.Service<Unkeyed>();
 
-  expect(() => make({ success: Schema.String })).toThrow("Command.Service has no key");
+  expect(() => make({ impact: "reversible", success: Schema.String })).toThrow(
+    "Command.Service has no key",
+  );
 });

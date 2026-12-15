@@ -33,6 +33,7 @@ export const REPLACED_TAGS = [
   ["h4", "Heading"],
   ["h5", "Heading"],
   ["h6", "Heading"],
+  ["main", "Main"],
 ] as const;
 
 /** @internal */

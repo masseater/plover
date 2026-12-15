@@ -33,14 +33,22 @@ export class ListTodos extends Query.Service<ListTodos>()({
 }) {}
 ```
 
-A command takes `args` and may list the queries it invalidates.
+A command takes `args`, says whether its change can be undone with `impact`, and may list the queries it invalidates. A `"destructive"` command, such as one that deletes, takes a `confirmation: Confirmation` argument, which only `ConfirmDialog` and `UndoNotice` give.
 
 ```ts no-check
-import { Command } from "@masseater.dev/plover";
+import { Command, Confirmation } from "@masseater.dev/plover";
 import { Schema } from "effect";
 
 export class AddTodo extends Command.Service<AddTodo>()({
+  impact: "reversible",
   args: { title: Schema.String },
+  success: TodoMessage,
+  invalidates: () => [ListTodos],
+}) {}
+
+export class RemoveTodo extends Command.Service<RemoveTodo>()({
+  impact: "destructive",
+  args: { title: Schema.String, confirmation: Confirmation },
   success: TodoMessage,
   invalidates: () => [ListTodos],
 }) {}
@@ -120,6 +128,7 @@ export class TitleTaken extends Schema.TaggedError<TitleTaken>()("TitleTaken", {
 }) {}
 
 export class AddTodo extends Command.Service<AddTodo>()({
+  impact: "reversible",
   args: { title: Schema.String },
   success: TodoMessage,
   error: TitleTaken,

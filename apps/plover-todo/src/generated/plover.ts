@@ -12,8 +12,18 @@ import type {
   Ping as service3,
   Ticks as service4,
 } from "#/failures/index.ts";
-import type { AddTodo as service5, ListTodos as service6 } from "#/todo/index.ts";
-import type { ListTodosLive as server5, AddTodoLive as server6 } from "#/todos.server.ts";
+import type {
+  AddTodo as service5,
+  ClearTodos as service6,
+  ListTodos as service7,
+  RemoveTodo as service8,
+} from "#/todo/index.ts";
+import type {
+  ListTodosLive as server5,
+  AddTodoLive as server6,
+  RemoveTodoLive as server7,
+  ClearTodosLive as server8,
+} from "#/todos.server.ts";
 
 import type { app } from "#/app.ts";
 import type { theme } from "#/theme.ts";
@@ -30,7 +40,9 @@ declare module "@masseater.dev/plover/register" {
       | typeof service3
       | typeof service4
       | typeof service5
-      | typeof service6;
+      | typeof service6
+      | typeof service7
+      | typeof service8;
     readonly server:
       | typeof server0
       | typeof server1
@@ -38,7 +50,9 @@ declare module "@masseater.dev/plover/register" {
       | typeof server3
       | typeof server4
       | typeof server5
-      | typeof server6;
+      | typeof server6
+      | typeof server7
+      | typeof server8;
     readonly theme: typeof theme;
   }
 }

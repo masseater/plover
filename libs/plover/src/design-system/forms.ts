@@ -1,14 +1,16 @@
 import { Option, Redacted } from "effect";
+import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
-import type { InputElement as KitInputElement } from "effect/ui/kit";
 import { FileUp } from "lucide";
 
 import type { LocalizedText } from "#/i18n/index.ts";
 
 import { flagged, styled } from "./attributed.ts";
 import type { HtmlElement, VoidHtmlElement } from "./element.ts";
+import { Input } from "./field.ts";
+import type { Labelled } from "./field.ts";
 import { Icon } from "./icon.ts";
-import { Input } from "./kit.ts";
+import { Form } from "./kit.ts";
 
 /** @stability experimental */
 export const SearchForm = <Msg>(
@@ -18,12 +20,14 @@ export const SearchForm = <Msg>(
   styled(html.form, "search-form", { action: options.action, method: "get" });
 
 /** @stability experimental */
-export const TextArea = <Msg>(html: Html.H<Msg>): VoidHtmlElement<Msg, "textarea"> =>
-  styled(html.textarea, "textarea");
-
-/** @stability experimental */
-export const NativeSelect = <Msg>(html: Html.H<Msg>): HtmlElement<Msg, "select"> =>
-  styled(html.select, "native-select");
+export const FilterForm = <Msg>(
+  html: Html.H<Msg>,
+  options: Readonly<{ onSubmit: Msg; children: View.Children<Msg, never> }>,
+): View.Content<Msg> =>
+  Form(html, {
+    onEmit: () => options.onSubmit,
+    view: (form) => form.root(styled(html.form, "search-form")).children(...options.children),
+  });
 
 /** @stability experimental */
 export const SelectOption = <Msg>(
@@ -34,10 +38,6 @@ export const SelectOption = <Msg>(
     value: options.value,
     selected: flagged(options.selected),
   });
-
-/** @stability experimental */
-export const Label = <Msg>(html: Html.H<Msg>): HtmlElement<Msg, "label"> =>
-  styled(html.label, "field-label");
 
 /** @stability experimental */
 export const FileButton = <Msg>(
@@ -64,19 +64,17 @@ export const FileButton = <Msg>(
 
 /** @stability experimental */
 export const ApiKeyInput = <Msg>(
-  html: { readonly input: KitInputElement<Msg> },
+  html: Html.H<Msg>,
   options: Readonly<{
-    label: LocalizedText;
+    label: Labelled;
     apiKey: Redacted.Redacted;
     onChange: (apiKey: Redacted.Redacted) => Msg;
   }>,
-): KitInputElement<Msg> =>
+): VoidHtmlElement<Msg, "input"> =>
   Input(html, {
-    props: { value: Redacted.value(options.apiKey) },
-    onUpdate: ({ value }) => options.onChange(Redacted.make(value)),
-  }).attrs({
-    type: "password",
+    label: options.label,
+    kind: "password",
     autocomplete: "off",
-    placeholder: options.label,
-    "aria-label": options.label,
+    value: Redacted.value(options.apiKey),
+    onUpdate: (value) => options.onChange(Redacted.make(value)),
   });

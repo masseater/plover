@@ -18,6 +18,7 @@ import { REPLACED_TAGS } from "#/raw-elements.ts";
 import { SOURCE } from "./app-files.ts";
 import { BuildError } from "./build-error.ts";
 import { run } from "./load-sources.ts";
+import { keyName } from "./parse-source.ts";
 import { sourceGate } from "./source-gate.ts";
 import type { Finding, Gate } from "./source-gate.ts";
 
@@ -82,16 +83,6 @@ const importFinding = (at: number, source: string): Finding => ({
   problem: `${source} gives parts that bypass the theme of the app.`,
   fix: `Import the part from ${ENTRY}.`,
 });
-
-const keyName = (node: ESTree.Node): Option.Option<string> => {
-  if (node.type === "Identifier") {
-    return Option.some(node.name);
-  }
-  if (node.type === "Literal" && Predicate.isString(node.value)) {
-    return Option.some(node.value);
-  }
-  return Option.none();
-};
 
 const lookFinding = (at: number, what: string): Finding => ({
   invariantId: "plover/design-system-only/look",

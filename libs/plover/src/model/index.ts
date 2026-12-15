@@ -13,7 +13,6 @@ export type {
   App,
   AppServices,
   Definition,
-  ErrorView,
   Login,
   LoginPage,
   Failing,

@@ -1,6 +1,6 @@
 import { Effect, Metric } from "effect";
 
-import { AddTodo, ListTodos, TodoMessage } from "#/todo/index.ts";
+import { AddTodo, ClearTodos, ListTodos, RemoveTodo, TodoMessage } from "#/todo/index.ts";
 
 import { TodoStore } from "./todo-store.ts";
 
@@ -38,5 +38,29 @@ export const AddTodoLive = AddTodo.toLayer(
           Effect.andThen(Metric.update(added, ADDED)),
           Effect.as(TodoMessage.AddedTodo({ title })),
         );
+  }),
+);
+
+/**
+ * @hime5 plover-todo.todos.server.remove-todo-live
+ * @stability experimental
+ */
+export const RemoveTodoLive = RemoveTodo.toLayer(
+  Effect.gen(function* build() {
+    const store = yield* TodoStore;
+    return ({ title }: Readonly<{ title: string }>): Effect.Effect<typeof TodoMessage.Type> =>
+      store.remove(title).pipe(Effect.as(TodoMessage.RemovedTodo({ title })));
+  }),
+);
+
+/**
+ * @hime5 plover-todo.todos.server.clear-todos-live
+ * @stability experimental
+ */
+export const ClearTodosLive = ClearTodos.toLayer(
+  Effect.gen(function* build() {
+    const store = yield* TodoStore;
+    return (): Effect.Effect<typeof TodoMessage.Type> =>
+      store.clear.pipe(Effect.as(TodoMessage.ClearedTodos()));
   }),
 );

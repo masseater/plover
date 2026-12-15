@@ -1,3 +1,4 @@
+import { Main } from "@masseater.dev/plover/ui";
 import { Option, Schema } from "effect";
 import { Html } from "effect/ui/html";
 
@@ -13,7 +14,7 @@ export const BrokenPage = Html.component({
   init: () => ({}),
   update: (step) => step.model,
   view: (html) => {
-    const main = html.main.children();
+    const main = Main(html).children();
     return Option.getOrThrowWith(Option.none<typeof main>(), () => BROKEN);
   },
 });

@@ -2,7 +2,6 @@ import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { serverPageHeaders } from "@r_masseater/workers-otel/security-headers";
 import { clearTelemetry, waitForLogs, waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
 import type { ReceivedSpan } from "@r_masseater/workers-otel/vitest-otlp";
-import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import {
   Array as Arr,
   Duration,
@@ -17,13 +16,13 @@ import {
   Path,
 } from "effect";
 import type { Cause, Scope, PlatformError } from "effect";
-import { Miniflare } from "miniflare";
+import type { Miniflare } from "miniflare";
 import type { Page, Browser } from "playwright-core";
 import { expect, test } from "vite-plus/test";
 
 import { TodoStore } from "./todo-store.ts";
 
-const { appRoot, built, appWorker, running, withMiniflare, withBrowser } = ploverTodo;
+const { appRoot, built, withMiniflare, withTracedMiniflare, withBrowser } = ploverTodo;
 
 /** @hime5 plover-todo.todos.test.command */
 const COMMAND = {
@@ -122,7 +121,7 @@ const clicked = (page: Page): Effect.Effect<readonly string[]> =>
   Effect.promise(() => page.click("#add")).pipe(
     Effect.andThen(shown(page, "#added")),
     Effect.andThen(shown(page, "#todos li")),
-    Effect.andThen(Effect.promise(() => page.locator("#todos li").allTextContents())),
+    Effect.andThen(Effect.promise(() => page.locator("#todos li span").allTextContents())),
   );
 
 const browserAdd = (
@@ -247,31 +246,6 @@ const serverCodeIn = Effect.gen(function* bundles() {
   };
 });
 
-type AppWorker = Effect.Success<typeof ploverTodo.appWorker>;
-
-const tracedWith =
-  (tail: Effect.Success<ReturnType<typeof tailWorker>>) =>
-  (app: AppWorker): Miniflare =>
-    new Miniflare({
-      workers: [
-        {
-          config: {
-            ...app.config,
-            experimental: { streamingTailConsumers: [{ worker: tail.config.name }] },
-          },
-        },
-        tail,
-      ],
-      unsafeRuntimeEnv: tailRuntimeEnv,
-    });
-
-/** @hime5 plover-todo.todos.test.with-traced-miniflare */
-const withTracedMiniflare = running(
-  tailWorker({ serviceName: "plover-todo" }).pipe(
-    Effect.flatMap((tail) => appWorker.pipe(Effect.map(tracedWith(tail)))),
-  ),
-);
-
 type Answer = Awaited<ReturnType<Miniflare["dispatchFetch"]>>;
 
 const fetched = (miniflare: Miniflare, url: URL): Effect.Effect<Answer> =>
@@ -290,7 +264,7 @@ const prerenderedFile = Effect.gen(function* prerendered() {
 const PRERENDERED = "plover-todo prerendered at build time";
 
 /** @hime5 plover-todo.todos.test.rendered */
-const RENDERED = '<ul id="todos"><li translate="no">first</li></ul>';
+const RENDERED = '<ul id="todos"><li><span translate="no">first</span>';
 
 const workerAnswers = (
   miniflare: Miniflare,
@@ -490,7 +464,7 @@ test("a query, a command and an HTTP route written next to the app run in the Wo
 
 test("the framework traces a page load and a click from the browser through the Worker without app code", () =>
   Effect.gen(function* traced() {
-    yield* built;
+    yield* built.pipe(Effect.andThen(clearTelemetry));
     const miniflare = yield* withTracedMiniflare;
     const url = yield* Effect.promise(() => miniflare.ready);
     yield* clickedAndLeft(url);

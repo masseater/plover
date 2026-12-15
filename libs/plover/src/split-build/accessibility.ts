@@ -60,11 +60,18 @@ const shown = (page: string, html: string): Effect.Effect<void> =>
     window.document.close();
   });
 
+/** @hime5 plover.accessibility.standards */
+const STANDARDS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
+
 /** @hime5 plover.accessibility.audited */
 const audited: Effect.Effect<AxeResults> = auditor.pipe(
   Effect.flatMap((axe) =>
     Effect.promise(() =>
-      axe.run({ resultTypes: ["violations"], rules: { "color-contrast": { enabled: false } } }),
+      axe.run({
+        runOnly: { type: "tag", values: STANDARDS },
+        resultTypes: ["violations"],
+        rules: { "color-contrast": { enabled: false } },
+      }),
     ),
   ),
 );

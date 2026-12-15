@@ -1,23 +1,23 @@
-import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
-import { Head, Router, UiSchema, Component } from "effect/ui";
+import { Array as Arr, Option, Schema, Stream, String as Str, pipe } from "effect";
+import { Head, Router, Subscription, UiSchema, Component } from "effect/ui";
 import type { View } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 import { Toaster } from "effect/ui/kit";
 
-import { AppFrame } from "#/design-system/index.ts";
+import { AppFrame, FailedPage } from "#/design-system/index.ts";
 import { isMultilingual, currentLocale, directionOf } from "#/i18n/index.ts";
 import type { Localization, ShownLocale } from "#/i18n/index.ts";
 import type {
   AppServices,
   Held,
   ShellMsg,
-  ErrorView,
   PageHead,
   RoutesOf,
   Site,
   TransitionTypes,
   Visibility,
 } from "#/model/index.ts";
+import { traceIdOf } from "#/server-failures/index.ts";
 import { backgroundOf } from "#/theme/index.ts";
 import type { Theme } from "#/theme/index.ts";
 
@@ -32,7 +32,6 @@ export interface ShellParts<Route extends Readonly<{ _tag: string }>> {
   readonly theme: Theme;
   readonly i18n: Localization;
   readonly headOf: (route: Route) => PageHead;
-  readonly error: ErrorView;
   readonly visibility: Visibility;
   readonly transitionTypes: TransitionTypes<Route> | undefined;
 }
@@ -41,7 +40,7 @@ export interface ShellParts<Route extends Readonly<{ _tag: string }>> {
 export type Shell<Route> = Component.Component<
   "Plover",
   { readonly route: Held<Route> },
-  { readonly route: Held<Route>; readonly failed: boolean },
+  { readonly route: Held<Route>; readonly failed: boolean; readonly online: boolean },
   ShellMsg<Route>,
   never,
   AppServices,
@@ -150,6 +149,44 @@ const pageEntries = (site: Site, page: PageHead): readonly View.HeadEntry<Html.E
 
 const NO_TRANSITION_TYPES = (): readonly string[] => [];
 
+/** @hime5 plover.shell.connection */
+const CONNECTION = "plover/connection";
+
+const connectionChanges = (): Stream.Stream<boolean> =>
+  Stream.mergeAll(
+    [
+      Stream.fromEventListener(globalThis, "online").pipe(Stream.as(true)),
+      Stream.fromEventListener(globalThis, "offline").pipe(Stream.as(false)),
+    ],
+    { concurrency: "unbounded" },
+  ).pipe(Stream.prepend([globalThis.navigator.onLine]));
+
+const connection = <Msg>(toMessage: (online: boolean) => Msg): Subscription.Subscription<Msg> =>
+  Subscription.make(CONNECTION, Stream.suspend(connectionChanges).pipe(Stream.map(toMessage)));
+
+const shellHead = <Route extends Readonly<{ _tag: string }>>(
+  {
+    site,
+    theme,
+    i18n,
+    visibility,
+    routes,
+    headOf,
+  }: Pick<ShellParts<Route>, "site" | "theme" | "i18n" | "visibility" | "routes" | "headOf">,
+  route: Route,
+): readonly View.HeadEntry<Html.Elements>[] => [
+  ...siteEntries({ site, theme, i18n, base: routes.base() }),
+  ...visibilityEntries(visibility, i18n, routes.printPath(route)),
+  ...pageEntries(site, headOf(route)),
+];
+
+const frameOf = <Msg>(
+  html: Html.H<Msg>,
+  { i18n, online }: Readonly<{ i18n: Localization; online: boolean }>,
+  shown: () => View.Content<Msg, AppServices>,
+): View.Content<Msg, AppServices | Toaster> =>
+  AppFrame(html, { direction: directionOf(shownLocale(i18n)), online, content: shown() });
+
 /** @internal */
 export const shellOf = <Route extends Readonly<{ _tag: string }>>({
   content,
@@ -159,43 +196,44 @@ export const shellOf = <Route extends Readonly<{ _tag: string }>>({
   theme,
   i18n,
   headOf,
-  error,
   visibility,
   transitionTypes = NO_TRANSITION_TYPES,
 }: ShellParts<Route>): Shell<Route> => {
-  const ShellMessage = UiSchema.TaggedEnum({ ChangedRoute: { route: routes }, Failed: {} });
+  const ShellMessage = UiSchema.TaggedEnum({
+    ChangedRoute: { route: routes },
+    ChangedConnection: { online: Schema.Boolean },
+    Failed: {},
+  });
   return Html.component({
     name: "Plover",
     props: Schema.Struct({ route: routes }),
-    model: Schema.Struct({ route: routes, failed: Schema.Boolean }),
+    model: Schema.Struct({ route: routes, failed: Schema.Boolean, online: Schema.Boolean }),
     message: ShellMessage,
   })
     .make({
-      init: ({ props }) => ({ route: props.route, failed: false }),
+      init: ({ props }) => ({ route: props.route, failed: false, online: true }),
       update: {
         ChangedRoute: (step, { route }) =>
           step
-            .set({ route, failed: false })
+            .set({ ...step.model, route, failed: false })
             .viewTransition(transitionTypes(step.model.route, route)),
-        Failed: (step) => step.set({ route: step.model.route, failed: true }),
+        ChangedConnection: (step, { online }) => step.evolve({ online }),
+        Failed: (step) => step.set({ ...step.model, failed: true }),
       },
       subscriptions: ({ model }) => [
         Router.subscription(routes, model.route, (route) => ShellMessage.ChangedRoute({ route })),
         Router.prefetch<Router.Routes, typeof prefetch>(routes, prefetch),
+        connection((online) => ShellMessage.ChangedConnection({ online })),
       ],
-      head: ({ model }) => [
-        ...siteEntries({ site, theme, i18n, base: routes.base() }),
-        ...visibilityEntries(visibility, i18n, routes.printPath(model.route)),
-        ...pageEntries(site, headOf(model.route)),
-      ],
+      head: ({ model }) =>
+        shellHead({ site, theme, i18n, visibility, routes, headOf }, model.route),
       view: (html, model) =>
-        AppFrame(html, {
-          direction: directionOf(shownLocale(i18n)),
-          content: content(html, model.route, {
+        frameOf(html, { i18n, online: model.online }, () =>
+          content(html, model.route, {
             onFailure: () => ShellMessage.Failed(),
-            fallback: () => error(html),
+            fallback: ({ cause }) => FailedPage(html, { traceId: traceIdOf(cause) }),
           }),
-        }),
+        ),
     })
     .pipe(Component.provide(Toaster.layer));
 };

@@ -6,6 +6,53 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## Pages are built from accessible parts, and destructive commands ask first
+
+Every page draws its content in one `Main`, and plover's frame adds the skip link, the offline notice and the reduced-motion rule. axe runs every rule of WCAG 2.2 AA and the best practices on the laid-out pages at build time. Fields are named and forms are `CommandForm` or `FilterForm`. `shown` and `shownList` draw the loading and failed states themselves, and the failed state and the failed page name the trace id of the request. A command declares `impact`, and a destructive one needs a `Confirmation` that only `ConfirmDialog` and `UndoNotice` give. The build or the type check fails on each old form below.
+
+Old form:
+
+```ts no-check
+Page(html).children(SkipLink(html), html.div.attr("id", "content").on("click", Clicked()).children(...));
+Label(html).children(text("title"), Input(html, { props: { value } }));
+Form(html, { onEmit, view: (form) => form.root(html.form).children(...) });
+shown(result, { loading: () => Loading(html), failed: () => Failed(html), ready });
+shownList(result, { loading, failed, empty: () => Empty(html), ready });
+Loaded(html, result, ready);
+class RemoveTodo extends Command.Service<RemoveTodo>()({ args: { title: Schema.String }, ... }) {}
+pages(AppRoute, { ..., error: FailedPage });
+```
+
+New form:
+
+```ts no-check
+Main(html).children(Button(html, { onPress: Clicked() }), ...);
+Field(html, { label: text("title"), description: Option.none(), error, control: (control) =>
+  Input(html, { label: control, autocomplete: "off", name: "title", value, onUpdate }) });
+CommandForm(html, { command: AddTodo, submit: text("add"), dirty, onSubmit, children: [...] });
+FilterForm(html, { onSubmit: Submitted(), children: [...] });
+shown(html, result, ready);
+shownList(html, result, { empty: text("none"), ready });
+class AddTodo extends Command.Service<AddTodo>()({ impact: "reversible", args: { title: Schema.String }, ... }) {}
+class RemoveTodo extends Command.Service<RemoveTodo>()({
+  impact: "destructive",
+  args: { title: Schema.String, confirmation: Confirmation },
+  ...
+}) {}
+ConfirmDialog(html, { open, title, description, confirm, onConfirm: (confirmation) => Confirmed({ confirmation }), onCancel: Cancelled() });
+UndoNotice(html, { props: { open, label }, onEmit: { Undone: () => Undid(), Committed: ({ confirmation }) => Committed({ confirmation }) } });
+pages(AppRoute, { ... });
+```
+
+1. Wrap each page's content in one `Main(html)`, delete the app's own skip link and `id="content"`, and move every click or key handler from a structural element to a `Button` or `Link`.
+2. Replace `Label` with `Field`, give every `Input` and `TextArea` a `label`, and give every `Input` an `autocomplete` token. A value the form sends but the person does not edit is a `HiddenInput`.
+3. Replace each form that runs a command with `CommandForm`, and each search or filter form with `FilterForm`. Pass `dirty` while the form holds input the person has not sent.
+4. Call `shown(html, result, ready)` and `shownList(html, result, { empty, ready })`, delete the app's loading and failed views and their messages, use `settledList` where a list should read as empty until it is ready, and wrap a `shown` that must give an array in `Array.ensure`.
+5. Add `impact: "reversible"` to every command whose change can be undone. Give a command that deletes or overwrites for good `impact: "destructive"` and a `confirmation: Confirmation` argument, and send it from `onConfirm` of a `ConfirmDialog`, or from `Committed` of an `UndoNotice` when the person should be able to take it back for five seconds.
+6. Delete `error` from `pages()`. plover shows `FailedPage` with the trace id.
+
+Find the old forms with `grep -rn 'SkipLink\|Label(\|Loaded\|error: \|Form(html' src` and by building the app; the type check names each command without `impact`.
+
 ## Screens are drawn only with the design system of plover
 
 An app with pages passes `theme`, made by `defineTheme` from `@masseater.dev/plover/theme` in `src/theme.ts`, to `pages()`, and draws every screen with the parts of `@masseater.dev/plover/ui`. `@masseater.dev/effect-ui` is gone, plover no longer adds Tailwind, and `site` holds only `name`. The build fails on an import of `effect/ui/kit` or `@r_masseater/react-ui`, a bare control, heading, table or link element, `.class()`, `.style()`, `className`, `classList` and inline `style` on a DOM node, a style sheet the app imports and any style sheet under `src/`, and on a theme color below the WCAG 2.2 AA contrast.
