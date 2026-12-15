@@ -207,6 +207,7 @@ const guardedLeave = Effect.gen(function* leave() {
   yield* promised(() => page.fill(TITLE, "draft"));
   yield* promised(() => page.click("#about"));
   yield* dialogButton(page, "Cancel");
+  yield* promised(() => page.locator(DIALOG).waitFor({ state: "detached" }));
   const stayed = pathOf(page);
   yield* promised(() => page.click("#about"));
   yield* dialogButton(page, "Leave");

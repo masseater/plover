@@ -50,7 +50,7 @@ export const LeaveGuard = Html.component({
   init: () => ({ released: false }),
   update: {
     Leaving: (step, { attempt }) => step.set({ leaving: attempt, released: false }),
-    Stayed: (step) => step.set({ released: false }),
+    Stayed: () => ({ released: false }),
     Left: (step) =>
       Option.match(Option.fromUndefinedOr(step.model.leaving), {
         onNone: () => step.model,

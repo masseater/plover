@@ -62,6 +62,7 @@ interface Crawl {
   readonly checked: readonly Checked[];
   readonly audits: Audits;
   readonly writing: Effect.Effect<void, PlatformError.PlatformError>;
+  readonly fetching: Effect.Effect<readonly Rendered[], Failure>;
 }
 
 const decodeListing = Schema.decodeUnknownEffect(Listing);
@@ -188,6 +189,7 @@ const followed = (state: Crawl, { checked, audits }: Sampled, links: readonly st
     checked: Arr.append(state.checked, checked),
     audits,
     writing: state.writing,
+    fetching: state.fetching,
   };
 };
 
@@ -262,34 +264,38 @@ const recorded =
       Effect.map((found) => followed(state, found, linksOf(output.target.base)(rendered.html))),
     );
 
+const renderedAll =
+  (site: Site) =>
+  (pages: readonly string[]): Effect.Effect<readonly Rendered[], Failure> =>
+    Effect.forEach(pages, renderedOf(site), { concurrency: "unbounded" }).pipe(
+      Effect.map(Arr.getSomes),
+    );
+
 const visited =
   (output: Output) =>
-  (state: Crawl, pages: readonly string[]): Effect.Effect<Crawl, Failure, Files> =>
+  (state: Crawl, shown: readonly Rendered[]): Effect.Effect<Crawl, Failure, Files> =>
     Effect.gen(function* visit() {
-      const fetchedPages = yield* Effect.forEach(pages, renderedOf(output.site), {
-        concurrency: "unbounded",
-      });
-      const shown = Arr.getSomes(fetchedPages);
+      const [pages, rest] = Arr.splitAt(state.queue, PAGES_AT_ONCE);
+      const fetching = yield* Effect.forkChild(renderedAll(output.site)(pages));
       yield* state.writing;
-      const next = yield* Effect.reduce(shown, () => state, recorded(output));
+      const next = yield* Effect.reduce(shown, () => ({ ...state, queue: rest }), recorded(output));
       const writing = yield* Effect.forkChild(
         Effect.forEach(shown, keptPage(output), { concurrency: "unbounded", discard: true }),
       );
-      return { ...next, writing: Fiber.join(writing) };
+      return { ...next, writing: Fiber.join(writing), fetching: Fiber.join(fetching) };
     });
 
 const crawl =
   (output: Output) =>
   (state: Crawl): Effect.Effect<Crawl, Failure, Files> =>
-    Arr.match(state.queue, {
-      onEmpty: () => state.writing.pipe(Effect.as(state)),
-      onNonEmpty: (queue) => {
-        const [pages, rest] = Arr.splitAt(queue, PAGES_AT_ONCE);
-        return visited(output)({ ...state, queue: rest }, pages).pipe(
-          Effect.flatMap(crawl(output)),
-        );
-      },
-    });
+    state.fetching.pipe(
+      Effect.flatMap((shown) => {
+        if (!Arr.isReadonlyArrayNonEmpty(shown) && !Arr.isReadonlyArrayNonEmpty(state.queue)) {
+          return state.writing.pipe(Effect.as(state));
+        }
+        return visited(output)(state, shown).pipe(Effect.flatMap(crawl(output)));
+      }),
+    );
 
 /** @internal */
 export type { PrerenderTarget } from "./prerender-paths.ts";
@@ -321,6 +327,7 @@ export const prerender = (
         checked: [],
         audits: HashMap.empty(),
         writing: Effect.void,
+        fetching: Effect.succeed([]),
       });
       const missing = yield* missingPage(site, target.base);
       yield* checkedPages(rendered.checked, missing);
