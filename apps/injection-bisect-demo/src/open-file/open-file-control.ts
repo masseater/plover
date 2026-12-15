@@ -1,7 +1,7 @@
-import { FileButton } from "@masseater.dev/effect-ui";
-import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { formatList, verbatim } from "@masseater.dev/plover";
 import type { LocalizedText } from "@masseater.dev/plover";
+import { Cluster, FileButton, Text } from "@masseater.dev/plover/ui";
+import type { HtmlElement } from "@masseater.dev/plover/ui";
 import type { Unreadable } from "@r_masseater/injection-bisect";
 import { Array as Arr, Option, pipe } from "effect";
 import type { Html } from "effect/ui/html";
@@ -46,9 +46,7 @@ export const OpenFileControl = <Msg>({
   opening: OpeningState;
   onChoose: (files: readonly File[]) => Msg;
 }>): HtmlElement<Msg, "div"> =>
-  html.div
-    .class("flex items-center gap-2")
-    .children(
-      FileButton({ html, label: messages.text("open"), accept: Option.none(), onChoose }),
-      html.output.class("text-muted-foreground text-xs").children(statusOf(opening)),
-    );
+  Cluster(html.div, { gap: "sm" }).children(
+    FileButton(html, { label: messages.text("open"), accept: Option.none(), onChoose }),
+    Text(html.output, { size: "xs", quiet: true }).children(statusOf(opening)),
+  );

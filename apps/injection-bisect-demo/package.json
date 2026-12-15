@@ -8,13 +8,11 @@
     "#/*": "./src/*"
   },
   "dependencies": {
-    "@masseater.dev/effect-ui": "workspace:*",
     "@masseater.dev/plover": "workspace:*",
     "@r_masseater/injection-bisect": "catalog:",
     "@r_masseater/workers-otel": "catalog:",
     "effect": "catalog:stack",
-    "lucide": "catalog:",
-    "tailwindcss": "catalog:stack"
+    "lucide": "catalog:"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:stack",

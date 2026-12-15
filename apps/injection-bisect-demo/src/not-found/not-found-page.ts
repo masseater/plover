@@ -1,16 +1,14 @@
-import { RouteLink } from "@masseater.dev/effect-ui";
-import type { HtmlElement } from "@masseater.dev/effect-ui";
+import { Heading, Link, Page, Text, Tone } from "@masseater.dev/plover/ui";
+import type { HtmlElement } from "@masseater.dev/plover/ui";
 import type { Html } from "effect/ui/html";
 
 import { AppRoute, messages } from "#/config/index.ts";
 
 /** @stability experimental */
-export const NotFoundPage = <Msg>(html: Html.H<Msg>): HtmlElement<Msg, "main"> =>
-  html.main
-    .class("mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-12 md:px-8")
-    .children(
-      html.h1.class("text-2xl font-bold").children(messages.text("notFound")),
-      RouteLink({ html, routes: AppRoute, route: AppRoute.Inspect() })
-        .class("text-primary text-sm underline-offset-4 hover:underline")
-        .children(messages.text("backHome")),
-    );
+export const NotFoundPage = <Msg>(html: Html.H<Msg>): HtmlElement<Msg, "main"> => {
+  const home = Link(html, { href: AppRoute.print(AppRoute.Inspect()), tone: Tone.primary });
+  return Page(html.main, { width: "sm", gap: "md", padding: "xl" }).children(
+    Heading(html, { level: 1 }).children(messages.text("notFound")),
+    Text(home, { size: "sm" }).children(messages.text("backHome")),
+  );
+};

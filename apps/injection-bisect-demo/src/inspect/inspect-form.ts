@@ -1,4 +1,5 @@
-import type { HtmlElement } from "@masseater.dev/effect-ui";
+import type { HtmlElement } from "@masseater.dev/plover/ui";
+import { Cluster, Stack } from "@masseater.dev/plover/ui";
 import type { Html } from "effect/ui/html";
 import { LockKeyhole } from "lucide";
 
@@ -12,9 +13,6 @@ import { Note } from "#/ui/index.ts";
 
 import { OverlaidText } from "./overlaid-text.ts";
 
-/** @hime5 injection-bisect-demo.inspect-form.row */
-const ROW = "flex flex-wrap gap-2";
-
 /**
  * @hime5 injection-bisect-demo.inspect-form.part
  * @stability experimental
@@ -22,7 +20,7 @@ const ROW = "flex flex-wrap gap-2";
 export type Part = Readonly<{ html: Html.H<InspectMsg>; model: InspectState }>;
 
 const sourceBar = ({ html, model }: Part): HtmlElement<InspectMsg, "div"> =>
-  html.div.class(ROW).children(
+  Cluster(html.div, { gap: "sm" }).children(
     ExampleList({
       html,
       text: model.text,
@@ -41,7 +39,7 @@ const sourceBar = ({ html, model }: Part): HtmlElement<InspectMsg, "div"> =>
   );
 
 const runBar = ({ html, model }: Part): HtmlElement<InspectMsg, "div"> =>
-  html.div.class(ROW).children(
+  Cluster(html.div, { gap: "sm", nowrap: true }).children(
     ModelField({
       html,
       model: model.model,
@@ -56,11 +54,9 @@ const runBar = ({ html, model }: Part): HtmlElement<InspectMsg, "div"> =>
 
 /** @stability experimental */
 export const InspectForm = (part: Part): HtmlElement<InspectMsg, "section"> =>
-  part.html.section
-    .class("flex min-w-0 flex-col gap-3")
-    .children(
-      sourceBar(part),
-      OverlaidText(part),
-      runBar(part),
-      Note({ html: part.html, icon: LockKeyhole, text: messages.text("keyNote") }),
-    );
+  Stack(part.html.section, { gap: "sm" }).children(
+    sourceBar(part),
+    OverlaidText(part),
+    runBar(part),
+    Note({ html: part.html, icon: LockKeyhole, text: messages.text("keyNote") }),
+  );

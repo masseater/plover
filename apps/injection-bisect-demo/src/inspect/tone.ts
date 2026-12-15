@@ -1,23 +1,51 @@
+import { Highlight, Mark, Pulse, Tone as Palette } from "@masseater.dev/plover/ui";
+import type { HtmlElement, RegisteredTone } from "@masseater.dev/plover/ui";
+import type { Html } from "effect/ui/html";
+
 import type { Tone } from "#/inspection/index.ts";
 
-/** @hime5 injection-bisect-demo.tone.tone-class */
-export const TONE_CLASS: Readonly<Record<Tone, string>> = {
-  none: "",
-  pending: "rounded-sm bg-amber-400/30 motion-safe:animate-pulse",
-  miss: "rounded-sm bg-sky-500/15",
-  hit: "rounded-sm bg-destructive/20",
-  injection: "rounded-sm bg-destructive/45",
+/** @stability experimental */
+export type Rect<Msg> = Html.SvgElement<Msg, never, SVGRectElement, "rect">;
+
+/** @hime5 injection-bisect-demo.tone.highlights */
+const HIGHLIGHTS: Readonly<Record<Tone, RegisteredTone>> = {
+  none: Palette.card,
+  pending: Palette.warning,
+  miss: Palette.primary,
+  hit: Palette.destructive,
+  injection: Palette.destructive,
 };
 
-/** @hime5 injection-bisect-demo.tone.answer-class */
-export const ANSWER_CLASS =
-  "underline decoration-dashed decoration-foreground/70 decoration-2 underline-offset-4";
+/** @hime5 injection-bisect-demo.tone.bars */
+const BARS: Readonly<Record<Tone, RegisteredTone>> = {
+  ...HIGHLIGHTS,
+  none: Palette.muted,
+};
 
-/** @hime5 injection-bisect-demo.tone.bar-class */
-export const BAR_CLASS: Readonly<Record<Tone, string>> = {
-  none: "fill-muted",
-  pending: "fill-amber-400 motion-safe:animate-pulse",
-  miss: "fill-sky-500",
-  hit: "fill-destructive",
-  injection: "fill-destructive",
+/** @stability experimental */
+export const highlighted = <Msg>(
+  span: HtmlElement<Msg, "span">,
+  { tone, answer }: Readonly<{ tone: Tone; answer: boolean }>,
+): HtmlElement<Msg, "span"> => {
+  if (tone === "none" && !answer) {
+    return span;
+  }
+  const marked = Highlight(span, {
+    tone: HIGHLIGHTS[tone],
+    strong: tone === "injection",
+    dashed: answer,
+  });
+  if (tone === "pending") {
+    return Pulse(marked);
+  }
+  return marked;
+};
+
+/** @stability experimental */
+export const barOf = <Msg>(rect: Rect<Msg>, tone: Tone): Rect<Msg> => {
+  const bar = Mark(rect, { tone: BARS[tone] });
+  if (tone === "pending") {
+    return Pulse(bar);
+  }
+  return bar;
 };

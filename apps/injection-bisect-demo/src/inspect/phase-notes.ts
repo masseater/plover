@@ -1,6 +1,6 @@
-import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { verbatim } from "@masseater.dev/plover";
 import type { LocalizedText } from "@masseater.dev/plover";
+import type { HtmlElement } from "@masseater.dev/plover/ui";
 import type { Unreadable } from "@r_masseater/injection-bisect";
 import { Array as Arr, Match, pipe } from "effect";
 import type { Html } from "effect/ui/html";

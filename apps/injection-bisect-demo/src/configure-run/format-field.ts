@@ -1,7 +1,7 @@
-import { NativeSelect } from "@masseater.dev/effect-ui";
-import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { verbatim } from "@masseater.dev/plover";
 import type { LocalizedText } from "@masseater.dev/plover";
+import { NativeSelect, SelectOption } from "@masseater.dev/plover/ui";
+import type { HtmlElement } from "@masseater.dev/plover/ui";
 import { formatsOf } from "@r_masseater/injection-bisect";
 import { Array as Arr, pipe } from "effect";
 import type { Html } from "effect/ui/html";
@@ -37,6 +37,6 @@ export const FormatField = <Msg>({
     .children(
       pipe(
         TEXT_FORMATS,
-        Arr.map((id) => html.option.key(id).attr("value", id).children(labelOf(id))),
+        Arr.map((id) => SelectOption(html, { value: id }).key(id).children(labelOf(id))),
       ),
     );

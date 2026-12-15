@@ -1,4 +1,4 @@
-import { ApiKeyInput, Button } from "@masseater.dev/effect-ui";
+import { ApiKeyInput, Button, Cluster } from "@masseater.dev/plover/ui";
 import { Redacted, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -44,17 +44,13 @@ export const RunTrigger = Html.component({
   },
   view: (html, model) => {
     const label = messages.text("apiKey");
-    return html.div.class("contents").children(
-      html.div.class("flex-1").children(
-        ApiKeyInput({
-          html,
-          label,
-          apiKey: model.apiKey,
-          onChange: (apiKey) => RunTriggerMessage.ChangedApiKey({ apiKey }),
-        }),
-      ),
-      Button({
-        html,
+    return Cluster(html.div, { gap: "sm", nowrap: true }).children(
+      ApiKeyInput(html, {
+        label,
+        apiKey: model.apiKey,
+        onChange: (apiKey) => RunTriggerMessage.ChangedApiKey({ apiKey }),
+      }),
+      Button(html, {
         props: { disabled: !html.props.ready || !hasKey(model.apiKey) },
         onPress: RunTriggerMessage.Pressed(),
       }).children(messages.text("submit")),

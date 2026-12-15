@@ -1,6 +1,6 @@
-import { NativeSelect } from "@masseater.dev/effect-ui";
-import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { verbatim } from "@masseater.dev/plover";
+import { NativeSelect, SelectOption, Text } from "@masseater.dev/plover/ui";
+import type { HtmlElement } from "@masseater.dev/plover/ui";
 import { Array as Arr, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
@@ -17,8 +17,7 @@ export const ModelField = <Msg>({
   model: string;
   onChange: (model: string) => Msg;
 }>): HtmlElement<Msg, "select"> =>
-  NativeSelect(html)
-    .class("font-mono")
+  Text(NativeSelect(html), { mono: true })
     .attr("aria-label", messages.text("model"))
     .value(model)
     .on("change", ({ value }) => onChange(value))
@@ -26,7 +25,7 @@ export const ModelField = <Msg>({
       pipe(
         MODELS,
         Arr.map((id) =>
-          html.option.key(id).attrs({ value: id, translate: "no" }).children(verbatim(id)),
+          SelectOption(html, { value: id }).key(id).attr("translate", "no").children(verbatim(id)),
         ),
       ),
     );

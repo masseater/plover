@@ -1,7 +1,7 @@
-import { NativeSelect } from "@masseater.dev/effect-ui";
-import type { HtmlElement } from "@masseater.dev/effect-ui";
 import { verbatim } from "@masseater.dev/plover";
 import type { LocalizedText } from "@masseater.dev/plover";
+import { NativeSelect, SelectOption } from "@masseater.dev/plover/ui";
+import type { HtmlElement } from "@masseater.dev/plover/ui";
 import { Array as Arr, Option, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
@@ -38,7 +38,9 @@ const groupOf = <Msg>({
       pipe(
         EXAMPLES,
         Arr.filter((example) => example.kind === kind),
-        Arr.map(({ name }) => html.option.key(name).attr("value", name).children(verbatim(name))),
+        Arr.map(({ name }) =>
+          SelectOption(html, { value: name }).key(name).children(verbatim(name)),
+        ),
       ),
     );
 
@@ -57,7 +59,7 @@ export const ExampleList = <Msg>({
     .value(pickedOf(text))
     .on("change", ({ value }) => onPick(value))
     .children(
-      html.option.attr("value", UNPICKED).disabled(true).children(messages.text("examples")),
+      SelectOption(html, { value: UNPICKED }).disabled(true).children(messages.text("examples")),
       pipe(
         groups(),
         Arr.map(({ kind, label }) => groupOf({ html, kind, label })),

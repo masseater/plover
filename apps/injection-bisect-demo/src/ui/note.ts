@@ -1,5 +1,6 @@
-import { Icon } from "@masseater.dev/effect-ui";
-import type { HtmlElement } from "@masseater.dev/effect-ui";
+import type { LocalizedText } from "@masseater.dev/plover";
+import { Cluster, Icon, Text } from "@masseater.dev/plover/ui";
+import type { HtmlElement } from "@masseater.dev/plover/ui";
 import type { Html } from "effect/ui/html";
 import type { IconNode } from "lucide";
 
@@ -8,9 +9,11 @@ export const Note = <Msg>({
   html,
   icon,
   text,
-}: Readonly<{ html: Html.H<Msg>; icon: IconNode; text: string }>): HtmlElement<Msg, "p"> =>
-  html.p
-    .class(
-      "text-muted-foreground flex items-start gap-2 text-xs [&_svg]:mt-0.5 [&_svg]:size-3.5 [&_svg]:shrink-0",
-    )
-    .children(Icon({ html, node: icon }), text);
+}: Readonly<{ html: Html.H<Msg>; icon: IconNode; text: LocalizedText | string }>): HtmlElement<
+  Msg,
+  "p"
+> =>
+  Text(Cluster(html.p, { gap: "xs", align: "start", nowrap: true }), {
+    size: "xs",
+    quiet: true,
+  }).children(Icon(html, { node: icon, size: "sm" }), html.span.children(text));

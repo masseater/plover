@@ -1,5 +1,6 @@
-import type { HtmlElement } from "@masseater.dev/effect-ui";
 import type { LocalizedText } from "@masseater.dev/plover";
+import { Grid, Heading, Stack, Text, Tone } from "@masseater.dev/plover/ui";
+import type { HtmlElement } from "@masseater.dev/plover/ui";
 import { asksTogether, branchesFor, outcomeOf, sentencesOf } from "@r_masseater/injection-bisect";
 import type { Outcome } from "@r_masseater/injection-bisect";
 import { Array as Arr, pipe } from "effect";
@@ -95,14 +96,12 @@ const statList = <Msg>(html: Html.H<Msg>, stats: readonly Stat[]): HtmlElement<M
       html.div
         .key(label)
         .children(
-          html.dt.class("text-muted-foreground text-xs").children(label),
+          Text(html.dt, { size: "xs", quiet: true }).children(label),
           html.dd.children(value),
         ),
     ),
   );
-  return html.dl
-    .class("grid grid-cols-2 gap-x-6 gap-y-2 font-mono text-sm sm:grid-cols-6")
-    .children(items);
+  return Text(Grid(html.dl, { gap: "sm", min: "xs" }), { size: "sm", mono: true }).children(items);
 };
 
 /** @stability experimental */
@@ -115,12 +114,14 @@ export const RunSummary = <Msg>({
   model: string;
   format: string;
   trace: Trace;
-}>): HtmlElement<Msg, "div"> =>
-  html.div.class("flex flex-col gap-2").children(
-    html.h2
-      .attr("aria-live", "polite")
-      .class("text-xl font-semibold", isAlarm(run.trace.phase) && "text-destructive")
-      .children(labelOf(run.trace.phase)),
-    PhaseNotes({ html, text: run.text, phase: run.trace.phase }),
+}>): HtmlElement<Msg, "div"> => {
+  const { phase } = run.trace;
+  const label = Text(html.span, { ...(isAlarm(phase) && { tone: Tone.destructive }) }).children(
+    labelOf(phase),
+  );
+  return Stack(html.div, { gap: "sm" }).children(
+    Heading(html, { level: 2, size: "lg" }).attr("aria-live", "polite").children(label),
+    PhaseNotes({ html, text: run.text, phase }),
     statList(html, statsOf(run)),
   );
+};

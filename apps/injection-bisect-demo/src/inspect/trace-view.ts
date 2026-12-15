@@ -1,4 +1,5 @@
-import type { HtmlElement } from "@masseater.dev/effect-ui";
+import type { HtmlElement } from "@masseater.dev/plover/ui";
+import { Heading, Rows, Stack, Text } from "@masseater.dev/plover/ui";
 import { Array as Arr, String as Str, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
@@ -41,10 +42,13 @@ export const TraceView = ({
   InspectMsg,
   "div"
 > =>
-  html.div
-    .class("flex flex-col gap-2")
-    .children(
-      html.h2.class("text-lg font-semibold").children(messages.text("trace")),
-      Legend(html),
-      html.ol.class("flex flex-col").attr("role", "list").children(rowsOf({ html, text, trace })),
-    );
+  Stack(html.div, { gap: "sm" }).children(
+    Heading(html, { level: 2 }).children(messages.text("trace")),
+    Legend(html),
+    Text(Rows(html.ol, { columns: ["fit", "fill", "fill", "fit", "fit"] }), {
+      size: "xs",
+      mono: true,
+    })
+      .attr("role", "list")
+      .children(rowsOf({ html, text, trace })),
+  );
