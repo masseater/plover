@@ -1,0 +1,245 @@
+import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
+import type { IconNode } from "lucide";
+
+import type { ReplacedTag } from "#/raw-elements.ts";
+
+import { flagged, styled, trait } from "./attributed.ts";
+import type { Attributed, Size } from "./attributed.ts";
+import { HEADING_TAGS } from "./text.ts";
+import type { ButtonSize, ButtonVariant, HeadingLevel } from "./text.ts";
+
+/**
+ * @hime5 plover.design-system.dom.plain-tag
+ * @stability experimental
+ */
+export type PlainTag = Exclude<keyof HTMLElementTagNameMap, ReplacedTag>;
+
+/** @hime5 plover.design-system.dom.settable */
+interface Settable {
+  readonly setAttribute: (name: string, value: string) => void;
+  readonly replaceChildren: (...nodes: readonly (Node | string)[]) => void;
+}
+
+/** @stability experimental */
+export interface DomElement<Target> extends Attributed<DomElement<Target>> {
+  readonly node: Target;
+  readonly children: (...children: readonly (Node | string)[]) => Target;
+}
+
+const wrap = <Target extends Settable>(node: Target): DomElement<Target> => {
+  const element: DomElement<Target> = {
+    node,
+    attrs: (attributes) => {
+      for (const [name, value] of Rec.toEntries(attributes)) {
+        if (Predicate.isNotUndefined(value)) {
+          node.setAttribute(name, value);
+        }
+      }
+      return element;
+    },
+    children: (...children) => {
+      node.replaceChildren(...children);
+      return node;
+    },
+  };
+  return element;
+};
+
+const created = <Tag extends keyof HTMLElementTagNameMap>(
+  tag: Tag,
+): DomElement<HTMLElementTagNameMap[Tag]> => wrap(document.createElement(tag));
+
+/** @stability experimental */
+export const dom = <Tag extends PlainTag>(tag: Tag): DomElement<HTMLElementTagNameMap[Tag]> =>
+  created(tag);
+
+/** @stability experimental */
+export const DomButton = (
+  options: Readonly<{
+    label?: string | undefined;
+    variant?: ButtonVariant | undefined;
+    size?: ButtonSize | undefined;
+    round?: boolean | undefined;
+  }> = {},
+): DomElement<HTMLButtonElement> =>
+  styled(created("button"), "button", {
+    type: "button",
+    "aria-label": options.label,
+    "data-variant": options.variant,
+    "data-size": options.size,
+    "data-round": flagged(options.round),
+  });
+
+/** @stability experimental */
+export type ToggleSize = Extract<Size, "xs" | "sm">;
+
+/** @stability experimental */
+export const DomToggle = (
+  options: Readonly<{
+    label?: string | undefined;
+    size?: ToggleSize | undefined;
+    tone?: string | undefined;
+  }> = {},
+): DomElement<HTMLButtonElement> =>
+  styled(created("button"), "toggle", {
+    type: "button",
+    "aria-label": options.label,
+    "aria-pressed": "false",
+    "data-size": options.size,
+    "data-tone": options.tone,
+  });
+
+/** @stability experimental */
+export const pressToggle = (node: Element, pressed: boolean): void => {
+  node.setAttribute("aria-pressed", String(pressed));
+  node.toggleAttribute("data-pressed", pressed);
+};
+
+/** @stability experimental */
+export const DomHeading = (
+  options: Readonly<{ level: HeadingLevel; size?: Size | undefined }>,
+): DomElement<HTMLHeadingElement> =>
+  styled(created(HEADING_TAGS[options.level]), "heading", { "data-size": options.size });
+
+/** @stability experimental */
+export const DomLink = (
+  options: Readonly<{ href: string; external?: boolean | undefined; quiet?: boolean | undefined }>,
+): DomElement<HTMLAnchorElement> =>
+  trait(created("a"), {
+    "data-link": "",
+    href: options.href,
+    "data-link-quiet": flagged(options.quiet),
+    rel: pipe(
+      Option.liftPredicate("noreferrer", () => options.external === true),
+      Option.getOrUndefined,
+    ),
+    target: pipe(
+      Option.liftPredicate("_blank", () => options.external === true),
+      Option.getOrUndefined,
+    ),
+  });
+
+/** @stability experimental */
+export const DomDisclosure = (): DomElement<HTMLDetailsElement> =>
+  styled(created("details"), "disclosure");
+
+/** @stability experimental */
+export const DomDisclosureSummary = (): DomElement<HTMLElement> =>
+  styled(created("summary"), "disclosure-summary");
+
+/**
+ * @hime5 plover.design-system.dom.dom-progress
+ * @stability experimental
+ */
+export interface DomProgressBar {
+  readonly node: HTMLDivElement;
+  readonly show: (share: Option.Option<number>) => void;
+}
+
+/** @hime5 plover.design-system.dom.percent */
+const PERCENT = 100;
+
+/** @stability experimental */
+export const DomProgress = (
+  options: Readonly<{ label: string; thin?: boolean }>,
+): DomProgressBar => {
+  const indicator = styled(created("div"), "progress-indicator").node;
+  const node = styled(created("div"), "progress-track", {
+    role: "progressbar",
+    "aria-label": options.label,
+    "aria-valuemin": "0",
+    "aria-valuemax": String(PERCENT),
+    "data-thin": flagged(options.thin),
+  }).children(indicator);
+  return {
+    node,
+    show: (share): void => {
+      node.toggleAttribute("hidden", Option.isNone(share));
+      if (Option.isSome(share)) {
+        const percent = Math.round(share.value * PERCENT);
+        node.setAttribute("aria-valuenow", String(percent));
+        indicator.style.inlineSize = `${String(percent)}%`;
+      }
+    },
+  };
+};
+
+/** @hime5 plover.design-system.dom.svg-namespace */
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+
+/** @hime5 plover.design-system.dom.icon-attributes */
+const ICON_ATTRIBUTES = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  "stroke-width": "2",
+  "stroke-linecap": "round",
+  "stroke-linejoin": "round",
+  "aria-hidden": "true",
+  "data-slot": "icon",
+} as const;
+
+const svgOf = (
+  tag: string,
+  attributes: Readonly<Record<string, string | number | undefined>>,
+): SVGElement =>
+  wrap(document.createElementNS(SVG_NAMESPACE, tag)).attrs(
+    pipe(
+      attributes,
+      Rec.map((value) =>
+        pipe(Option.fromUndefinedOr(value), Option.map(String), Option.getOrUndefined),
+      ),
+    ),
+  ).node;
+
+/** @stability experimental */
+export const DomIcon = (
+  node: IconNode,
+  options: Readonly<{ size?: Extract<Size, "sm" | "md" | "lg"> }> = {},
+): SVGElement =>
+  wrap(document.createElementNS(SVG_NAMESPACE, "svg"))
+    .attrs({ ...ICON_ATTRIBUTES, "data-size": options.size })
+    .children(
+      ...pipe(
+        node,
+        Arr.map(([tag, attributes]) => svgOf(tag, attributes)),
+      ),
+    );
+
+/**
+ * @hime5 plover.design-system.dom.box
+ * @stability experimental
+ */
+export interface Box {
+  readonly inlineSize?: number | undefined;
+  readonly blockSize?: number | undefined;
+  readonly insetInlineStart?: number | undefined;
+  readonly shiftInline?: number | undefined;
+}
+
+/** @hime5 plover.design-system.dom.pixel-decimals */
+const PIXEL_DECIMALS = 2;
+
+const pixels = (value: number): string => `${value.toFixed(PIXEL_DECIMALS)}px`;
+
+/** @stability experimental */
+export const place = (node: HTMLElement | SVGElement, box: Box): void => {
+  const { style } = node;
+  if (Predicate.isNotUndefined(box.inlineSize)) {
+    style.inlineSize = pixels(box.inlineSize);
+  }
+  if (Predicate.isNotUndefined(box.blockSize)) {
+    style.blockSize = pixels(box.blockSize);
+  }
+  if (Predicate.isNotUndefined(box.insetInlineStart)) {
+    style.insetInlineStart = pixels(box.insetInlineStart);
+  }
+  if (Predicate.isNotUndefined(box.shiftInline)) {
+    style.transform = `translateX(${pixels(box.shiftInline)})`;
+  }
+};
+
+/** @stability experimental */
+export const paintSeries = (node: HTMLElement | SVGElement, color: string): void => {
+  node.style.setProperty("--series", color);
+};

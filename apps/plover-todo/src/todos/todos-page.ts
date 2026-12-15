@@ -1,5 +1,6 @@
 import { formatNumber, shown, shownList } from "@masseater.dev/plover";
 import { subscribe } from "@masseater.dev/plover/atom";
+import { Button, Heading } from "@masseater.dev/plover/ui";
 import { Array as Arr, Schema, pipe } from "effect";
 import { Html } from "effect/ui/html";
 
@@ -46,21 +47,18 @@ export const TodosPage = Html.component({
     });
     const added = pipe(model.added, Arr.join(","));
     return html.main.children(
-      html.h1.children(messages.text("todos")),
+      Heading(html, { level: 1 }).children(messages.text("todos")),
       html.ul.attr("id", "todos").children(todos),
       html.p.attr("id", "added").attr("translate", "no").children(added),
       html.p.attr("id", "doubled").children(formatNumber(model.doubled)),
-      html.button
+      Button(html, { onPress: TodoMessage.ClickedRefresh() })
         .attr("id", "refresh")
-        .on("click", TodoMessage.ClickedRefresh())
         .children(messages.text("refresh")),
-      html.button
+      Button(html, { onPress: TodoMessage.ClickedBump() })
         .attr("id", "bump")
-        .on("click", TodoMessage.ClickedBump())
         .children(messages.text("bump")),
-      html.button
+      Button(html, { onPress: TodoMessage.ClickedAdd() })
         .attr("id", "add")
-        .on("click", TodoMessage.ClickedAdd())
         .children(messages.text("add")),
     );
   },

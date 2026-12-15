@@ -1,8 +1,11 @@
-import { Effect, Layer } from "effect";
+import { createRequire } from "node:module";
+
+import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { Effect, FileSystem, Layer, Option, Path, pipe } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { expect, test } from "vite-plus/test";
 
-import { pageHeadersOf, pageSecurityFor, pageSourcesOf } from "./page-security.ts";
+import { STAGE_STYLE, pageHeadersOf, pageSecurityFor, pageSourcesOf } from "./page-security.ts";
 
 /** @hime5 plover.page-security.test.video */
 const VIDEO = "https://embed.example";
@@ -15,6 +18,9 @@ const REPORTS = "/_reports";
 
 /** @hime5 plover.page-security.test.rules */
 const RULES = "/_speculation-rules";
+
+/** @hime5 plover.page-security.test.default-style */
+const DEFAULT_STYLE = /const defaultStyle = `(?<sheet>[\s\S]*?)`;/u;
 
 /** @hime5 plover.page-security.test.page */
 const page = HttpRouter.add("GET", "/*", HttpServerResponse.html("<p>page</p>"));
@@ -34,7 +40,12 @@ const policyOf = (
 test("the sources every app declares are joined into one set", () => {
   expect(
     pageSourcesOf([{ csp: { image: [THUMBNAILS] } }, { csp: { frame: [VIDEO] } }, {}]),
-  ).toStrictEqual({ image: [THUMBNAILS], frame: [VIDEO], report: REPORTS });
+  ).toStrictEqual({
+    image: [THUMBNAILS],
+    frame: [VIDEO],
+    style: [STAGE_STYLE],
+    report: REPORTS,
+  });
 });
 
 test("an app that computes in the browser declares its scripts, styles, workers and connections", () => {
@@ -50,7 +61,7 @@ test("an app that computes in the browser declares its scripts, styles, workers 
     ]),
   ).toStrictEqual({
     script: [WASM],
-    style: [STYLE],
+    style: [STYLE, STAGE_STYLE],
     worker: [WORKER],
     connect: [MODEL],
     report: REPORTS,
@@ -76,8 +87,11 @@ test("a page of an app that declares nothing keeps the strict policy with creden
     expect(headers.get("cross-origin-embedder-policy")).toBe("credentialless");
   }).pipe(Effect.runPromise));
 
-test("apps that declare no sources leave every directive to the strict default", () => {
-  expect(pageSourcesOf([{}, { csp: {} }])).toStrictEqual({ report: REPORTS });
+test("apps that declare no sources leave every directive but the backdrop style to the strict default", () => {
+  expect(pageSourcesOf([{}, { csp: {} }])).toStrictEqual({
+    style: [STAGE_STYLE],
+    report: REPORTS,
+  });
 });
 
 test("every page tells the browser to send its reports, CSP violations included, to plover", () =>
@@ -115,10 +129,14 @@ test("a path no route answers still carries the page policy with its 404", () =>
 
 test("a published app's pages name the speculation rules file and other apps' do not", () => {
   expect(pageSourcesOf([{ published: true }])).toStrictEqual({
+    style: [STAGE_STYLE],
     speculationRules: RULES,
     report: REPORTS,
   });
-  expect(pageSourcesOf([{ published: false }])).toStrictEqual({ report: REPORTS });
+  expect(pageSourcesOf([{ published: false }])).toStrictEqual({
+    style: [STAGE_STYLE],
+    report: REPORTS,
+  });
 });
 
 test("the headers for a published app's pages sent outside plover point at its speculation rules", () => {
@@ -129,3 +147,23 @@ test("the headers for a published app's pages sent outside plover point at its s
   expect(headers["Content-Security-Policy"]).toContain(`frame-src ${VIDEO}`);
   expect(headers["Reporting-Endpoints"]).toBe(`default="${REPORTS}"`);
 });
+
+test("every page allows the style sheet that the backdrop shader of Stage adds", () =>
+  Effect.gen(function* shader() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const entry = createRequire(import.meta.url).resolve("@paper-design/shaders");
+    const source = yield* fs.readFileString(path.join(path.dirname(entry), "shader-mount.js"));
+    const sheet = pipe(
+      Option.fromNullishOr(DEFAULT_STYLE.exec(source)),
+      Option.flatMapNullishOr((found) => found.groups),
+      Option.flatMapNullishOr((groups) => groups["sheet"]),
+      Option.getOrElse(() => ""),
+    );
+    const digest = yield* Effect.promise(() =>
+      crypto.subtle.digest("SHA-256", new TextEncoder().encode(sheet)),
+    );
+    const encoded = btoa(String.fromCodePoint(...new Uint8Array(digest)));
+
+    expect(STAGE_STYLE).toBe(`'sha256-${encoded}'`);
+  }).pipe(Effect.provide(nodeServices), Effect.runPromise));

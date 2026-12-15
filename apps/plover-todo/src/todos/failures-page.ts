@@ -1,4 +1,5 @@
 import { shown, verbatim } from "@masseater.dev/plover";
+import { Button, Heading } from "@masseater.dev/plover/ui";
 import { Schema } from "effect";
 import { Command } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -41,35 +42,28 @@ export const FailuresPage = Html.component({
       ready: verbatim,
     });
     return html.main.children(
-      html.h1.children(messages.text("failures")),
+      Heading(html, { level: 1 }).children(messages.text("failures")),
       html.p.attr("id", "fragile").children(fragile),
-      html.button
+      Button(html, { onPress: FailureMessage.ClickedThrow() })
         .attr("id", "throw")
-        .on("click", FailureMessage.ClickedThrow())
         .children(messages.text("throw")),
-      html.button
+      Button(html, { onPress: FailureMessage.ClickedThrowId() })
         .attr("id", "throw-id")
-        .on("click", FailureMessage.ClickedThrowId())
         .children(messages.text("throwWithId")),
-      html.button
+      Button(html, { onPress: FailureMessage.ClickedDie() })
         .attr("id", "die")
-        .on("click", FailureMessage.ClickedDie())
         .children(messages.text("die")),
-      html.button
+      Button(html, { onPress: FailureMessage.ClickedExplode() })
         .attr("id", "explode")
-        .on("click", FailureMessage.ClickedExplode())
         .children(messages.text("explode")),
-      html.button
+      Button(html, { onPress: FailureMessage.ClickedCollapse() })
         .attr("id", "collapse")
-        .on("click", FailureMessage.ClickedCollapse())
         .children(messages.text("collapse")),
-      html.button
+      Button(html, { onPress: FailureMessage.ClickedPing() })
         .attr("id", "ping")
-        .on("click", FailureMessage.ClickedPing())
         .children(messages.text("ping")),
-      html.button
+      Button(html, { onPress: FailureMessage.ClickedAdd() })
         .attr("id", "add")
-        .on("click", FailureMessage.ClickedAdd())
         .children(messages.text("add")),
     );
   },

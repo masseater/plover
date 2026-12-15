@@ -1,7 +1,9 @@
 import { page, pages, verbatim } from "@masseater.dev/plover";
+import { Heading } from "@masseater.dev/plover/ui";
 
 import { TodoRoute } from "#/config/index.ts";
 import { messages } from "#/messages.ts";
+import { theme } from "#/theme.ts";
 import {
   AboutPage,
   AccountPage,
@@ -13,11 +15,7 @@ import {
 } from "#/todos/index.ts";
 
 /** @hime5 plover-todo.app.site */
-const SITE = {
-  name: "plover-todo",
-  themeColor: "#0f172a",
-  colorScheme: "light",
-} as const;
+const SITE = { name: "plover-todo" } as const;
 
 const { text } = messages;
 
@@ -51,10 +49,15 @@ export const app = pages(TodoRoute, {
   },
   notFound: {
     head: () => ({ title: text("notFound"), description: text("notFoundDescription") }),
-    view: (html) => html.main.children(html.h1.attr("id", "missing").children(text("notFound"))),
+    view: (html) =>
+      html.main.children(
+        Heading(html, { level: 1 }).attr("id", "missing").children(text("notFound")),
+      ),
   },
-  error: (html) => html.main.children(html.h1.attr("id", "failed").children(text("failed"))),
+  error: (html) =>
+    html.main.children(Heading(html, { level: 1 }).attr("id", "failed").children(text("failed"))),
   site: SITE,
+  theme,
   i18n: messages,
   visibility: "private",
   login: { page: "SignIn" },

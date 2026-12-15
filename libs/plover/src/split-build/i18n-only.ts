@@ -229,4 +229,4 @@ export const i18nFindings = (program: ESTree.Program): readonly Finding[] => {
  * @hime5 plover.i18n-only.i18n-gate
  * @internal
  */
-export const i18nGate: Gate = { name: "plover:i18n-only", findings: i18nFindings };
+export const i18nGate: Gate = { name: "plover:i18n-only", reach: "app", findings: i18nFindings };

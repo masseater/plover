@@ -6,6 +6,7 @@ import { isMultilingual } from "#/i18n/index.ts";
 import { apps, version } from "#/implementations/index.ts";
 import type { AnyApp, Public } from "#/model/index.ts";
 import { base } from "#/remotes/index.ts";
+import { backgroundOf } from "#/theme/index.ts";
 
 /** @hime5 plover.site-files.cache */
 const CACHE = { "cache-control": "public, max-age=300" };
@@ -25,15 +26,15 @@ const pngIcon = (size: number): Readonly<Record<string, string>> => ({
   type: "image/png",
 });
 
-const manifestOf = ({ site, i18n }: AnyApp): Readonly<Record<string, unknown>> => ({
+const manifestOf = ({ site, theme, i18n }: AnyApp): Readonly<Record<string, unknown>> => ({
   name: site.name,
   short_name: site.name,
   lang: i18n.defaultLocale,
   start_url: base,
   scope: base,
   display: "standalone",
-  theme_color: site.themeColor,
-  background_color: site.themeColor,
+  theme_color: backgroundOf(theme),
+  background_color: backgroundOf(theme),
   icons: [
     { src: `${base}icon.svg`, sizes: "any", type: "image/svg+xml" },
     pngIcon(SMALL_ICON),

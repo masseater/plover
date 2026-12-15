@@ -1,8 +1,10 @@
 import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
-import { Head, Router, UiSchema } from "effect/ui";
-import type { Component, View } from "effect/ui";
+import { Head, Router, UiSchema, Component } from "effect/ui";
+import type { View } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
+import { Toaster } from "effect/ui/kit";
 
+import { AppFrame } from "#/design-system/index.ts";
 import { isMultilingual, currentLocale, directionOf } from "#/i18n/index.ts";
 import type { Localization, ShownLocale } from "#/i18n/index.ts";
 import type {
@@ -16,6 +18,8 @@ import type {
   TransitionTypes,
   Visibility,
 } from "#/model/index.ts";
+import { backgroundOf } from "#/theme/index.ts";
+import type { Theme } from "#/theme/index.ts";
 
 import type { Content } from "./root.ts";
 
@@ -25,6 +29,7 @@ export interface ShellParts<Route extends Readonly<{ _tag: string }>> {
   readonly prefetch: Router.PrefetchMap<Router.Routes>;
   readonly routes: RoutesOf<Route>;
   readonly site: Site;
+  readonly theme: Theme;
   readonly i18n: Localization;
   readonly headOf: (route: Route) => PageHead;
   readonly error: ErrorView;
@@ -73,11 +78,21 @@ const iconEntries = (base: string): readonly HtmlHead.Entry[] => {
 const shownLocale = (i18n: Localization): ShownLocale =>
   Option.getOrElse(currentLocale(), (): ShownLocale => i18n.defaultLocale);
 
-const siteEntries = (site: Site, i18n: Localization, base: string): readonly HtmlHead.Entry[] => [
+const siteEntries = ({
+  site,
+  theme,
+  i18n,
+  base,
+}: Readonly<{
+  site: Site;
+  theme: Theme;
+  i18n: Localization;
+  base: string;
+}>): readonly HtmlHead.Entry[] => [
   HtmlHead.lang(shownLocale(i18n)),
   HtmlHead.dir(directionOf(shownLocale(i18n))),
-  HtmlHead.meta({ name: "theme-color", content: site.themeColor }),
-  HtmlHead.meta({ name: "color-scheme", content: site.colorScheme }),
+  HtmlHead.meta({ name: "theme-color", content: backgroundOf(theme) }),
+  HtmlHead.meta({ name: "color-scheme", content: theme.colorScheme }),
   HtmlHead.meta({ property: "og:site_name", content: site.name }),
   HtmlHead.meta({ property: "og:type", content: "website" }),
   ...iconEntries(base),
@@ -141,6 +156,7 @@ export const shellOf = <Route extends Readonly<{ _tag: string }>>({
   prefetch,
   routes,
   site,
+  theme,
   i18n,
   headOf,
   error,
@@ -153,26 +169,33 @@ export const shellOf = <Route extends Readonly<{ _tag: string }>>({
     props: Schema.Struct({ route: routes }),
     model: Schema.Struct({ route: routes, failed: Schema.Boolean }),
     message: ShellMessage,
-  }).make({
-    init: ({ props }) => ({ route: props.route, failed: false }),
-    update: {
-      ChangedRoute: (step, { route }) =>
-        step.set({ route, failed: false }).viewTransition(transitionTypes(step.model.route, route)),
-      Failed: (step) => step.set({ route: step.model.route, failed: true }),
-    },
-    subscriptions: ({ model }) => [
-      Router.subscription(routes, model.route, (route) => ShellMessage.ChangedRoute({ route })),
-      Router.prefetch<Router.Routes, typeof prefetch>(routes, prefetch),
-    ],
-    head: ({ model }) => [
-      ...siteEntries(site, i18n, routes.base()),
-      ...visibilityEntries(visibility, i18n, routes.printPath(model.route)),
-      ...pageEntries(site, headOf(model.route)),
-    ],
-    view: (html, model) =>
-      content(html, model.route, {
-        onFailure: () => ShellMessage.Failed(),
-        fallback: () => error(html),
-      }),
-  });
+  })
+    .make({
+      init: ({ props }) => ({ route: props.route, failed: false }),
+      update: {
+        ChangedRoute: (step, { route }) =>
+          step
+            .set({ route, failed: false })
+            .viewTransition(transitionTypes(step.model.route, route)),
+        Failed: (step) => step.set({ route: step.model.route, failed: true }),
+      },
+      subscriptions: ({ model }) => [
+        Router.subscription(routes, model.route, (route) => ShellMessage.ChangedRoute({ route })),
+        Router.prefetch<Router.Routes, typeof prefetch>(routes, prefetch),
+      ],
+      head: ({ model }) => [
+        ...siteEntries({ site, theme, i18n, base: routes.base() }),
+        ...visibilityEntries(visibility, i18n, routes.printPath(model.route)),
+        ...pageEntries(site, headOf(model.route)),
+      ],
+      view: (html, model) =>
+        AppFrame(html, {
+          direction: directionOf(shownLocale(i18n)),
+          content: content(html, model.route, {
+            onFailure: () => ShellMessage.Failed(),
+            fallback: () => error(html),
+          }),
+        }),
+    })
+    .pipe(Component.provide(Toaster.layer));
 };

@@ -1,9 +1,15 @@
 import type { Plugin } from "vite-plus";
 
+import { designSystemOnly, handWrittenSheets } from "./design-system-only.ts";
 import { i18nGate } from "./i18n-only.ts";
 import { logicalCss } from "./logical-css.ts";
 import { shownOnly } from "./shown-only.ts";
 import { sourceGate } from "./source-gate.ts";
 
 /** @internal */
-export const gates = (): readonly Plugin[] => [shownOnly(), sourceGate(i18nGate), logicalCss()];
+export const gates = (): readonly Plugin[] => [
+  shownOnly(),
+  sourceGate(i18nGate),
+  ...designSystemOnly(handWrittenSheets),
+  logicalCss(),
+];

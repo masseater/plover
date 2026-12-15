@@ -1,5 +1,5 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { Effect, String as Str } from "effect";
+import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import type { Miniflare } from "miniflare";
 import { expect, test } from "vite-plus/test";
 
@@ -22,9 +22,9 @@ const page = (
   });
 
 const heading = (body: string): string => {
-  const [, after] = Str.split("<h1>")(body);
-  const [text] = Str.split("</h1>")(after ?? "");
-  return text;
+  const [, opened] = Str.split("<h1")(body);
+  const [inside] = Str.split("</h1>")(opened ?? "");
+  return pipe(Str.split(">")(inside), Arr.lastNonEmpty);
 };
 
 /** @hime5 plover-todo.messages.test.shown */

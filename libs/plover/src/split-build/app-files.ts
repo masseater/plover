@@ -32,10 +32,22 @@ export const WORKER_ENTRY = "virtual:plover/worker";
 export const APP = "src/app.ts";
 
 /**
- * @hime5 plover.app-files.styles
+ * @hime5 plover.app-files.theme
  * @internal
  */
-export const STYLES = "src/styles.css";
+export const THEME = "src/theme.ts";
+
+/**
+ * @hime5 plover.app-files.theme-sheet
+ * @internal
+ */
+export const THEME_SHEET = "virtual:plover/theme.css";
+
+/**
+ * @hime5 plover.app-files.theme-sheet-url
+ * @internal
+ */
+export const THEME_SHEET_URL = `/@id/__x00__${THEME_SHEET}`;
 
 /**
  * @hime5 plover.app-files.client-entry

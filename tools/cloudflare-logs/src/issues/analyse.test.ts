@@ -38,7 +38,6 @@ const TYPES: readonly string[] = [
 const FILES: readonly string[] = [
   "apps/med-db/src/todo.ts",
   "libs/plover/src/hydrate-page/rest-remote.ts",
-  "libs/effect-ui/src/render.ts",
   "node_modules/effect/dist/Effect.js",
   "libs/plover/src/hydrate-page/probe.ts",
   "libs/plover/src/serve-worker/probe.ts",
@@ -53,7 +52,7 @@ const PLOVER_TYPES: readonly string[] = [
 ];
 
 /** @hime5 cloudflare-logs.issues.analyse.test.outside-app */
-const OUTSIDE_APP: readonly string[] = ["libs/plover/", "libs/effect-ui/", "node_modules"];
+const OUTSIDE_APP: readonly string[] = ["libs/plover/", "node_modules"];
 
 /** @hime5 cloudflare-logs.issues.analyse.test.probe-sources */
 const PROBE_SOURCES: readonly string[] = [
@@ -175,10 +174,10 @@ oracleProperty({
   owns: ["src/issues/analyse.ts#analyse"],
   law: {
     statement:
-      "analyse keys a failure by its Worker, its type and the first line of its message when its type is one plover makes from a response or no traced frame is outside libs/plover, libs/effect-ui and node_modules; otherwise by its Worker, its type, the file of the first such frame and the line of its statement, which is the line of the frame when the map has no source; and marks it a probe when a traced frame is in a source of the probe of plover.",
+      "analyse keys a failure by its Worker, its type and the first line of its message when its type is one plover makes from a response or no traced frame is outside libs/plover and node_modules; otherwise by its Worker, its type, the file of the first such frame and the line of its statement, which is the line of the frame when the map has no source; and marks it a probe when a traced frame is in a source of the probe of plover.",
     authority: "masseater/masseater.dev#2385, 6. 集計",
     limits:
-      "Evaluated on generated traced frames in app, plover, effect-ui, node_modules and probe files, without sources in the maps.",
+      "Evaluated on generated traced frames in app, plover, node_modules and probe files, without sources in the maps.",
   },
   histories: { arbitrary: planArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
   model: expectedOf,

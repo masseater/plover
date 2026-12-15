@@ -10,7 +10,7 @@ import {
 } from "effect";
 import type { ViteBuilder } from "vite-plus";
 
-import { APP, CLIENT_ENTRY, STYLES, exists, presentIds } from "./app-files.ts";
+import { APP, CLIENT_ENTRY, THEME_SHEET_URL, exists } from "./app-files.ts";
 import { BuildError } from "./build-error.ts";
 import { literal } from "./codegen.ts";
 import type { Code } from "./codegen.ts";
@@ -97,18 +97,11 @@ export const pageTemplate = ({ scripts, styles, preloads }: PageTemplate): Code 
   );
 
 /** @internal */
-export const devTemplate = (
-  root: string,
-): Effect.Effect<string, Failure, FileSystem.FileSystem | Path.Path> =>
-  exists(root, STYLES).pipe(
-    Effect.flatMap((styles) =>
-      pageTemplate({
-        scripts: [`/@id/${CLIENT_ENTRY}`],
-        styles: presentIds(STYLES, styles),
-        preloads: [],
-      }),
-    ),
-  );
+export const devTemplate: Effect.Effect<string, Failure> = pageTemplate({
+  scripts: [`/@id/${CLIENT_ENTRY}`],
+  styles: [THEME_SHEET_URL],
+  preloads: [],
+});
 
 const entryOf = (manifest: Manifest): Effect.Effect<Chunk, BuildError> =>
   Effect.fromOption(

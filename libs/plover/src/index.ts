@@ -34,6 +34,8 @@ export { settled, shown, shownList, together } from "#/ui/index.ts";
 /** @stability experimental */
 export type { NotList } from "#/ui/index.ts";
 /** @stability experimental */
+export { untilUnmount, withHttpClient } from "#/ui/index.ts";
+/** @stability experimental */
 export {
   CurrencyCode,
   CurrentLocale,

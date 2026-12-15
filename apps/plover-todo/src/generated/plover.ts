@@ -16,6 +16,7 @@ import type { AddTodo as service5, ListTodos as service6 } from "#/todo/index.ts
 import type { ListTodosLive as server5, AddTodoLive as server6 } from "#/todos.server.ts";
 
 import type { app } from "#/app.ts";
+import type { theme } from "#/theme.ts";
 
 /** @stability experimental */
 export type { Register } from "@masseater.dev/plover/register";
@@ -38,6 +39,7 @@ declare module "@masseater.dev/plover/register" {
       | typeof server4
       | typeof server5
       | typeof server6;
+    readonly theme: typeof theme;
   }
 }
 

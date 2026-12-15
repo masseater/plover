@@ -1,16 +1,15 @@
 import cloudflare from "@alchemy.run/cloudflare-runtime/vite";
 import type { CloudflareVitePluginOptions } from "@alchemy.run/cloudflare-runtime/vite";
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import tailwindcss from "@tailwindcss/vite";
 import { Array as Arr, Config, Effect, Predicate, pipe } from "effect";
 import type { Plugin, PluginOption } from "vite-plus";
 
 import { toolingCompatibility } from "#/compatibility.ts";
 
-import { STYLES, exists } from "./app-files.ts";
 import { gates } from "./gates.ts";
 import { clientGuard, keys, plover } from "./plugin.ts";
 import { serviceNameOf } from "./sources.ts";
+import { themeSheet } from "./theme-sheet.ts";
 
 /** @hime5 plover.vite-plugins.plover-options */
 export interface PloverOptions {
@@ -32,13 +31,6 @@ const injected = Config.String(ALCHEMY_INJECTED).pipe(
   Config.map((value) => value === "1"),
   Config.withDefault(false),
 );
-
-const styled = (styles: boolean): PluginOption[] => {
-  if (styles) {
-    return [tailwindcss()];
-  }
-  return [];
-};
 
 const workerPlugins = (options: PloverOptions, alchemy: boolean, name: string): PluginOption[] => {
   if (alchemy) {
@@ -95,9 +87,8 @@ export const plugin = (options: PloverOptions = {}): Promise<Plugin[]> =>
       const root = process.cwd();
       const alchemy = yield* injected;
       const name = yield* serviceNameOf(root);
-      const styles = yield* exists(root, STYLES);
       const found = yield* flattened([
-        ...styled(styles),
+        themeSheet(),
         plover(options.browserSampleRate ?? ALL_SAMPLED),
         clientGuard(),
         ...gates(),

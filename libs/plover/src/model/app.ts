@@ -5,8 +5,9 @@ import type { Html } from "effect/ui/html";
 
 import type { ReactiveServices } from "#/atom/index.ts";
 import type { Localization, LocalizedText } from "#/i18n/index.ts";
+import type { Theme } from "#/theme/index.ts";
 
-import type { Remote } from "./register.ts";
+import type { AppTheme, Remote } from "./register.ts";
 
 /**
  * @hime5 plover.app.app-services
@@ -15,19 +16,11 @@ import type { Remote } from "./register.ts";
 export type AppServices = Html.Host | Router.Services | Remote | ReactiveServices;
 
 /**
- * @hime5 plover.app.color-scheme
- * @stability experimental
- */
-export type ColorScheme = "light" | "dark" | "light dark";
-
-/**
  * @hime5 plover.app.site
  * @stability experimental
  */
 export interface Site {
   readonly name: string;
-  readonly themeColor: string;
-  readonly colorScheme: ColorScheme;
 }
 
 /**
@@ -181,6 +174,7 @@ export interface Definition<Routes extends PageRoutes> {
   readonly notFound: NotFound;
   readonly error: ErrorView;
   readonly site: Site;
+  readonly theme: AppTheme;
   readonly i18n: Localization;
   readonly visibility: Visibility;
   readonly login?: Login<Routes>;
@@ -212,6 +206,7 @@ export interface App<Shown extends Readonly<{ _tag: string }> = Readonly<{ _tag:
   >;
   readonly routes: RoutesOf<Shown>;
   readonly site: Site;
+  readonly theme: Theme;
   readonly i18n: Localization;
   readonly headOf: (route: Shown) => PageHead;
   readonly missing: (route: Shown) => boolean;

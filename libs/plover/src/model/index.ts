@@ -1,5 +1,12 @@
 /** @stability experimental */
-export type { Needs, Register, Remote, ServerLayer } from "./register.ts";
+export type {
+  Needs,
+  Register,
+  RegisteredSeries,
+  RegisteredTone,
+  Remote,
+  ServerLayer,
+} from "./register.ts";
 /** @stability experimental */
 export type {
   AnyApp,

@@ -1,6 +1,6 @@
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
-import { APP, STYLES, asId, exists, presentIds } from "./app-files.ts";
+import { APP, THEME_SHEET, asId } from "./app-files.ts";
 import { lines, literal } from "./codegen.ts";
 import type { Code } from "./codegen.ts";
 import { configOf } from "./source-context.ts";
@@ -64,11 +64,13 @@ export const clientModule = ({
 export const clientSource = (sources: Sources): Generated =>
   Effect.gen(function* client() {
     const config = yield* configOf(sources);
-    const styles = yield* exists(config.root, STYLES);
     const linked = Option.isSome(sources.server);
     return yield* clientModule({
       app: asId(APP),
-      styles: presentIds(STYLES, styles && !linked),
+      styles: pipe(
+        [THEME_SHEET],
+        Arr.filter(() => !linked),
+      ),
       runtime: CLIENT_RUNTIME,
       browserSampleRate: sources.browserSampleRate,
       dev: config.command === SERVE,

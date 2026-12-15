@@ -40,3 +40,17 @@ test("the generated types file groups imports as packages, then # aliases, then 
       ),
     );
   }).pipe(Effect.runPromise));
+
+test("an app registers the type of its theme so the parts take only its tones and series", () =>
+  Effect.gen(function* themed() {
+    const code = yield* typesModule({
+      services: [],
+      layers: [],
+      register: "@masseater.dev/plover/register",
+      entry: true,
+      app: true,
+    });
+
+    expect(code).toContain('import type { theme } from "#/theme.ts";');
+    expect(code).toContain("    readonly theme: typeof theme;");
+  }).pipe(Effect.runPromise));

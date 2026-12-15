@@ -28,7 +28,10 @@ const { appRoot, built, appWorker, running, withMiniflare, withBrowser } = plove
 /** @hime5 plover-todo.todos.test.command */
 const COMMAND = {
   scope: "effect",
-  attributes: { path: "/Plover/TodosPage[page]", message: "ClickedAdd" },
+  attributes: {
+    path: "/Plover/DirectionProvider[]/ToastProvider[]/TodosPage[page]",
+    message: "ClickedAdd",
+  },
 };
 
 /** @hime5 plover-todo.todos.test.vitals */
@@ -323,7 +326,7 @@ const workerAnswers = (
       },
       rendered: pipe(page, Str.includes(RENDERED)),
       missing: missing.status,
-      missingPage: pipe(missingPage, Str.includes('<h1 id="missing">Not found</h1>')),
+      missingPage: pipe(missingPage, Str.includes('id="missing">Not found</h1>')),
       api,
       policy: answer.headers.get("content-security-policy"),
     };
@@ -333,7 +336,10 @@ const workerAnswers = (
 const NOT_FOUND = 404;
 
 /** @hime5 plover-todo.todos.test.page-policy */
-const PAGE_POLICY = serverPageHeaders({ report: "/_reports" })["Content-Security-Policy"];
+const PAGE_POLICY = serverPageHeaders({
+  report: "/_reports",
+  style: ["'sha256-03H/EKQ3LJuQsQVJzaVxXiTovqZXv4fPdrGh2+TOZOc='"],
+})["Content-Security-Policy"];
 
 /** @hime5 plover-todo.todos.test.browser-export-seconds */
 const BROWSER_EXPORT_SECONDS = 20;

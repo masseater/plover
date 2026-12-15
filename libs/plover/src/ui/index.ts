@@ -7,3 +7,4 @@ export type { LayoutParts } from "./layout.ts";
 export { NearEnd } from "./near-end.ts";
 export { settled, shown, shownList, together } from "./shown.ts";
 export type { NotList } from "./shown.ts";
+export { untilUnmount, withHttpClient } from "./component-effects.ts";

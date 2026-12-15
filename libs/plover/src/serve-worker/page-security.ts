@@ -12,6 +12,12 @@ import { base } from "#/remotes/index.ts";
 /** @internal */
 export type Declared = Pick<AnyApp, "csp" | "published">;
 
+/**
+ * @hime5 plover.page-security.stage-style
+ * @internal
+ */
+export const STAGE_STYLE = "'sha256-03H/EKQ3LJuQsQVJzaVxXiTovqZXv4fPdrGh2+TOZOc='";
+
 /** @hime5 plover.page-security.choose */
 type Choose = (sources: PageSources) => readonly string[] | undefined;
 
@@ -40,15 +46,24 @@ export const anyPublished = (apps: readonly Declared[]): boolean =>
 const speculating = (apps: readonly Declared[]): Option.Option<string> =>
   Option.liftPredicate(speculationRulesPath(base), () => anyPublished(apps));
 
+const declaredStyles = (
+  all: (pick: Choose) => Option.Option<readonly string[]>,
+): readonly string[] =>
+  Option.getOrElse(
+    all((sources) => sources.style),
+    (): readonly string[] => [],
+  );
+
 /** @internal */
 export const pageSourcesOf = (apps: readonly Declared[]): PageSources => {
   const all = joined(apps);
+  const style = Arr.append(declaredStyles(all), STAGE_STYLE);
   return {
     ...Rec.getSomes({
       image: all((sources) => sources.image),
       frame: all((sources) => sources.frame),
       script: all((sources) => sources.script),
-      style: all((sources) => sources.style),
+      style: Option.some(style),
       worker: all((sources) => sources.worker),
       font: all((sources) => sources.font),
       connect: all((sources) => sources.connect),

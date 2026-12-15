@@ -5,6 +5,19 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   msch: {
+    fallow: {
+      ignoreDependencies: [
+        "@fontsource-variable/noto-sans-jp",
+        "@fontsource-variable/roboto-flex",
+        "@fontsource/biz-udpgothic",
+        "@fontsource/dela-gothic-one",
+        "@fontsource/dotgothic16",
+        "@fontsource/ibm-plex-mono",
+        "@fontsource/m-plus-rounded-1c",
+        "@fontsource/shippori-mincho-b1",
+        "@fontsource/zen-kaku-gothic-new",
+      ],
+    },
     dependencies: {
       "Browsers are auto-instrumented only by the official OpenTelemetry Browser SDK": {
         use: ["instrumentation"],

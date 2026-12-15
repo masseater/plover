@@ -64,17 +64,15 @@ Create `src/<name>.server.ts` that implements each declaration with `toLayer`, a
 `src/app.ts` names a page component for every route and what only the app can decide: the site, the 404 page, the page shown when a page fails, and whether the app is public.
 
 ```ts no-check
-import { FailedPage, NotFoundHeading } from "@masseater.dev/effect-ui";
 import { page, pages, verbatim } from "@masseater.dev/plover";
+import { FailedPage, NotFoundHeading } from "@masseater.dev/plover/ui";
 
 import { AppRoute, messages } from "#/config/index.ts";
 import { HomePage } from "#/pages/home/index.ts";
 
-const SITE = {
-  name: "<name>",
-  themeColor: "#18181b",
-  colorScheme: "light dark",
-} as const;
+import { theme } from "./theme.ts";
+
+const SITE = { name: "<name>" } as const;
 
 /** @stability experimental */
 export const app = pages(AppRoute, {
@@ -91,6 +89,7 @@ export const app = pages(AppRoute, {
     view: (html) => NotFoundHeading(html),
   },
   i18n: messages,
+  theme,
   site: SITE,
   error: FailedPage,
   visibility: "private",
@@ -103,7 +102,7 @@ Every text a page shows comes from the app's catalog, `defineMessages({ locales:
 
 Draw the icon as `src/icon.svg`. plover makes the favicon, the touch icon and the manifest icons from it.
 
-For Tailwind, add `src/styles.css` with `@import "tailwindcss";`. plover adds the Vite plugin and links the stylesheet.
+Write the theme as `src/theme.ts` with `export const theme = defineTheme({ colorScheme: "light", light: { background, foreground, card, popover, primary, ... } })` from `@masseater.dev/plover/theme`, colors made with `oklch(l, c, h)`, and pass it to `pages()` as `theme`. Draw every screen with the parts of `@masseater.dev/plover/ui`; the app has no style sheet.
 
 ## Create the server entry when it is needed
 

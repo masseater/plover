@@ -174,7 +174,7 @@ const templateOf = (
     if (!(yield* exists(root, APP))) {
       return NO_PAGES;
     }
-    const html = yield* devTemplate(root);
+    const html = yield* devTemplate;
     return yield* Option.match(sources.server, {
       onNone: () => Effect.succeed(html),
       onSome: (server) => Effect.promise(() => server.transformIndexHtml("/", html)),
