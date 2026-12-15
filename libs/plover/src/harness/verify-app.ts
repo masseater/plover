@@ -1,5 +1,5 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Option, Random, Schema, pipe } from "effect";
 
 import type { AppGraphOf } from "#/app-graph.ts";
 import type { AnyApp } from "#/model/index.ts";
@@ -108,7 +108,7 @@ export const verifyPloverApp = (options: VerifyOptions): Promise<void> =>
     const miniflare = yield* servedApp(options);
     const origin = yield* urlOf(miniflare);
     const browser = yield* launchedBrowser;
-    const api = yield* apiFindings(miniflare, origin, graph);
+    const api = yield* apiFindings(miniflare, origin, graph).pipe(Random.withSeed(scenario.seed));
     const ui = yield* uiFindings(browser, origin, { graph, scenario, staticPages });
     yield* verdict(
       scenario,
