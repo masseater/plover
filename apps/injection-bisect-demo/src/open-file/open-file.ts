@@ -1,9 +1,9 @@
 import { Access, Command } from "@masseater.dev/plover";
-import { DEFAULT_READERS, readDocument } from "@r_masseater/injection-bisect";
 import { Schema } from "effect";
 
 import { openDocument } from "#/open-file/open-document.ts";
 import { Opened } from "#/open-file/opened.ts";
+import { readInWorker } from "#/open-file/read-in-worker.ts";
 
 /** @stability experimental */
 export class OpenFile extends Command.Service<OpenFile>()({
@@ -22,6 +22,6 @@ export class OpenFile extends Command.Service<OpenFile>()({
 export const openFileLive = OpenFile.toLayer(({ file }) =>
   openDocument({
     picked: { name: file.name, load: (): Promise<ArrayBuffer> => file.arrayBuffer() },
-    read: (input) => readDocument({ ...input, readers: DEFAULT_READERS }),
+    read: readInWorker,
   }),
 );

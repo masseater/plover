@@ -1,4 +1,4 @@
-import type { Document, ReadError, ReadInput, Unreadable } from "@r_masseater/injection-bisect";
+import type { Document, ReadInput, Unreadable } from "@r_masseater/injection-bisect";
 import { Effect, String as Str } from "effect";
 
 import { messages } from "#/config/index.ts";
@@ -11,7 +11,7 @@ import type { OpenedState } from "./opened.ts";
 const FIRST = 0;
 
 /** @hime5 injection-bisect-demo.open-document.read */
-export type Read = (input: ReadInput) => Effect.Effect<Document, ReadError>;
+export type Read = (input: ReadInput) => Effect.Effect<Document, Readonly<{ reason: string }>>;
 
 /** @hime5 injection-bisect-demo.open-document.picked */
 export interface Picked {
