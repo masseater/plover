@@ -53,8 +53,11 @@ const MODULE_EXTENSIONS = [".js", ".mjs", ".wasm"];
 /** @hime5 plover.platform-limits.placeholder */
 const PLACEHOLDER = /:[a-z]\w*/giu;
 
-/** @hime5 plover.platform-limits.special */
-const SPECIAL = /[.+?^${}()|[\]\\]/gu;
+/** @hime5 plover.platform-limits.token */
+const TOKEN = /(?<token>\*|:[a-z]\w*)/iu;
+
+/** @hime5 plover.platform-limits.parameter */
+const PARAMETER = /^:[a-z]\w*$/iu;
 
 /**
  * @hime5 plover.platform-limits.asset
@@ -165,13 +168,18 @@ const added = (rules: readonly Rule[], line: Line): readonly Rule[] => {
   });
 };
 
+const sourceOf = (part: string): string => {
+  if (part === WILDCARD) {
+    return ".*";
+  }
+  if (PARAMETER.test(part)) {
+    return "[^/]+";
+  }
+  return RegExp.escape(part);
+};
+
 const regexOf = (pattern: string): RegExp => {
-  const source = pipe(
-    pattern,
-    Str.replaceAll(SPECIAL, String.raw`\$&`),
-    Str.replaceAll(WILDCARD, ".*"),
-    Str.replaceAll(PLACEHOLDER, "[^/]+"),
-  );
+  const source = pipe(pattern, Str.split(TOKEN), Arr.map(sourceOf), Arr.join(""));
   return new RegExp(`^${source}$`, "u");
 };
 

@@ -1,5 +1,8 @@
-import { runMain } from "@r_masseater/node-repo/node-main";
+import { enableCompileCache } from "node:module";
 
-import { probeProduction } from "#/probe-production.ts";
+enableCompileCache();
+
+const { runMain } = await import("@r_masseater/node-repo/node-main");
+const { probeProduction } = await import("#/probe-production.ts");
 
 runMain("probe-production")(probeProduction);
