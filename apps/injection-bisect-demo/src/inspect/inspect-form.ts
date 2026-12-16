@@ -39,7 +39,7 @@ const sourceBar = ({ html, model }: Part): HtmlElement<InspectMsg, "div"> =>
   );
 
 const runBar = ({ html, model }: Part): HtmlElement<InspectMsg, "div"> =>
-  Cluster(html.div, { gap: "sm", nowrap: true }).children(
+  Cluster(html.div, { gap: "sm" }).children(
     ModelField({
       html,
       model: model.model,
