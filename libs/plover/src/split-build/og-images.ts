@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import { availableParallelism } from "node:os";
 import { promisify } from "node:util";
 import { Worker } from "node:worker_threads";
@@ -273,15 +274,15 @@ const workerOf = (fontFiles: readonly string[]): Effect.Effect<Worker, never, Sc
 const pngFrom =
   (svg: string) =>
   (worker: Worker): Effect.Effect<Uint8Array> =>
-    Effect.callback<Uint8Array>((resume) => {
-      worker.once("message", (png: unknown) => {
-        resume(decodePng(png).pipe(Effect.orDie));
-      });
-      worker.once("error", (cause: unknown) => {
-        resume(Effect.die(cause));
-      });
+    Effect.promise((signal) => {
+      const answered = once(worker, "message", { signal });
       worker.postMessage(svg, NO_TRANSFER);
-    });
+      return answered;
+    }).pipe(
+      Effect.map(([png]: readonly unknown[]) => png),
+      Effect.flatMap(decodePng),
+      Effect.orDie,
+    );
 
 /** @internal */
 export const ogRenderer: Effect.Effect<
