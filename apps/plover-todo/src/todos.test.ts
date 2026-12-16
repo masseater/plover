@@ -191,29 +191,11 @@ const browserRefresh = (url: URL): Effect.Effect<Readonly<{ before: number; afte
 
 const policyViolations = (): readonly string[] => [...violations];
 
-/** @hime5 plover-todo.todos.test.logs-sent */
-const LOGS_SENT = "/_otlp/v1/logs";
-
 /** @hime5 plover-todo.todos.test.hidden */
 const HIDDEN = `
 Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
 document.dispatchEvent(new Event("visibilitychange"));
 `;
-
-const clickedAndLeft = (url: URL): Effect.Effect<void, never, Scope.Scope> =>
-  Effect.gen(function* clickOnce() {
-    const browser = yield* withBrowser;
-    const page = yield* opened(browser, url);
-    yield* clicked(page);
-    yield* bumpedTwice(page);
-    yield* Effect.promise(() =>
-      Promise.all([
-        page.waitForResponse((response) => new URL(response.url()).pathname === LOGS_SENT),
-        page.evaluate(HIDDEN),
-      ]),
-    );
-    yield* Effect.promise(() => page.goto("about:blank"));
-  });
 
 const scriptsIn = (
   ...segments: readonly string[]
@@ -366,6 +348,20 @@ const metric = (
     "otlp.metric",
     (annotations) => annotations["metricName"] === name && where(annotations),
   );
+
+const clickedAndLeft = (url: URL): Effect.Effect<void, WaitError, Scope.Scope> =>
+  Effect.gen(function* clickOnce() {
+    const browser = yield* withBrowser;
+    const page = yield* opened(browser, url);
+    yield* clicked(page);
+    yield* bumpedTwice(page);
+    yield* Effect.promise(() => page.evaluate(HIDDEN));
+    yield* browserEvent(
+      "browser.page.visibility",
+      hasAttribute("browser.page.visibility_state", "hidden"),
+    );
+    yield* Effect.promise(() => page.goto("about:blank"));
+  });
 
 /** @hime5 plover-todo.todos.test.app-metrics */
 const appMetrics = Effect.gen(function* measuredByApp() {

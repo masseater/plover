@@ -1,4 +1,4 @@
-import { Array as Arr, Number as Num, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Data, Number as Num, Option, String as Str, pipe } from "effect";
 
 /**
  * @hime5 plover.platform-limits.mib
@@ -44,20 +44,26 @@ const JOINED = [
   "strict-transport-security",
 ];
 
-/** @hime5 plover.platform-limits.wildcard */
-const WILDCARD = "*";
+/** @hime5 plover.platform-limits.splat */
+const SPLAT = "*";
+
+/** @hime5 plover.platform-limits.placeholder-start */
+const PLACEHOLDER_START = ":";
+
+/** @hime5 plover.platform-limits.segment-end */
+const SEGMENT_END = "/";
+
+/** @hime5 plover.platform-limits.sample */
+const SAMPLE = "x";
+
+/** @hime5 plover.platform-limits.letters */
+const LETTERS = "abcdefghijklmnopqrstuvwxyz";
+
+/** @hime5 plover.platform-limits.name-characters */
+const NAME_CHARACTERS = `${LETTERS}0123456789_`;
 
 /** @hime5 plover.platform-limits.module-extensions */
 const MODULE_EXTENSIONS = [".js", ".mjs", ".wasm"];
-
-/** @hime5 plover.platform-limits.placeholder */
-const PLACEHOLDER = /:[a-z]\w*/giu;
-
-/** @hime5 plover.platform-limits.token */
-const TOKEN = /(?<token>\*|:[a-z]\w*)/iu;
-
-/** @hime5 plover.platform-limits.parameter */
-const PARAMETER = /^:[a-z]\w*$/iu;
 
 /**
  * @hime5 plover.platform-limits.asset
@@ -83,6 +89,21 @@ interface Rule {
   readonly pattern: string;
   readonly set: readonly string[];
   readonly detached: readonly string[];
+}
+
+/** @hime5 plover.platform-limits.part */
+type Part = Data.TaggedEnum<{
+  Literal: { readonly text: string };
+  Wildcard: { readonly crossesSegments: boolean };
+}>;
+
+/** @hime5 plover.platform-limits.parts */
+const Parts = Data.taggedEnum<Part>();
+
+/** @hime5 plover.platform-limits.lexed */
+interface Lexed {
+  readonly parts: readonly Part[];
+  readonly naming: boolean;
 }
 
 /** @hime5 plover.platform-limits.line */
@@ -168,26 +189,75 @@ const added = (rules: readonly Rule[], line: Line): readonly Rule[] => {
   });
 };
 
-const sourceOf = (part: string): string => {
-  if (part === WILDCARD) {
-    return ".*";
-  }
-  if (PARAMETER.test(part)) {
-    return "[^/]+";
-  }
-  return RegExp.escape(part);
+const isIn =
+  (characters: string) =>
+  (char: string): boolean =>
+    Str.includes(Str.toLowerCase(char))(characters);
+
+const lexedWith =
+  (chars: readonly string[]) =>
+  (lexed: Lexed, char: string, index: number): Lexed => {
+    if (lexed.naming && isIn(NAME_CHARACTERS)(char)) {
+      return lexed;
+    }
+    if (char === SPLAT) {
+      return { parts: [...lexed.parts, Parts.Wildcard({ crossesSegments: true })], naming: false };
+    }
+    if (char === PLACEHOLDER_START && Option.exists(Arr.get(chars, index + NEXT), isIn(LETTERS))) {
+      return { parts: [...lexed.parts, Parts.Wildcard({ crossesSegments: false })], naming: true };
+    }
+    return { parts: [...lexed.parts, Parts.Literal({ text: char })], naming: false };
+  };
+
+const partsOf = (pattern: string): readonly Part[] => {
+  const chars = Arr.fromIterable(pattern);
+  return Arr.reduce(chars, { parts: Arr.empty<Part>(), naming: false }, lexedWith(chars)).parts;
 };
 
-const regexOf = (pattern: string): RegExp => {
-  const source = pipe(pattern, Str.split(TOKEN), Arr.map(sourceOf), Arr.join(""));
-  return new RegExp(`^${source}$`, "u");
-};
+const segmentLengthOf = (path: string): number =>
+  Option.getOrElse(Str.indexOf(SEGMENT_END)(path), () => path.length);
+
+const matchesParts = (parts: readonly Part[], path: string): boolean =>
+  Option.match(Arr.head(parts), {
+    onNone: () => path === "",
+    onSome: (part) => {
+      const rest = Arr.drop(parts, NEXT);
+      const restMatches = (taken: number): boolean => matchesParts(rest, Str.slice(taken)(path));
+      return Parts.$match(part, {
+        Literal: ({ text }) => Str.startsWith(text)(path) && restMatches(text.length),
+        Wildcard: ({ crossesSegments }) => {
+          if (crossesSegments) {
+            return pipe(
+              Arr.makeBy(path.length + NEXT, (taken) => taken),
+              Arr.some(restMatches),
+            );
+          }
+          return pipe(
+            Arr.makeBy(segmentLengthOf(path), (skipped) => skipped + NEXT),
+            Arr.some(restMatches),
+          );
+        },
+      });
+    },
+  });
 
 const sampleOf = (pattern: string): string =>
-  pipe(pattern, Str.replaceAll(WILDCARD, "x"), Str.replaceAll(PLACEHOLDER, "x"));
+  pipe(
+    partsOf(pattern),
+    Arr.map(
+      Parts.$match({
+        Literal: ({ text }) => text,
+        Wildcard: () => SAMPLE,
+      }),
+    ),
+    Arr.join(""),
+  );
+
+const matches = (pattern: string, path: string): boolean =>
+  matchesParts(partsOf(pattern), sampleOf(path));
 
 const overlaps = (left: string, right: string): boolean =>
-  regexOf(left).test(sampleOf(right)) || regexOf(right).test(sampleOf(left));
+  matches(left, right) || matches(right, left);
 
 const joinedIn =
   (rules: readonly Rule[]) =>

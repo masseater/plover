@@ -14,6 +14,11 @@ const RESOURCE = { serviceName: service };
 
 /** @internal */
 export const onHide = (flush: () => void): void => {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      flush();
+    }
+  });
   globalThis.addEventListener("pagehide", flush);
 };
 

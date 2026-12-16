@@ -98,6 +98,19 @@ test("two rules that both set Cache-Control for the same pattern are a problem, 
   expect([joined.length, detached.length]).toStrictEqual([ONE_PROBLEM, NONE]);
 });
 
+test("a placeholder rule overlaps a splat rule over the same paths, and rules under different paths do not", () => {
+  const overlapping = limitProblems({
+    ...fits,
+    headers: "/items/*\n  Cache-Control: no-cache\n/items/:id\n  Cache-Control: no-store\n",
+  });
+  const apart = limitProblems({
+    ...fits,
+    headers: "/items/*\n  Cache-Control: no-cache\n/users/:id/*\n  Cache-Control: no-store\n",
+  });
+
+  expect([overlapping.length, apart.length]).toStrictEqual([ONE_PROBLEM, NONE]);
+});
+
 test("only the Worker's modules count toward its size, not source maps or the Vite manifest", () => {
   const half = (WORKER_MIB * MIB) / TWO_PROBLEMS;
   const problems = limitProblems({
