@@ -33,7 +33,7 @@ const answer = yield * (yield * HttpClient.HttpClient).get(url);
 
 ## Commands name what they invalidate, D1 for people declares its lifecycle, and the build checks speed and URLs
 
-Every `Command.Service` takes `invalidates`, `scopedD1Layer` takes one options object with `lifecycle`, and `safeHttpClient` takes `hosts`. The build fails on `console` in app code, on an expired `defineFlag`, on a script over its gzipped budget, on an `@font-face` without fallback metrics, on a `<video>`, `<iframe>` or outer `<svg>` without a size, on a first image in `<main>` without `fetchpriority="high"`, and in a public app on a published route that is neither served nor redirected nor gone.
+Every `Command.Service` takes `invalidates`, `scopedD1Layer` takes one options object with `lifecycle`, and `safeHttpClient` takes `hosts`. The build fails on `console` in app code, on an expired `defineFlag`, on an `@font-face` without fallback metrics, on a `<video>`, `<iframe>` or outer `<svg>` without a size, on a first image in `<main>` without `fetchpriority="high"`, and in a public app on a published route that is neither served nor redirected nor gone.
 
 Old form:
 

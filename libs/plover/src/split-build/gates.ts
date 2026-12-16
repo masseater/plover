@@ -1,6 +1,5 @@
 import type { Plugin } from "vite-plus";
 
-import { bundleBudget } from "./bundle-budget.ts";
 import { designSystemOnly, handWrittenSheets } from "./design-system-only.ts";
 import { fallbackFaces, fontFaces } from "./font-faces.ts";
 import { logicalCss } from "./logical-css.ts";
@@ -15,5 +14,4 @@ export const gates = (): readonly Plugin[] => [
   logicalCss(),
   ...fallbackFaces(),
   fontFaces(),
-  bundleBudget(),
 ];

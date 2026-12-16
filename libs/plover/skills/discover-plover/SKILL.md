@@ -68,7 +68,7 @@ What plover itself provides:
 - Queries and commands as REST-style URLs, implemented in `*.server.ts` files, with plain, infinite, streaming and no-result shapes.
 - A typed message catalog (`defineMessages`, ICU MessageFormat 2.0 placeholders, plurals and markup) with `Intl` formatters, checked at build time.
 - Prerendering of listed pages into static assets.
-- A build check of every Cloudflare limit, of the gzipped size of each script, of the layout shift and first image of each page, and 404 for missing assets.
+- A build check of every Cloudflare limit, of the layout shift and first image of each page, and 404 for missing assets.
 - A ledger of published routes with 308 redirects and 410 for retired ones, JSON-LD, an OGP image of each prerendered page, `llms.txt`, and WebMCP tools for browser agents.
 - An audit entry for every command, a D1 cap of statements per call, a lifecycle of each person's data with export and erasure, a list of the outside services the app sends data to, notices that cannot leave a non-production Worker, and feature flags that fail the build after they expire.
 - One compatibility date for dev, prerender and production, from `@masseater.dev/plover/stack`.
