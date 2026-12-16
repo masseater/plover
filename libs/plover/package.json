@@ -72,6 +72,7 @@
     "@opentelemetry/sdk-trace": "catalog:",
     "@paper-design/shaders": "catalog:",
     "@r_masseater/node-repo": "catalog:",
+    "@r_masseater/quinvaro": "catalog:",
     "@r_masseater/workers-otel": "catalog:",
     "@resvg/resvg-js": "catalog:",
     "@rolldown/pluginutils": "catalog:",

@@ -1,4 +1,5 @@
-import { Array as Arr, Option } from "effect";
+import { attributeOf } from "@r_masseater/quinvaro";
+import { Option } from "effect";
 import { defaultTreeAdapter, parse, serializeOuter } from "parse5";
 import type { DefaultTreeAdapterTypes } from "parse5";
 
@@ -43,39 +44,8 @@ export const elementsOf = (html: string): readonly DefaultTreeAdapterTypes.Eleme
   parsed.get(html) ?? kept(html, parsedElements(html));
 
 /** @internal */
-export const attributeOf = (
-  element: DefaultTreeAdapterTypes.Element,
-  name: string,
-): Option.Option<string> => {
-  for (const attr of element.attrs) {
-    if (attr.name === name) {
-      return Option.some(attr.value);
-    }
-  }
-  return Option.none();
-};
-
-/** @internal */
 export const hasAttribute = (element: DefaultTreeAdapterTypes.Element, name: string): boolean =>
-  Option.isSome(attributeOf(element, name));
-
-/** @internal */
-export const textContentOf = (element: DefaultTreeAdapterTypes.Element): string => {
-  const chunks: string[] = [];
-  const collect = (node: DefaultTreeAdapterTypes.Node): void => {
-    if (defaultTreeAdapter.isTextNode(node)) {
-      chunks.push(defaultTreeAdapter.getTextNodeContent(node));
-      return;
-    }
-    if ("childNodes" in node) {
-      for (const child of node.childNodes) {
-        collect(child);
-      }
-    }
-  };
-  collect(element);
-  return Arr.join(chunks, "");
-};
+  Option.isSome(attributeOf(name)(element));
 
 /** @internal */
 export const outerHtmlOf = (element: DefaultTreeAdapterTypes.Element): string =>
@@ -85,7 +55,7 @@ export const outerHtmlOf = (element: DefaultTreeAdapterTypes.Element): string =>
 const UNREAD: ReadonlySet<string> = new Set(["script", "style", "noscript", "template", "head"]);
 
 const isKept = (node: DefaultTreeAdapterTypes.Element): boolean =>
-  !UNREAD.has(node.tagName) && !Option.contains(attributeOf(node, "translate"), "no");
+  !UNREAD.has(node.tagName) && !Option.contains(attributeOf("translate")(node), "no");
 
 /** @internal */
 export const shownTextsOf = (html: string): readonly string[] => {

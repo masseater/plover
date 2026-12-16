@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { hasExtension } from "@r_masseater/quinvaro";
 import {
   Array as Arr,
   Console,
@@ -45,11 +46,7 @@ export interface BrowserImportViolation {
   readonly chain: readonly string[];
 }
 
-const isScriptFile = (file: string): boolean =>
-  pipe(
-    SCRIPT_EXTENSIONS,
-    Arr.some((ext) => Str.endsWith(ext)(file)),
-  );
+const isScriptFile = hasExtension(SCRIPT_EXTENSIONS);
 
 const shouldTraverse = (file: string): boolean => {
   if (!isScriptFile(file)) {

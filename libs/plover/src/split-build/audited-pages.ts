@@ -1,7 +1,8 @@
+import { attributeOf, textOf } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, HashMap, Option, Schema, Struct, pipe } from "effect";
 
 import { accessibilityProblems } from "./accessibility.ts";
-import { attributeOf, elementsOf, textContentOf } from "./html-ast.ts";
+import { elementsOf } from "./html-ast.ts";
 import { checkedPage } from "./page-checks.ts";
 import type { Checked } from "./page-checks.ts";
 
@@ -31,10 +32,10 @@ const routeOf = (html: string): Option.Option<string> =>
     Arr.findFirst(
       (element) =>
         element.tagName === "script" &&
-        Option.contains(attributeOf(element, "id"), "state") &&
-        Option.contains(attributeOf(element, "type"), "application/json"),
+        Option.contains(attributeOf("id")(element), "state") &&
+        Option.contains(attributeOf("type")(element), "application/json"),
     ),
-    Option.map(textContentOf),
+    Option.map(textOf),
     Option.flatMap(decodeShell),
     Option.map((shell) => Struct.get(shell["/Plover"].route, "_tag")),
   );

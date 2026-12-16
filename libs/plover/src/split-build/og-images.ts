@@ -4,6 +4,7 @@ import { promisify } from "node:util";
 import { Worker } from "node:worker_threads";
 import { inflate } from "node:zlib";
 
+import { attributeOf, textOf } from "@r_masseater/quinvaro";
 import {
   Array as Arr,
   Boolean as Bool,
@@ -20,7 +21,7 @@ import type { PlatformError, Scope } from "effect";
 
 import { ogImageOf } from "#/og-image.ts";
 
-import { attributeOf, elementsOf, textContentOf } from "./html-ast.ts";
+import { elementsOf } from "./html-ast.ts";
 import type { PrerenderTarget } from "./prerender-paths.ts";
 
 /**
@@ -193,9 +194,9 @@ const metaContent = (html: string, name: string): string =>
     elementsOf(html),
     Arr.findFirst(
       (element) =>
-        element.tagName === "meta" && Option.contains(attributeOf(element, "name"), name),
+        element.tagName === "meta" && Option.contains(attributeOf("name")(element), name),
     ),
-    Option.flatMap((element) => attributeOf(element, "content")),
+    Option.flatMap((element) => attributeOf("content")(element)),
     Option.getOrElse(() => ""),
   );
 
@@ -203,7 +204,7 @@ const shownOf = (html: string): Shown => ({
   title: pipe(
     elementsOf(html),
     Arr.findFirst((element) => element.tagName === "title"),
-    Option.map(textContentOf),
+    Option.map(textOf),
     Option.getOrElse(() => ""),
   ),
   description: metaContent(html, "description"),

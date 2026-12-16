@@ -1,7 +1,8 @@
+import { attributeOf } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { DefaultTreeAdapterTypes } from "parse5";
 
-import { attributeOf, hasAttribute, outerHtmlOf } from "./html-ast.ts";
+import { hasAttribute, outerHtmlOf } from "./html-ast.ts";
 
 /**
  * @hime5 plover.vitals-checks.element
@@ -27,7 +28,7 @@ const ancestorsOf = (element: Element): readonly string[] => {
 
 const sized = (element: Element): boolean =>
   (hasAttribute(element, "width") && hasAttribute(element, "height")) ||
-  pipe(attributeOf(element, "style"), Option.exists(Str.includes(ASPECT_RATIO)));
+  pipe(attributeOf("style")(element), Option.exists(Str.includes(ASPECT_RATIO)));
 
 const unsizedFrame = (element: Element): boolean => FRAMED.has(element.tagName) && !sized(element);
 
@@ -46,8 +47,8 @@ const leadImage = (elements: readonly Element[]): Option.Option<Element> =>
   );
 
 const slowLead = (element: Element): boolean =>
-  Option.contains(attributeOf(element, "loading"), "lazy") ||
-  !Option.contains(attributeOf(element, "fetchpriority"), "high");
+  Option.contains(attributeOf("loading")(element), "lazy") ||
+  !Option.contains(attributeOf("fetchpriority")(element), "high");
 
 /** @internal */
 export const vitalsProblems = (page: string, elements: readonly Element[]): readonly string[] => [

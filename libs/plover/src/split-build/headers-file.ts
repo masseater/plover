@@ -1,8 +1,7 @@
+import { trimSlashes } from "@r_masseater/quinvaro";
 import { assetHeaders } from "@r_masseater/workers-otel/security-headers";
 import { Effect, FileSystem, Path } from "effect";
 import type { PlatformError } from "effect";
-
-import { withoutTrailingSlash } from "./prerender-paths.ts";
 
 /**
  * @hime5 plover.headers-file.headers-file
@@ -23,6 +22,6 @@ export const headersWritten = (
     if (yield* fs.exists(file)) {
       return;
     }
-    const rules = assetHeaders({ page, base: withoutTrailingSlash(base) });
+    const rules = assetHeaders({ page, base: trimSlashes({ trailing: true })(base) });
     yield* fs.writeFileString(file, rules);
   });

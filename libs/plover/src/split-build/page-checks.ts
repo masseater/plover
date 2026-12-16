@@ -1,15 +1,9 @@
+import { attributeOf, textOf } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { PSEUDO_LOCALE, PSEUDO_CLOSE, PSEUDO_OPEN } from "#/i18n/index.ts";
 
-import {
-  attributeOf,
-  elementsOf,
-  hasAttribute,
-  outerHtmlOf,
-  shownTextsOf,
-  textContentOf,
-} from "./html-ast.ts";
+import { elementsOf, hasAttribute, outerHtmlOf, shownTextsOf } from "./html-ast.ts";
 import { vitalsProblems } from "./vitals-checks.ts";
 
 /** @hime5 plover.page-checks.one */
@@ -78,13 +72,13 @@ const landmarkProblems = (
   );
   const named = pipe(
     mains,
-    Arr.filter((element) => Option.contains(attributeOf(element, "id"), MAIN_ID)),
+    Arr.filter((element) => Option.contains(attributeOf("id")(element), MAIN_ID)),
   ).length;
   const wide = pipe(
     elements,
     Arr.filter((element) =>
       pipe(
-        attributeOf(element, "style"),
+        attributeOf("style")(element),
         Option.flatMap(fixedWidthOf),
         Option.exists((width) => width > NARROWEST_WIDTH),
       ),
@@ -112,16 +106,16 @@ export const checkedPage = (page: string, html: string): Checked => {
   const title = pipe(
     elements,
     Arr.findFirst((element) => element.tagName === "title"),
-    Option.map(textContentOf),
+    Option.map(textOf),
     Option.filter(Str.isNonEmpty),
   );
   const description = pipe(
     elements,
     Arr.findFirst(
       (element) =>
-        element.tagName === "meta" && Option.contains(attributeOf(element, "name"), "description"),
+        element.tagName === "meta" && Option.contains(attributeOf("name")(element), "description"),
     ),
-    Option.flatMap((element) => attributeOf(element, "content")),
+    Option.flatMap((element) => attributeOf("content")(element)),
     Option.filter(Str.isNonEmpty),
   );
   const headings = pipe(

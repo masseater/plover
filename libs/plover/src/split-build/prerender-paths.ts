@@ -1,7 +1,8 @@
+import { attributeOf, trimSlashes } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
 import type { PlatformError } from "effect";
 
-import { attributeOf, elementsOf } from "./html-ast.ts";
+import { elementsOf } from "./html-ast.ts";
 
 /** @hime5 plover.prerender-paths.origin */
 const ORIGIN = "http://plover.invalid";
@@ -19,21 +20,13 @@ export const PRERENDER_HEADER = "x-plover-prerender";
 export const PRERENDER_LIST = "_prerender";
 
 /** @internal */
-export const withoutTrailingSlash = (base: string): string => {
-  if (Str.endsWith("/")(base)) {
-    return Str.takeLeft(base.length - "/".length)(base);
-  }
-  return base;
-};
-
-/** @internal */
 export const pagePath =
   (base: string) =>
   (path: string): string => {
     if (path === "/") {
       return base;
     }
-    return `${withoutTrailingSlash(base)}${path}`;
+    return `${trimSlashes({ trailing: true })(base)}${path}`;
   };
 
 const hasNoExtension = (pathname: string): boolean =>
@@ -72,7 +65,7 @@ export const linksOf =
   (html: string): readonly string[] =>
     pipe(
       elementsOf(html),
-      Arr.map((element) => attributeOf(element, "href")),
+      Arr.map(attributeOf("href")),
       Arr.getSomes,
       Arr.map(pathnameOf),
       Arr.getSomes,
