@@ -7,6 +7,7 @@ import { dataClassesOf } from "./data-class.ts";
 import { definedFlags } from "./flags.ts";
 import type { AnyApp } from "./model/index.ts";
 import { methodOf, supportedShape } from "./remote.ts";
+import type { ColorScheme } from "./theme/index.ts";
 
 /** @hime5 plover.app-graph.json-schema */
 const JsonSchema = Schema.Record(Schema.String, Schema.Unknown);
@@ -96,7 +97,7 @@ const routeNodeOf = ([tag, route]: readonly [string, Route.Any]): typeof RouteNo
   params: documentOf(route.params),
 });
 
-const schemesOf = (app: AnyApp): readonly ("light" | "dark")[] =>
+const schemesOf = (app: AnyApp): readonly Exclude<ColorScheme, "light dark">[] =>
   pipe(
     [
       Option.as(Option.fromUndefinedOr(app.theme.light), "light" as const),

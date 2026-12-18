@@ -1,5 +1,6 @@
 import { Effect, Option, Predicate, Schema, pipe } from "effect";
 import type { Context, Layer, Scope, Stream } from "effect";
+import type { HttpMethod } from "effect/http";
 import { Rpc } from "effect/rpc";
 import type { RpcSchema } from "effect/rpc";
 import { Command, Component, Query } from "effect/ui";
@@ -179,11 +180,8 @@ export const cursorOf = (service: unknown): Option.Option<Schema.Codec<unknown, 
   });
 };
 
-/**
- * @hime5 plover.remote.method
- * @internal
- */
-export type Method = "GET" | "POST";
+/** @internal */
+export type Method = Extract<HttpMethod.HttpMethod, "GET" | "POST">;
 
 const fieldOf =
   (name: string) =>
