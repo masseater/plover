@@ -85,6 +85,21 @@ const deletions = (tables: readonly string[]): readonly string[] =>
     Arr.map((table) => `DELETE FROM ${table}`),
   );
 
+export const migratedD1 = (
+  miniflare: Miniflare,
+  binding: string,
+  migrations: string,
+): Effect.Effect<D1Database> =>
+  Effect.gen(function* migrate() {
+    const found: unknown = yield* Effect.promise(() => miniflare.getD1Database(binding));
+    const database = yield* Schema.decodeUnknownEffect(D1Binding)(found).pipe(Effect.orDie);
+    const statements = yield* Effect.promise(() =>
+      services.runPromise(migrationStatements(migrations).pipe(Effect.orDie)),
+    );
+    yield* runAll(database, statements);
+    return database;
+  });
+
 export const makeD1 = (source: Source): D1 => {
   const opened = reopenable({
     make: () =>
@@ -104,16 +119,7 @@ export const makeD1 = (source: Source): D1 => {
         ],
         unsafeRuntimeEnv: tailRuntimeEnv,
       }),
-    prepare: (miniflare) =>
-      Effect.gen(function* migrate() {
-        const binding: unknown = yield* Effect.promise(() => miniflare.getD1Database(BINDING));
-        const found = yield* Schema.decodeUnknownEffect(D1Binding)(binding).pipe(Effect.orDie);
-        const statements = yield* Effect.promise(() =>
-          services.runPromise(migrationStatements(source.migrations).pipe(Effect.orDie)),
-        );
-        yield* runAll(found, statements);
-        return found;
-      }),
+    prepare: (miniflare) => migratedD1(miniflare, BINDING, source.migrations),
   });
   heldByWorker(opened);
   const database = opened.current;
