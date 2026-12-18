@@ -4,6 +4,8 @@ import type { Component, View } from "effect/ui";
 import { HtmlHydrate } from "effect/ui/html";
 import type { BrowserHost, Html } from "effect/ui/html";
 
+import { LIVE_MARKER } from "#/live-marker.ts";
+
 /** @hime5 plover.rendered-page.state */
 const STATE = "#state";
 
@@ -50,6 +52,11 @@ export const renderedPage: Effect.Effect<
   return { container, text, state };
 });
 
+/** @hime5 plover.rendered-page.marked-live */
+const markedLive = Effect.sync(() => {
+  document.documentElement.setAttribute(LIVE_MARKER, "");
+});
+
 /** @internal */
 export const hydrationOf = <
   Name extends string,
@@ -70,6 +77,8 @@ export const hydrationOf = <
 ): Layer.Layer<never, PropsError | ReadError, Exclude<Services | PropsServices, Html.Host>> =>
   Layer.unwrap(
     read.pipe(
-      Effect.map(({ container, state }) => HtmlHydrate.hydrate(app, props, container, state)),
+      Effect.map(({ container, state }) =>
+        Layer.tap(HtmlHydrate.hydrate(app, props, container, state), () => markedLive),
+      ),
     ),
   );

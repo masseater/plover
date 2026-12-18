@@ -27,6 +27,8 @@ import { PRERENDER_LIST, linksOf, pagePath, written, writtenFile } from "./prere
 import type { PrerenderTarget } from "./prerender-paths.ts";
 import { running } from "./preview-site.ts";
 import type { Site } from "./preview-site.ts";
+import { samplingOf } from "./sampling.ts";
+import type { BuildPlugins, Sampling } from "./sampling.ts";
 
 /** @hime5 plover.page.check */
 const PAGE_CHECK: Check = {
@@ -57,7 +59,7 @@ type Files = FileSystem.FileSystem | Path.Path;
 /** @hime5 plover.prerender.crawl */
 interface Crawl {
   readonly queue: readonly string[];
-  readonly seen: HashSet.HashSet<string>;
+  readonly taken: HashSet.HashSet<string>;
   readonly written: readonly string[];
   readonly checked: readonly Checked[];
   readonly audits: Audits;
@@ -99,6 +101,22 @@ const listingFrom = (site: Site, base: string): Effect.Effect<typeof Listing.Typ
     Effect.flatMap(decodeListing),
     Effect.map((listing) => ({ ...listing, paths: pipe(listing.paths, Arr.map(pagePath(base))) })),
   );
+
+const sampledListing = (
+  site: Site,
+  base: string,
+  plugins: BuildPlugins,
+): Effect.Effect<typeof Listing.Type & { readonly sampling: Sampling }, Failure> =>
+  listingFrom(site, base).pipe(
+    Effect.flatMap((listing) =>
+      samplingOf(base, listing.graph, plugins).pipe(
+        Effect.map((sampling) => ({ ...listing, paths: sampling.roots(listing.paths), sampling })),
+      ),
+    ),
+  );
+
+const takenBy = (sampling: Sampling, pages: readonly string[]): HashSet.HashSet<string> =>
+  HashSet.fromIterable(pipe(pages, Arr.map(sampling.keyOf)));
 
 const answeredOk = (page: string, answer: Answer): Effect.Effect<void, BuildError> => {
   if (answer.status === OK) {
@@ -177,21 +195,33 @@ const checkedPages = (
   return Effect.void;
 };
 
-const followed = (state: Crawl, { checked, audits }: Sampled, links: readonly string[]): Crawl => {
-  const found = pipe(
-    links,
-    Arr.filter((link) => !HashSet.has(state.seen, link)),
-  );
-  return {
-    queue: Arr.appendAll(state.queue, found),
-    seen: HashSet.union(state.seen, HashSet.fromIterable(found)),
-    written: Arr.append(state.written, checked.page),
-    checked: Arr.append(state.checked, checked),
-    audits,
-    writing: state.writing,
-    fetching: state.fetching,
+const admitted =
+  (keyOf: Sampling["keyOf"]) =>
+  (
+    [found, taken]: readonly [readonly string[], HashSet.HashSet<string>],
+    link: string,
+  ): readonly [readonly string[], HashSet.HashSet<string>] => {
+    const key = keyOf(link);
+    if (HashSet.has(taken, key)) {
+      return [found, taken];
+    }
+    return [Arr.append(found, link), HashSet.add(taken, key)];
   };
-};
+
+const followed =
+  (keyOf: Sampling["keyOf"]) =>
+  (state: Crawl, { checked, audits }: Sampled, links: readonly string[]): Crawl => {
+    const [found, taken] = Arr.reduce(links, [[], state.taken] as const, admitted(keyOf));
+    return {
+      queue: Arr.appendAll(state.queue, found),
+      taken,
+      written: Arr.append(state.written, checked.page),
+      checked: Arr.append(state.checked, checked),
+      audits,
+      writing: state.writing,
+      fetching: state.fetching,
+    };
+  };
 
 /** @hime5 plover.prerender.output */
 interface Output {
@@ -199,6 +229,7 @@ interface Output {
   readonly target: PrerenderTarget;
   readonly kept: boolean;
   readonly render: Option.Option<OgRenderer>;
+  readonly sampling: Sampling;
 }
 
 /** @hime5 plover.prerender.rendered */
@@ -261,7 +292,9 @@ const recorded =
   (state: Crawl, rendered: Rendered): Effect.Effect<Crawl> =>
     sampled(state.audits, rendered.page, rendered.html).pipe(
       Effect.map(withPseudo(rendered)),
-      Effect.map((found) => followed(state, found, linksOf(output.target.base)(rendered.html))),
+      Effect.map((found) =>
+        followed(output.sampling.keyOf)(state, found, linksOf(output.target.base)(rendered.html)),
+      ),
     );
 
 const renderedAll =
@@ -301,8 +334,12 @@ const crawl =
 export type { PrerenderTarget } from "./prerender-paths.ts";
 
 /** @internal */
+export type { BuildPlugins } from "./sampling.ts";
+
+/** @internal */
 export const prerender = (
   target: PrerenderTarget,
+  plugins: BuildPlugins,
 ): Effect.Effect<
   Prerendered,
   BuildError | PlatformError.PlatformError | Schema.SchemaError,
@@ -311,18 +348,19 @@ export const prerender = (
   Effect.scoped(
     Effect.gen(function* pages() {
       const site = yield* running(target);
-      const { paths, page, published, guarded, ledger, graph } = yield* listingFrom(
+      const { paths, page, published, guarded, ledger, graph, sampling } = yield* sampledListing(
         site,
         target.base,
+        plugins,
       );
       const kept = !guarded;
       const render = yield* Effect.when(
         ogRenderer,
         Effect.succeed(Arr.isReadonlyArrayNonEmpty(ledger.routes)),
       );
-      const rendered = yield* crawl({ site, target, kept, render })({
+      const rendered = yield* crawl({ site, target, kept, render, sampling })({
         queue: paths,
-        seen: HashSet.fromIterable(paths),
+        taken: takenBy(sampling, paths),
         written: [],
         checked: [],
         audits: HashMap.empty(),

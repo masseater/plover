@@ -19,7 +19,7 @@ import { createBuilder } from "vite-plus";
 import { AppGraph } from "#/app-graph.ts";
 import type { AppGraphOf } from "#/app-graph.ts";
 import { toolingCompatibility } from "#/compatibility.ts";
-import { GRAPH_FILE } from "#/split-build/index.ts";
+import { GRAPH_FILE, sampleBuild } from "#/split-build/index.ts";
 
 /**
  * @hime5 plover.harness.app-under-test
@@ -47,8 +47,10 @@ export type Files = FileSystem.FileSystem | Path.Path;
 type Module = readonly [string, Readonly<{ type: "esm"; contents: string }>];
 
 /** @internal */
-export const builtApp = (root: string): Effect.Effect<void> =>
-  Effect.promise(() => createBuilder({ root, mode: "production", logLevel: "silent" })).pipe(
+export const builtApp = (root: string, seed: number): Effect.Effect<void> =>
+  Effect.promise(() =>
+    createBuilder({ root, mode: "production", logLevel: "silent", plugins: [sampleBuild(seed)] }),
+  ).pipe(
     Effect.flatMap((builder) => Effect.promise(() => builder.buildApp())),
     Effect.asVoid,
   );

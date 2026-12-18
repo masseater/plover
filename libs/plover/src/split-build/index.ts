@@ -12,3 +12,5 @@ export type { Check } from "./build-error.ts";
 export { GRAPH_FILE } from "./graph-file.ts";
 /** @internal */
 export { checkedPage, untranslatedIn } from "./page-checks.ts";
+/** @internal */
+export { sampleBuild } from "./sampling.ts";

@@ -1,0 +1,215 @@
+import { LIVE_MARKER } from "@masseater.dev/plover/harness";
+import { SUPPRESSED_BODY } from "@masseater.dev/plover/sourcemaps";
+import { Array as Arr, Effect, Match, Option, String as Str } from "effect";
+import type { Scope } from "effect";
+import { chromium, firefox, webkit } from "playwright-core";
+import type { Browser, BrowserType, LaunchOptions, Page, Request, Route } from "playwright-core";
+
+/** @hime5 plover-todo.browser-walk.logs-sent */
+const LOGS_SENT = "_otlp/v1/logs";
+
+/** @hime5 plover-todo.browser-walk.hidden */
+const HIDDEN = `
+Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+document.dispatchEvent(new Event("visibilitychange"));
+`;
+
+/** @hime5 plover-todo.browser-walk.answer */
+export interface Answer {
+  readonly status: number;
+  readonly body: string;
+}
+
+/** @hime5 plover-todo.browser-walk.outcome */
+export type Outcome = (page: Page) => Effect.Effect<void>;
+
+/** @hime5 plover-todo.browser-walk.step */
+export type Step =
+  | {
+      readonly kind: "open";
+      readonly path: string;
+      readonly shown: Outcome;
+      readonly outcomes: readonly Outcome[];
+    }
+  | { readonly kind: "click"; readonly selector: string; readonly outcomes: readonly Outcome[] }
+  | { readonly kind: "answer"; readonly pattern: string; readonly answers: readonly Answer[] }
+  | { readonly kind: "rewrite"; readonly pattern: string; readonly body: string }
+  | { readonly kind: "leave"; readonly outcomes: readonly Outcome[] };
+
+const live: Outcome = (page) =>
+  Effect.promise(() =>
+    page.waitForSelector(`html[${LIVE_MARKER}]`, { state: "attached", timeout: 0 }),
+  );
+
+export const thrown: Outcome = (page) =>
+  Effect.promise(() => page.waitForEvent("pageerror", { timeout: 0 }));
+
+/** @hime5 plover-todo.browser-walk.single */
+const SINGLE = 1;
+
+export const answered =
+  (suffix: string, count = SINGLE): Outcome =>
+  (page) =>
+    Effect.callback((resume) => {
+      const seen = { count: 0 };
+      const onFinished = (request: Request): void => {
+        if (Str.endsWith(suffix)(new URL(request.url()).pathname)) {
+          seen.count += 1;
+          if (seen.count === count) {
+            resume(Effect.void);
+          }
+        }
+      };
+      page.on("requestfinished", onFinished);
+      return Effect.sync(() => page.off("requestfinished", onFinished));
+    });
+
+export const logged =
+  (text: string): Outcome =>
+  (page) =>
+    Effect.promise(() =>
+      page.waitForResponse(
+        (response) =>
+          Str.endsWith(LOGS_SENT)(response.url()) &&
+          Str.includes(text)(response.request().postData() ?? ""),
+        { timeout: 0 },
+      ),
+    );
+
+/** @hime5 plover-todo.browser-walk.summarized */
+export const summarized: Outcome = logged(SUPPRESSED_BODY);
+
+/** @hime5 plover-todo.browser-walk.loaded */
+const loaded: Outcome = () => Effect.void;
+
+export const open = (path: string, ...outcomes: readonly Outcome[]): Step => ({
+  kind: "open",
+  path,
+  shown: live,
+  outcomes,
+});
+
+export const visit = (path: string, ...outcomes: readonly Outcome[]): Step => ({
+  kind: "open",
+  path,
+  shown: loaded,
+  outcomes,
+});
+
+export const click = (selector: string, ...outcomes: readonly Outcome[]): Step => ({
+  kind: "click",
+  selector,
+  outcomes,
+});
+
+export const leave = (...outcomes: readonly Outcome[]): Step => ({ kind: "leave", outcomes });
+
+/** @hime5 plover-todo.browser-walk.leave */
+export const LEAVE: Step = leave();
+
+export const once = (selector: string, ...outcomes: readonly Outcome[]): readonly Step[] => [
+  open("failures"),
+  click(selector, ...outcomes),
+];
+
+/** @hime5 plover-todo.browser-walk.unanswered */
+const UNANSWERED: Answer = { status: 404, body: "" };
+
+const answering = (answers: readonly Answer[]): ((route: Route) => Promise<void>) => {
+  const sent = { count: 0 };
+  return (route) => {
+    const next = Arr.get(answers, sent.count);
+    sent.count += 1;
+    return route.fulfill(Option.getOrElse(next, () => UNANSWERED));
+  };
+};
+
+const reached = (
+  page: Page,
+  act: Effect.Effect<void>,
+  outcomes: readonly Outcome[],
+): Effect.Effect<void> =>
+  Effect.all(
+    [
+      act,
+      Effect.forEach(outcomes, (outcome) => outcome(page), {
+        concurrency: "unbounded",
+        discard: true,
+      }),
+    ],
+    { concurrency: "unbounded", discard: true },
+  );
+
+const opened = (page: Page, url: string): Effect.Effect<unknown> =>
+  Effect.promise(() => page.goto(url, { waitUntil: "commit" }));
+
+const opening =
+  (page: Page, url: (path: string) => string) =>
+  ({ path, shown, outcomes }: Extract<Step, { readonly kind: "open" }>): Effect.Effect<void> => {
+    const address = url(path);
+    return reached(page, Effect.andThen(opened(page, address), shown(page)), outcomes);
+  };
+
+const taken =
+  (page: Page, url: (path: string) => string) =>
+  (step: Step): Effect.Effect<void> =>
+    Match.value(step).pipe(
+      Match.discriminatorsExhaustive("kind")({
+        open: opening(page, url),
+        click: ({ selector, outcomes }) =>
+          reached(
+            page,
+            Effect.promise(() => page.click(selector)),
+            outcomes,
+          ),
+        answer: ({ pattern, answers }) =>
+          Effect.promise(() => page.route(pattern, answering(answers))),
+        rewrite: ({ pattern, body }) =>
+          Effect.promise(() => page.route(pattern, (route) => route.continue({ postData: body }))),
+        leave: ({ outcomes }) =>
+          reached(
+            page,
+            Effect.promise(() => page.evaluate(HIDDEN)),
+            outcomes,
+          ),
+      }),
+    );
+
+/** @hime5 plover-todo.browser-walk.walk */
+export interface Walk {
+  readonly steps: readonly Step[];
+  readonly headers?: Readonly<Record<string, string>>;
+}
+
+export const walked = (
+  browser: Browser,
+  url: (path: string) => string,
+  { steps, headers = {} }: Walk,
+): Effect.Effect<void, never, Scope.Scope> =>
+  Effect.acquireRelease(
+    Effect.promise(() => browser.newContext({ extraHTTPHeaders: headers })),
+    (context) => Effect.promise(() => context.close()),
+  ).pipe(
+    Effect.flatMap((context) => Effect.promise(() => context.newPage())),
+    Effect.flatMap((page) =>
+      Effect.forEach(steps, taken(page, url), { concurrency: 1, discard: true }),
+    ),
+  );
+
+const launched = (
+  type: BrowserType,
+  options: LaunchOptions,
+): Effect.Effect<Browser, never, Scope.Scope> =>
+  Effect.acquireRelease(
+    Effect.promise(() => type.launch(options)),
+    (browser) => Effect.promise(() => browser.close()),
+  );
+
+/** @hime5 plover-todo.browser-walk.in-chrome */
+export const inChrome = launched(chromium, { channel: "chrome" });
+
+/** @hime5 plover-todo.browser-walk.in-firefox */
+export const inFirefox = launched(firefox, {});
+
+/** @hime5 plover-todo.browser-walk.in-webkit */
+export const inWebkit = launched(webkit, {});

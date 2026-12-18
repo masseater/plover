@@ -90,6 +90,8 @@ export const buildBoth =
           worker: path.resolve(root, worker.config.build.outDir, WORKER_FILE),
           client: path.resolve(client.config.root, client.config.build.outDir),
         };
-        yield* mapsHidden(output.client).pipe(Effect.andThen(staticOutput(output)));
+        yield* mapsHidden(output.client).pipe(
+          Effect.andThen(staticOutput(output, builder.config.plugins)),
+        );
       }),
     );

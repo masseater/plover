@@ -1,6 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { plover } from "@masseater.dev/plover/vite";
-import { clearTelemetry, waitForLogs } from "@r_masseater/workers-otel/vitest-otlp";
+import { clearTelemetry, receivedLogs } from "@r_masseater/workers-otel/vitest-otlp";
 import type { ReceivedLogRecord } from "@r_masseater/workers-otel/vitest-otlp";
 import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import { localIssues, readEventOf } from "cloudflare-logs/issues";
@@ -9,24 +9,41 @@ import {
   Array as Arr,
   Duration,
   Effect,
+  Equal,
   FileSystem,
-  Match,
   Option,
   Order,
   Path,
   Record as Rec,
+  Schedule,
   Schema,
   String as Str,
   pipe,
 } from "effect";
 import type { PlatformError, Scope } from "effect";
 import { Miniflare } from "miniflare";
-import { chromium, firefox, webkit } from "playwright-core";
-import type { Browser, BrowserType, LaunchOptions, Page, Route } from "playwright-core";
 import { createBuilder } from "vite-plus";
 import { expect, test } from "vite-plus/test";
 
-const { appRoot, appWorker } = ploverTodo;
+const { appRoot, appWorker, walk } = ploverTodo;
+const {
+  LEAVE,
+  answered,
+  click,
+  inChrome,
+  inFirefox,
+  inWebkit,
+  leave,
+  logged,
+  once,
+  open,
+  summarized,
+  thrown,
+  visit,
+  walked,
+} = walk;
+
+type Step = typeof LEAVE;
 
 /** @hime5 plover-todo.failures.test.service */
 const SERVICE = "plover-todo";
@@ -40,26 +57,17 @@ const PROBE_VALUE = "plover-todo-probe-secret-for-tests-only";
 /** @hime5 plover-todo.failures.test.probe-header */
 const PROBE_HEADER = "x-plover-probe";
 
-/** @hime5 plover-todo.failures.test.settle-milliseconds */
-const SETTLE_MILLISECONDS = 1500;
-
-/** @hime5 plover-todo.failures.test.left-milliseconds */
-const LEFT_MILLISECONDS = 5000;
-
 /** @hime5 plover-todo.failures.test.export-seconds */
 const EXPORT_SECONDS = 30;
 
 /** @hime5 plover-todo.failures.test.export */
 const EXPORT = Duration.seconds(EXPORT_SECONDS);
 
-/** @hime5 plover-todo.failures.test.logs-sent */
-const LOGS_SENT = "_otlp/v1/logs";
+/** @hime5 plover-todo.failures.test.poll-milliseconds */
+const POLL_MILLISECONDS = 250;
 
-/** @hime5 plover-todo.failures.test.hidden */
-const HIDDEN = `
-Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
-document.dispatchEvent(new Event("visibilitychange"));
-`;
+/** @hime5 plover-todo.failures.test.polled */
+const POLLED = Schedule.spaced(Duration.millis(POLL_MILLISECONDS));
 
 /** @hime5 plover-todo.failures.test.repository */
 const REPOSITORY = new URL("../../../", import.meta.url).pathname;
@@ -241,89 +249,20 @@ const started = (
     return { miniflare, modules: modulesOf(app) };
   });
 
-/** @hime5 plover-todo.failures.test.settled */
-const settled = Effect.sleep(SETTLE_MILLISECONDS);
-
-/** @hime5 plover-todo.failures.test.answer */
-interface Answer {
-  readonly status: number;
-  readonly body: string;
-}
-
-/** @hime5 plover-todo.failures.test.step */
-type Step =
-  | { readonly kind: "open"; readonly path: string }
-  | { readonly kind: "click"; readonly selector: string }
-  | { readonly kind: "answer"; readonly pattern: string; readonly answers: readonly Answer[] }
-  | { readonly kind: "rewrite"; readonly pattern: string; readonly body: string }
-  | { readonly kind: "leave" };
-
-const open = (path: string): Step => ({ kind: "open", path });
-
-const click = (selector: string): Step => ({ kind: "click", selector });
-
-/** @hime5 plover-todo.failures.test.leave */
-const LEAVE: Step = { kind: "leave" };
-
-const once = (selector: string): readonly Step[] => [open("failures"), click(selector)];
-
-/** @hime5 plover-todo.failures.test.unanswered */
-const UNANSWERED: Answer = { status: 404, body: "" };
-
-const answering = (answers: readonly Answer[]): ((route: Route) => Promise<void>) => {
-  const sent = { count: 0 };
-  return (route) => {
-    const next = Arr.get(answers, sent.count);
-    sent.count += 1;
-    return route.fulfill(Option.getOrElse(next, () => UNANSWERED));
-  };
-};
-
-const left = (page: Page): Effect.Effect<void> =>
-  Effect.tryPromise({
-    try: () =>
-      Promise.all([
-        page.waitForResponse((response) => Str.endsWith(LOGS_SENT)(response.url()), {
-          timeout: LEFT_MILLISECONDS,
-        }),
-        page.evaluate(HIDDEN),
-      ]),
-    catch: () => "nothing was sent",
-  }).pipe(Effect.ignore);
-
-const taken =
-  (page: Page, url: (path: string) => string) =>
-  (step: Step): Effect.Effect<void> =>
-    Match.value(step).pipe(
-      Match.discriminatorsExhaustive("kind")({
-        open: ({ path }) =>
-          Effect.promise(() => page.goto(url(path), { waitUntil: "networkidle" })).pipe(
-            Effect.andThen(settled),
-          ),
-        click: ({ selector }) =>
-          Effect.promise(() => page.click(selector)).pipe(Effect.andThen(settled)),
-        answer: ({ pattern, answers }) =>
-          Effect.promise(() => page.route(pattern, answering(answers))),
-        rewrite: ({ pattern, body }) =>
-          Effect.promise(() => page.route(pattern, (route) => route.continue({ postData: body }))),
-        leave: () => left(page),
-      }),
-    );
-
 /** @hime5 plover-todo.failures.test.attempts */
 const ATTEMPTS = 4;
 
 const EVERYWHERE: readonly Step[] = [
   open("failures"),
-  click("#throw"),
-  click("#throw"),
-  click("#throw"),
-  click("#throw-id"),
-  click("#throw-id"),
-  LEAVE,
-  ...once("#die"),
-  ...once("#explode"),
-  ...once("#collapse"),
+  click("#throw", thrown),
+  click("#throw", thrown),
+  click("#throw", thrown),
+  click("#throw-id", thrown),
+  click("#throw-id", thrown),
+  leave(summarized),
+  ...once("#die", logged("the browser command died")),
+  ...once("#explode", answered("_api/Explode")),
+  ...once("#collapse", answered("_api/Collapse")),
   {
     kind: "answer",
     pattern: "**/_api/Ping",
@@ -333,71 +272,37 @@ const EVERYWHERE: readonly Step[] = [
       { status: 404, body: "no such route" },
     ],
   },
-  ...once("#ping"),
-  ...once("#ping"),
-  ...once("#ping"),
+  ...once("#ping", answered("_api/Ping", ATTEMPTS), logged("HTTP 502 Ping")),
+  ...once("#ping", answered("_api/Ping", ATTEMPTS), logged("HTTP 502 Ping")),
+  ...once("#ping", answered("_api/Ping"), logged("HTTP 404 Ping")),
   { kind: "rewrite", pattern: "**/_api/AddTodo", body: '{"title":5}' },
-  ...once("#add"),
-  open("ticks"),
+  ...once("#add", answered("_api/AddTodo"), logged("HTTP 400 AddTodo")),
+  open("ticks", answered("_rpc/")),
   { kind: "answer", pattern: "**/_rpc/", answers: [{ status: 403, body: "denied" }] },
-  open("ticks"),
+  open("ticks", logged("HTTP 403 Ticks")),
   LEAVE,
 ];
 
 const IN_ENGINE: readonly Step[] = [
   open("failures"),
-  click("#throw"),
+  click("#throw", thrown),
   LEAVE,
-  ...once("#die"),
+  ...once("#die", logged("the browser command died")),
   LEAVE,
 ];
 
-const PROBED: readonly Step[] = [open("_plover/probe"), LEAVE];
-
-/** @hime5 plover-todo.failures.test.walk */
-interface Walk {
-  readonly steps: readonly Step[];
-  readonly headers?: Readonly<Record<string, string>>;
-}
-
-const walked = (
-  browser: Browser,
-  url: (path: string) => string,
-  { steps, headers = {} }: Walk,
-): Effect.Effect<void> =>
-  Effect.acquireUseRelease(
-    Effect.promise(() => browser.newContext({ extraHTTPHeaders: headers })),
-    (context) =>
-      Effect.promise(() => context.newPage()).pipe(
-        Effect.flatMap((page) =>
-          Effect.forEach(steps, taken(page, url), { concurrency: 1, discard: true }),
-        ),
-      ),
-    (context) => Effect.promise(() => context.close()),
-  );
-
-const launched = (
-  type: BrowserType,
-  options: LaunchOptions,
-): Effect.Effect<Browser, never, Scope.Scope> =>
-  Effect.acquireRelease(
-    Effect.promise(() => type.launch(options)),
-    (browser) => Effect.promise(() => browser.close()),
-  );
+const PROBED: readonly Step[] = [visit("_plover/probe", thrown, answered("_plover/probe")), LEAVE];
 
 const failedIn = (url: (path: string) => string): Effect.Effect<void, never, Scope.Scope> =>
   Effect.gen(function* browsers() {
-    const chrome = yield* launched(chromium, { channel: "chrome" });
+    const chrome = yield* inChrome;
     yield* walked(chrome, url, { steps: EVERYWHERE });
     yield* walked(chrome, url, { steps: PROBED, headers: { [PROBE_HEADER]: PROBE_VALUE } });
-    const fox = yield* launched(firefox, {});
+    const fox = yield* inFirefox;
     yield* walked(fox, url, { steps: IN_ENGINE });
-    const safari = yield* launched(webkit, {});
+    const safari = yield* inWebkit;
     yield* walked(safari, url, { steps: IN_ENGINE });
   });
-
-/** @hime5 plover-todo.failures.test.received */
-const received = waitForLogs({ where: () => true, timeout: EXPORT });
 
 const levelOf = (record: ReceivedLogRecord): string =>
   pipe(
@@ -462,10 +367,14 @@ const reportOf = (
   });
 
 /** @hime5 plover-todo.failures.test.run-error */
-type RunError = StartError | Effect.Error<typeof received>;
+type RunError =
+  | StartError
+  | Effect.Error<typeof receivedLogs>
+  | Effect.Error<typeof clearTelemetry>;
 
 const runAll = (
   variant: Variant,
+  expected: (run: Run) => boolean,
 ): Effect.Effect<Run, RunError, FileSystem.FileSystem | Path.Path | Scope.Scope> =>
   Effect.gen(function* run() {
     yield* builtWith(variant);
@@ -473,9 +382,13 @@ const runAll = (
     const origin = yield* Effect.promise(() => miniflare.ready);
     yield* clearTelemetry;
     yield* failedIn((path) => new URL(`${variant.base}${path}`, origin).href);
-    yield* settled;
-    const records = yield* received;
-    return yield* reportOf(variant, modules, records);
+    const latest = receivedLogs.pipe(
+      Effect.flatMap((records) => reportOf(variant, modules, records)),
+    );
+    return yield* latest.pipe(
+      Effect.repeat({ schedule: POLLED, until: expected }),
+      Effect.timeoutOrElse({ duration: EXPORT, orElse: () => latest }),
+    );
   });
 
 /** @hime5 plover-todo.failures.test.issue-summary */
@@ -692,6 +605,38 @@ const observedOf = (
   ),
 });
 
+/** @hime5 plover-todo.failures.test.expected-observed */
+const EXPECTED_OBSERVED: Readonly<Record<string, unknown>> = {
+  clientMaps: [],
+  probes: [
+    { type: "PloverProbeDefect", probe: true },
+    { type: "TypeError", probe: true },
+  ],
+  contexts: true,
+  unmatchedSuppressed: 0,
+  defectsInBrowser: 0,
+  denied: [WARN],
+  onConsoleError: 0,
+  browserConsole: 0,
+  streamDefect: Option.some({
+    hasError: true,
+    exceptions: [{ type: "Error", message: "the ticks stopped", stack: true }],
+  }),
+  workerDefect: Option.some({
+    hasError: true,
+    exceptions: [{ type: "Error", message: "the todos could not be synced", stack: true }],
+  }),
+};
+
+const issuesOf = (run: Run): readonly IssueSummary[] =>
+  Arr.sort(pipe(run.report.issues, Arr.map(summaryOf)), BY_TEXT);
+
+const isExpected =
+  (variant: Variant) =>
+  (run: Run): boolean =>
+    Equal.equals(observedOf(run, variant), EXPECTED_OBSERVED) &&
+    Equal.equals(issuesOf(run), Arr.sort(EXPECTED_ISSUES, BY_TEXT));
+
 /** @hime5 plover-todo.failures.test.variants */
 const VARIANTS: readonly (readonly [string, Variant])[] = [
   ["without a base, sending no sampled logs", { base: "/", browserSampleRate: 0 }],
@@ -702,32 +647,10 @@ test.each(VARIANTS)(
   "every failure of the app reaches worker-logs once and is traced back to its line, %s",
   (_name, variant) =>
     Effect.gen(function* failures() {
-      const run = yield* runAll(variant);
+      const run = yield* runAll(variant, isExpected(variant));
 
-      expect(observedOf(run, variant)).toStrictEqual({
-        clientMaps: [],
-        probes: [
-          { type: "PloverProbeDefect", probe: true },
-          { type: "TypeError", probe: true },
-        ],
-        contexts: true,
-        unmatchedSuppressed: 0,
-        defectsInBrowser: 0,
-        denied: [WARN],
-        onConsoleError: 0,
-        browserConsole: 0,
-        streamDefect: Option.some({
-          hasError: true,
-          exceptions: [{ type: "Error", message: "the ticks stopped", stack: true }],
-        }),
-        workerDefect: Option.some({
-          hasError: true,
-          exceptions: [{ type: "Error", message: "the todos could not be synced", stack: true }],
-        }),
-      });
+      expect(observedOf(run, variant)).toStrictEqual(EXPECTED_OBSERVED);
 
-      const issues = pipe(run.report.issues, Arr.map(summaryOf));
-
-      expect(Arr.sort(issues, BY_TEXT)).toStrictEqual(Arr.sort(EXPECTED_ISSUES, BY_TEXT));
+      expect(issuesOf(run)).toStrictEqual(Arr.sort(EXPECTED_ISSUES, BY_TEXT));
     }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise),
 );

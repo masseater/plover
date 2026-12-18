@@ -8,6 +8,8 @@ import { Miniflare } from "miniflare";
 import type { MiniflareOptions } from "miniflare";
 import { createBuilder } from "vite-plus";
 
+import * as walk from "#/browser-walk.ts";
+
 type AppWorker = NonNullable<MiniflareOptions["workers"]>[number];
 
 /** @hime5 plover-todo.vitest-setup.root */
@@ -105,6 +107,7 @@ const environment = {
   withMiniflare,
   withTracedMiniflare,
   withBrowser: launchedBrowser,
+  walk,
 } as const;
 
 declare global {

@@ -100,7 +100,7 @@ export const verifyPloverApp = (options: VerifyOptions): Promise<void> =>
       onNone: () => seedOf,
       onSome: Effect.succeed,
     }).pipe(Effect.flatMap(scenarioOf));
-    yield* builtApp(options.root);
+    yield* builtApp(options.root, scenario.seed);
     const [graph, served] = yield* graphIn(options.root).pipe(
       Effect.map((built) => servedOnly(built, options.app)),
     );

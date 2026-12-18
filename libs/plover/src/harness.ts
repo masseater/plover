@@ -11,6 +11,7 @@ export {
   seeded,
   verifyPloverApp,
 } from "#/harness/index.ts";
+export { LIVE_MARKER } from "#/live-marker.ts";
 export type {
   AppUnderTest,
   Fault,

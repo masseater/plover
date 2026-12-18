@@ -11,6 +11,7 @@ import { iconsWritten } from "./icons.ts";
 import { limitProblems } from "./platform-limits.ts";
 import type { Asset } from "./platform-limits.ts";
 import { prerender } from "./prerender.ts";
+import type { BuildPlugins } from "./prerender.ts";
 
 /** @hime5 plover.static-output.not-assets */
 const NOT_ASSETS = [HEADERS_FILE, "_redirects", ".assetsignore"];
@@ -82,6 +83,7 @@ const withinLimits = (
 /** @internal */
 export const staticOutput = (
   built: BuiltApp,
+  plugins: BuildPlugins,
 ): Effect.Effect<
   void,
   BuildError | PlatformError.PlatformError | Schema.SchemaError | Config.ConfigError,
@@ -90,7 +92,7 @@ export const staticOutput = (
   Effect.gen(function* output() {
     if (yield* exists(built.root, APP)) {
       yield* iconsWritten(built.root, built.client);
-      const { page, ledger, graph } = yield* prerender(built);
+      const { page, ledger, graph } = yield* prerender(built, plugins);
       yield* listingWritten(built.root, { ledger, graph });
       yield* headersWritten(built.client, built.base, page);
     }

@@ -3,6 +3,8 @@ import type { Browser, BrowserContext, Page, Route } from "playwright-core";
 
 import type { AppGraphOf } from "#/app-graph.ts";
 import { PSEUDO_LOCALE } from "#/i18n/index.ts";
+import { LIVE_MARKER } from "#/live-marker.ts";
+import { sampleOf } from "#/sample-pages.ts";
 import { accessibilityProblems, checkedPage, untranslatedIn } from "#/split-build/index.ts";
 import type { Check } from "#/split-build/index.ts";
 
@@ -36,9 +38,6 @@ interface Seen {
 /** @hime5 plover.harness.ui-oracle.narrowest */
 const NARROWEST = { width: 320, height: 720 };
 
-/** @hime5 plover.harness.ui-oracle.settle-ms */
-const SETTLE_MS = 5000;
-
 /** @hime5 plover.harness.ui-oracle.unavailable */
 const UNAVAILABLE = 503;
 
@@ -63,9 +62,6 @@ const READ_OVERFLOW = `(() => {
 
 /** @hime5 plover.harness.ui-oracle.root-base */
 const ROOT_BASE = "/";
-
-/** @hime5 plover.harness.ui-oracle.assets-directory */
-const ASSETS_DIRECTORY = "assets/";
 
 /** @hime5 plover.harness.ui-oracle.failed-body */
 const FAILED_BODY = '{"type":"about:blank","title":"Service Unavailable","status":503}';
@@ -125,11 +121,19 @@ const failed = (route: Route): Promise<void> =>
     body: FAILED_BODY,
   });
 
-const idle = (page: Page): Effect.Effect<void> =>
-  Effect.tryPromise({
-    try: () => page.waitForLoadState("networkidle", { timeout: SETTLE_MS }),
-    catch: (): "unsettled" => "unsettled",
-  }).pipe(Effect.ignore);
+const live = (page: Page): Effect.Effect<void> =>
+  Effect.promise(() => page.waitForSelector(`html[${LIVE_MARKER}]`, { state: "attached" })).pipe(
+    Effect.asVoid,
+  );
+
+/** @hime5 plover.harness.ui-oracle.busy */
+const BUSY = '[aria-busy="true"]';
+
+const done = (page: Page): Effect.Effect<void> =>
+  live(page).pipe(
+    Effect.andThen(Effect.promise(() => page.waitForSelector(BUSY, { state: "detached" }))),
+    Effect.asVoid,
+  );
 
 /** @hime5 plover.harness.ui-oracle.routed */
 const ROUTED: Readonly<Record<State, (page: Page) => Effect.Effect<void>>> = {
@@ -140,13 +144,13 @@ const ROUTED: Readonly<Record<State, (page: Page) => Effect.Effect<void>>> = {
 
 /** @hime5 plover.harness.ui-oracle.settled */
 const SETTLED: Readonly<Record<State, (page: Page) => Effect.Effect<void>>> = {
-  ready: (page) => idle(page),
-  loading: () => Effect.void,
-  failed: (page) => idle(page),
+  ready: done,
+  loading: live,
+  failed: done,
 };
 
-const urlOf = (origin: URL, cell: Cell): string => {
-  const url = new URL(cell.path, origin);
+const urlOf = (site: URL, cell: Cell): string => {
+  const url = new URL(pipe(cell.path, Str.slice(ROOT_BASE.length)), site);
   url.searchParams.set("lang", cell.lang);
   return url.href;
 };
@@ -219,57 +223,29 @@ const cellFindings = (
 
 type App = AppGraphOf["apps"][number];
 
-const segmentsOf = Str.split("/");
-
-const isParam = Str.startsWith(":");
-
-const matches =
-  (route: string) =>
-  (path: string): boolean => {
-    const wanted = segmentsOf(route);
-    const given = segmentsOf(path);
-    return (
-      wanted.length === given.length &&
-      pipe(
-        Arr.zip(wanted, given),
-        Arr.every(([part, value]) => isParam(part) || part === value),
-      )
-    );
-  };
-
 /** @hime5 plover.harness.ui-oracle.site */
 interface Site {
   readonly app: App;
   readonly staticPages: ReadonlySet<string>;
+  readonly seed: number;
 }
 
-const pathFor =
-  ({ app, staticPages }: Site) =>
-  (route: string): Effect.Effect<readonly string[]> => {
-    if (!Str.includes(":")(route)) {
-      return Effect.succeed([route]);
-    }
-    const candidates = pipe(
-      [...app.prerendered, ...staticPages],
-      Arr.dedupe,
-      Arr.filter(matches(route)),
-    );
-    return Random.choice(candidates).pipe(
-      Effect.map(Arr.of),
-      Effect.orElseSucceed((): readonly string[] => []),
-    );
-  };
+const routesOf = (app: App): readonly string[] =>
+  pipe(
+    app.routes,
+    Arr.map(({ path }) => path),
+    Arr.filter((path) => !Str.includes("*")(path)),
+  );
 
-const pathsOf = (site: Site): Effect.Effect<readonly string[]> =>
-  Effect.forEach(
-    pipe(
-      site.app.routes,
-      Arr.map(({ path }) => path),
-      Arr.filter((path) => !Str.includes("*")(path)),
-    ),
-    pathFor(site),
-    { concurrency: 1 },
-  ).pipe(Effect.map(Arr.flatten));
+const pathsOf = ({ app, staticPages, seed }: Site): readonly string[] => {
+  const routes = routesOf(app);
+  const literal = pipe(
+    routes,
+    Arr.filter((route) => !Str.includes(":")(route)),
+  );
+  const pages = [...literal, ...app.prerendered, ...staticPages];
+  return pipe(routes, Arr.map(sampleOf(routes, seed)(pages)), Arr.getSomes);
+};
 
 const langsOf = ({ app, staticPages }: Site, path: string): readonly string[] => {
   if (staticPages.has(path)) {
@@ -297,17 +273,16 @@ const variantsOf =
     );
 
 const cellsOf =
-  (staticPages: ReadonlySet<string>) =>
-  (app: App): Effect.Effect<readonly Cell[]> => {
-    const site = { app, staticPages };
-    const variants = Arr.flatMap(variantsOf(site));
-    return pathsOf(site).pipe(Effect.map(variants));
+  (staticPages: ReadonlySet<string>, seed: number) =>
+  (app: App): readonly Cell[] => {
+    const site = { app, staticPages, seed };
+    return Arr.flatMap(pathsOf(site), variantsOf(site));
   };
 
-const baseAssetsOf =
+const underBase =
   (base: string) =>
   (url: URL): boolean =>
-    base !== ROOT_BASE && pipe(url.pathname, Str.startsWith(`${base}${ASSETS_DIRECTORY}`));
+    base !== ROOT_BASE && pipe(url.pathname, Str.startsWith(base));
 
 const servedFromRoot =
   (base: string) =>
@@ -333,7 +308,7 @@ const contextFor = (
         timezoneId: scenario.timeZone,
       }),
     );
-    yield* Effect.promise(() => made.route(baseAssetsOf(base), servedFromRoot(base)));
+    yield* Effect.promise(() => made.route(underBase(base), servedFromRoot(base)));
     yield* Effect.promise(() => made.clock.install({ time: scenario.instant }));
     yield* Effect.promise(() => made.clock.resume());
     return made;
@@ -345,7 +320,7 @@ const schemeFindings =
     Effect.acquireUseRelease(
       contextFor(browser, run, scheme),
       (context) =>
-        Effect.forEach(cells, (cell) => cellFindings(context, origin, cell), {
+        Effect.forEach(cells, (cell) => cellFindings(context, new URL(run.base, origin), cell), {
           concurrency: 1,
         }).pipe(Effect.map(Arr.flatten)),
       (context) => Effect.promise(() => context.close()),
@@ -358,10 +333,8 @@ export const uiFindings = (
   context: Readonly<{ graph: AppGraphOf; scenario: Scenario; staticPages: ReadonlySet<string> }>,
 ): Effect.Effect<readonly Finding[]> =>
   Effect.gen(function* ui() {
-    const listed = yield* Effect.forEach(context.graph.apps, cellsOf(context.staticPages), {
-      concurrency: 1,
-    });
-    const cells = yield* Random.shuffle(Arr.flatten(listed));
+    const cellsIn = cellsOf(context.staticPages, context.scenario.seed);
+    const cells = yield* Random.shuffle(pipe(context.graph.apps, Arr.flatMap(cellsIn)));
     const bySchemes = pipe(
       cells,
       Arr.groupBy(({ scheme }) => scheme),
