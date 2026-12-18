@@ -1,3 +1,5 @@
+import { defaultMaxListeners } from "node:events";
+
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Array as Arr, Effect } from "effect";
 import { expect, test } from "vite-plus/test";
@@ -26,8 +28,11 @@ test("a page's OGP image carries its title and description, drawn on worker thre
     expect(page.length).toBeGreaterThan(blank.length);
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
 
+/** @hime5 plover.og-images.test.one-more */
+const ONE_MORE = 1;
+
 /** @hime5 plover.og-images.test.many */
-const MANY = 64;
+const MANY = defaultMaxListeners + ONE_MORE;
 
 test("drawing many images leaves no listener behind on the workers", () =>
   Effect.gen(function* rendered() {
