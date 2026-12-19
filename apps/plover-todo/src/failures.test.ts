@@ -438,14 +438,14 @@ const EXPECTED_ISSUES: readonly IssueSummary[] = [
   },
   {
     type: "Error",
-    place: `${THROWN_FILE}:55`,
+    place: `${THROWN_FILE}:54`,
     count: 3,
     suppressed: 0,
     messages: ["3 the browser command died"],
   },
   {
     type: "Error",
-    place: `${THROWN_FILE}:46`,
+    place: `${THROWN_FILE}:45`,
     count: 2,
     suppressed: 0,
     messages: ["1 todo 1 is gone", "1 todo 2 is gone"],
