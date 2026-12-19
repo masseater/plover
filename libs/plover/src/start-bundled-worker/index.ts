@@ -1,1 +1,1 @@
-export { workerStarts } from "./bundled-worker.ts";
+export { effectWorkerStarts, workerStarts } from "./bundled-worker.ts";

@@ -108,8 +108,8 @@ const failed = (main: URL, cause: unknown): WorkerStartFailed =>
     message: `${fileURLToPath(main)} does not start when bundled the way alchemy deploys it:\n${String(cause)}`,
   });
 
-const bundled = Effect.fn("workerStarts.bundle")(function* bundle(main: URL) {
-  const props = { main: fileURLToPath(main), isExternal: true };
+const bundled = Effect.fn("workerStarts.bundle")(function* bundle(main: URL, isExternal: boolean) {
+  const props = { main: fileURLToPath(main), isExternal };
   const deployed = getCompatibility(props);
   const bundler = yield* WorkerBundle;
   const output = yield* bundler.build(
@@ -152,10 +152,9 @@ const started = (
     ),
   );
 
-/** @internal */
-export const workerStarts = (main: URL): Promise<void> =>
+const startsBundled = (main: URL, isExternal: boolean): Promise<void> =>
   Effect.runPromise(
-    bundled(main).pipe(
+    bundled(main, isExternal).pipe(
       Effect.mapError((cause) => failed(main, cause)),
       Effect.flatMap(({ modules, compatibility }) => started(main, modules, compatibility)),
       Effect.asVoid,
@@ -163,3 +162,9 @@ export const workerStarts = (main: URL): Promise<void> =>
       Effect.provide(nodeServices),
     ),
   );
+
+/** @internal */
+export const workerStarts = (main: URL): Promise<void> => startsBundled(main, true);
+
+/** @internal */
+export const effectWorkerStarts = (main: URL): Promise<void> => startsBundled(main, false);

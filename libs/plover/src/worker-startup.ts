@@ -1,2 +1,2 @@
 /** @stability experimental */
-export { workerStarts } from "#/start-bundled-worker/index.ts";
+export { effectWorkerStarts, workerStarts } from "#/start-bundled-worker/index.ts";
