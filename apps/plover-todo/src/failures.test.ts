@@ -78,8 +78,23 @@ const sourceOf = (file: string): string =>
 /** @hime5 plover-todo.failures.test.thrown-file */
 const THROWN_FILE = sourceOf("./failures/thrown.ts");
 
+/** @hime5 plover-todo.failures.test.thrown-path */
+const THROWN_PATH = new URL("./failures/thrown.ts", import.meta.url).pathname;
+
 /** @hime5 plover-todo.failures.test.server-file */
 const SERVER_FILE = sourceOf("./failures.server.ts");
+
+/** @hime5 plover-todo.failures.test.first-line */
+const FIRST_LINE = 1;
+
+/** @hime5 plover-todo.failures.test.type-error-statement */
+const TYPE_ERROR_STATEMENT = "return this.meta.tag;";
+
+/** @hime5 plover-todo.failures.test.gone-statement */
+const GONE_STATEMENT = "throw new Error(`todo ";
+
+/** @hime5 plover-todo.failures.test.died-statement */
+const DIED_STATEMENT = 'new Error("the browser command died")';
 
 /** @hime5 plover-todo.failures.test.levels */
 const LEVELS: Readonly<Record<string, string>> = { error: "ERROR", warn: "WARN" };
@@ -423,11 +438,19 @@ const summaryOf = (issue: Issue): IssueSummary => ({
 /** @hime5 plover-todo.failures.test.by-text */
 const BY_TEXT = Order.mapInput(Str.Order, textOf);
 
-/** @hime5 plover-todo.failures.test.expected-issues */
-const EXPECTED_ISSUES: readonly IssueSummary[] = [
+const thrownPlace = (source: string, statement: string): string =>
+  pipe(
+    source,
+    Str.split("\n"),
+    Arr.findFirstIndex(Str.includes(statement)),
+    Option.getOrThrow,
+    (index) => `${THROWN_FILE}:${String(index + FIRST_LINE)}`,
+  );
+
+const thrownIssues = (source: string): readonly IssueSummary[] => [
   {
     type: "TypeError",
-    place: `${THROWN_FILE}:23`,
+    place: thrownPlace(source, TYPE_ERROR_STATEMENT),
     count: 5,
     suppressed: 2,
     messages: [
@@ -438,18 +461,22 @@ const EXPECTED_ISSUES: readonly IssueSummary[] = [
   },
   {
     type: "Error",
-    place: `${THROWN_FILE}:54`,
+    place: thrownPlace(source, DIED_STATEMENT),
     count: 3,
     suppressed: 0,
     messages: ["3 the browser command died"],
   },
   {
     type: "Error",
-    place: `${THROWN_FILE}:45`,
+    place: thrownPlace(source, GONE_STATEMENT),
     count: 2,
     suppressed: 0,
     messages: ["1 todo 1 is gone", "1 todo 2 is gone"],
   },
+];
+
+/** @hime5 plover-todo.failures.test.fixed-issues */
+const FIXED_ISSUES: readonly IssueSummary[] = [
   {
     type: "PloverServerRejected",
     place: "message",
@@ -507,6 +534,9 @@ const EXPECTED_ISSUES: readonly IssueSummary[] = [
     messages: ["1 HTTP 403 Ticks"],
   },
 ];
+
+const expectedIssues = (source: string): readonly IssueSummary[] =>
+  Arr.sort(Arr.appendAll(thrownIssues(source), FIXED_ISSUES), BY_TEXT);
 
 const contextHolds = (issue: Issue): boolean =>
   Option.exists(Option.all({ context: issue.context, place: issue.place }), ({ context, place }) =>
@@ -632,10 +662,10 @@ const issuesOf = (run: Run): readonly IssueSummary[] =>
   Arr.sort(pipe(run.report.issues, Arr.map(summaryOf)), BY_TEXT);
 
 const isExpected =
-  (variant: Variant) =>
+  (variant: Variant, expected: readonly IssueSummary[]) =>
   (run: Run): boolean =>
     Equal.equals(observedOf(run, variant), EXPECTED_OBSERVED) &&
-    Equal.equals(issuesOf(run), Arr.sort(EXPECTED_ISSUES, BY_TEXT));
+    Equal.equals(issuesOf(run), expected);
 
 /** @hime5 plover-todo.failures.test.variants */
 const VARIANTS: readonly (readonly [string, Variant])[] = [
@@ -647,10 +677,13 @@ test.each(VARIANTS)(
   "every failure of the app reaches worker-logs once and is traced back to its line, %s",
   (_name, variant) =>
     Effect.gen(function* failures() {
-      const run = yield* runAll(variant, isExpected(variant));
+      const fs = yield* FileSystem.FileSystem;
+      const source = yield* fs.readFileString(THROWN_PATH);
+      const expected = expectedIssues(source);
+      const run = yield* runAll(variant, isExpected(variant, expected));
 
       expect(observedOf(run, variant)).toStrictEqual(EXPECTED_OBSERVED);
 
-      expect(issuesOf(run)).toStrictEqual(Arr.sort(EXPECTED_ISSUES, BY_TEXT));
+      expect(issuesOf(run)).toStrictEqual(expected);
     }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise),
 );
