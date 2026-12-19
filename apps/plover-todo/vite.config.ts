@@ -40,6 +40,5 @@ export default defineConfig({
     setupFiles: ["./src/vitest.setup.ts"],
     testTimeout: 120_000,
     fileParallelism: false,
-    sequence: { groupOrder: 1 },
   },
 });
