@@ -56,9 +56,7 @@ const COMPATIBILITY_DATE = "2026-12-01";
 const statementsIn = (sql: string): readonly string[] =>
   pipe(sql, Str.split(BREAKPOINT), Arr.map(Str.trim), Arr.filter(Str.isNonEmpty));
 
-const migrationStatements = Effect.fn("d1Test.migrations")(function* migrationStatements(
-  migrations: string,
-) {
+const migrationStatements = Effect.fn(function* migrationStatements(migrations: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const folder = yield* path.fromFileUrl(new URL(migrations));

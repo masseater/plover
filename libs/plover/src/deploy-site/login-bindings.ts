@@ -21,7 +21,7 @@ export interface LoginBindingsProps<Database> {
 }
 
 /** @stability experimental */
-export const loginBindings = Effect.fn("loginBindings")(function* loginBindings<Database>({
+export const loginBindings = Effect.fn(function* loginBindings<Database>({
   database,
   from,
   emails,

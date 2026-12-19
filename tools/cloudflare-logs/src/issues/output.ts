@@ -67,9 +67,7 @@ const denominatorJson = (denominator: Denominator): Json => ({
 const probeJson = (probe: Probe): Json => ({ ...probe });
 
 /** @internal */
-export const printIssues = Effect.fn("cloudflare-logs.issues.print")(function* printIssues(
-  report: IssuesReport,
-) {
+export const printIssues = Effect.fn(function* printIssues(report: IssuesReport) {
   yield* Console.log("issues");
   yield* Effect.forEach(
     report.issues,

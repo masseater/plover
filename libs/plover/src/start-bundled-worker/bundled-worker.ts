@@ -108,7 +108,7 @@ const failed = (main: URL, cause: unknown): WorkerStartFailed =>
     message: `${fileURLToPath(main)} does not start when bundled the way alchemy deploys it:\n${String(cause)}`,
   });
 
-const bundled = Effect.fn("workerStarts.bundle")(function* bundle(main: URL, isExternal: boolean) {
+const bundled = Effect.fn(function* bundle(main: URL, isExternal: boolean) {
   const props = { main: fileURLToPath(main), isExternal };
   const deployed = getCompatibility(props);
   const bundler = yield* WorkerBundle;

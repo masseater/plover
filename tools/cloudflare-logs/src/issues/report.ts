@@ -83,27 +83,26 @@ export const byEventOf = (analysed: readonly Analysed[]): IssuesReport["byEvent"
   );
 
 /** @internal */
-export const analysedWith = Effect.fn("cloudflare-logs.issues.analysed-with")(
-  function* analysedWith(sources: Sources, occurrences: readonly Occurrence[]) {
-    const maps = traceMapsOf(sources);
-    const traced = pipe(
-      occurrences,
-      Arr.map((occurrence: Occurrence) => traceOccurrence(sources, maps, occurrence)),
-    );
-    const programs = yield* readPrograms(maps, traced);
-    return {
-      maps,
-      analysed: Arr.zipWith(occurrences, traced, (occurrence, frames) =>
-        analyse(programs, occurrence, frames),
-      ),
-    };
-  },
-);
+export const analysedWith = Effect.fn(function* analysedWith(
+  sources: Sources,
+  occurrences: readonly Occurrence[],
+) {
+  const maps = traceMapsOf(sources);
+  const traced = pipe(
+    occurrences,
+    Arr.map((occurrence: Occurrence) => traceOccurrence(sources, maps, occurrence)),
+  );
+  const programs = yield* readPrograms(maps, traced);
+  return {
+    maps,
+    analysed: Arr.zipWith(occurrences, traced, (occurrence, frames) =>
+      analyse(programs, occurrence, frames),
+    ),
+  };
+});
 
 /** @internal */
-export const readIssues = Effect.fn("cloudflare-logs.issues.read-issues")(function* readIssues(
-  options: IssuesOptions,
-) {
+export const readIssues = Effect.fn(function* readIssues(options: IssuesOptions) {
   const read = {
     accountId: options.accountId,
     timeframe: options.counted,

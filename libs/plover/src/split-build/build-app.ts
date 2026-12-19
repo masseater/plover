@@ -45,7 +45,7 @@ export const appConfig = (config: UserConfig): UserConfig => {
           sourcemap: "hidden",
           rolldownOptions: {
             input: { index: CLIENT_ENTRY },
-            output: { sourcemapPathTransform },
+            output: { sourcemapPathTransform, keepNames: true },
             treeshake: { manualPureFunctions: PURE_WRAPPERS },
           },
         },

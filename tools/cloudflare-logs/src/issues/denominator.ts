@@ -51,10 +51,7 @@ const countBy = <Item>(
     Rec.map((group: readonly Item[]) => Arr.length(group)),
   );
 
-const rateOf = Effect.fn("cloudflare-logs.issues.head-sampling-rate")(function* rateOf(
-  accountId: string,
-  scriptName: string,
-) {
+const rateOf = Effect.fn(function* rateOf(accountId: string, scriptName: string) {
   const settings = yield* scriptSettings(accountId, scriptName);
   return pipe(
     settings,
@@ -118,31 +115,29 @@ const uncountedOf = (counted: TimeRange, requested: TimeRange): Denominator["unc
   );
 
 /** @internal */
-export const denominatorOf = Effect.fn("cloudflare-logs.issues.denominator")(
-  function* denominatorOf(input: DenominatorInput) {
-    const scripts = pipe(
-      Arr.appendAll(input.failures.events, input.exceptions.events),
-      Arr.map(scriptOf),
-      Arr.dedupe,
-    );
-    const workers = yield* pipe(
-      scripts,
-      Effect.forEach(countFor(input), { concurrency: CONCURRENCY }),
-    );
-    return {
-      counted: input.counted,
-      uncounted: uncountedOf(input.counted, input.requested),
-      read: Arr.length(input.failures.events),
-      complete: input.failures.complete && input.exceptions.complete,
-      unmatchedSuppressed: input.unmatchedSuppressed,
-      truncated: pipe(
-        input.failures.events,
-        Arr.filter((event: ReadEvent) =>
-          Option.exists(Rec.get(event.flat, KEYS.truncated), (value) => value === true),
-        ),
-        Arr.length,
+export const denominatorOf = Effect.fn(function* denominatorOf(input: DenominatorInput) {
+  const scripts = pipe(
+    Arr.appendAll(input.failures.events, input.exceptions.events),
+    Arr.map(scriptOf),
+    Arr.dedupe,
+  );
+  const workers = yield* pipe(
+    scripts,
+    Effect.forEach(countFor(input), { concurrency: CONCURRENCY }),
+  );
+  return {
+    counted: input.counted,
+    uncounted: uncountedOf(input.counted, input.requested),
+    read: Arr.length(input.failures.events),
+    complete: input.failures.complete && input.exceptions.complete,
+    unmatchedSuppressed: input.unmatchedSuppressed,
+    truncated: pipe(
+      input.failures.events,
+      Arr.filter((event: ReadEvent) =>
+        Option.exists(Rec.get(event.flat, KEYS.truncated), (value) => value === true),
       ),
-      workers,
-    } satisfies Denominator;
-  },
-);
+      Arr.length,
+    ),
+    workers,
+  } satisfies Denominator;
+});

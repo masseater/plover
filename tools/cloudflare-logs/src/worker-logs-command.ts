@@ -75,7 +75,7 @@ const optionalField = (
     onSome: (found) => ({ [key]: found }),
   });
 
-const queryTelemetryEvents = Effect.fn("cloudflare-logs.query-telemetry")(function* queryTelemetry({
+const queryTelemetryEvents = Effect.fn(function* queryTelemetry({
   accountId,
   service,
   needle,
@@ -146,7 +146,7 @@ const resolveFromMs = (
     onNone: () => Config.Number("MINUTES").pipe(Effect.map((minutes) => to - minutes * MINUTE)),
   });
 
-const printEvents = Effect.fn("cloudflare-logs.print-events")(function* printEvents(
+const printEvents = Effect.fn(function* printEvents(
   events: readonly LogEvent[],
   report: Option.Option<IssuesReport>,
 ) {

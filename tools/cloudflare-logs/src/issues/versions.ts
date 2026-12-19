@@ -97,10 +97,7 @@ const bindingOf = (binding: { readonly name: string }): typeof Binding.Type => (
   ),
 });
 
-const deployedClient = Effect.fn("cloudflare-logs.issues.deployed-client")(function* deployedClient(
-  accountId: string,
-  scriptName: string,
-) {
+const deployedClient = Effect.fn(function* deployedClient(accountId: string, scriptName: string) {
   const settings = yield* scriptSettings(accountId, scriptName);
   return pipe(
     settings,
@@ -145,10 +142,7 @@ export interface VersionKey {
 }
 
 /** @internal */
-export const readVersion = Effect.fn("cloudflare-logs.issues.read-version")(function* readVersion(
-  accountId: string,
-  key: VersionKey,
-) {
+export const readVersion = Effect.fn(function* readVersion(accountId: string, key: VersionKey) {
   const credentials = yield* yield* Credentials;
   const url = `${credentials.apiBaseUrl}/accounts/${accountId}/workers/workers/${key.scriptName}/versions/${key.versionId}`;
   const headers = formatHeaders(credentials);

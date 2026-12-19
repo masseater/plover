@@ -74,10 +74,7 @@ export const needleOf = (needle: string): { readonly needle?: { readonly value: 
     Option.match({ onNone: () => ({}), onSome: (value) => ({ needle: { value } }) }),
   );
 
-const pageOf = Effect.fn("cloudflare-logs.issues.read-page")(function* readPage(
-  options: ReadOptions,
-  offset: Option.Option<string>,
-) {
+const pageOf = Effect.fn(function* readPage(options: ReadOptions, offset: Option.Option<string>) {
   const result = yield* queryObservabilityTelemetry({
     accountId: options.accountId,
     queryId: options.queryId,

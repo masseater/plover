@@ -152,10 +152,7 @@ const workerMaps = (versions: Sources["versions"]): Readonly<Record<string, stri
     Rec.fromEntries,
   );
 
-const readClientMap = Effect.fn("cloudflare-logs.issues.read-client-map")(function* readClientMap(
-  accountId: string,
-  ref: ClientRef,
-) {
+const readClientMap = Effect.fn(function* readClientMap(accountId: string, ref: ClientRef) {
   const found = yield* getBucketObject({
     accountId,
     bucketName: ref.bucketName,
@@ -169,7 +166,7 @@ const readClientMap = Effect.fn("cloudflare-logs.issues.read-client-map")(functi
 });
 
 /** @internal */
-export const readSources = Effect.fn("cloudflare-logs.issues.read-sources")(function* readSources(
+export const readSources = Effect.fn(function* readSources(
   accountId: string,
   occurrences: readonly Occurrence[],
 ) {

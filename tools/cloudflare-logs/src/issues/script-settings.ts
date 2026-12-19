@@ -2,8 +2,9 @@ import { getScriptScriptAndVersionSetting } from "@distilled.cloud/cloudflare/wo
 import { Effect } from "effect";
 
 /** @internal */
-export const scriptSettings = Effect.fn("cloudflare-logs.issues.script-settings")(
-  function* scriptSettings(accountId: string, scriptName: string) {
-    return yield* getScriptScriptAndVersionSetting({ accountId, scriptName }).pipe(Effect.option);
-  },
-);
+export const scriptSettings = Effect.fn(function* scriptSettings(
+  accountId: string,
+  scriptName: string,
+) {
+  return yield* getScriptScriptAndVersionSetting({ accountId, scriptName }).pipe(Effect.option);
+});

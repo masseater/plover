@@ -30,7 +30,7 @@ interface ReadObjectOptions {
 const FETCH_CONCURRENCY = 4;
 
 /** @hime5 cloudflare-logs.archive.r2-reader.list-keys-for-prefix */
-const listKeysForPrefix = Effect.fn("cloudflare-logs.archive.list-keys")(function* listKeys(
+const listKeysForPrefix = Effect.fn(function* listKeys(
   accountId: string,
   bucketName: string,
   prefix: string,
@@ -49,7 +49,7 @@ const listKeysForPrefix = Effect.fn("cloudflare-logs.archive.list-keys")(functio
 });
 
 /** @hime5 cloudflare-logs.archive.r2-reader.read-object-events */
-const readObjectEvents = Effect.fn("cloudflare-logs.archive.read-object")(function* readObject({
+const readObjectEvents = Effect.fn(function* readObject({
   accountId,
   bucketName,
   objectName,
@@ -62,7 +62,7 @@ const readObjectEvents = Effect.fn("cloudflare-logs.archive.read-object")(functi
 });
 
 /** @hime5 cloudflare-logs.archive.r2-reader.read-archive-effect */
-const readArchiveEffect = Effect.fn("cloudflare-logs.archive.read-archive")(function* readArchive({
+const readArchiveEffect = Effect.fn(function* readArchive({
   accountId,
   bucketName,
   prefixes,

@@ -10,7 +10,7 @@ import { localSources } from "./trace.ts";
 import type { LocalWorker } from "./trace.ts";
 
 /** @internal */
-export const localIssues = Effect.fn("cloudflare-logs.issues.local-issues")(function* localIssues(
+export const localIssues = Effect.fn(function* localIssues(
   worker: LocalWorker,
   service: string,
   events: readonly ReadEvent[],

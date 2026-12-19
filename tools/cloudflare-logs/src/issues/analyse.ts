@@ -104,23 +104,21 @@ const parsedOf =
   };
 
 /** @internal */
-export const readPrograms = Effect.fn("cloudflare-logs.issues.read-programs")(
-  function* readPrograms(
-    maps: Readonly<Record<string, TraceMap>>,
-    traced: readonly (readonly Traced[])[],
-  ) {
-    const apps = pipe(
-      traced,
-      Arr.flatMap((frames: readonly Traced[]) => Arr.fromOption(appFrameOf(frames))),
-      Arr.dedupeWith((left, right) => programId(left) === programId(right)),
-    );
-    const parsed = yield* pipe(
-      apps,
-      Effect.forEach(parsedOf(maps), { concurrency: PARSE_CONCURRENCY }),
-    );
-    return Rec.fromEntries(Arr.getSomes(parsed)) satisfies Programs;
-  },
-);
+export const readPrograms = Effect.fn(function* readPrograms(
+  maps: Readonly<Record<string, TraceMap>>,
+  traced: readonly (readonly Traced[])[],
+) {
+  const apps = pipe(
+    traced,
+    Arr.flatMap((frames: readonly Traced[]) => Arr.fromOption(appFrameOf(frames))),
+    Arr.dedupeWith((left, right) => programId(left) === programId(right)),
+  );
+  const parsed = yield* pipe(
+    apps,
+    Effect.forEach(parsedOf(maps), { concurrency: PARSE_CONCURRENCY }),
+  );
+  return Rec.fromEntries(Arr.getSomes(parsed)) satisfies Programs;
+});
 
 const placeOf = (programs: Programs, app: AppFrame): Analysed["place"] => {
   const id = programId(app);
