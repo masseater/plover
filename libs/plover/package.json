@@ -98,6 +98,7 @@
     "@masseater.dev/d1-test": "workspace:*",
     "@types/node": "catalog:",
     "drizzle-kit": "catalog:stack",
+    "fast-check": "catalog:",
     "typescript": "catalog:stack",
     "vite-plus": "catalog:stack"
   },

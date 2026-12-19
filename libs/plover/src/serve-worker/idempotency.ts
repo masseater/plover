@@ -1,5 +1,5 @@
 import {
-  Clock,
+  Array as Arr,
   Deferred,
   Effect,
   MutableHashMap,
@@ -38,9 +38,6 @@ const MOST_SLOTS = 10_000;
 
 /** @hime5 plover.idempotency.server-error */
 const SERVER_ERROR = 500;
-
-/** @hime5 plover.idempotency.abandoned */
-const ABANDONED = HttpServerResponse.empty({ status: SERVER_ERROR });
 
 /** @hime5 plover.idempotency.mismatch */
 const MISMATCH = 422;
@@ -161,12 +158,47 @@ const answerFor =
     return Effect.succeed(replayed(snapshot));
   };
 
-const remembered = (slot: string, held: Slot): void => {
-  if (slots.pipe(MutableHashMap.size) > MOST_SLOTS) {
-    MutableHashMap.clear(slots);
+type Pending = Deferred.Deferred<Option.Option<typeof Snapshot.Type>>;
+
+/** @hime5 plover.idempotency.nothing */
+const NOTHING = Option.none<typeof Snapshot.Type>();
+
+/** @hime5 plover.idempotency.claim */
+type Claim =
+  | Readonly<{ status: "claimed"; pending: Pending }>
+  | Readonly<{ status: "waiting"; pending: Pending }>;
+
+const isStale =
+  (now: number) =>
+  ([, held]: readonly [string, Slot]): boolean =>
+    held.expires <= now || Deferred.isDoneUnsafe(held.snapshot);
+
+const pruned = (now: number): void => {
+  if (slots.pipe(MutableHashMap.size) <= MOST_SLOTS) {
+    return;
   }
-  MutableHashMap.set(slots, slot, held);
+  for (const [slot] of slots.pipe(Arr.fromIterable, Arr.filter(isStale(now)))) {
+    MutableHashMap.remove(slots, slot);
+  }
 };
+
+const claim = (slot: string): Effect.Effect<Claim> =>
+  Effect.clockWith((clock) =>
+    Effect.sync((): Claim => {
+      const now = clock.currentTimeMillisUnsafe();
+      const held = slots.pipe(
+        MutableHashMap.get(slot),
+        Option.filter(({ expires, snapshot }) => expires > now || !Deferred.isDoneUnsafe(snapshot)),
+      );
+      if (Option.isSome(held)) {
+        return { status: "waiting", pending: held.value.snapshot };
+      }
+      pruned(now);
+      const pending: Pending = Deferred.makeUnsafe();
+      MutableHashMap.set(slots, slot, { expires: now + KEEP_MILLIS, snapshot: pending });
+      return { status: "claimed", pending };
+    }),
+  );
 
 /** @hime5 plover.idempotency.call */
 interface Call {
@@ -176,64 +208,78 @@ interface Call {
   readonly instance: string;
 }
 
+const ours = (call: Call, pending: Pending): boolean =>
+  slots.pipe(
+    MutableHashMap.get(call.slot),
+    Option.exists((held) => held.snapshot === pending),
+  );
+
+const released = (call: Call, pending: Pending): Effect.Effect<void> =>
+  Effect.sync(() => {
+    if (ours(call, pending) && !Deferred.isDoneUnsafe(pending)) {
+      MutableHashMap.remove(slots, call.slot);
+    }
+  }).pipe(Effect.andThen(Deferred.succeed(pending, NOTHING)), Effect.asVoid);
+
+const kept = (call: Call, pending: Pending): Effect.Effect<void> =>
+  Effect.clockWith((clock) =>
+    Effect.sync(() => {
+      if (ours(call, pending)) {
+        MutableHashMap.set(slots, call.slot, {
+          expires: clock.currentTimeMillisUnsafe() + KEEP_MILLIS,
+          snapshot: pending,
+        });
+      }
+    }),
+  );
+
 const settled =
-  (call: Call, snapshot: Deferred.Deferred<Option.Option<typeof Snapshot.Type>>) =>
+  (call: Call, pending: Pending) =>
   (response: HttpServerResponse.HttpServerResponse): Effect.Effect<void> => {
     if (response.status >= SERVER_ERROR) {
-      MutableHashMap.remove(slots, call.slot);
-      return Deferred.succeed(snapshot, Option.none()).pipe(Effect.asVoid);
+      return released(call, pending);
     }
     return snapshotOf(call.digest)(response).pipe(
-      Effect.tap((taken) => Deferred.succeed(snapshot, Option.some(taken))),
+      Effect.tap((taken) => {
+        const answer = Option.some(taken);
+        return kept(call, pending).pipe(Effect.andThen(Deferred.succeed(pending, answer)));
+      }),
       Effect.flatMap(cached(call.url)),
     );
   };
 
-const firstRun = <Needs>(
+const ran = <Needs>(
   call: Call,
+  pending: Pending,
   run: Effect.Effect<HttpServerResponse.HttpServerResponse, never, Needs>,
 ): Effect.Effect<HttpServerResponse.HttpServerResponse, never, Needs> =>
-  Effect.gen(function* first() {
-    const snapshot = yield* Deferred.make<Option.Option<typeof Snapshot.Type>>();
-    const now = yield* Clock.currentTimeMillis;
-    remembered(call.slot, { expires: now + KEEP_MILLIS, snapshot });
-    return yield* run.pipe(
-      Effect.tap(settled(call, snapshot)),
-      Effect.onInterrupt(() => settled(call, snapshot)(ABANDONED)),
-    );
-  });
-
-const heldSlot = (slot: string): Effect.Effect<Option.Option<Slot>> =>
-  Clock.currentTimeMillis.pipe(
-    Effect.map((now) =>
-      slots.pipe(
-        MutableHashMap.get(slot),
-        Option.filter(({ expires }) => expires > now),
-      ),
-    ),
-  );
-
-const earlier = (call: Call): Effect.Effect<Option.Option<typeof Snapshot.Type>> =>
-  heldSlot(call.slot).pipe(
+  cachedSnapshot(call.url).pipe(
     Effect.flatMap(
       Option.match({
-        onNone: () => cachedSnapshot(call.url),
-        onSome: ({ snapshot }) => Deferred.await(snapshot),
+        onNone: () => run.pipe(Effect.tap(settled(call, pending))),
+        onSome: (snapshot) =>
+          Deferred.succeed(pending, Option.some(snapshot)).pipe(
+            Effect.andThen(answerFor(call.digest, call.instance)(snapshot)),
+          ),
       }),
     ),
+    Effect.onInterrupt(() => released(call, pending)),
   );
 
 const once = <Needs>(
   call: Call,
   run: Effect.Effect<HttpServerResponse.HttpServerResponse, never, Needs>,
 ): Effect.Effect<HttpServerResponse.HttpServerResponse, never, Needs> =>
-  Effect.flatMap(
-    earlier(call),
-    Option.match({
-      onNone: () => firstRun(call, run),
+  Effect.flatMap(claim(call.slot), (claimed) => {
+    if (claimed.status === "claimed") {
+      return ran(call, claimed.pending, run);
+    }
+    const answered = Option.match({
+      onNone: () => once(call, run),
       onSome: answerFor(call.digest, call.instance),
-    }),
-  );
+    });
+    return Deferred.await(claimed.pending).pipe(Effect.flatMap(answered));
+  });
 
 /** @hime5 plover.idempotency.no-origin */
 const NO_ORIGIN = "http://plover.invalid";
