@@ -19,11 +19,8 @@ const later = (fail: () => void): Effect.Effect<Component.Noop> =>
 
 const isLost = (todo: unknown): todo is Todo => todo === LOST;
 
-const tagOf = (todo: unknown): string => {
-  if (isLost(todo)) {
-    return todo.meta.tag;
-  }
-  return "";
+const tagOf = function tagOf(this: Todo): string {
+  return this.meta.tag;
 };
 
 /**
@@ -32,7 +29,9 @@ const tagOf = (todo: unknown): string => {
  */
 export const ThrowTypeError = Command.make("failures/ThrowTypeError", {}, () =>
   later(() => {
-    tagOf(LOST);
+    if (isLost(LOST)) {
+      tagOf.call(LOST);
+    }
   }),
 );
 

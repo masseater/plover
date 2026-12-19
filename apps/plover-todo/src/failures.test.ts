@@ -432,8 +432,8 @@ const EXPECTED_ISSUES: readonly IssueSummary[] = [
     suppressed: 2,
     messages: [
       "1 Cannot read properties of undefined (reading 'meta')",
-      '1 can\'t access property "meta", e is undefined',
-      "1 undefined is not an object (evaluating 'e.meta')",
+      '1 can\'t access property "meta", this is undefined',
+      "1 undefined is not an object (evaluating 'this.meta')",
     ],
   },
   {
