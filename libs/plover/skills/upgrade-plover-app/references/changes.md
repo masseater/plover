@@ -6,6 +6,34 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## A public app lists its route paths in `visibility.routes`, and `routes.published.json` is gone
+
+The list of every route path a public app has published moves from the file `routes.published.json`, which the build wrote and checked, into `visibility.routes`, which the type check reads. `pages()` fails to type-check when the app serves a path that `routes` leaves out, and when `routes` holds a path the app no longer serves that is not in `visibility.redirects` or `visibility.gone`. `visibility` must keep its literal types, so declare it with `as const satisfies Visibility` instead of annotating it as `Visibility`. A query whose arguments would make the URL longer than 8 KiB is sent as a `POST` with the arguments in the body; the app does not change for it.
+
+Old form:
+
+```ts no-check
+export const VISIBILITY: Visibility = { origin, image, indexed: true };
+// routes.published.json: ["/", "/posts/:id"]
+```
+
+New form:
+
+```ts no-check
+export const VISIBILITY = {
+  origin,
+  image,
+  indexed: true,
+  routes: ["/", "/posts/:id"],
+} as const satisfies Visibility;
+```
+
+1. Copy the array of `routes.published.json` into `visibility.routes`, and delete the file.
+2. Write `visibility` as `as const satisfies Visibility`. An app that uses `pathSitePages` passes the array as its `routes` option.
+3. Add each route path the type check names, and move each path of a route you removed to `redirects` or `gone`.
+
+Find the old form by searching for `routes.published.json` and for `visibility: Visibility` or `: Visibility =`.
+
 ## App code reads time, randomness and the network through Effect, and every UI app passes the oracle
 
 The build fails on `Date.now()`, `new Date()` without arguments, `Math.random()`, `crypto.randomUUID()`, a global `fetch`, `setTimeout` and `setInterval` in app code, also when called through `globalThis`, `self` or `window`. Every failure of a plover build check is now one JSON line per problem with `invariantId`, `file`, `line`, `column`, `problem`, `expectedContract` and `fixExample`. A web font needs a face named `"<family> Fallback"` on a local font with `size-adjust`, `ascent-override` and `descent-override`; the theme's fonts carry it. A page in `x-pseudo` carries `lang="<default locale>-x-pseudo"`. A request is the owner's local call when the host of its URL is local, not its `Host` header. Each app with pages has a `src/oracle.test.ts` next to its `app.ts` that runs `verifyPloverApp` with the workspace and that app.

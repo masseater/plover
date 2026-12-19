@@ -104,7 +104,7 @@ Server code that calls another service provides `safeHttpClient({ timeout, maxBy
 
 ## Retire a route
 
-A public app keeps `routes.published.json` next to its `package.json`, every route path it has published. The build adds new paths to it, and fails when a path in it is gone from the routes until `visibility.redirects` maps it to where it moved or `visibility.gone` lists it. The Worker answers a redirect with 308 and a gone path with a 410 problem. Commit the file; in CI the build fails when it would change it.
+A public app lists in `visibility.routes` every route path it has published, written as `as const satisfies Visibility`. The type check fails when the app serves a path that the list leaves out, and when the list holds a path the app no longer serves until `visibility.redirects` maps it to where it moved or `visibility.gone` lists it. The Worker answers a redirect with 308 and a gone path with a 410 problem. The catch-all `/*` is not listed.
 
 Pass each answer of a route that callers must stop using through `retiring({ deprecatedAt, sunsetAt, link })`, which adds the `Deprecation` and `Sunset` headers and a link to what replaces it.
 

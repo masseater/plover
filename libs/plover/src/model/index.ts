@@ -29,6 +29,7 @@ export type {
   Site,
   TransitionTypes,
   Visibility,
+  WithLedger,
   WithNotFound,
 } from "./app.ts";
 /** @internal */

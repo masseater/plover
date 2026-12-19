@@ -5,7 +5,7 @@ import type { HttpClient } from "effect/http";
 import { APP, exists } from "./app-files.ts";
 import { BuildError } from "./build-error.ts";
 import { measuredOutput } from "./build-telemetry.ts";
-import { listingWritten } from "./graph-file.ts";
+import { graphWritten } from "./graph-file.ts";
 import { HEADERS_FILE, headersWritten } from "./headers-file.ts";
 import { iconsWritten } from "./icons.ts";
 import { limitProblems } from "./platform-limits.ts";
@@ -92,8 +92,8 @@ export const staticOutput = (
   Effect.gen(function* output() {
     if (yield* exists(built.root, APP)) {
       yield* iconsWritten(built.root, built.client);
-      const { page, ledger, graph } = yield* prerender(built, plugins);
-      yield* listingWritten(built.root, { ledger, graph });
+      const { page, graph } = yield* prerender(built, plugins);
+      yield* graphWritten(built.root, graph);
       yield* headersWritten(built.client, built.base, page);
     }
     yield* withinLimits(built);

@@ -1,6 +1,15 @@
 import { Option, pipe } from "effect";
 
-import type { App, Definition, Login, LoginPage, PageRoutes, WithNotFound } from "#/model/index.ts";
+import type {
+  App,
+  Definition,
+  Login,
+  LoginPage,
+  PageRoutes,
+  Visibility,
+  WithLedger,
+  WithNotFound,
+} from "#/model/index.ts";
 
 import { contentOf, headOf, missingOf, prefetchOf } from "./root.ts";
 import { shellOf } from "./shell.ts";
@@ -25,11 +34,12 @@ const loginOf = <Routes extends PageRoutes>(
   );
 
 /** @stability experimental */
-export const pages = <Routes extends PageRoutes>(
+export const pages = <Routes extends PageRoutes, const Shown extends Visibility>(
   routes: Routes & WithNotFound<Routes>,
-  definition: Definition<Routes>,
+  definition: Definition<Routes> & Readonly<{ visibility: Shown }> & WithLedger<Routes, Shown>,
 ): App<Routes["Type"]> => {
-  const { shell, pages: map, notFound, site, theme, visibility, login, ...served } = definition;
+  const declared: Definition<Routes> = definition;
+  const { shell, pages: map, notFound, site, theme, visibility, login, ...served } = declared;
   const parts = { pages: map, notFound };
   const page = headOf<Routes["Type"]>(parts);
   return {

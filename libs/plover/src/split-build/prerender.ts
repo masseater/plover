@@ -79,7 +79,6 @@ const encoder = new TextEncoder();
 export interface Prerendered {
   readonly written: readonly string[];
   readonly page: Readonly<Record<string, string>>;
-  readonly ledger: (typeof Listing.Type)["ledger"];
   readonly graph: unknown;
 }
 
@@ -348,16 +347,13 @@ export const prerender = (
   Effect.scoped(
     Effect.gen(function* pages() {
       const site = yield* running(target);
-      const { paths, page, published, guarded, ledger, graph, sampling } = yield* sampledListing(
+      const { paths, page, published, guarded, shown, graph, sampling } = yield* sampledListing(
         site,
         target.base,
         plugins,
       );
       const kept = !guarded;
-      const render = yield* Effect.when(
-        ogRenderer,
-        Effect.succeed(Arr.isReadonlyArrayNonEmpty(ledger.routes)),
-      );
+      const render = yield* Effect.when(ogRenderer, Effect.succeed(shown));
       const rendered = yield* crawl({ site, target, kept, render, sampling })({
         queue: paths,
         taken: takenBy(sampling, paths),
@@ -378,7 +374,6 @@ export const prerender = (
           Arr.filter(() => kept),
         ),
         page,
-        ledger,
         graph,
       };
     }),

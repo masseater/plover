@@ -8,13 +8,9 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import type { Config, PlatformError } from "effect";
+import type { PlatformError } from "effect";
 
 import { AppGraph } from "#/app-graph.ts";
-import type { Listing } from "#/model/index.ts";
-
-import type { BuildError } from "./build-error.ts";
-import { publishedRoutesChecked } from "./published-routes.ts";
 
 /**
  * @hime5 plover.graph-file.graph-file
@@ -97,13 +93,3 @@ export const graphWritten = (
     const text = yield* encodeGraph({ ...decoded, tables });
     yield* fs.writeFileString(path.join(root, "dist", GRAPH_FILE), text);
   });
-
-/** @internal */
-export const listingWritten = (
-  root: string,
-  { ledger, graph }: Pick<typeof Listing.Type, "ledger" | "graph">,
-): Effect.Effect<
-  void,
-  BuildError | Config.ConfigError | PlatformError.PlatformError | Schema.SchemaError,
-  Files
-> => publishedRoutesChecked(root, ledger).pipe(Effect.andThen(graphWritten(root, graph)));
