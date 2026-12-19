@@ -69,5 +69,3 @@ A `string` secret appears in traces and logs. Wrap it in `Redacted` at the point
 ### HIGH: Reading a secret in a shared module
 
 The browser build includes shared modules. Read it in a `*.server.ts` file.
-
-This skill describes [`apps/kikite/alchemy.run.ts`](../../../../apps/kikite/alchemy.run.ts).
