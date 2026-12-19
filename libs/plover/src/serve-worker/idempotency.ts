@@ -168,10 +168,15 @@ type Claim =
   | Readonly<{ status: "claimed"; pending: Pending }>
   | Readonly<{ status: "waiting"; pending: Pending }>;
 
+const isHeld =
+  (now: number) =>
+  ({ expires, snapshot }: Slot): boolean =>
+    expires > now || !Deferred.isDoneUnsafe(snapshot);
+
 const isStale =
   (now: number) =>
   ([, held]: readonly [string, Slot]): boolean =>
-    held.expires <= now || Deferred.isDoneUnsafe(held.snapshot);
+    !isHeld(now)(held);
 
 const pruned = (now: number): void => {
   if (slots.pipe(MutableHashMap.size) <= MOST_SLOTS) {
@@ -186,10 +191,7 @@ const claim = (slot: string): Effect.Effect<Claim> =>
   Effect.clockWith((clock) =>
     Effect.sync((): Claim => {
       const now = clock.currentTimeMillisUnsafe();
-      const held = slots.pipe(
-        MutableHashMap.get(slot),
-        Option.filter(({ expires, snapshot }) => expires > now || !Deferred.isDoneUnsafe(snapshot)),
-      );
+      const held = slots.pipe(MutableHashMap.get(slot), Option.filter(isHeld(now)));
       if (Option.isSome(held)) {
         return { status: "waiting", pending: held.value.snapshot };
       }

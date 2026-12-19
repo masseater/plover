@@ -1,4 +1,4 @@
-import { Array as Arr, Clock, Duration, Effect, MutableRef, Option } from "effect";
+import { Array as Arr, Clock, Deferred, Duration, Effect, Fiber, MutableRef, Option } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { TestClock } from "effect/testing";
 import { assert, asyncProperty, boolean, constant, integer, record, scheduler } from "fast-check";
@@ -30,6 +30,12 @@ const SERVER_ERROR = 500;
 
 /** @hime5 plover.idempotency.test.past-keep */
 const PAST_KEEP = Duration.hours(ONE);
+
+/** @hime5 plover.idempotency.test.past-cap */
+const PAST_CAP = 10_001;
+
+/** @hime5 plover.idempotency.test.patience */
+const PATIENCE = Duration.seconds(ONE);
 
 /** @hime5 plover.idempotency.test.digest */
 const digest = crypto.subtle.digest.bind(crypto.subtle);
@@ -169,3 +175,78 @@ const sharedKey = (sched: Scheduler, world: World): Promise<void> =>
 
 test("callers that share a key run the command one at a time, again only after a 5xx, and once it succeeds never more, however long it runs", () =>
   assert(asyncProperty(scheduler(), worlds, sharedKey), { numRuns: RUNS }));
+
+/** @hime5 plover.idempotency.test.answered */
+const answered = Effect.sync(() => HttpServerResponse.empty({ status: OK }));
+
+const crowded = (clock: TestClock.TestClock): Effect.Effect<void> =>
+  Effect.forEach(
+    Arr.range(ONE, PAST_CAP),
+    (nth) =>
+      answered.pipe(
+        idempotent(requestOf(`crowd ${nth}`), "add", "{}"),
+        Effect.provideService(Clock.Clock, clock),
+      ),
+    { concurrency: ONE, discard: true },
+  );
+
+/** @hime5 plover.idempotency.test.held */
+type Held = Readonly<{
+  runs: MutableRef.MutableRef<number>;
+  begun: Deferred.Deferred<boolean>;
+  gate: Deferred.Deferred<boolean>;
+}>;
+
+const heldRun = ({
+  runs,
+  begun,
+  gate,
+}: Held): Effect.Effect<HttpServerResponse.HttpServerResponse> =>
+  Effect.sync(() => MutableRef.incrementAndGet(runs)).pipe(
+    Effect.andThen(Deferred.succeed(begun, true)),
+    Effect.andThen(Deferred.await(gate)),
+    Effect.andThen(answered),
+  );
+
+const heldOf = (): Effect.Effect<Held> =>
+  Effect.all(
+    { begun: Deferred.make<boolean>(), gate: Deferred.make<boolean>() },
+    { concurrency: ONE },
+  ).pipe(Effect.map((deferreds) => ({ runs: MutableRef.make(NONE), ...deferreds })));
+
+const keyed = (
+  run: Effect.Effect<HttpServerResponse.HttpServerResponse>,
+  clock: TestClock.TestClock,
+): Effect.Effect<HttpServerResponse.HttpServerResponse> => {
+  const request = requestOf(String(MutableRef.incrementAndGet(sent)));
+  return run.pipe(idempotent(request, "add", "{}"), Effect.provideService(Clock.Clock, clock));
+};
+
+const latecomer = (
+  call: Effect.Effect<HttpServerResponse.HttpServerResponse>,
+  clock: TestClock.TestClock,
+): Effect.Effect<Fiber.Fiber<Option.Option<HttpServerResponse.HttpServerResponse>>> =>
+  call.pipe(
+    Effect.timeoutOption(PATIENCE),
+    Effect.forkChild,
+    Effect.tap(() => clock.adjust(PATIENCE)),
+  );
+
+test("a call that is still running keeps its key while other keys push the slots past their cap", () =>
+  Effect.gen(function* overCap() {
+    const clock = yield* TestClock.make();
+    const held = yield* heldOf();
+    const call = keyed(heldRun(held), clock);
+    const first = yield* Effect.forkChild(call);
+    yield* Deferred.await(held.begun).pipe(
+      Effect.andThen(clock.adjust(PAST_KEEP)),
+      Effect.andThen(crowded(clock)),
+    );
+    const second = yield* latecomer(call, clock);
+    yield* Deferred.succeed(held.gate, true).pipe(
+      Effect.andThen(Fiber.join(first)),
+      Effect.andThen(Fiber.join(second)),
+    );
+
+    expect(MutableRef.get(held.runs)).toBe(ONE);
+  }).pipe(Effect.scoped, Effect.runPromise));
