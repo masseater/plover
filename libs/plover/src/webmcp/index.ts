@@ -13,6 +13,7 @@ import type { HttpClientError } from "effect/http";
 import { Query } from "effect/ui";
 
 import { guardOf } from "#/access.ts";
+import { queryBodyOf, tooLongForGet } from "#/remote.ts";
 
 /**
  * @hime5 plover.webmcp.agent-tool
@@ -74,17 +75,24 @@ type Failure = HttpClientError.HttpClientError | Schema.SchemaError;
 /** @hime5 plover.webmcp.json-text */
 const JsonText = Schema.Unknown.pipe(Schema.fromJsonString);
 
+const postedOf = (url: string, text: string): HttpClientRequest.HttpClientRequest =>
+  HttpClientRequest.post(url).pipe(HttpClientRequest.bodyText(text, "application/json"));
+
 const requestOf = (
   base: string,
   key: string,
   args: Readonly<{ query: boolean; text: string }>,
-): HttpClientRequest.HttpClientRequest => {
+): Effect.Effect<HttpClientRequest.HttpClientRequest> => {
   const url = `${base}_api/${key}`;
   const { query, text } = args;
-  if (query) {
-    return HttpClientRequest.get(url, { urlParams: { args: text } });
+  if (!query) {
+    return Effect.succeed(postedOf(url, text));
   }
-  return HttpClientRequest.post(url).pipe(HttpClientRequest.bodyText(text, "application/json"));
+  const get = HttpClientRequest.get(url, { urlParams: { args: text } });
+  if (tooLongForGet(get)) {
+    return queryBodyOf(text, Option.none()).pipe(Effect.map((body) => postedOf(url, body)));
+  }
+  return Effect.succeed(get);
 };
 
 /** @hime5 plover.webmcp.endpoint */
@@ -100,7 +108,8 @@ const called =
     Effect.gen(function* call() {
       const text = yield* Schema.encodeEffect(JsonText)(input ?? {});
       const client = yield* HttpClient.HttpClient;
-      const response = yield* client.execute(requestOf(base, key, { query, text }));
+      const request = yield* requestOf(base, key, { query, text });
+      const response = yield* client.execute(request);
       return yield* response.json;
     });
 

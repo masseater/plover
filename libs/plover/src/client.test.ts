@@ -128,6 +128,23 @@ test("a query, an infinite query and a stream called in the browser answer with 
     });
   }).pipe(Effect.scoped, Effect.provide(environment), Effect.runPromise));
 
+/** @hime5 plover.client.test.long-text */
+const LONG_TEXT = 20_000;
+
+test("a query whose arguments do not fit a URL is sent in a POST body, with its cursor", () =>
+  Effect.gen(function* oversized() {
+    const room = pipe("あ", Str.repeat(LONG_TEXT));
+    const sent = requests.length;
+    const shelf = yield* called(Catalog, { shelf: room });
+    const last = yield* called(Feed, { room }, Option.some(LAST_PAGE));
+
+    expect({ shelf, last, requests: requests.slice(sent) }).toStrictEqual({
+      shelf: [`${room}-1`, `${room}-2`],
+      last: { items: [LAST_PAGE] },
+      requests: ["POST /_api/Catalog", "POST /_api/Feed"],
+    });
+  }).pipe(Effect.scoped, Effect.provide(environment), Effect.runPromise));
+
 test("a command called in the browser returns its message, and a message-free command only runs", () =>
   Effect.gen(function* commands() {
     const added = yield* called(Add, { title: "milk" });

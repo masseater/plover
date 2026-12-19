@@ -1,6 +1,7 @@
 import { Effect, Option, Predicate, Schema, pipe } from "effect";
 import type { Context, Layer, Scope, Stream } from "effect";
-import type { HttpMethod } from "effect/http";
+import { UrlParams } from "effect/http";
+import type { HttpClientRequest, HttpMethod } from "effect/http";
 import { Rpc } from "effect/rpc";
 import type { RpcSchema } from "effect/rpc";
 import { Command, Component, Query } from "effect/ui";
@@ -225,3 +226,35 @@ export const jsonText =
   <Value>(schema: Schema.Codec<Value, unknown>) =>
   (value: Value): Effect.Effect<string> =>
     Schema.encodeEffect(jsonOf(schema))(value).pipe(Effect.orDie);
+
+/**
+ * @hime5 plover.remote.get-url-limit
+ * @internal
+ */
+export const GET_URL_LIMIT = 8192;
+
+/** @hime5 plover.remote.query-body */
+const QueryBody = Schema.Struct({
+  args: Schema.String,
+  cursor: Schema.optionalKey(Schema.String),
+});
+
+/** @internal */
+export const queryBodyOf = (args: string, cursor: Option.Option<string>): Effect.Effect<string> =>
+  cursor.pipe(
+    Option.match({
+      onNone: () => ({ args }),
+      onSome: (text) => ({ args, cursor: text }),
+    }),
+    jsonText(QueryBody),
+  );
+
+/** @internal */
+export const readQueryBody = (
+  text: string,
+): Effect.Effect<typeof QueryBody.Type, Schema.SchemaError> =>
+  Schema.decodeEffect(jsonOf(QueryBody))(text);
+
+/** @internal */
+export const tooLongForGet = (request: HttpClientRequest.HttpClientRequest): boolean =>
+  request.url.length + UrlParams.toString(request.urlParams).length > GET_URL_LIMIT;

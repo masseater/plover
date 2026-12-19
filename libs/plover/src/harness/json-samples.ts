@@ -26,7 +26,7 @@ const EDGE_STRINGS = [
   "\u202Eevil",
   '<img src=x onerror="alert(1)">',
   "' OR 1=1 --",
-  pipe("a", Str.repeat(LONG_TEXT)),
+  pipe("あ", Str.repeat(LONG_TEXT)),
 ] as const;
 
 /** @hime5 plover.harness.json-samples.zero */

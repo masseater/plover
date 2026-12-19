@@ -166,13 +166,13 @@ Give a field that holds personal data `PiiString` and one that holds a credentia
 
 The shape follows the declaration. You do not choose it anywhere else.
 
-| Declaration                                | Implementation returns   | HTTP form                                                    |
-| ------------------------------------------ | ------------------------ | ------------------------------------------------------------ |
-| `Query.Service`                            | An `Effect` of the value | `GET <base>_api/<key>?args=<json>`, revalidated with an ETag |
-| `Query.InfiniteService`                    | An `Effect` of one page  | `GET <base>_api/<key>?args=<json>&cursor=<json>`             |
-| `Command.Service` with a result            | An `Effect` of the value | `POST <base>_api/<key>` with the arguments as the JSON body  |
-| `Command.Service` whose success is a no-op | An `Effect` of nothing   | `POST <base>_api/<key>`, answered with 204                   |
-| `Query.StreamService` or a stream command  | A `Stream`               | Effect RPC at `<base>_rpc`, one element at a time            |
+| Declaration                                | Implementation returns   | HTTP form                                                                                                                         |
+| ------------------------------------------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `Query.Service`                            | An `Effect` of the value | `GET <base>_api/<key>?args=<json>`, revalidated with an ETag; `POST` with the arguments in the body when the URL would pass 8 KiB |
+| `Query.InfiniteService`                    | An `Effect` of one page  | `GET <base>_api/<key>?args=<json>&cursor=<json>`                                                                                  |
+| `Command.Service` with a result            | An `Effect` of the value | `POST <base>_api/<key>` with the arguments as the JSON body                                                                       |
+| `Command.Service` whose success is a no-op | An `Effect` of nothing   | `POST <base>_api/<key>`, answered with 204                                                                                        |
+| `Query.StreamService` or a stream command  | A `Stream`               | Effect RPC at `<base>_rpc`, one element at a time                                                                                 |
 
 The implementation of an infinite query takes the arguments and the cursor, as Effect UI declares it.
 

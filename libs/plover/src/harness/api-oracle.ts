@@ -1,7 +1,8 @@
-import { Array as Arr, Effect, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import type { Miniflare, RequestInit } from "miniflare";
 
 import type { AppGraphOf } from "#/app-graph.ts";
+import { GET_URL_LIMIT, queryBodyOf } from "#/remote.ts";
 import type { Check } from "#/split-build/index.ts";
 
 import { findingOf } from "./findings.ts";
@@ -108,31 +109,50 @@ const IDEMPOTENCY_CHECK: Check = {
 
 const isQuery = (service: Service): boolean => service.method === "GET";
 
+const postedOf = (
+  url: URL,
+  headers: Readonly<Record<string, string>>,
+  body: string,
+): Readonly<{ url: URL; init: RequestInit }> => ({
+  url,
+  init: { method: "POST", headers: { "content-type": JSON_TYPE, ...headers }, body },
+});
+
+const queryRequestOf = (
+  url: URL,
+  headers: Readonly<Record<string, string>>,
+  args: string,
+): Effect.Effect<Readonly<{ url: URL; init: RequestInit }>> => {
+  const asked = new URL(url);
+  asked.searchParams.set("args", args);
+  if (asked.href.length > GET_URL_LIMIT) {
+    return queryBodyOf(args, Option.none()).pipe(
+      Effect.map((body) => postedOf(url, headers, body)),
+    );
+  }
+  return Effect.succeed({ url: asked, init: { headers } });
+};
+
 const requestOf = (
   origin: URL,
   service: Service,
   call: Call,
-): Readonly<{ url: URL; init: RequestInit }> => {
+): Effect.Effect<Readonly<{ url: URL; init: RequestInit }>> => {
   const url = new URL(origin);
   url.host = call.host;
+  url.pathname = `${url.pathname}_api/${service.key}`;
   const headers = { host: call.host, ...call.headers };
   if (isQuery(service)) {
-    url.pathname = `${url.pathname}_api/${service.key}`;
-    url.searchParams.set("args", call.args);
-    return { url, init: { headers } };
+    return queryRequestOf(url, headers, call.args);
   }
-  url.pathname = `${url.pathname}_api/${service.key}`;
-  return {
-    url,
-    init: { method: "POST", headers: { "content-type": JSON_TYPE, ...headers }, body: call.args },
-  };
+  return Effect.succeed(postedOf(url, headers, call.args));
 };
 
 const askedBy =
   (miniflare: Fetcher, origin: URL) =>
   (service: Service, call: Call): Effect.Effect<Answer> =>
     Effect.gen(function* asked() {
-      const { url, init } = requestOf(origin, service, call);
+      const { url, init } = yield* requestOf(origin, service, call);
       const answer = yield* Effect.promise(() => miniflare.dispatchFetch(url, init));
       const body = yield* Effect.promise(() => answer.text());
       return {

@@ -5,7 +5,15 @@ import type { HttpClientResponse } from "effect/http";
 
 import { apiPath } from "#/config/index.ts";
 import { Refreshed, isOptimistic, targetsOf } from "#/refresh.ts";
-import { answerOf, cursorOf, jsonOf, jsonText, methodOf } from "#/remote.ts";
+import {
+  answerOf,
+  cursorOf,
+  jsonOf,
+  jsonText,
+  methodOf,
+  queryBodyOf,
+  tooLongForGet,
+} from "#/remote.ts";
 import type { Implementation, RemoteService, Shape } from "#/remote.ts";
 import { base } from "#/remotes/index.ts";
 import { serverFailure, tracedFailure, transportFailure } from "#/server-failures/index.ts";
@@ -101,6 +109,28 @@ const callKey: Effect.Effect<string> = Random.nextIntBetween(LOWEST_WORD, KEY_WO
   Effect.map(Arr.join("-")),
 );
 
+const postedQuery =
+  (url: string) =>
+  (text: string, more: readonly Param[]): Effect.Effect<HttpClientRequest.HttpClientRequest> =>
+    queryBodyOf(
+      text,
+      Option.map(Arr.head(more), ([, cursor]) => cursor),
+    ).pipe(
+      Effect.map((body) =>
+        HttpClientRequest.post(url).pipe(HttpClientRequest.bodyText(body, JSON_TYPE)),
+      ),
+    );
+
+const queryOf =
+  (url: string) =>
+  (text: string, more: readonly Param[]): Effect.Effect<HttpClientRequest.HttpClientRequest> => {
+    const get = getOf(url)([["args", text], ...more]);
+    if (tooLongForGet(get)) {
+      return postedQuery(url)(text, more);
+    }
+    return Effect.succeed(get);
+  };
+
 const postOf =
   (url: string) =>
   ([text, key]: readonly [string, string]): HttpClientRequest.HttpClientRequest =>
@@ -118,7 +148,7 @@ const requestOf =
       return Effect.all([body, callKey], { concurrency: 1 }).pipe(Effect.map(postOf(url)));
     }
     const params = Effect.all([body, cursorParams(service, cursor)], { concurrency: 1 });
-    return params.pipe(Effect.map(([text, more]) => getOf(url)([["args", text], ...more])));
+    return params.pipe(Effect.flatMap(([text, more]) => queryOf(url)(text, more)));
   };
 
 const rejected =
@@ -191,7 +221,12 @@ const sent =
       endpoint.origin,
       endpoint.service,
     )(call).pipe(
-      Effect.flatMap((request) => executed(client, request, endpoint.service.key)),
+      Effect.flatMap((request) =>
+        executed(client, request, {
+          key: endpoint.service.key,
+          reads: methodOf(endpoint.service) === "GET",
+        }),
+      ),
       Effect.flatMap(answered(endpoint.service, endpoint.shape)),
     );
 
@@ -208,7 +243,9 @@ const commanded =
               endpoint.service,
             )(call).pipe(
               Effect.map(withRefresh(header)),
-              Effect.flatMap((request) => executed(client, request, endpoint.service.key)),
+              Effect.flatMap((request) =>
+                executed(client, request, { key: endpoint.service.key, reads: false }),
+              ),
               Effect.flatMap(unwrapped(endpoint)),
             ),
         }),

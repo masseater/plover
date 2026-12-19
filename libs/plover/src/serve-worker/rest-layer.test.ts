@@ -198,15 +198,22 @@ test("arguments that do not fit the service's schema answer 400 before the imple
     expect([wrong.status, garbled.status]).toStrictEqual([BAD, BAD]);
   }).pipe(Effect.runPromise));
 
-test("a command sent from another site is refused, and streams and wrong methods are not routed", () =>
+test("a command sent from another site is refused, and a stream is not routed", () =>
   Effect.gen(function* refused() {
     const foreign = yield* command(Add.key, '{"title":"x"}', { origin: "https://evil.example" });
     const stream = yield* query(Live.key, {});
-    const posted = yield* command(Catalog.key, '{"shelf":"a"}');
 
-    expect([foreign.status, stream.status, posted.status]).toStrictEqual([
-      FORBIDDEN,
-      MISSING,
-      MISSING,
+    expect([foreign.status, stream.status]).toStrictEqual([FORBIDDEN, MISSING]);
+  }).pipe(Effect.runPromise));
+
+test("a query posted with the arguments of a command, not its own body, answers 400", () =>
+  Effect.gen(function* posted() {
+    const wrong = yield* command(Catalog.key, '{"shelf":"a"}');
+    const body = yield* command(Catalog.key, String.raw`{"args":"{\"shelf\":\"a\"}"}`);
+
+    expect([wrong.status, body.status, Option.getOrUndefined(body.body)]).toStrictEqual([
+      BAD,
+      OK,
+      ["a-1", "a-2"],
     ]);
   }).pipe(Effect.runPromise));

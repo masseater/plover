@@ -7,7 +7,7 @@ import type { HttpServerRequest } from "effect/http";
 import { apiPath } from "#/config/index.ts";
 import type { Remote } from "#/model/index.ts";
 import { answerOf, jsonText, methodOf, shapeOf } from "#/remote.ts";
-import type { RemoteService, UnsupportedService } from "#/remote.ts";
+import type { Method, RemoteService, UnsupportedService } from "#/remote.ts";
 import { base, services } from "#/remotes/index.ts";
 
 import { envelopeOf, queriesIn, ran, wantedBy } from "./endpoint.ts";
@@ -76,9 +76,9 @@ const revalidated =
   };
 
 const answered =
-  <Value, Failure>(endpoint: Endpoint<Value, Failure>, request: Request) =>
+  (request: Request) =>
   (body: string): Effect.Effect<Response> => {
-    if (methodOf(endpoint.service) === "GET") {
+    if (request.method === "GET") {
       return tagOf(body).pipe(Effect.map(revalidated(request, body)));
     }
     return Effect.succeed(textResponse(OK, NEVER, JSON_TYPE)(body));
@@ -107,7 +107,7 @@ const plainAnswer =
         HttpServerResponse.empty({ status: EMPTY, headers: { "cache-control": NEVER } }),
       );
     }
-    return answered(endpoint, request)(value);
+    return answered(request)(value);
   };
 
 const succeeded =
@@ -168,9 +168,14 @@ const routeIn =
       (request: Request) =>
       (current: Context.Context<never>): Effect.Effect<Response> =>
         handle(request).pipe(Effect.provideContext(current), Effect.provideContext(context));
-    return HttpRouter.add(methodOf(endpoint.service), path, (request) =>
-      Effect.context().pipe(Effect.flatMap(served(request))),
-    );
+    const routed = (method: Method): Layer.Layer<never, never, HttpRouter.HttpRouter> =>
+      HttpRouter.add(method, path, (request) =>
+        Effect.context().pipe(Effect.flatMap(served(request))),
+      );
+    if (methodOf(endpoint.service) === "GET") {
+      return Layer.mergeAll(routed("GET"), routed("POST"));
+    }
+    return routed("POST");
   };
 
 const routeOf =

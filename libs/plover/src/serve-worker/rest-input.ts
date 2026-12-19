@@ -3,11 +3,11 @@ import type { Schema } from "effect";
 import { HttpServerRequest } from "effect/http";
 
 import type { LimitExceeded } from "#/limit-errors.ts";
-import { cursorOf, methodOf } from "#/remote.ts";
+import { cursorOf, methodOf, readQueryBody } from "#/remote.ts";
 
 import { postedText } from "./body-limit.ts";
-import { decoded } from "./endpoint.ts";
-import type { BadArgs, Endpoint, Input } from "./endpoint.ts";
+import { BadArgs, decoded } from "./endpoint.ts";
+import type { Endpoint, Input } from "./endpoint.ts";
 
 export { inputRefused } from "./body-limit.ts";
 export { idempotent } from "./idempotency.ts";
@@ -32,36 +32,59 @@ const nonEmpty = (text: string): string => {
   return text;
 };
 
-const argsText = <Value, Failure>(
+/** @hime5 plover.rest-input.texts */
+interface Texts {
+  readonly args: string;
+  readonly cursor: Option.Option<string>;
+}
+
+const textsOfGet = (request: HttpServerRequest.HttpServerRequest): Effect.Effect<Texts> =>
+  Effect.succeed({
+    args: Option.getOrElse(paramOf(request, "args"), () => NO_ARGS),
+    cursor: paramOf(request, "cursor"),
+  });
+
+const textsOfPostedQuery = <Value, Failure>(
   endpoint: Endpoint<Value, Failure>,
   request: HttpServerRequest.HttpServerRequest,
-): Effect.Effect<string, BadArgs | LimitExceeded> => {
-  if (methodOf(endpoint.service) === "GET") {
-    return paramOf(request, "args").pipe(
-      Option.getOrElse(() => NO_ARGS),
-      Effect.succeed,
+): Effect.Effect<Texts, BadArgs | LimitExceeded> =>
+  postedText(endpoint.service, request).pipe(
+    Effect.flatMap((text) => readQueryBody(text).pipe(Effect.mapError(() => BadArgs.make()))),
+    Effect.map(({ args, cursor }) => ({ args, cursor: Option.fromNullishOr(cursor) })),
+  );
+
+const textsOf = <Value, Failure>(
+  endpoint: Endpoint<Value, Failure>,
+  request: HttpServerRequest.HttpServerRequest,
+): Effect.Effect<Texts, BadArgs | LimitExceeded> => {
+  if (methodOf(endpoint.service) === "POST") {
+    return postedText(endpoint.service, request).pipe(
+      Effect.map((text) => ({ args: nonEmpty(text), cursor: Option.none() })),
     );
   }
-  return postedText(endpoint.service, request).pipe(Effect.map(nonEmpty));
+  if (request.method === "POST") {
+    return textsOfPostedQuery(endpoint, request);
+  }
+  return textsOfGet(request);
 };
 
 const decodedCursor =
-  (request: HttpServerRequest.HttpServerRequest) =>
+  (cursor: Option.Option<string>) =>
   (schema: Schema.Codec<unknown, unknown>): Effect.Effect<Option.Option<unknown>, BadArgs> =>
-    Option.match(paramOf(request, "cursor"), {
+    Option.match(cursor, {
       onNone: () => Effect.succeedNone,
       onSome: (text) => decoded(schema)(text).pipe(Effect.asSome),
     });
 
-const cursorText = <Value, Failure>(
+const cursorOfTexts = <Value, Failure>(
   endpoint: Endpoint<Value, Failure>,
-  request: HttpServerRequest.HttpServerRequest,
+  cursor: Option.Option<string>,
 ): Effect.Effect<Option.Option<unknown>, BadArgs> =>
   endpoint.service.pipe(
     cursorOf,
     Option.match({
       onNone: () => Effect.succeedNone,
-      onSome: decodedCursor(request),
+      onSome: decodedCursor(cursor),
     }),
   );
 
@@ -69,7 +92,12 @@ const cursorText = <Value, Failure>(
 export const inputOf = <Value, Failure>(
   endpoint: Endpoint<Value, Failure>,
   request: HttpServerRequest.HttpServerRequest,
-): Effect.Effect<Input, BadArgs | LimitExceeded> => {
-  const args = argsText(endpoint, request).pipe(Effect.flatMap(decoded(endpoint.service.args)));
-  return Effect.all({ args, cursor: cursorText(endpoint, request) }, { concurrency: 1 });
-};
+): Effect.Effect<Input, BadArgs | LimitExceeded> =>
+  textsOf(endpoint, request).pipe(
+    Effect.flatMap(({ args, cursor }) =>
+      Effect.all(
+        { args: decoded(endpoint.service.args)(args), cursor: cursorOfTexts(endpoint, cursor) },
+        { concurrency: 1 },
+      ),
+    ),
+  );

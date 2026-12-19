@@ -83,9 +83,10 @@ const retried = (
 export const executed = (
   client: HttpClient.HttpClient,
   request: HttpClientRequest.HttpClientRequest,
-  key: string,
+  call: Readonly<{ key: string; reads: boolean }>,
 ): Effect.Effect<HttpClientResponse.HttpClientResponse> => {
-  if (request.method === "GET" || Headers.has(request.headers, IDEMPOTENCY_KEY)) {
+  const { key, reads } = call;
+  if (reads || Headers.has(request.headers, IDEMPOTENCY_KEY)) {
     return retried(client, request, key);
   }
   return client.execute(request).pipe(Effect.mapError(lostOr(key)), Effect.orDie);
