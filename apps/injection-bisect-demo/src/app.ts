@@ -30,7 +30,7 @@ export const app = pages(AppRoute, {
     head: () => ({ title: messages.text("notFound"), description: messages.text("description") }),
     view: NotFoundPage,
   },
-  ...pathSitePages({ basePath: BASE_PATH, name: TITLE, indexed: true }),
+  ...pathSitePages({ basePath: BASE_PATH, name: TITLE, indexed: true, routes: ["/", "/why"] }),
   theme,
   csp: BROWSER_SOURCES,
   prerender: [AppRoute.print(AppRoute.Inspect()), AppRoute.print(AppRoute.Why())],
