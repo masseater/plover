@@ -15,7 +15,7 @@ plover serves the pages and the `<base>_api` routes for the app's own screens. A
 
 ## 前提
 
-- <skill:@masseater.dev/plover#write-server-code>
+- <skill:@r_masseater/plover#write-server-code>
 
 ## Add a route
 
@@ -47,7 +47,7 @@ Services are resolved when the layer is built, and a route handles its own error
 A library that answers with `(request: Request) => Promise<Response>`, such as an auth library or an MCP server, is mounted with `webRoutes`. Each endpoint lists its methods, its path and the handler. A rejected promise answers a 500.
 
 ```ts no-check
-import { webRoutes } from "@masseater.dev/plover/worker";
+import { webRoutes } from "@r_masseater/plover/worker";
 
 export const authApi = webRoutes([
   { methods: ["GET", "POST"], path: "/api/auth/*", serve: (request) => auth.handler(request) },
@@ -87,7 +87,7 @@ yield *
 `verifiedWebhook({ secret })` reads the body of a Standard Webhooks request and fails with `WebhookRefused` unless `webhook-signature` signs `webhook-id.webhook-timestamp.body` with the `whsec_` secret and the timestamp is within five minutes. Decode the body it returns with the schema.
 
 ```ts no-check
-import { verifiedWebhook } from "@masseater.dev/plover/security";
+import { verifiedWebhook } from "@r_masseater/plover/security";
 
 const body = yield * verifiedWebhook({ secret: yield * Config.redacted("HOOK_SECRET") });
 ```
@@ -100,7 +100,7 @@ Server code that calls another service provides `safeHttpClient({ timeout, maxBy
 
 ## Send mail and other notices
 
-`@masseater.dev/plover/compliance` separates `transactionalNotice` from `marketingNotice`, and a marketing notice cannot be built without an `https` unsubscribe address; it carries `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` of RFC 8058. Provide `notifierLayer(send)` and send through `Notifier`. Unless the Worker's `PLOVER_DELIVERY` is `live`, set only in the production stack, notices stay in the Worker and are logged instead of sent.
+`@r_masseater/plover/compliance` separates `transactionalNotice` from `marketingNotice`, and a marketing notice cannot be built without an `https` unsubscribe address; it carries `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` of RFC 8058. Provide `notifierLayer(send)` and send through `Notifier`. Unless the Worker's `PLOVER_DELIVERY` is `live`, set only in the production stack, notices stay in the Worker and are logged instead of sent.
 
 ## Retire a route
 

@@ -27,7 +27,7 @@ const SCRIPT_PROTOCOL = "javascript";
 
 /** @hime5 plover.dom-sinks.fix */
 const FIX =
-  "Build the element with the html builder and parts of @masseater.dev/plover/ui, which set text and attributes without parsing HTML.";
+  "Build the element with the html builder and parts of @r_masseater/plover/ui, which set text and attributes without parsing HTML.";
 
 const propertyOf = (node: ESTree.MemberExpression): Option.Option<string> => {
   if (node.computed && node.property.type !== "Literal") {

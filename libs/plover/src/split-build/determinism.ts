@@ -42,7 +42,7 @@ const MEMBERS: Readonly<Record<string, Readonly<Record<string, Replacement>>>> =
 const CALLS: Readonly<Record<string, Replacement>> = {
   fetch: {
     problem: "The global fetch bypasses the HttpClient that tests replace and that plover traces.",
-    fix: "Call HttpClient.HttpClient from effect/http, or safeHttpClient from @masseater.dev/plover/security.",
+    fix: "Call HttpClient.HttpClient from effect/http, or safeHttpClient from @r_masseater/plover/security.",
   },
   setTimeout: {
     problem: "setTimeout waits on the real clock, so a test cannot move time past it.",

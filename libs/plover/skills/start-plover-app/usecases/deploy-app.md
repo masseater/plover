@@ -4,11 +4,11 @@ description: Read when writing the Alchemy stack that deploys and traces a plove
 
 # Deploy an app
 
-The Worker is deployed by an Alchemy stack inside the app. Create it with `website` from `@masseater.dev/plover/stack`, which sets the compatibility date, the 404 page and Workers Traces, and trace the stack.
+The Worker is deployed by an Alchemy stack inside the app. Create it with `website` from `@r_masseater/plover/stack`, which sets the compatibility date, the 404 page and Workers Traces, and trace the stack.
 
 ```ts no-check
 import { providers, state } from "@alchemy.run/cloudflare";
-import { website } from "@masseater.dev/plover/stack";
+import { website } from "@r_masseater/plover/stack";
 import { withWorkersTracing } from "@r_masseater/workers-otel/workers-tracing/alchemy";
 import { Stack } from "alchemy";
 import { Effect } from "effect";

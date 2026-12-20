@@ -47,7 +47,7 @@ The Vite plugin owns four generated modules. The app never imports them directly
 - The list of declared services, read from the services that the `*.server.ts` files implement. The browser builds its client from it, and the Worker builds its routes from it.
 - The list of server layers, one for each exported `toLayer` constant. Only the Worker build may load it. The browser build fails if it does.
 - The Worker module, which wraps `worker` from `src/entry.server.ts` as an Alchemy Effect Worker and exports it as the default export.
-- `src/generated/plover.ts`, which augments the `Register` interface of `@masseater.dev/plover/register` with the service and layer types. Commit it. It is what makes the type of `server` know which layers exist.
+- `src/generated/plover.ts`, which augments the `Register` interface of `@r_masseater/plover/register` with the service and layer types. Commit it. It is what makes the type of `server` know which layers exist.
 
 The plugin finds a service by reading each `*.server.ts` file. It looks for calls of the form `Name.toLayer(...)` inside an exported `const`, and for the import of `Name` by name. A call that breaks either rule stops the build with a message that says how to fix it.
 
@@ -81,7 +81,7 @@ The HTTP form follows the kind of service. The implementation may return an `Eff
 
 ## Telemetry
 
-The Worker traces itself through `@r_masseater/workers-otel/workers-tracing`. The browser runs the official OpenTelemetry browser SDK and posts its spans and logs to `<base>_otlp/v1/traces` and `<base>_otlp/v1/logs` on the same Worker. Requests to those two paths are not traced, and the `traceparent` header of every other request is recorded, which links the browser trace to the Worker trace. <skill:@masseater.dev/plover#trace-plover-app> covers how to use it.
+The Worker traces itself through `@r_masseater/workers-otel/workers-tracing`. The browser runs the official OpenTelemetry browser SDK and posts its spans and logs to `<base>_otlp/v1/traces` and `<base>_otlp/v1/logs` on the same Worker. Requests to those two paths are not traced, and the `traceparent` header of every other request is recorded, which links the browser trace to the Worker trace. <skill:@r_masseater/plover#trace-plover-app> covers how to use it.
 
 ## Where the code lives
 

@@ -11,7 +11,7 @@ test("the generated types file groups imports as packages, then # aliases, then 
         { id: "@acme/todo", name: "AddTodo", source: "@acme/todo" },
       ],
       layers: [{ file: "./todos.server.ts", name: "ListTodosLive" }],
-      register: "@masseater.dev/plover/register",
+      register: "@r_masseater/plover/register",
       entry: true,
       app: false,
     });
@@ -26,9 +26,9 @@ test("the generated types file groups imports as packages, then # aliases, then 
           'import type { ListTodosLive as server0 } from "./todos.server.ts";',
           "",
           "/** @stability experimental */",
-          'export type { Register } from "@masseater.dev/plover/register";',
+          'export type { Register } from "@r_masseater/plover/register";',
           "",
-          'declare module "@masseater.dev/plover/register" {',
+          'declare module "@r_masseater/plover/register" {',
           "  interface Register {",
           "    readonly remote: typeof service0 | typeof service1;",
           "    readonly server: typeof server0;",
@@ -46,7 +46,7 @@ test("an app registers the type of its theme so the parts take only its tones an
     const code = yield* typesModule({
       services: [],
       layers: [],
-      register: "@masseater.dev/plover/register",
+      register: "@r_masseater/plover/register",
       entry: true,
       app: true,
     });

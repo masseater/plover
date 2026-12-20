@@ -14,7 +14,7 @@ KV is copied to every city. A read is fast everywhere, and a write reaches the o
 
 ## 前提
 
-- <skill:@masseater.dev/plover#declare-plover-stack>
+- <skill:@r_masseater/plover#declare-plover-stack>
 
 ## Decide whether KV fits
 

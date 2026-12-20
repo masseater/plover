@@ -1,2 +1,2 @@
 /** @stability experimental */
-export { defaultTheme as theme } from "@masseater.dev/plover/theme";
+export { defaultTheme as theme } from "@r_masseater/plover/theme";

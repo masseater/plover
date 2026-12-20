@@ -13,14 +13,14 @@ This skill exists to let an AI guard a private app and sign people in with the p
 
 ## 前提
 
-- <skill:@masseater.dev/plover#declare-plover-stack>
-- <skill:@masseater.dev/plover#store-data-in-d1>
+- <skill:@r_masseater/plover#declare-plover-stack>
+- <skill:@r_masseater/plover#store-data-in-d1>
 
 ## A private app is always guarded
 
 An app whose `visibility` is `"private"` is guarded by its Worker. A request passes when it carries a valid Cloudflare Access token for the app, or, when the app uses plover's login, when it carries the session of an allowed person. With neither configured, the Worker answers every request with 403 and a message that names the fix. Requests to `localhost` are not checked, so `vp dev` and tests that open `127.0.0.1` need no login.
 
-Each query and command also names who may call it with `access`, in a public app too. `Access.owner` admits the same callers as the guard of a private app, and `Access.authenticated` admits anyone signed in with plover's login. See <skill:@masseater.dev/plover#write-server-code>.
+Each query and command also names who may call it with `access`, in a public app too. `Access.owner` admits the same callers as the guard of a private app, and `Access.authenticated` admits anyone signed in with plover's login. See <skill:@r_masseater/plover#write-server-code>.
 
 | Who signs in                                     | Use                                                         |
 | ------------------------------------------------ | ----------------------------------------------------------- |
@@ -50,7 +50,7 @@ export const app = pages(AppRoute, {
 });
 ```
 
-Place the parts from `@masseater.dev/plover/login`. `MagicLinkLogin` emails a sign-in link; `LoginButton` with `action: "passkey"` signs in with a passkey, `"add-passkey"` registers one for the signed-in person, and `"sign-out"` signs out. Both show their text in the locale of the page.
+Place the parts from `@r_masseater/plover/login`. `MagicLinkLogin` emails a sign-in link; `LoginButton` with `action: "passkey"` signs in with a passkey, `"add-passkey"` registers one for the signed-in person, and `"sign-out"` signs out. Both show their text in the locale of the page.
 
 ```ts no-check
 html.main.children(MagicLinkLogin(html), LoginButton(html, { props: { action: "passkey" } }));

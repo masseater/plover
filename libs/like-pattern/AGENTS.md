@@ -1,4 +1,4 @@
-# @masseater.dev/like-pattern
+# @r_masseater/like-pattern
 
 This workspace makes LIKE searches on D1 match search terms literally.
 

@@ -1,4 +1,4 @@
-import { makeD1 } from "@masseater.dev/d1-test";
+import { makeD1 } from "@r_masseater/d1-test";
 import { Array as Arr, Context, Effect, Exit, Layer, Option } from "effect";
 import { beforeEach, expect, test } from "vite-plus/test";
 
@@ -18,7 +18,7 @@ const testD1 = makeD1({
 beforeEach(() => Effect.runPromise(testD1.resetDatabase));
 
 class NotesDb extends Context.Service<NotesDb, ScopedD1>()(
-  "@masseater.dev/plover/serve-worker/limited.test/NotesDb",
+  "@r_masseater/plover/serve-worker/limited.test/NotesDb",
 ) {}
 
 /** @hime5 plover.limited.test.lifecycle */

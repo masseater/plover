@@ -57,7 +57,7 @@ const answer = yield * (yield * HttpClient.HttpClient).get(url);
 1. Replace each call that the `plover:determinism` lines name with the `fixExample` they give.
 2. Read build failures as JSON lines, such as with `jq .invariantId`, in scripts that matched their text.
 3. Give the first image of every list that opens a page `priority: "high"`.
-4. Add `src/oracle.test.ts` as in <skill:@masseater.dev/plover#test-plover-app>, list in `knownDefects` only services that die on purpose, and fix every other finding.
+4. Add `src/oracle.test.ts` as in <skill:@r_masseater/plover#test-plover-app>, list in `knownDefects` only services that die on purpose, and fix every other finding.
 
 ## Commands name what they invalidate, D1 for people declares its lifecycle, and the build checks speed and URLs
 
@@ -114,17 +114,17 @@ export class ListTodos extends Query.Service<ListTodos>()({ success }) {}
 New form:
 
 ```ts no-check
-import { Access, Query } from "@masseater.dev/plover";
+import { Access, Query } from "@r_masseater/plover";
 export class LoadDay extends Query.Service<LoadDay>()({ access: Access.public, args, success }) {}
 export class ListTodos extends Query.Service<ListTodos>()({ access: Access.owner, success }) {}
 ```
 
-1. Import `Query` and `Command` from `@masseater.dev/plover` and delete the key string; the class name is the key.
+1. Import `Query` and `Command` from `@r_masseater/plover` and delete the key string; the class name is the key.
 2. Give each declaration `access`: `Access.public` for data anyone may read, `Access.owner` for an owner-only app, `Access.authenticated` or `Access.policy(schema, allows)` for signed-in people.
 3. A client that read a 422 body as the error itself reads its `failure` field.
 4. Give every `Query.Service` whose `success` is an array `maxItems`, the most items it can answer. Move a list without such a bound to `Query.InfiniteService`.
 5. Give a command that runs longer than 10 seconds `limits: { timeout }`, and one whose arguments exceed 256 KiB `limits: { maxBodyBytes }`.
-6. Replace any `innerHTML`, `insertAdjacentHTML` or `javascript:` address in browser code with parts of `@masseater.dev/plover/ui`; pages now forbid them through Trusted Types and the build fails on them.
+6. Replace any `innerHTML`, `insertAdjacentHTML` or `javascript:` address in browser code with parts of `@r_masseater/plover/ui`; pages now forbid them through Trusted Types and the build fails on them.
 7. Expect people signed in with plover's login to sign in once more: the session cookies are now `__Host-plover.*`.
 8. Move each `SecretString` out of a declaration's `success`, `error` and `page`; such a module now throws when it loads.
 
@@ -179,16 +179,16 @@ Find the old forms with `grep -rn 'SkipLink\|Label(\|Loaded\|error: \|Form(html'
 
 ## Screens are drawn only with the design system of plover
 
-An app with pages passes `theme`, made by `defineTheme` from `@masseater.dev/plover/theme` in `src/theme.ts`, to `pages()`, and draws every screen with the parts of `@masseater.dev/plover/ui`. `@masseater.dev/effect-ui` is gone, plover no longer adds Tailwind, and `site` holds only `name`. The build fails on an import of `effect/ui/kit` or `@r_masseater/react-ui`, a bare control, heading, table or link element, `.class()`, `.style()`, `className`, `classList` and inline `style` on a DOM node, a style sheet the app imports and any style sheet under `src/`, and on a theme color below the WCAG 2.2 AA contrast.
+An app with pages passes `theme`, made by `defineTheme` from `@r_masseater/plover/theme` in `src/theme.ts`, to `pages()`, and draws every screen with the parts of `@r_masseater/plover/ui`. `@masseater.dev/effect-ui` is gone, plover no longer adds Tailwind, and `site` holds only `name`. The build fails on an import of `effect/ui/kit` or `@r_masseater/react-ui`, a bare control, heading, table or link element, `.class()`, `.style()`, `className`, `classList` and inline `style` on a DOM node, a style sheet the app imports and any style sheet under `src/`, and on a theme color below the WCAG 2.2 AA contrast.
 
 Old form: `import { Button, Table } from "@masseater.dev/effect-ui"`, `html.div.class("flex gap-4")`, `src/styles.css` with `@import "tailwindcss"`, `site: { name, themeColor, colorScheme }`.
 
-New form: `Button(html, { variant, props })`, `Cluster(html.div, { gap: "md" })`, `Stack(Surface(html.section, { padding: "lg" }), { gap: "md" })`, `Table(html, { label, children })`, `Text(html.p, { size: "sm", quiet: true })`, `Series(html.rect, { series: "income" })`, a theme with `tones` and `series` for the app's own colors, `Tone.primary` from `@masseater.dev/plover/ui` for a color of plover's palette, and `site: { name }`.
+New form: `Button(html, { variant, props })`, `Cluster(html.div, { gap: "md" })`, `Stack(Surface(html.section, { padding: "lg" }), { gap: "md" })`, `Table(html, { label, children })`, `Text(html.p, { size: "sm", quiet: true })`, `Series(html.rect, { series: "income" })`, a theme with `tones` and `series` for the app's own colors, `Tone.primary` from `@r_masseater/plover/ui` for a color of plover's palette, and `site: { name }`.
 
 1. Write `src/theme.ts` with the colors of the old style sheet as OKLCH values, the app's extra colors as `tones` and chart colors as `series`, and pass `theme` to `pages()`.
 2. Replace every `.class()` with the part that has that look, and every bare element the build reports with its part, such as `Link` for `html.a` and `Heading` for `html.h2`.
 3. Delete `src/styles.css`, `tailwindcss`, `@tailwindcss/vite`, `@masseater.dev/effect-ui`, `@r_masseater/react-ui` and `tailwind-merge` from the app.
-4. Write a color of plover's palette as `Tone.<name>` from `@masseater.dev/plover/ui`, such as `Link(html, { href, tone: Tone.primary })`, and a color of the app's theme by its name.
+4. Write a color of plover's palette as `Tone.<name>` from `@r_masseater/plover/ui`, such as `Link(html, { href, tone: Tone.primary })`, and a color of the app's theme by its name.
 5. Rebuild DOM that code builds by hand with `dom()`, the `Dom` parts and the layout parts, replace each `style` write with `place()`, `paintSeries()` or `sizeSidebar()`, and read canvas colors with `themeColors()` instead of a CSS variable of the old sheet. The build fails on `className`, `classList`, an inline `style`, `setAttribute("class")`, `setAttribute("style")` and `createElement` of a control, heading, table or link.
 6. Only a workspace whose screen deliberately does not follow the theme, such as a pixel-art game scene, keeps its sheet, declares `"plover": { "widget": true }` in its `package.json` and exports a scoped effect that links the sheet.
 
@@ -274,7 +274,7 @@ Find it: `ls src/app`; the build fails without `src/icon.svg`.
 
 ## The website is created with plover's website
 
-`website` from `@masseater.dev/plover/stack` creates the Vite Worker with the compatibility date and flags, `notFoundHandling: "404-page"`, Workers Logs and Traces, and Logpush. The build fails when `alchemy.run.ts` calls `Website.Vite` or `Website.StaticSite`.
+`website` from `@r_masseater/plover/stack` creates the Vite Worker with the compatibility date and flags, `notFoundHandling: "404-page"`, Workers Logs and Traces, and Logpush. The build fails when `alchemy.run.ts` calls `Website.Vite` or `Website.StaticSite`.
 
 Old form:
 
@@ -325,7 +325,7 @@ Find it: search for `pages({`. A view function becomes an `Html.component`; a pa
 
 ## Queries are shown through shown and shownList
 
-A view shows a query with `shown` or `shownList` from `@masseater.dev/plover`, which require a function for every state. A list needs `empty` too. The build fails when a file of the app imports `AsyncResult` from `effect/reactivity` as a value.
+A view shows a query with `shown` or `shownList` from `@r_masseater/plover`, which require a function for every state. A list needs `empty` too. The build fails when a file of the app imports `AsyncResult` from `effect/reactivity` as a value.
 
 Old form:
 
@@ -401,7 +401,7 @@ Find it: search for `pages({` whose argument has no `site`.
 
 ## Queries and commands take no key
 
-A query's or command's key is its class name. plover's Vite plugin writes it in at build and test time, so `Query` and `Command` come from `@masseater.dev/plover` and the declaration has no key string. The call URL becomes `<base>_api/<ClassName>`, and two queries or commands with one class name fail the build.
+A query's or command's key is its class name. plover's Vite plugin writes it in at build and test time, so `Query` and `Command` come from `@r_masseater/plover` and the declaration has no key string. The call URL becomes `<base>_api/<ClassName>`, and two queries or commands with one class name fail the build.
 
 Old form:
 
@@ -417,7 +417,7 @@ export class ListTodos extends Query.Service<ListTodos>()("todo/ListTodos", {
 New form:
 
 ```ts no-check
-import { Query } from "@masseater.dev/plover";
+import { Query } from "@r_masseater/plover";
 
 export class ListTodos extends Query.Service<ListTodos>()({
   success: Schema.Array(Schema.String),
@@ -431,7 +431,7 @@ Find it: search for `.Service<` with a string as the first argument, and for `fr
 
 ## The website takes plover's compatibility settings
 
-`vp dev`, the prerender run and the deployed Worker use one compatibility date. A stack that creates the website with `Website.Vite` passes `compatibility` from `@masseater.dev/plover/stack`.
+`vp dev`, the prerender run and the deployed Worker use one compatibility date. A stack that creates the website with `Website.Vite` passes `compatibility` from `@r_masseater/plover/stack`.
 
 Old form:
 
@@ -442,7 +442,7 @@ Website.Vite("Web", { compatibility: { flags: ["global_fetch_strictly_public"] }
 New form:
 
 ```ts no-check
-import { compatibility } from "@masseater.dev/plover/stack";
+import { compatibility } from "@r_masseater/plover/stack";
 
 Website.Vite("Web", {
   compatibility: { date: compatibility.date, flags: [...compatibility.flags] },
@@ -505,7 +505,7 @@ export const worker = server({ http: routes });
 plugins: [plover()];
 ```
 
-1. Move the root component out of `src/app/app.ts`, for example to `src/app/root.ts`, and write the new `app.ts` with `pages` from `@masseater.dev/plover`.
+1. Move the root component out of `src/app/app.ts`, for example to `src/app/root.ts`, and write the new `app.ts` with `pages` from `@r_masseater/plover`.
 2. Delete `index.html` and `src/app/entry.client.ts`. A `<link>` or `<meta>` that `index.html` held goes into the app's head.
 3. Remove `pages` from `server`, remove `layer: Layer.empty`, and remove `securityHeaders` from `http`. Delete `entry.server.ts` when nothing is left.
 4. Replace the plugins with `plover()` and drop the `@tailwindcss/vite` dependency unless another build uses it.
@@ -563,4 +563,4 @@ export const worker = server({
 
 An app without pages leaves `pages` out, and then needs neither `index.html` nor `entry.client.ts`.
 
-Find it: search for `serve(` imported from `@masseater.dev/plover/worker`.
+Find it: search for `serve(` imported from `@r_masseater/plover/worker`.

@@ -9,7 +9,7 @@ import { Query } from "#/query.ts";
 import { parseSource } from "./parse-source.ts";
 
 /** @hime5 plover.derive-keys.plover */
-const PLOVER = "@masseater.dev/plover";
+const PLOVER = "@r_masseater/plover";
 
 /** @hime5 plover.derive-keys.keyed */
 const KEYED: ReadonlySet<string> = new Set(Record.keys({ Query, Command }));

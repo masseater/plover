@@ -1,5 +1,5 @@
-import type { LocalizedText } from "@masseater.dev/plover";
-import { shownList } from "@masseater.dev/plover";
+import type { LocalizedText } from "@r_masseater/plover";
+import { shownList } from "@r_masseater/plover";
 import {
   Button,
   CommandForm,
@@ -7,7 +7,7 @@ import {
   Field,
   Input,
   UndoNotice,
-} from "@masseater.dev/plover/ui";
+} from "@r_masseater/plover/ui";
 import { Array as Arr, Option, pipe } from "effect";
 import type { AsyncResult } from "effect/reactivity";
 import type { Router, View } from "effect/ui";

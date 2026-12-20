@@ -25,7 +25,7 @@ const CONTROLS: ReadonlySet<string> = new Set(["input", "textarea", "select", "s
 const BUILDER = "html";
 
 /** @hime5 plover.semantic-ui.entry */
-const ENTRY = "@masseater.dev/plover/ui";
+const ENTRY = "@r_masseater/plover/ui";
 
 const tagOf = (node: ESTree.Node): Option.Option<string> => {
   if (node.type === "MemberExpression" && !node.computed) {

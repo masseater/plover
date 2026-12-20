@@ -69,7 +69,7 @@ describe("isForbiddenBrowserSpecifier", () => {
 
   it("allows browser-safe packages and relative modules", () => {
     expect(isForbiddenBrowserSpecifier("effect")).toBe(false);
-    expect(isForbiddenBrowserSpecifier("@masseater.dev/plover/ui")).toBe(false);
+    expect(isForbiddenBrowserSpecifier("@r_masseater/plover/ui")).toBe(false);
     expect(isForbiddenBrowserSpecifier("./config/index.ts")).toBe(false);
   });
 });

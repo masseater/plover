@@ -1,4 +1,4 @@
-import { makeD1 } from "@masseater.dev/d1-test";
+import { makeD1 } from "@r_masseater/d1-test";
 import { Array as Arr, Context, Effect, Exit, Layer, MutableRef, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { beforeEach, expect, test } from "vite-plus/test";
@@ -19,7 +19,7 @@ const testD1 = makeD1({
 beforeEach(() => Effect.runPromise(testD1.resetDatabase));
 
 class PeopleDb extends Context.Service<PeopleDb, ScopedD1>()(
-  "@masseater.dev/plover/drizzle-d1/user-data.test/PeopleDb",
+  "@r_masseater/plover/drizzle-d1/user-data.test/PeopleDb",
 ) {}
 
 /** @hime5 plover.drizzle-d1.user-data.test.ann */

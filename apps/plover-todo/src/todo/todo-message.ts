@@ -1,4 +1,4 @@
-import { Confirmation } from "@masseater.dev/plover";
+import { Confirmation } from "@r_masseater/plover";
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 

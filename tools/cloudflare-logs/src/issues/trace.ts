@@ -5,8 +5,8 @@ import {
   originalFrame,
   traceMapOf,
   workerMapModule,
-} from "@masseater.dev/plover/sourcemaps";
-import type { Frame, Unresolved } from "@masseater.dev/plover/sourcemaps";
+} from "@r_masseater/plover/sourcemaps";
+import type { Frame, Unresolved } from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Effect, Option, Record as Rec, Result, Stream, pipe } from "effect";
 
 import type { Occurrence } from "./occurrences.ts";

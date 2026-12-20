@@ -1,5 +1,5 @@
-import { LIVE_MARKER } from "@masseater.dev/plover/harness";
-import { SUPPRESSED_BODY } from "@masseater.dev/plover/sourcemaps";
+import { LIVE_MARKER } from "@r_masseater/plover/harness";
+import { SUPPRESSED_BODY } from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Effect, Match, Option, String as Str } from "effect";
 import type { Scope } from "effect";
 import { chromium, firefox, webkit } from "playwright-core";

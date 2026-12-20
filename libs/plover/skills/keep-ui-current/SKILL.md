@@ -14,7 +14,7 @@ There is no client store to sync by hand. Server state reaches the UI only throu
 
 ## 前提
 
-- <skill:@masseater.dev/plover#write-server-code>
+- <skill:@r_masseater/plover#write-server-code>
 
 ## Name the keys
 

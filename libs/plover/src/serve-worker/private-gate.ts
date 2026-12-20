@@ -19,7 +19,7 @@ export const UNGUARDED =
  * @internal
  */
 export const NO_LOGIN_BINDINGS =
-  "This app signs people in with plover, but its Worker lacks PLOVER_LOGIN_DB, PLOVER_LOGIN_MAIL, PLOVER_LOGIN_SECRET, PLOVER_LOGIN_EMAILS or PLOVER_LOGIN_FROM. Bind them with login() from @masseater.dev/plover/stack.";
+  "This app signs people in with plover, but its Worker lacks PLOVER_LOGIN_DB, PLOVER_LOGIN_MAIL, PLOVER_LOGIN_SECRET, PLOVER_LOGIN_EMAILS or PLOVER_LOGIN_FROM. Bind them with login() from @r_masseater/plover/stack.";
 
 /**
  * @hime5 plover.private-gate.rejected

@@ -14,7 +14,7 @@ R2 stores objects under keys with no egress fees. plover adds no storage type. D
 
 ## 前提
 
-- <skill:@masseater.dev/plover#declare-plover-stack>
+- <skill:@r_masseater/plover#declare-plover-stack>
 
 ## Declare the bucket
 
@@ -60,7 +60,7 @@ A command returns the URL and the key. Another command records the key after the
 
 ## Check the bytes before storing them
 
-The type a browser claims proves nothing. Pass bytes that reach the Worker through `verifyUpload({ accept, maxBytes })` from `@masseater.dev/plover/security` and store only the `VerifiedUpload` it returns. It fails with `UploadRefused` when the bytes exceed `maxBytes` or do not begin with the signature of an accepted type. Check a direct upload the same way by reading its first bytes from R2 before recording its key.
+The type a browser claims proves nothing. Pass bytes that reach the Worker through `verifyUpload({ accept, maxBytes })` from `@r_masseater/plover/security` and store only the `VerifiedUpload` it returns. It fails with `UploadRefused` when the bytes exceed `maxBytes` or do not begin with the signature of an accepted type. Check a direct upload the same way by reading its first bytes from R2 before recording its key.
 
 ## Expire objects
 

@@ -86,14 +86,14 @@ const CSP_CHECK: Check = {
 const OVERFLOW_CHECK: Check = {
   invariantId: "plover:oracle/overflow",
   contract: "No screen scrolls sideways on a 320px wide screen",
-  fix: "Lay the screen out with the layout parts of @masseater.dev/plover/ui",
+  fix: "Lay the screen out with the layout parts of @r_masseater/plover/ui",
 };
 
 /** @hime5 plover.harness.ui-oracle.accessibility-check */
 const ACCESSIBILITY_CHECK: Check = {
   invariantId: "plover:oracle/accessibility",
   contract: "Every screen in every state, language and color scheme passes axe-core wcag22aa",
-  fix: "Use the parts of @masseater.dev/plover/ui, which carry their labels and contrast",
+  fix: "Use the parts of @r_masseater/plover/ui, which carry their labels and contrast",
 };
 
 /** @hime5 plover.harness.ui-oracle.page-check */

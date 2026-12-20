@@ -1,5 +1,5 @@
-import { shown, verbatim } from "@masseater.dev/plover";
-import { Button, Heading, Main } from "@masseater.dev/plover/ui";
+import { shown, verbatim } from "@r_masseater/plover";
+import { Button, Heading, Main } from "@r_masseater/plover/ui";
 import { Schema } from "effect";
 import { Command } from "effect/ui";
 import { Html } from "effect/ui/html";

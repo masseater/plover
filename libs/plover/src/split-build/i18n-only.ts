@@ -162,7 +162,7 @@ const formatFindings = (call: ESTree.CallExpression, method: string): readonly F
         invariantId: "plover/i18n-only/date-format",
         at: call.start,
         problem: `${method} formats outside the app's locale and time zone.`,
-        fix: "Use formatDateTime, formatNumber or formatMoney from @masseater.dev/plover.",
+        fix: "Use formatDateTime, formatNumber or formatMoney from @r_masseater/plover.",
       },
     ];
   }
@@ -172,7 +172,7 @@ const formatFindings = (call: ESTree.CallExpression, method: string): readonly F
         invariantId: "plover/i18n-only/cut-text",
         at: call.start,
         problem: `${method} cuts text by UTF-16 units and can split a character.`,
-        fix: "Use truncateGraphemes from @masseater.dev/plover.",
+        fix: "Use truncateGraphemes from @r_masseater/plover.",
       },
     ];
   }

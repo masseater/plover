@@ -4,7 +4,7 @@ import { resolveBuildEnv } from "@alchemy.run/cloudflare/Workers/BuildEnv";
 import { getCompatibility } from "@alchemy.run/cloudflare/Workers/Compatibility";
 import { makeSourceContext, resolveSource } from "@alchemy.run/cloudflare/Workers/Source";
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { rebuilt } from "@masseater.dev/plover/stack";
+import { rebuilt } from "@r_masseater/plover/stack";
 import { Artifacts, createArtifactStore, makeScopedArtifacts } from "alchemy/Artifacts";
 import { Stack } from "alchemy/Stack";
 import { Array as Arr, Effect, FileSystem, Layer, Option, String as Str } from "effect";

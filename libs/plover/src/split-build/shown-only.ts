@@ -50,7 +50,7 @@ export const usesAsyncResult = (file: string, code: string): Effect.Effect<boole
   );
 
 const message = (file: string): string =>
-  `${file} imports AsyncResult from effect/reactivity as a value. A plover app shows a query with shown or shownList from @masseater.dev/plover, which require the loading, failed and empty states. Use settled for the value alone and together to wait for several queries, and import AsyncResult only as a type.`;
+  `${file} imports AsyncResult from effect/reactivity as a value. A plover app shows a query with shown or shownList from @r_masseater/plover, which require the loading, failed and empty states. Use settled for the value alone and together to wait for several queries, and import AsyncResult only as a type.`;
 
 /** @internal */
 export const shownOnly = (): Plugin => ({

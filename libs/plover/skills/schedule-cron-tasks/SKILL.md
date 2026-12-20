@@ -33,7 +33,7 @@ Register `cron` once for each schedule. Each handler runs only for fires of its 
 
 ## 前提
 
-- <skill:@masseater.dev/plover#declare-plover-stack>
+- <skill:@r_masseater/plover#declare-plover-stack>
 
 ## Write the expression in UTC
 

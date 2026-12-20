@@ -14,7 +14,7 @@ A Cloudflare Queue delivers each message at least once, in batches, so the work 
 
 ## 前提
 
-- <skill:@masseater.dev/plover#declare-plover-stack>
+- <skill:@r_masseater/plover#declare-plover-stack>
 
 ## Declare the queues
 

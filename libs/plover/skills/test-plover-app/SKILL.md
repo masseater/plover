@@ -1,7 +1,7 @@
 ---
 name: test-plover-app
 description: >
-  Use when a @masseater.dev/plover app or a change to plover must be proved end to end: the built
+  Use when a @r_masseater/plover app or a change to plover must be proved end to end: the built
   Worker runs in Miniflare, Chrome drives it through Playwright, server code is absent from the
   browser bundle, and the traces of both sides are asserted with tailWorker. Applies before any
   plover change is called done.
@@ -17,7 +17,7 @@ The sample app's test and the test environment that its `vitest.setup.ts` puts o
 
 ## 前提
 
-- <skill:@masseater.dev/plover#start-plover-app>
+- <skill:@r_masseater/plover#start-plover-app>
 
 ## What the test proves
 
@@ -40,7 +40,7 @@ The sample app's test and the test environment that its `vitest.setup.ts` puts o
 
 ## The oracle
 
-Every app with pages has `src/oracle.test.ts` next to its `app.ts`. `verifyPloverApp` from `@masseater.dev/plover/harness` takes the workspace and the app, builds the workspace, fails when the built Worker does not serve that app, serves the build in Miniflare, reads `dist/plover-graph.json`, and fails with one JSON line per broken invariant:
+Every app with pages has `src/oracle.test.ts` next to its `app.ts`. `verifyPloverApp` from `@r_masseater/plover/harness` takes the workspace and the app, builds the workspace, fails when the built Worker does not serve that app, serves the build in Miniflare, reads `dist/plover-graph.json`, and fails with one JSON line per broken invariant:
 
 - Every service that is not public refuses a visitor with 401 or 403 as a problem, every command refuses another site with 403, broken JSON answers 400, no generated input answers 500, and a command sent again with its `Idempotency-Key` gets the same answer and 422 with other arguments.
 - Every route, in each locale and `x-pseudo`, in light and dark, while ready, loading and failed, on a 320px screen, hydrates, shows no `aria-busy` once its data has loaded or failed, throws no browser error, breaks no CSP, does not scroll sideways, passes axe-core `wcag22aa`, has a title, a description and one `h1`, and shows only catalog text in `x-pseudo`. A route with parameters is checked on the one prerendered page that the oracle's build renders for the seed, and a static page only in its default locale. HTML that another tool writes into `dist/client` is not a screen of the app, so the oracle does not open it.
@@ -48,7 +48,7 @@ Every app with pages has `src/oracle.test.ts` next to its `app.ts`. `verifyPlove
 ```ts
 import { fileURLToPath } from "node:url";
 
-import { verifyPloverApp } from "@masseater.dev/plover/harness";
+import { verifyPloverApp } from "@r_masseater/plover/harness";
 import { expect, test } from "vite-plus/test";
 
 import { app } from "./app.ts";
@@ -68,10 +68,10 @@ Server code that reads the clock, randomness or the network runs in a unit test 
 
 A Worker that a stack declares with `main`, such as a cron or queue consumer beside the site, is bundled by alchemy without Vite, with its own tree shaking and minification. The site test does not cover it, and a module that throws while loading in that bundle fails only at deploy.
 
-Put a `<entry>.startup.test.ts` next to each such entry. `workerStarts` from `@masseater.dev/plover/worker-startup` bundles the entry the way alchemy deploys it, starts it in Miniflare, and rejects with the runtime's error when it does not start.
+Put a `<entry>.startup.test.ts` next to each such entry. `workerStarts` from `@r_masseater/plover/worker-startup` bundles the entry the way alchemy deploys it, starts it in Miniflare, and rejects with the runtime's error when it does not start.
 
 ```ts
-import { workerStarts } from "@masseater.dev/plover/worker-startup";
+import { workerStarts } from "@r_masseater/plover/worker-startup";
 import { expect, test } from "vite-plus/test";
 
 const BUNDLING = { timeout: 120_000 };

@@ -14,7 +14,7 @@ A setting is read in the stack with `effect/Config`, and Alchemy binds it to the
 
 ## 前提
 
-- <skill:@masseater.dev/plover#declare-plover-stack>
+- <skill:@r_masseater/plover#declare-plover-stack>
 
 ## Bind it in the stack
 

@@ -1,5 +1,5 @@
-import { Notifier, notifierLayer, transactionalNotice } from "@masseater.dev/plover/compliance";
-import type { TransactionalNotice } from "@masseater.dev/plover/compliance";
+import { Notifier, notifierLayer, transactionalNotice } from "@r_masseater/plover/compliance";
+import type { TransactionalNotice } from "@r_masseater/plover/compliance";
 import { Effect, Metric } from "effect";
 
 import { AddTodo, ClearTodos, ListTodos, RemoveTodo, TodoMessage } from "#/todo/index.ts";

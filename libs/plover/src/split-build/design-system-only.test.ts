@@ -71,7 +71,7 @@ test("a control or heading created with createElement fails the build", () =>
 test("parts of the design system, layout elements and elements handed to a kit part pass", () =>
   expect(
     invariantsOf(`
-      import { Button, Dialog, Heading, Stack } from "@masseater.dev/plover/ui";
+      import { Button, Dialog, Heading, Stack } from "@r_masseater/plover/ui";
       Stack(html.section, { gap: "md" }).children(
         Heading(html, { level: 1 }).children(title),
         Button(html, { onPress: Clicked() }).children(label),

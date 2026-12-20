@@ -84,7 +84,7 @@ const TYPESCRIPT = ["**/*.ts", "**/*.tsx"];
 const NODE_MODULES = "**/node_modules/**";
 
 /** @hime5 plover.plugin.imports-plover */
-const IMPORTS_PLOVER = ['"@masseater.dev/plover"', "'@masseater.dev/plover'"];
+const IMPORTS_PLOVER = ['"@r_masseater/plover"', "'@r_masseater/plover'"];
 
 /** @internal */
 export const keys = (): Plugin => ({

@@ -8,7 +8,7 @@
     "#/*": "./src/*"
   },
   "dependencies": {
-    "@masseater.dev/plover": "workspace:*",
+    "@r_masseater/plover": "workspace:*",
     "effect": "catalog:stack"
   },
   "devDependencies": {

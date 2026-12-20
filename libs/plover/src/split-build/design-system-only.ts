@@ -50,7 +50,7 @@ const DOM_LOOK = "plover/design-system-only/dom-look";
 const BUILDER = "html";
 
 /** @hime5 plover.design-system-only.entry */
-const ENTRY = "@masseater.dev/plover/ui";
+const ENTRY = "@r_masseater/plover/ui";
 
 const isBlocked = (source: string): boolean =>
   pipe(
@@ -430,7 +430,7 @@ export const paintsItself = (
 export const designGate: Gate = {
   name: "plover:design-system-only",
   contract:
-    "Pages use only the generated design system of @masseater.dev/plover/ui: no effect/ui/kit import, raw HTML element, .class() or hand-written stylesheet.",
+    "Pages use only the generated design system of @r_masseater/plover/ui: no effect/ui/kit import, raw HTML element, .class() or hand-written stylesheet.",
   reach: "workspace",
   findings: designFindings,
   allowed: (file) =>

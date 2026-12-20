@@ -1,6 +1,6 @@
-import { formatNumber, settled } from "@masseater.dev/plover";
-import { subscribe } from "@masseater.dev/plover/atom";
-import { Button, Heading, Link, Main } from "@masseater.dev/plover/ui";
+import { formatNumber, settled } from "@r_masseater/plover";
+import { subscribe } from "@r_masseater/plover/atom";
+import { Button, Heading, Link, Main } from "@r_masseater/plover/ui";
 import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 import { Html } from "effect/ui/html";
 

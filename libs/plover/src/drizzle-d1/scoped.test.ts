@@ -1,4 +1,4 @@
-import { makeD1 } from "@masseater.dev/d1-test";
+import { makeD1 } from "@r_masseater/d1-test";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import { Array as Arr, Context, Effect, Exit, Layer, MutableRef, Option, Schema } from "effect";
 import { beforeEach, expect, test } from "vite-plus/test";
@@ -28,7 +28,7 @@ const testD1 = makeD1({
 beforeEach(() => Effect.runPromise(testD1.resetDatabase));
 
 class NotesDb extends Context.Service<NotesDb, ScopedD1>()(
-  "@masseater.dev/plover/drizzle-d1/scoped.test/NotesDb",
+  "@r_masseater/plover/drizzle-d1/scoped.test/NotesDb",
 ) {}
 
 const asPerson =

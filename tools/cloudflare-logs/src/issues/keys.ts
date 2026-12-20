@@ -2,7 +2,7 @@ import {
   EXCEPTION_MESSAGE,
   EXCEPTION_STACKTRACE,
   SUPPRESSED_COUNT,
-} from "@masseater.dev/plover/sourcemaps";
+} from "@r_masseater/plover/sourcemaps";
 
 /** @hime5 cloudflare-logs.issues.keys */
 export const KEYS = {

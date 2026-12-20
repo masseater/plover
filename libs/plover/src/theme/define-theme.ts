@@ -144,7 +144,7 @@ export type ThemeSpec<Scheme extends ColorScheme, Tones extends string, Series e
  * @hime5 plover.theme.theme-type-id
  * @internal
  */
-export const ThemeTypeId: unique symbol = Symbol.for("@masseater.dev/plover/Theme");
+export const ThemeTypeId: unique symbol = Symbol.for("@r_masseater/plover/Theme");
 
 /** @stability experimental */
 export interface Theme<Tones extends string = string, Series extends string = string> {

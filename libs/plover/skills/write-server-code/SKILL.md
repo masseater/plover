@@ -1,7 +1,7 @@
 ---
 name: write-server-code
 description: >
-  Use when adding or changing a query or command in a @masseater.dev/plover app: declaring it in a
+  Use when adding or changing a query or command in a @r_masseater/plover app: declaring it in a
   module the browser can import, implementing it with toLayer in a *.server.ts file, giving the
   Worker the services the implementation needs through the layer of server, reading Cloudflare
   bindings, returning typed errors, and choosing between a plain, an infinite, a streaming and a
@@ -24,7 +24,7 @@ Split the work into two files.
 ## Declare it
 
 ```ts no-check
-import { Access, Query } from "@masseater.dev/plover";
+import { Access, Query } from "@r_masseater/plover";
 import { Schema } from "effect";
 
 export class ListTodos extends Query.Service<ListTodos>()({
@@ -52,7 +52,7 @@ Every service runs under limits that `limits` can change: `timeout` (10 seconds,
 A command takes `args`, says whether its change can be undone with `impact`, and lists the queries it invalidates in `invalidates`, and the type check fails without it. A command that changes nothing a query reads says so with `invalidates: () => []`. When it finishes, plover records who called it, its arguments with personal and secret fields redacted, its trace id and whether it succeeded as a `plover.audit` log, and in the audit table of a D1 app. A `"destructive"` command, such as one that deletes, takes a `confirmation: Confirmation` argument, which only `ConfirmDialog` and `UndoNotice` give.
 
 ```ts no-check
-import { Access, Command, Confirmation } from "@masseater.dev/plover";
+import { Access, Command, Confirmation } from "@r_masseater/plover";
 import { Schema } from "effect";
 
 export class AddTodo extends Command.Service<AddTodo>()({

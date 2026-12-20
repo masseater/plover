@@ -1,6 +1,6 @@
 import { sourceContentFor } from "@jridgewell/trace-mapping";
-import { PROBE_SOURCES, firstLine } from "@masseater.dev/plover/sourcemaps";
-import type { Frame, traceMapOf } from "@masseater.dev/plover/sourcemaps";
+import { PROBE_SOURCES, firstLine } from "@r_masseater/plover/sourcemaps";
+import type { Frame, traceMapOf } from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Effect, Option, Record as Rec, Result, String as Str, pipe } from "effect";
 
 import type { Occurrence } from "./occurrences.ts";

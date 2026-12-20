@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { launchedBrowser } from "@masseater.dev/plover/harness";
+import { launchedBrowser } from "@r_masseater/plover/harness";
 import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import { Array as Arr, Effect, FileSystem, Record as Rec, String as Str, pipe } from "effect";
 import type { PlatformError, Scope } from "effect";

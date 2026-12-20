@@ -3,7 +3,7 @@ name: store-data-in-d1
 description: >
   Use when a plover app must store and read relational data in D1: a Japan database in the stack
   with drizzle-kit migrations that Alchemy applies on deploy, drizzle schemas, queries through the
-  Effect adapter of drizzle from @masseater.dev/plover/d1, atomic writes, and a test against a real
+  Effect adapter of drizzle from @r_masseater/plover/d1, atomic writes, and a test against a real
   migrated database.
 ---
 
@@ -11,11 +11,11 @@ description: >
 
 This skill exists to let an AI add a table and read and write it from server code with drizzle's Effect adapter, with migrations that deploy by themselves.
 
-The schema is drizzle, drizzle-kit writes the migrations, and queries run through `drizzle-orm/effect-d1`. `@masseater.dev/plover/d1` builds that database from the D1 binding and adds the atomic write that the adapter lacks. Queries are Effects with `EffectDrizzleQueryError` in the error channel, and each one is a span.
+The schema is drizzle, drizzle-kit writes the migrations, and queries run through `drizzle-orm/effect-d1`. `@r_masseater/plover/d1` builds that database from the D1 binding and adds the atomic write that the adapter lacks. Queries are Effects with `EffectDrizzleQueryError` in the error channel, and each one is a span.
 
 ## 前提
 
-- <skill:@masseater.dev/plover#declare-plover-stack>
+- <skill:@r_masseater/plover#declare-plover-stack>
 
 ## Declare the schema and its migrations
 
@@ -50,8 +50,8 @@ The database goes into the `env` of the website, as the stack skill shows.
 
 ```ts no-check
 import type { D1Database } from "@cloudflare/workers-types";
-import { drizzleD1Layer } from "@masseater.dev/plover/d1";
-import type { D1Drizzle } from "@masseater.dev/plover/d1";
+import { drizzleD1Layer } from "@r_masseater/plover/d1";
+import type { D1Drizzle } from "@r_masseater/plover/d1";
 import { Context, Effect, Layer } from "effect";
 
 import { env } from "#/env/index.server.ts";

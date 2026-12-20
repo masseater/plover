@@ -1,4 +1,4 @@
-import { Access, Command, Confirmation } from "@masseater.dev/plover";
+import { Access, Command, Confirmation } from "@r_masseater/plover";
 import { Schema } from "effect";
 
 import { ListTodos } from "./list-todos.ts";

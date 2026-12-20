@@ -1,4 +1,4 @@
-import { Access, Command } from "@masseater.dev/plover";
+import { Access, Command } from "@r_masseater/plover";
 
 import { FailureMessage } from "./failure-message.ts";
 

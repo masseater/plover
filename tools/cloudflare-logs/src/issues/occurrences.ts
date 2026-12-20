@@ -6,7 +6,7 @@ import {
   NO_TYPE,
   SUPPRESSED_COUNT,
   fingerprintOf,
-} from "@masseater.dev/plover/sourcemaps";
+} from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 
 import { matches, numberAt, stringAt, valueAt } from "./event.ts";

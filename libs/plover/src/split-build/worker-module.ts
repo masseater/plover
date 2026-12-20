@@ -9,10 +9,10 @@ import type { Generated, Sources } from "./source-context.ts";
 import { serviceNameOf } from "./sources.ts";
 
 /** @hime5 plover.worker-module.server-runtime */
-const SERVER_RUNTIME = "@masseater.dev/plover/worker";
+const SERVER_RUNTIME = "@r_masseater/plover/worker";
 
 /** @hime5 plover.worker-module.bridge */
-const BRIDGE = "@masseater.dev/plover/bridge";
+const BRIDGE = "@r_masseater/plover/bridge";
 
 /**
  * @hime5 plover.worker-module.worker-module

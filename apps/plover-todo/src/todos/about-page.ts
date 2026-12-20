@@ -1,5 +1,5 @@
-import { plain } from "@masseater.dev/plover";
-import { Heading, Link, Main } from "@masseater.dev/plover/ui";
+import { plain } from "@r_masseater/plover";
+import { Heading, Link, Main } from "@r_masseater/plover/ui";
 import { Schema } from "effect";
 
 import { messages } from "#/messages.ts";

@@ -88,13 +88,13 @@ const landmarkProblems = (
   return [
     ...problemWhen(
       mains.length !== ONE || named !== ONE,
-      `${page} has ${mains.length.toString()} <main> elements. A page has exactly one, <main id="main">, drawn with Main from @masseater.dev/plover/ui.`,
+      `${page} has ${mains.length.toString()} <main> elements. A page has exactly one, <main id="main">, drawn with Main from @r_masseater/plover/ui.`,
     ),
     ...pipe(
       wide,
       Arr.map(
         (tag) =>
-          `${page} has ${tag} fixed wider than ${NARROWEST_WIDTH.toString()}px, which breaks a 320px wide screen. Size it with the layout parts of @masseater.dev/plover/ui.`,
+          `${page} has ${tag} fixed wider than ${NARROWEST_WIDTH.toString()}px, which breaks a 320px wide screen. Size it with the layout parts of @r_masseater/plover/ui.`,
       ),
     ),
   ];

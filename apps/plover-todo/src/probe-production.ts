@@ -1,4 +1,4 @@
-import { PROBE_HEADER, PROBE_META } from "@masseater.dev/plover/sourcemaps";
+import { PROBE_HEADER, PROBE_META } from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Config, Effect, Redacted, Schema, String as Str, pipe } from "effect";
 import type { Scope } from "effect";
 import { chromium, devices, webkit } from "playwright-core";

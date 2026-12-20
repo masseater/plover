@@ -13,7 +13,7 @@ import type { Tracer } from "effect";
 
 /** @internal */
 export class FailedTrace extends Context.Service<FailedTrace, string>()(
-  "@masseater.dev/plover/server-failures/failed-trace/FailedTrace",
+  "@r_masseater/plover/server-failures/failed-trace/FailedTrace",
 ) {}
 
 /** @hime5 plover.server-failures.failed-trace.traced-values */

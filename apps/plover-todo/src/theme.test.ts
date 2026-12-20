@@ -1,5 +1,5 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import type { Mode } from "@masseater.dev/plover/theme";
+import type { Mode } from "@r_masseater/plover/theme";
 import { Effect } from "effect";
 import type { Browser } from "playwright-core";
 import { expect, test } from "vite-plus/test";

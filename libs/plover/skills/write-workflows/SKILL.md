@@ -15,7 +15,7 @@ A workflow is a series of steps whose results are stored, so a run that is inter
 
 ## 前提
 
-- <skill:@masseater.dev/plover#declare-plover-stack>
+- <skill:@r_masseater/plover#declare-plover-stack>
 
 ## Define it
 

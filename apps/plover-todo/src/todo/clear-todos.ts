@@ -1,4 +1,4 @@
-import { Access, Command, Confirmation } from "@masseater.dev/plover";
+import { Access, Command, Confirmation } from "@r_masseater/plover";
 
 import { ListTodos } from "./list-todos.ts";
 import { TodoMessage } from "./todo-message.ts";

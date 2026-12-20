@@ -1,4 +1,4 @@
-import type { Frame } from "@masseater.dev/plover/sourcemaps";
+import type { Frame } from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Effect, Option, Record as Rec, Result, pipe } from "effect";
 
 import type { TimeRange } from "#/window/index.ts";

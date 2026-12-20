@@ -1,4 +1,4 @@
-import { Access, Query } from "@masseater.dev/plover";
+import { Access, Query } from "@r_masseater/plover";
 import { Schema } from "effect";
 
 /** @stability experimental */

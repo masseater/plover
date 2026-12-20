@@ -1,5 +1,5 @@
-import { contextOf, firstLine } from "@masseater.dev/plover/sourcemaps";
-import type { Context, Frame } from "@masseater.dev/plover/sourcemaps";
+import { contextOf, firstLine } from "@r_masseater/plover/sourcemaps";
+import type { Context, Frame } from "@r_masseater/plover/sourcemaps";
 import {
   Array as Arr,
   Hash,

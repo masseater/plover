@@ -1,5 +1,5 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { plover } from "@masseater.dev/plover/vite";
+import { plover } from "@r_masseater/plover/vite";
 import { clearTelemetry, receivedLogs } from "@r_masseater/workers-otel/vitest-otlp";
 import type { ReceivedLogRecord } from "@r_masseater/workers-otel/vitest-otlp";
 import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";

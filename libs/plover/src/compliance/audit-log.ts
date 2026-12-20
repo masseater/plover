@@ -25,7 +25,7 @@ const nowhere = (): Effect.Effect<void> => Effect.void;
  * @stability experimental
  */
 export const AuditSink = Context.Reference<(entry: AuditEntry) => Effect.Effect<void>>(
-  "@masseater.dev/plover/compliance/audit-log/AuditSink",
+  "@r_masseater/plover/compliance/audit-log/AuditSink",
   { defaultValue: (): typeof nowhere => nowhere },
 );
 

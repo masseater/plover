@@ -1,4 +1,4 @@
-import { server } from "@masseater.dev/plover/worker";
+import { server } from "@r_masseater/plover/worker";
 import { Layer } from "effect";
 
 import { todoStoreLayer } from "./todo-store.ts";

@@ -1,5 +1,5 @@
-import { page, pages, verbatim } from "@masseater.dev/plover";
-import { Heading, Main } from "@masseater.dev/plover/ui";
+import { page, pages, verbatim } from "@r_masseater/plover";
+import { Heading, Main } from "@r_masseater/plover/ui";
 
 import { TodoRoute } from "#/config/index.ts";
 import { messages } from "#/messages.ts";

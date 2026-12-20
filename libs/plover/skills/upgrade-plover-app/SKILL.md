@@ -15,7 +15,7 @@ The owner is the only user and maintainer of plover, and every app that uses it 
 
 ## 前提
 
-- <skill:@masseater.dev/plover#discover-plover>
+- <skill:@r_masseater/plover#discover-plover>
 
 ## Move an app
 
@@ -25,7 +25,7 @@ The build is the check. A changed name or shape of a public entry fails the buil
 
 ## Find every app that uses plover
 
-Search the workspaces for the dependency on `@masseater.dev/plover`. Move all of them in the change that breaks the API, or open one change for each app and stack them, so main never holds an app that cannot build.
+Search the workspaces for the dependency on `@r_masseater/plover`. Move all of them in the change that breaks the API, or open one change for each app and stack them, so main never holds an app that cannot build.
 
 ## Record a breaking change
 

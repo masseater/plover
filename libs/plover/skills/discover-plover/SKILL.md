@@ -32,7 +32,7 @@ A full-stack Effect app on Workers needs a lot of plumbing. plover writes or enf
 - **Cloudflare's pitfalls are handled.** The build fails on any output Cloudflare would reject or misread, such as too many or too large assets, a Worker over 64 MiB, or `_headers` rules whose values Cloudflare would join. A tab open across a deploy gets 404 for a deleted asset instead of HTML. Dev, prerender and production share one compatibility date.
 - **Failures do not leak.** An unexpected failure in a server implementation is logged on the Worker, and the browser only sees `Internal server error`. A typed failure that the declaration names reaches the browser as the same typed value.
 - **Every screen is ready for another language.** Text comes from a typed catalog, numbers, money, dates and lists from `Intl`, and data through `verbatim`. The build fails on a string literal shown as text, on a page that shows untranslated text in the `x-pseudo` locale, and on CSS that names left or right instead of start or end.
-- **Every screen shares one design system.** The app sets its colors, fonts, radius and density once in `src/theme.ts`, and the build fails when a text, control or chart color falls below the WCAG 2.2 AA contrast. Screens are drawn only with the layout, text, control, table, sidebar and chart parts of `@masseater.dev/plover/ui`, and the build fails on a bare HTML control, a class name, an inline style or a style sheet, so no app drifts from the theme.
+- **Every screen shares one design system.** The app sets its colors, fonts, radius and density once in `src/theme.ts`, and the build fails when a text, control or chart color falls below the WCAG 2.2 AA contrast. Screens are drawn only with the layout, text, control, table, sidebar and chart parts of `@r_masseater/plover/ui`, and the build fails on a bare HTML control, a class name, an inline style or a style sheet, so no app drifts from the theme.
 - **Every app is checked against every state.** App code reads time, randomness and the network only through Effect, so a seed replays a run. `verifyPloverApp` builds the app, calls every service as a visitor, from another site and with broken and generated input, and opens every screen in each locale, color scheme and loading state; a failure prints the seed that replays it. Every check names its invariant, place, contract and a fix in one JSON line, and the build writes the routes, services, tables, outside services and flags to `dist/plover-graph.json`.
 - **Everything is measured with no code.** The Worker and the browser record OpenTelemetry traces and logs by themselves. A click and the Worker's work for it share one trace.
 - **The dev loop follows the files.** Adding, changing or removing a `*.server.ts` file regenerates the registry and reloads the page.
@@ -71,14 +71,14 @@ What plover itself provides:
 - A build check of every Cloudflare limit, of the layout shift and first image of each page, and 404 for missing assets.
 - A ledger of published routes with 308 redirects and 410 for retired ones, JSON-LD, an OGP image of each prerendered page, `llms.txt`, and WebMCP tools for browser agents.
 - An audit entry for every command, a D1 cap of statements per call, a lifecycle of each person's data with export and erasure, a list of the outside services the app sends data to, notices that cannot leave a non-production Worker, and feature flags that fail the build after they expire.
-- One compatibility date for dev, prerender and production, from `@masseater.dev/plover/stack`.
+- One compatibility date for dev, prerender and production, from `@r_masseater/plover/stack`.
 - Generated registry and types in `generated/plover.ts`.
 - The app as an Alchemy Worker, with a dev server and a backend-only form that has no pages.
 - HTTP routes on the `effect/http` router, passed as `http` to `server`, beside the pages and the derived routes.
 - Atoms from `effect/reactivity` with one registry and one `Reactivity` shared with the query cache.
 - Automatic tracing of the browser and the Worker, linked into one trace.
 - An end-to-end test of the sample app on Miniflare and Chrome.
-- A seeded oracle, `verifyPloverApp`, run by every app with pages, with a seeded clock, time zone, `Random` and a faulty HTTP client for unit tests, from `@masseater.dev/plover/harness`.
+- A seeded oracle, `verifyPloverApp`, run by every app with pages, with a seeded clock, time zone, `Random` and a faulty HTTP client for unit tests, from `@r_masseater/plover/harness`.
 - An app graph in `dist/plover-graph.json` and build failures as JSON lines.
 
 What the skills teach with the official modules, used directly:

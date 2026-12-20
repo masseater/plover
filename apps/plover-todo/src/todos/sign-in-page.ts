@@ -1,6 +1,6 @@
-import { plain } from "@masseater.dev/plover";
-import { LoginButton, MagicLinkLogin } from "@masseater.dev/plover/login";
-import { Heading, Main } from "@masseater.dev/plover/ui";
+import { plain } from "@r_masseater/plover";
+import { LoginButton, MagicLinkLogin } from "@r_masseater/plover/login";
+import { Heading, Main } from "@r_masseater/plover/ui";
 import { Schema } from "effect";
 
 import { messages } from "#/messages.ts";

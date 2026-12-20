@@ -1,5 +1,5 @@
-import { formatNumber, shown } from "@masseater.dev/plover";
-import { Heading, Main } from "@masseater.dev/plover/ui";
+import { formatNumber, shown } from "@r_masseater/plover";
+import { Heading, Main } from "@r_masseater/plover/ui";
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 

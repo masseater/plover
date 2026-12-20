@@ -16,7 +16,7 @@ This takes an app from an empty directory to a built Worker. Create it in `apps/
   "type": "module",
   "imports": { "#/*": "./src/*" },
   "dependencies": {
-    "@masseater.dev/plover": "workspace:*",
+    "@r_masseater/plover": "workspace:*",
     "effect": "catalog:stack"
   },
   "devDependencies": {
@@ -33,7 +33,7 @@ Run `vp install` after adding the directory.
 ## Create vite.config.ts
 
 ```ts no-check
-import { plover } from "@masseater.dev/plover/vite";
+import { plover } from "@r_masseater/plover/vite";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({ plugins: [plover()] });
@@ -64,8 +64,8 @@ Create `src/<name>.server.ts` that implements each declaration with `toLayer`, a
 `src/app.ts` names a page component for every route and what only the app can decide: the site, the 404 page and whether the app is public.
 
 ```ts no-check
-import { page, pages, verbatim } from "@masseater.dev/plover";
-import { NotFoundHeading } from "@masseater.dev/plover/ui";
+import { page, pages, verbatim } from "@r_masseater/plover";
+import { NotFoundHeading } from "@r_masseater/plover/ui";
 
 import { AppRoute, messages } from "#/config/index.ts";
 import { HomePage } from "#/pages/home/index.ts";
@@ -101,14 +101,14 @@ Every text a page shows comes from the app's catalog, `defineMessages({ locales:
 
 Draw the icon as `src/icon.svg`. plover makes the favicon, the touch icon and the manifest icons from it.
 
-Write the theme as `src/theme.ts` with `export const theme = defineTheme({ colorScheme: "light", light: { background, foreground, card, popover, primary, ... } })` from `@masseater.dev/plover/theme`, colors made with `oklch(l, c, h)`, and pass it to `pages()` as `theme`. Draw every screen with the parts of `@masseater.dev/plover/ui`; the app has no style sheet.
+Write the theme as `src/theme.ts` with `export const theme = defineTheme({ colorScheme: "light", light: { background, foreground, card, popover, primary, ... } })` from `@r_masseater/plover/theme`, colors made with `oklch(l, c, h)`, and pass it to `pages()` as `theme`. Draw every screen with the parts of `@r_masseater/plover/ui`; the app has no style sheet.
 
 ## Create the server entry when it is needed
 
 When a server file requires a service, or the app serves HTTP routes, `src/entry.server.ts` exports the Worker.
 
 ```ts no-check
-import { server } from "@masseater.dev/plover/worker";
+import { server } from "@r_masseater/plover/worker";
 
 import { TodoStore } from "#/store/index.server.ts";
 

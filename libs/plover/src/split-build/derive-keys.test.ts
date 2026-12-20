@@ -12,7 +12,7 @@ const derived = (lines: readonly string[]): Effect.Effect<Option.Option<string>>
   );
 
 /** @hime5 plover.derive-keys.test.plover */
-const PLOVER = 'import { Command, Query } from "@masseater.dev/plover";';
+const PLOVER = 'import { Command, Query } from "@r_masseater/plover";';
 
 test("a query declared without a key gets its class name as the key", () =>
   Effect.gen(function* named() {
@@ -72,7 +72,7 @@ test("a command declared without options gets its class name as the only argumen
 test("a renamed import of plover's Query is followed", () =>
   Effect.gen(function* renamed() {
     const code = yield* derived([
-      'import { Query as Remote } from "@masseater.dev/plover";',
+      'import { Query as Remote } from "@r_masseater/plover";',
       "// 日本語のコメントの後でも位置がずれない",
       "export class ReadMemo extends Remote.Service<ReadMemo>()({ success }) {}",
     ]);

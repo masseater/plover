@@ -3,7 +3,7 @@ name: use-atoms
 description: >
   Use when a plover app needs browser state that components read and commands write, state derived
   from query results, or an atom that runs an effect: atoms from effect/reactivity, subscribe from
-  @masseater.dev/plover/atom, and the AtomRegistry and Reactivity that plover already provides.
+  @r_masseater/plover/atom, and the AtomRegistry and Reactivity that plover already provides.
 ---
 
 # use-atoms
@@ -16,11 +16,11 @@ plover provides one `AtomRegistry` and one `Reactivity` in the browser and in th
 
 ## 前提
 
-- <skill:@masseater.dev/plover#write-server-code>
+- <skill:@r_masseater/plover#write-server-code>
 
 ## Read an atom in a component
 
-Return `subscribe(atom, "name", toMessage)` from `@masseater.dev/plover/atom` in `subscriptions`. It sends the current value first and every change after it as a message. A subscription never runs on the server, so atoms hold browser state.
+Return `subscribe(atom, "name", toMessage)` from `@r_masseater/plover/atom` in `subscriptions`. It sends the current value first and every change after it as a message. A subscription never runs on the server, so atoms hold browser state.
 
 ## Write an atom in a command
 

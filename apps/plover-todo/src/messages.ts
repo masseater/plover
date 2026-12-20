@@ -1,4 +1,4 @@
-import { defineMessages, msg } from "@masseater.dev/plover";
+import { defineMessages, msg } from "@r_masseater/plover";
 
 /**
  * @hime5 plover-todo.messages.messages

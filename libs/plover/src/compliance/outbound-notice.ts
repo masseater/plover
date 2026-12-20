@@ -66,7 +66,7 @@ export type SendNotice = (notice: Notice) => Effect.Effect<void>;
 
 /** @stability experimental */
 export class Notifier extends Context.Service<Notifier, SendNotice>()(
-  "@masseater.dev/plover/compliance/outbound-notice/Notifier",
+  "@r_masseater/plover/compliance/outbound-notice/Notifier",
 ) {}
 
 /** @hime5 plover.outbound-notice.delivery */
