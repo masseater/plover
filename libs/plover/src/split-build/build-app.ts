@@ -54,7 +54,10 @@ export const appConfig = (config: UserConfig): UserConfig => {
         optimizeDeps: { rolldownOptions: { transform: { define: { [RUNTIME_FLAG]: "true" } } } },
         build: {
           emitAssets: false,
-          rolldownOptions: { input: { index: WORKER_ENTRY }, output: { sourcemapPathTransform } },
+          rolldownOptions: {
+            input: { index: WORKER_ENTRY },
+            output: { sourcemapPathTransform, strictExecutionOrder: true },
+          },
         },
       },
     },
