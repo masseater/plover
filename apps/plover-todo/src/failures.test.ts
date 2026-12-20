@@ -37,6 +37,7 @@ const {
   logged,
   once,
   open,
+  respondedWith,
   summarized,
   thrown,
   visit,
@@ -264,6 +265,9 @@ const started = (
     return { miniflare, modules: modulesOf(app) };
   });
 
+/** @hime5 plover-todo.failures.test.http-defect */
+const HTTP_DEFECT = 500;
+
 /** @hime5 plover-todo.failures.test.attempts */
 const ATTEMPTS = 4;
 
@@ -277,7 +281,7 @@ const EVERYWHERE: readonly Step[] = [
   leave(summarized),
   ...once("#die", logged("the browser command died")),
   ...once("#explode", answered("_api/Explode")),
-  ...once("#collapse", answered("_api/Collapse")),
+  ...once("#collapse", answered("_api/Collapse"), respondedWith("_api/Fragile", HTTP_DEFECT)),
   {
     kind: "answer",
     pattern: "**/_api/Ping",

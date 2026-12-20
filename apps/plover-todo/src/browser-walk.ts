@@ -64,6 +64,17 @@ export const answered =
       return Effect.sync(() => page.off("requestfinished", onFinished));
     });
 
+export const respondedWith =
+  (suffix: string, status: number): Outcome =>
+  (page) =>
+    Effect.promise(() =>
+      page.waitForResponse(
+        (response) =>
+          Str.endsWith(suffix)(new URL(response.url()).pathname) && response.status() === status,
+        { timeout: 0 },
+      ),
+    );
+
 export const logged =
   (text: string): Outcome =>
   (page) =>
