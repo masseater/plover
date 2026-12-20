@@ -1,10 +1,10 @@
-import { env } from "cloudflare:workers";
 import { Array as Arr, Effect, Record as Rec, pipe } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 
 import { base } from "#/remotes/index.ts";
 
 import { readinessOf } from "./readiness-probes.ts";
+import { workerEnv } from "./worker-env.ts";
 
 /** @hime5 plover.readiness.ready */
 const READY = 200;
@@ -35,7 +35,7 @@ const verdictOf = (bindings: Readonly<Record<string, boolean>>): Verdict => {
 export const readyRoute: HttpRouter.Route = HttpRouter.route(
   "GET",
   `${base}_ready`,
-  readinessOf({ ...env }).pipe(
+  Effect.suspend(() => readinessOf({ ...workerEnv() })).pipe(
     Effect.flatMap((bindings) => {
       const { status, state } = verdictOf(bindings);
       return HttpServerResponse.json({ status: state, bindings }, { status, headers: NO_STORE });

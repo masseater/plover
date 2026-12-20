@@ -1,4 +1,3 @@
-import { env } from "cloudflare:workers";
 import { Boolean as Bool, Effect, Layer, Option, Schema, String as Str } from "effect";
 import {
   HttpClientError,
@@ -15,6 +14,7 @@ import { PloverProbeDefect } from "#/server-failures/index.ts";
 import { PROBE_HEADER, PROBE_META } from "#/source-maps/index.ts";
 
 import { INTERNAL, hideDefects } from "./defects.ts";
+import { workerEnv } from "./worker-env.ts";
 
 /**
  * @hime5 plover.probe.secret-binding
@@ -46,7 +46,7 @@ const isProbe: Effect.Effect<boolean, never, HttpServerRequest.HttpServerRequest
   function* probe() {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const header = Option.fromNullishOr(request.headers[PROBE_HEADER]);
-    const bindings = secretOf(env);
+    const bindings = secretOf(workerEnv());
     if (Option.isNone(header) || Option.isNone(bindings)) {
       return false;
     }

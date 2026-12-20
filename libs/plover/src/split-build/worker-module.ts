@@ -61,9 +61,11 @@ export const workerModule = ({ entry, server, bridge, service, stage }: WorkerMo
   ).pipe(
     Effect.map(({ app, runtime, name, phase }) =>
       lines([
-        'import { WorkerEntrypoint } from "cloudflare:workers";',
+        'import { WorkerEntrypoint, env } from "cloudflare:workers";',
         `import { makeWorkerBridge } from "${ALCHEMY_BRIDGE}";`,
-        `import { loadedOnFirstRequest } from ${runtime};`,
+        `import { installWorkerEnv, loadedOnFirstRequest } from ${runtime};`,
+        "",
+        "installWorkerEnv(env);",
         "",
         ...app,
         "",

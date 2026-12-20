@@ -5,13 +5,14 @@ import {
   withTailSampling,
 } from "@r_masseater/workers-otel/workers-tracing/effect";
 import type { WideEvent } from "@r_masseater/workers-otel/workers-tracing/effect";
-import { env } from "cloudflare:workers";
 import { Clock, Effect, Exit, Option, Predicate, Schema } from "effect";
 import type { Scope } from "effect";
 import { HttpServerRequest } from "effect/http";
 import type { HttpServerError, HttpServerResponse } from "effect/http";
 
 import { service } from "#/remotes/index.ts";
+
+import { workerEnv } from "./worker-env.ts";
 
 /** @hime5 plover.request-metrics.http-internal-error */
 const HTTP_INTERNAL_ERROR = 500;
@@ -33,7 +34,7 @@ const MetricsEnv = Schema.Struct({ REQUEST_METRICS: AnalyticsDataset });
 const decodeMetricsEnv = Schema.decodeUnknownOption(MetricsEnv);
 
 const requestMetricsDataset = (): Option.Option<AnalyticsEngineDatasetLike> =>
-  decodeMetricsEnv(env).pipe(Option.map(({ REQUEST_METRICS }) => REQUEST_METRICS));
+  decodeMetricsEnv(workerEnv()).pipe(Option.map(({ REQUEST_METRICS }) => REQUEST_METRICS));
 
 const routeOf = (request: HttpServerRequest.HttpServerRequest): string =>
   Option.match(HttpServerRequest.toURL(request), {

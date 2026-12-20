@@ -2,7 +2,6 @@ import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import type { Auth } from "better-auth";
 import { magicLink } from "better-auth/plugins/magic-link";
-import { env } from "cloudflare:workers";
 import {
   Array as Arr,
   Effect,
@@ -16,6 +15,8 @@ import {
 
 import { authPath } from "#/config/index.ts";
 import { base, service } from "#/remotes/index.ts";
+
+import { workerEnv } from "./worker-env.ts";
 
 /** @hime5 plover.login-auth.client-ip-header */
 const CLIENT_IP_HEADER = "cf-connecting-ip";
@@ -113,8 +114,9 @@ const settingsFrom = (bindings: typeof Bindings.Type): LoginSettings => ({
  * @hime5 plover.login-auth.login-settings
  * @internal
  */
-export const loginSettings: Effect.Effect<Option.Option<LoginSettings>> =
-  Schema.decodeUnknownEffect(Bindings)(env).pipe(Effect.map(settingsFrom), Effect.option);
+export const loginSettings: Effect.Effect<Option.Option<LoginSettings>> = Effect.suspend(() =>
+  Schema.decodeUnknownEffect(Bindings)(workerEnv()),
+).pipe(Effect.map(settingsFrom), Effect.option);
 
 const linkText = (url: string): string =>
   `Open this link within ${LINK_MINUTES} minutes to sign in:\n\n${url}\n\nIf you did not ask for it, ignore this email.`;
