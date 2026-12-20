@@ -15,8 +15,7 @@ import {
 
 import { authPath } from "#/config/index.ts";
 import { base, service } from "#/remotes/index.ts";
-
-import { workerEnv } from "./worker-env.ts";
+import { workerEnv } from "#/worker-env.ts";
 
 /** @hime5 plover.login-auth.client-ip-header */
 const CLIENT_IP_HEADER = "cf-connecting-ip";

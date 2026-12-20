@@ -2,9 +2,9 @@ import { Array as Arr, Effect, Record as Rec, pipe } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 
 import { base } from "#/remotes/index.ts";
+import { workerEnv } from "#/worker-env.ts";
 
 import { readinessOf } from "./readiness-probes.ts";
-import { workerEnv } from "./worker-env.ts";
 
 /** @hime5 plover.readiness.ready */
 const READY = 200;

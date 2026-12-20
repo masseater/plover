@@ -12,9 +12,9 @@ import { template } from "#/implementations/index.ts";
 import { base } from "#/remotes/index.ts";
 import { PloverProbeDefect } from "#/server-failures/index.ts";
 import { PROBE_HEADER, PROBE_META } from "#/source-maps/index.ts";
+import { workerEnv } from "#/worker-env.ts";
 
 import { INTERNAL, hideDefects } from "./defects.ts";
-import { workerEnv } from "./worker-env.ts";
 
 /**
  * @hime5 plover.probe.secret-binding

@@ -11,8 +11,7 @@ import { HttpServerRequest } from "effect/http";
 import type { HttpServerError, HttpServerResponse } from "effect/http";
 
 import { service } from "#/remotes/index.ts";
-
-import { workerEnv } from "./worker-env.ts";
+import { workerEnv } from "#/worker-env.ts";
 
 /** @hime5 plover.request-metrics.http-internal-error */
 const HTTP_INTERNAL_ERROR = 500;
