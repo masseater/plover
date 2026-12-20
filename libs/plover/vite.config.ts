@@ -48,6 +48,7 @@ export default defineConfig({
   run: {
     tasks: {
       build: { command: "vp pack", cache: LOCKED },
+      test: { command: "vp test run", cache: LOCKED },
       verify: { command: [], dependsOn: ["browser-imports"] },
       "browser-imports": { command: "node bin/check-browser-imports.ts", cache: false },
     },
