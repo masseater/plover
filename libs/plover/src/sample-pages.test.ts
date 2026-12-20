@@ -1,7 +1,7 @@
 import { Array as Arr, Option } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { sampleOf, sampledPages } from "./sample-pages.ts";
+import { sampleOf, sampledPages, visitedPages } from "./sample-pages.ts";
 
 /** @hime5 plover.sample-pages.test.routes */
 const ROUTES = ["/", "/songs/new", "/songs/:id", "/people/:id/videos"];
@@ -22,6 +22,9 @@ const SONGS = ["/songs/1", "/songs/2", "/songs/3"];
 
 /** @hime5 plover.sample-pages.test.seed */
 const SEED = 42;
+
+/** @hime5 plover.sample-pages.test.negative-seed */
+const NEGATIVE_SEED = -1_057_543_804;
 
 const sampleFor = sampleOf(ROUTES, SEED)(PAGES);
 
@@ -45,3 +48,12 @@ test("a route with parameters stands for a page it matches, and a route without 
   expect(Option.exists(sampleFor("/songs/:id"), (page) => Arr.contains(SONGS, page))).toBe(true);
   expect(sampleOf(ROUTES, SEED)(["/"])("/songs/:id")).toStrictEqual(Option.none());
 });
+
+test.each([SEED, NEGATIVE_SEED])(
+  "the oracle visits each route without parameters and the pages the sample build prerenders, with seed %i",
+  (seed) => {
+    expect(new Set(visitedPages(ROUTES, seed)(SONGS))).toStrictEqual(
+      new Set(["/", "/songs/new", ...sampledPages(ROUTES, seed)(SONGS)]),
+    );
+  },
+);

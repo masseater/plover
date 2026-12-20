@@ -4,7 +4,7 @@ import type { Browser, BrowserContext, Page, Route } from "playwright-core";
 import type { AppGraphOf } from "#/app-graph.ts";
 import { PSEUDO_LOCALE } from "#/i18n/index.ts";
 import { LIVE_MARKER } from "#/live-marker.ts";
-import { sampleOf } from "#/sample-pages.ts";
+import { visitedPages } from "#/sample-pages.ts";
 import { accessibilityProblems, checkedPage, untranslatedIn } from "#/split-build/index.ts";
 import type { Check } from "#/split-build/index.ts";
 
@@ -33,6 +33,7 @@ interface Seen {
   readonly errors: readonly string[];
   readonly violations: readonly string[];
   readonly overflowing: string;
+  readonly unsettled: readonly string[];
 }
 
 /** @hime5 plover.harness.ui-oracle.narrowest */
@@ -102,6 +103,13 @@ const PAGE_CHECK: Check = {
   fix: "Give the route a head in the app's pages",
 };
 
+/** @hime5 plover.harness.ui-oracle.live-check */
+const LIVE_CHECK: Check = {
+  invariantId: "plover:oracle/live",
+  contract: "Every screen hydrates, and stops showing aria-busy once its data has loaded or failed",
+  fix: "Draw each query with shown, which renders its loading and failed states",
+};
+
 /** @hime5 plover.harness.ui-oracle.untranslated-check */
 const UNTRANSLATED_CHECK: Check = {
   invariantId: "plover:oracle/untranslated",
@@ -121,19 +129,34 @@ const failed = (route: Route): Promise<void> =>
     body: FAILED_BODY,
   });
 
-const live = (page: Page): Effect.Effect<void> =>
-  Effect.promise(() => page.waitForSelector(`html[${LIVE_MARKER}]`, { state: "attached" })).pipe(
-    Effect.asVoid,
-  );
+/** @hime5 plover.harness.ui-oracle.wait */
+interface Wait {
+  readonly until: (page: Page) => Promise<unknown>;
+  readonly problem: string;
+}
 
-/** @hime5 plover.harness.ui-oracle.busy */
-const BUSY = '[aria-busy="true"]';
+/** @hime5 plover.harness.ui-oracle.live-wait */
+const LIVE_WAIT: Wait = {
+  until: (page) => page.waitForSelector(`html[${LIVE_MARKER}]`, { state: "attached" }),
+  problem: "never finished hydrating",
+};
 
-const done = (page: Page): Effect.Effect<void> =>
-  live(page).pipe(
-    Effect.andThen(Effect.promise(() => page.waitForSelector(BUSY, { state: "detached" }))),
-    Effect.asVoid,
-  );
+/** @hime5 plover.harness.ui-oracle.busy-wait */
+const BUSY_WAIT: Wait = {
+  until: (page) => page.waitForSelector('[aria-busy="true"]', { state: "detached" }),
+  problem: "still shows aria-busy",
+};
+
+const waited =
+  (wait: Wait) =>
+  (page: Page): Effect.Effect<void, string> =>
+    Effect.tryPromise({
+      try: () => wait.until(page),
+      catch: () => wait.problem,
+    }).pipe(Effect.asVoid);
+
+const done = (page: Page): Effect.Effect<void, string> =>
+  waited(LIVE_WAIT)(page).pipe(Effect.andThen(waited(BUSY_WAIT)(page)));
 
 /** @hime5 plover.harness.ui-oracle.routed */
 const ROUTED: Readonly<Record<State, (page: Page) => Effect.Effect<void>>> = {
@@ -143,9 +166,9 @@ const ROUTED: Readonly<Record<State, (page: Page) => Effect.Effect<void>>> = {
 };
 
 /** @hime5 plover.harness.ui-oracle.settled */
-const SETTLED: Readonly<Record<State, (page: Page) => Effect.Effect<void>>> = {
+const SETTLED: Readonly<Record<State, (page: Page) => Effect.Effect<void, string>>> = {
   ready: done,
-  loading: live,
+  loading: waited(LIVE_WAIT),
   failed: done,
 };
 
@@ -174,20 +197,26 @@ const seenIn = (context: BrowserContext, origin: URL, cell: Cell): Effect.Effect
     yield* Effect.promise(() => page.addInitScript(COLLECT_VIOLATIONS));
     yield* ROUTED[cell.state](page);
     yield* Effect.promise(() => page.goto(urlOf(origin, cell), { waitUntil: "domcontentloaded" }));
-    yield* SETTLED[cell.state](page);
+    const unsettled = yield* SETTLED[cell.state](page).pipe(
+      Effect.match({ onFailure: Arr.of, onSuccess: (): readonly string[] => [] }),
+    );
     const html = yield* Effect.promise(() => page.content());
     const violations = yield* Effect.promise((): Promise<readonly string[]> =>
       page.evaluate(READ_VIOLATIONS),
     );
     const overflowing = yield* Effect.promise((): Promise<string> => page.evaluate(READ_OVERFLOW));
     yield* Effect.promise(() => page.close());
-    return { html, errors, violations, overflowing };
+    return { html, errors, violations, overflowing, unsettled };
   });
 
 const labelOf = (cell: Cell): string =>
   `${cell.path}?lang=${cell.lang} [${cell.scheme}, ${cell.state}]`;
 
 const browserFindings = (label: string, seen: Seen): readonly Finding[] => [
+  ...pipe(
+    seen.unsettled,
+    Arr.map((problem) => findingOf(LIVE_CHECK, label)(`${label} ${problem}`)),
+  ),
   ...pipe(seen.errors, Arr.map(findingOf(PAGE_ERROR_CHECK, label))),
   ...pipe(seen.violations, Arr.map(findingOf(CSP_CHECK, label))),
   ...pipe(
@@ -227,7 +256,6 @@ type App = AppGraphOf["apps"][number];
 interface Site {
   readonly app: App;
   readonly staticPages: ReadonlySet<string>;
-  readonly seed: number;
 }
 
 const routesOf = (app: App): readonly string[] =>
@@ -236,16 +264,6 @@ const routesOf = (app: App): readonly string[] =>
     Arr.map(({ path }) => path),
     Arr.filter((path) => !Str.includes("*")(path)),
   );
-
-const pathsOf = ({ app, staticPages, seed }: Site): readonly string[] => {
-  const routes = routesOf(app);
-  const literal = pipe(
-    routes,
-    Arr.filter((route) => !Str.includes(":")(route)),
-  );
-  const pages = [...literal, ...app.prerendered, ...staticPages];
-  return pipe(routes, Arr.map(sampleOf(routes, seed)(pages)), Arr.getSomes);
-};
 
 const langsOf = ({ app, staticPages }: Site, path: string): readonly string[] => {
   if (staticPages.has(path)) {
@@ -274,10 +292,11 @@ const variantsOf =
 
 const cellsOf =
   (staticPages: ReadonlySet<string>, seed: number) =>
-  (app: App): readonly Cell[] => {
-    const site = { app, staticPages, seed };
-    return Arr.flatMap(pathsOf(site), variantsOf(site));
-  };
+  (app: App): readonly Cell[] =>
+    Arr.flatMap(
+      visitedPages(routesOf(app), seed)(app.prerendered),
+      variantsOf({ app, staticPages }),
+    );
 
 const underBase =
   (base: string) =>

@@ -68,3 +68,18 @@ export const sampledPages =
       Arr.getSomes,
     );
   };
+
+/** @internal */
+export const visitedPages =
+  (routes: readonly string[], seed: number) =>
+  (prerendered: readonly string[]): readonly string[] => {
+    const literal = pipe(
+      routes,
+      Arr.filter((route) => !Str.includes(":")(route)),
+    );
+    return pipe(
+      routes,
+      Arr.map(sampleOf(routes, seed)([...literal, ...prerendered])),
+      Arr.getSomes,
+    );
+  };
