@@ -60,4 +60,4 @@ Test the handler as an Effect with its dependencies provided, and read the stack
 
 A handler has the Worker's limits. Hand the job to a queue or a workflow.
 
-This skill describes [`apps/task-cache/alchemy.run.ts`](../../../../apps/task-cache/alchemy.run.ts).
+This skill describes [`apps/task-cache/alchemy.run.ts`](https://github.com/masseater/masseater.dev/blob/74a5ed875108405b010fa2ba365c75d3d11cba91/apps/task-cache/alchemy.run.ts).

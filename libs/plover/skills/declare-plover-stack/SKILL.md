@@ -92,4 +92,4 @@ A binding exists only while a request runs. Read it inside a layer or an effect 
 
 Alchemy generates the Worker's configuration from the stack. A `wrangler` file is a second source of truth.
 
-This skill describes [`apps/portfolio/alchemy.run.ts`](../../../../apps/portfolio/alchemy.run.ts) and [`infra/cloudflare-account/AGENTS.md`](../../../../infra/cloudflare-account/AGENTS.md).
+This skill describes [`apps/portfolio/alchemy.run.ts`](https://github.com/masseater/masseater.dev/blob/74a5ed875108405b010fa2ba365c75d3d11cba91/apps/portfolio/alchemy.run.ts) and [`infra/cloudflare-account/AGENTS.md`](https://github.com/masseater/masseater.dev/blob/74a5ed875108405b010fa2ba365c75d3d11cba91/infra/cloudflare-account/AGENTS.md).

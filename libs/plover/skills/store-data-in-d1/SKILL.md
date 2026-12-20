@@ -146,4 +146,4 @@ A bare `D1.Database` is placed by Cloudflare. Use `japanDatabase`.
 
 `db.transaction` does not work on D1. Use `atomically`.
 
-This skill describes [`src/drizzle-d1`](../../src/drizzle-d1), [`infra/cloudflare-account/src/relocate-database`](../../../../infra/cloudflare-account/src/relocate-database) and [`libs/d1-test/AGENTS.md`](../../../d1-test/AGENTS.md).
+This skill describes [`src/drizzle-d1`](../../src/drizzle-d1), [`infra/cloudflare-account/src/relocate-database`](https://github.com/masseater/masseater.dev/tree/74a5ed875108405b010fa2ba365c75d3d11cba91/infra/cloudflare-account/src/relocate-database) and [`libs/d1-test/AGENTS.md`](../../../d1-test/AGENTS.md).

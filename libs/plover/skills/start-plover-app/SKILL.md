@@ -23,7 +23,7 @@ A plover app is a Vite project with a few file conventions. plover generates the
 | File                                       | Holds                                                                                                         |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
 | `package.json`                             | The `name`, which becomes the `service.name` of every span and log                                            |
-| `vite.config.ts`                           | `plugins: [plover()]` from `@r_masseater/plover/vite`                                                       |
+| `vite.config.ts`                           | `plugins: [plover()]` from `@r_masseater/plover/vite`                                                         |
 | A shared route module                      | The `Route.union` of the pages                                                                                |
 | Modules under `src/entities/<name>/model/` | The declarations of queries and commands                                                                      |
 | Modules under `src/pages/<name>/`          | The screens                                                                                                   |
