@@ -42,9 +42,9 @@ catalog:
   "@opentelemetry/sdk-logs": 3.2.0
   "@opentelemetry/sdk-trace": 3.2.0
   "@paper-design/shaders": 0.0.84
-  "@r_masseater/msch": 0.195.0
-  "@r_masseater/node-repo": 0.17.0
-  "@r_masseater/quinvaro": 0.2.0
+  "@r_masseater/msch": 0.195.3
+  "@r_masseater/node-repo": 0.17.1
+  "@r_masseater/quinvaro": 0.2.1
   "@r_masseater/workers-otel": 0.18.0
   "@resvg/resvg-js": 2.6.2
   "@rolldown/pluginutils": 1.1.2
