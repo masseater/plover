@@ -37,6 +37,10 @@ export default defineConfig({
   },
   pack: await library({
     directory: import.meta.dirname,
+    entry: {
+      "remotes/index": "src/remotes/index.ts",
+      "implementations/index": "src/implementations/index.ts",
+    },
     deps: {
       neverBundle: ["#/remotes/index.ts", "#/implementations/index.ts", "cloudflare:workers"],
     },
@@ -55,10 +59,6 @@ export default defineConfig({
       {
         find: "#/remotes/index.ts",
         replacement: fileURLToPath(new URL("./src/doubles/index.ts", import.meta.url)),
-      },
-      {
-        find: "cloudflare:workers",
-        replacement: fileURLToPath(new URL("./src/doubles/workers-env.double.ts", import.meta.url)),
       },
     ],
   },

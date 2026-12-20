@@ -6,7 +6,6 @@ import { FetchHttpClient } from "effect/http";
 import type { HttpClient } from "effect/http";
 
 import { nodeServices } from "#/node-services.ts";
-import { PACKAGE_URL } from "#/package-url.ts";
 
 import { buildTelemetry } from "./build-telemetry.ts";
 import { clientSource } from "./client-source.ts";
@@ -31,15 +30,13 @@ export const CLIENT_ID = "\u0000plover:client";
  * @hime5 plover.load-sources.remotes
  * @internal
  */
-export const REMOTES = fileURLToPath(new URL("./src/remotes/index.ts", PACKAGE_URL));
+export const REMOTES = fileURLToPath(import.meta.resolve("#/remotes/index.ts"));
 
 /**
  * @hime5 plover.load-sources.implementations
  * @internal
  */
-export const IMPLEMENTATIONS = fileURLToPath(
-  new URL("./src/implementations/index.ts", PACKAGE_URL),
-);
+export const IMPLEMENTATIONS = fileURLToPath(import.meta.resolve("#/implementations/index.ts"));
 
 /**
  * @hime5 plover.load-sources.generated

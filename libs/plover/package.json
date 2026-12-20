@@ -20,8 +20,6 @@
     "dist",
     "skills",
     "migrations",
-    "src/remotes",
-    "src/implementations",
     "src/design-system/kit.css"
   ],
   "type": "module",
@@ -54,6 +52,10 @@
     "./harness": "./src/harness.ts"
   },
   "publishConfig": {
+    "imports": {
+      "#/remotes/index.ts": "./dist/remotes/index.mjs",
+      "#/implementations/index.ts": "./dist/implementations/index.mjs"
+    },
     "exports": {
       ".": "./dist/index.mjs",
       "./atom": "./dist/atom.mjs",
