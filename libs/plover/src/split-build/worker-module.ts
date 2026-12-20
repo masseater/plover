@@ -14,6 +14,9 @@ const SERVER_RUNTIME = "@r_masseater/plover/worker";
 /** @hime5 plover.worker-module.bridge */
 const BRIDGE = "@r_masseater/plover/bridge";
 
+/** @hime5 plover.worker-module.alchemy-bridge */
+const ALCHEMY_BRIDGE = "@alchemy.run/cloudflare/Bridge";
+
 /**
  * @hime5 plover.worker-module.worker-module
  * @internal
@@ -59,7 +62,8 @@ export const workerModule = ({ entry, server, bridge, service, stage }: WorkerMo
     Effect.map(({ app, runtime, name, phase }) =>
       lines([
         'import { WorkerEntrypoint } from "cloudflare:workers";',
-        `import { loadedOnFirstRequest, makeWorkerBridge } from ${runtime};`,
+        `import { makeWorkerBridge } from "${ALCHEMY_BRIDGE}";`,
+        `import { loadedOnFirstRequest } from ${runtime};`,
         "",
         ...app,
         "",
