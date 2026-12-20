@@ -1,5 +1,72 @@
 # Plover
 
-A full-stack framework for Effect UI apps on Cloudflare Workers: server implementations of queries and commands in `.server.ts` files, called from the browser as REST-style URLs, with prerendering and Cloudflare limits checked at build.
+![Plover logo](.github/logo.svg)
 
-Each workspace has its own AGENTS.md.
+Plover builds full-stack apps on [Cloudflare Workers](https://developers.cloudflare.com/workers/) from [Effect](https://effect.website) UI: a query or a command is declared in a module the browser can import, implemented in a `.server.ts` file, and called from the browser as a REST-style URL. The build prerenders the pages and fails when the output breaks a Cloudflare limit, an accessibility rule or a security rule.
+
+It is for people who write Effect UI apps and want the Worker, the browser entry and the HTML page generated from file conventions, with the app deployed as an [Alchemy](https://alchemy.run) stack.
+
+## What you write
+
+A declaration says what a query takes and gives, and who may call it. The browser imports this file.
+
+```ts no-check
+import { Access, Query } from "@r_masseater/plover";
+import { Schema } from "effect";
+
+export class ListTodos extends Query.Service<ListTodos>()({
+  access: Access.owner,
+  success: Schema.Array(Schema.String),
+  maxItems: 200,
+  staleTime: 0,
+  reactivityKeys: () => ["todos"],
+}) {}
+```
+
+The implementation lives in a `.server.ts` file that the browser never receives, and it is an ordinary Effect layer.
+
+```ts no-check
+import { Effect } from "effect";
+
+export const ListTodosLive = ListTodos.toLayer(
+  Effect.gen(function* build() {
+    const store = yield* TodoStore;
+    return () => store.list;
+  }),
+);
+```
+
+Pages are Effect UI components that name the queries they show. Plover writes the browser entry, the HTML page and the Worker from `src/app.ts`, `src/entry.server.ts` and the `*.server.ts` files, so an app has no `index.html` and no client entry. The sample app in this repository shows every file.
+
+## Quick start
+
+You need Node.js 26.13.1 or newer, [Vite+](https://viteplus.dev) and a Cloudflare account to deploy. Install the framework and its peers as the [package README](https://www.npmjs.com/package/@r_masseater/plover) lists them, then add the plugin to `vite.config.ts`.
+
+```ts
+import { plover } from "@r_masseater/plover/vite";
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({ plugins: [plover()] });
+```
+
+`vp dev` runs the app in workerd, the runtime of Workers, and `vp build` writes the Worker and the static assets that the Alchemy stack deploys.
+
+A coding agent can do the setup: the package ships the skill `start-plover-app`, which takes an app from an empty directory to a built Worker, and the other skills of this repository cover server code, the Cloudflare stack, tests and the rest.
+
+## Packages
+
+Each package has its own README on npm.
+
+- [@r_masseater/plover](https://www.npmjs.com/package/@r_masseater/plover) is the framework.
+- [@r_masseater/d1-test](https://www.npmjs.com/package/@r_masseater/d1-test) gives Vitest tests a real [D1](https://developers.cloudflare.com/d1/) database and [R2](https://developers.cloudflare.com/r2/) bucket from [Miniflare](https://developers.cloudflare.com/workers/testing/miniflare/).
+- [@r_masseater/like-pattern](https://www.npmjs.com/package/@r_masseater/like-pattern) searches a D1 database with `LIKE` so that a search term matches literally.
+
+The repository also holds the sample app that runs Plover end to end and a tool that reads the run logs of Workers.
+
+## Development
+
+Every check of this repository runs through one command: `vp run verify`. `vp run ci` runs it with every test. Versions are raised by the release pull request that opens on each push to main, and merging it publishes the packages to npm.
+
+## License
+
+[MIT](LICENSE)

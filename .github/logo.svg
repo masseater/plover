@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Plover">
+  <rect width="128" height="128" rx="28" fill="#17707a"/>
+  <path d="M0 106H128V100a28 28 0 0 1-28 28H28A28 28 0 0 1 0 100Z" fill="#e6d3a3"/>
+  <g stroke="#2b1d12" stroke-width="3.5" stroke-linecap="round" fill="none">
+    <path d="M60 88V108M76 88V108"/>
+    <path d="M54 108H64M70 108H80"/>
+  </g>
+  <path d="M96 60L118 54L100 78Z" fill="#f6efdc"/>
+  <ellipse cx="66" cy="68" rx="34" ry="25" fill="#f6efdc"/>
+  <path d="M60 60C74 50 96 56 100 70C88 82 66 84 54 76C52 70 54 64 60 60Z" fill="#a9703b"/>
+  <circle cx="42" cy="46" r="17" fill="#f6efdc"/>
+  <path d="M46 60C52 63 59 60 62 54" stroke="#2b1d12" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M26 44L12 49L26 54Z" fill="#2b1d12"/>
+  <circle cx="38" cy="42" r="3.6" fill="#2b1d12"/>
+</svg>
