@@ -16,7 +16,7 @@ export default mergeConfig(
     build: {
       rolldownOptions: {
         output: {
-          advancedChunks: { groups: [{ name: "refractor", test: "node_modules/refractor" }] },
+          codeSplitting: { groups: [{ name: "refractor", test: "node_modules/refractor" }] },
         },
       },
     },
