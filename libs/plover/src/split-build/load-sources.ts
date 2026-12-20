@@ -1,10 +1,12 @@
 import { fileURLToPath } from "node:url";
 
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Effect, Layer } from "effect";
 import type { FileSystem, Path } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type { HttpClient } from "effect/http";
+
+import { nodeServices } from "#/node-services.ts";
+import { PACKAGE_URL } from "#/package-url.ts";
 
 import { buildTelemetry } from "./build-telemetry.ts";
 import { clientSource } from "./client-source.ts";
@@ -29,14 +31,14 @@ export const CLIENT_ID = "\u0000plover:client";
  * @hime5 plover.load-sources.remotes
  * @internal
  */
-export const REMOTES = fileURLToPath(new URL("../remotes/index.ts", import.meta.url));
+export const REMOTES = fileURLToPath(new URL("./src/remotes/index.ts", PACKAGE_URL));
 
 /**
  * @hime5 plover.load-sources.implementations
  * @internal
  */
 export const IMPLEMENTATIONS = fileURLToPath(
-  new URL("../implementations/index.ts", import.meta.url),
+  new URL("./src/implementations/index.ts", PACKAGE_URL),
 );
 
 /**

@@ -8,7 +8,6 @@ import {
   WorkerBundle,
   workerBundleOptions,
 } from "@alchemy.run/cloudflare/Workers/Sources/Rolldown";
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { tailRuntimeEnv } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import {
   Array as Arr,
@@ -23,6 +22,8 @@ import {
 import type { Scope } from "effect";
 import { Miniflare } from "miniflare";
 import type { MiniflareOptions } from "miniflare";
+
+import { nodeServices } from "#/node-services.ts";
 
 const taggedError = Schema.TaggedError;
 

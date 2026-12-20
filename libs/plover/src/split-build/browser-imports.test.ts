@@ -1,7 +1,8 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Array as Arr, Effect, FileSystem, Option, Path, pipe } from "effect";
 import type { PlatformError, Scope } from "effect";
 import { describe, expect, it } from "vite-plus/test";
+
+import { nodeServices } from "#/node-services.ts";
 
 import { findBrowserImportViolations, formatBrowserImportViolations } from "./browser-imports.ts";
 import { clientResolveError, isForbiddenBrowserSpecifier } from "./client-guard.ts";

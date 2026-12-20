@@ -1,6 +1,5 @@
 import { createRequire } from "node:module";
 
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { hasExtension } from "@r_masseater/quinvaro";
 import {
   Array as Arr,
@@ -15,6 +14,8 @@ import {
 import { Visitor, parse } from "vite/rolldown/utils";
 import type { ESTree, ParserOptions } from "vite/rolldown/utils";
 
+import { nodeServices } from "#/node-services.ts";
+
 import { isForbiddenBrowserSpecifier } from "./client-guard.ts";
 import { isServerFilePath } from "./server-files.ts";
 
@@ -25,7 +26,7 @@ const SCRIPT_EXTENSIONS = [".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs", ".cjs"]
 const NODE_MODULES_SEGMENT = "/node_modules/";
 
 /** @hime5 plover.browser-imports.followed-node-modules */
-const FOLLOWED_NODE_MODULES = ["/@r_masseater/", "/@masseater.dev/"] as const;
+const FOLLOWED_NODE_MODULES = ["/@r_masseater/"] as const;
 
 /** @hime5 plover.browser-imports.apps-dir */
 const APPS_DIR = "apps";

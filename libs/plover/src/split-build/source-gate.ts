@@ -5,6 +5,8 @@ import type { FileSystem, Path } from "effect";
 import type { Plugin } from "vite-plus";
 import type { ESTree } from "vite/rolldown/utils";
 
+import { PACKAGE_URL } from "#/package-url.ts";
+
 import { diagnosticsText } from "./build-error.ts";
 import { run } from "./load-sources.ts";
 import { parseSource } from "./parse-source.ts";
@@ -70,7 +72,7 @@ const placeOf = (code: string, at: number): Readonly<{ line: number; column: num
 };
 
 /** @hime5 plover.source-gate.plover-package */
-const PLOVER_PACKAGE = fileURLToPath(new URL("../../", import.meta.url));
+const PLOVER_PACKAGE = fileURLToPath(PACKAGE_URL);
 
 const gated = (gate: Gate, root: string, id: string): boolean => {
   if (gate.reach === "app") {

@@ -205,7 +205,7 @@ const started =
 /** @hime5 plover-todo.login.test.migration */
 const MIGRATION = [
   "node_modules",
-  "@masseater.dev",
+  "@r_masseater",
   "plover",
   "migrations",
   "login",

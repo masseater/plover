@@ -1,25 +1,72 @@
 {
   "name": "@r_masseater/d1-test",
   "version": "0.0.0",
-  "private": true,
   "description": "Real Cloudflare D1 and R2 from Miniflare, migrated and reset for tests.",
+  "keywords": [
+    "cloudflare",
+    "d1",
+    "miniflare",
+    "r2",
+    "tanstack-intent",
+    "testing",
+    "vitest"
+  ],
+  "homepage": "https://github.com/masseater/plover/tree/main/libs/d1-test#readme",
+  "bugs": {
+    "url": "https://github.com/masseater/plover/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/masseater/plover.git",
+    "directory": "libs/d1-test"
+  },
+  "files": [
+    "LICENSE",
+    "dist",
+    "skills"
+  ],
   "type": "module",
+  "sideEffects": false,
   "imports": {
     "#/*": "./src/*"
   },
   "exports": {
     ".": "./src/index.ts"
   },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.mjs"
+    },
+    "access": "public",
+    "provenance": true
+  },
   "dependencies": {
-    "@cloudflare/workers-types": "catalog:",
-    "@effect/platform-node": "catalog:",
-    "effect": "catalog:stack"
+    "@r_masseater/workers-otel": "catalog:"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "@effect/platform-node-shared": "catalog:",
     "@effect/vitest": "catalog:",
-    "@r_masseater/workers-otel": "catalog:",
+    "effect": "catalog:stack",
     "miniflare": "catalog:",
+    "publint": "catalog:",
     "typescript": "catalog:stack",
     "vite-plus": "catalog:stack"
+  },
+  "peerDependencies": {
+    "@cloudflare/workers-types": ">=5.20261214.1",
+    "@effect/platform-node-shared": "^4.2.1",
+    "effect": "^4.2.1",
+    "miniflare": ">=5.20261210.1",
+    "vite-plus": "^1.11.1"
+  },
+  "peerDependenciesMeta": {
+    "@cloudflare/workers-types": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=26.13.1"
   }
 }

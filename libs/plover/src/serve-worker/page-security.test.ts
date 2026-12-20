@@ -1,9 +1,10 @@
 import { createRequire } from "node:module";
 
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Layer, Option, Path, pipe } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { expect, test } from "vite-plus/test";
+
+import { nodeServices } from "#/node-services.ts";
 
 import { STAGE_STYLE, pageHeadersOf, pageSecurityFor, pageSourcesOf } from "./page-security.ts";
 

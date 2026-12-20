@@ -16,25 +16,25 @@ A plover app is a Vite project with a few file conventions. plover generates the
 
 ## 前提
 
-- <skill:@r_masseater/plover#discover-plover>
+- <skill:@r_masseater/plover-skills#discover-plover>
 
 ## The files of an app
 
-| File                                       | Holds                                                                                                         |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `package.json`                             | The `name`, which becomes the `service.name` of every span and log                                            |
-| `vite.config.ts`                           | `plugins: [plover()]` from `@r_masseater/plover/vite`                                                         |
-| A shared route module                      | The `Route.union` of the pages                                                                                |
-| Modules under `src/entities/<name>/model/` | The declarations of queries and commands                                                                      |
-| Modules under `src/pages/<name>/`          | The screens                                                                                                   |
-| `src/app.ts`                               | For an app with pages: `export const app = pages(routes, { pages, notFound, i18n, site, error, visibility })` |
-| `src/icon.svg`                             | For an app with pages: the one icon plover makes every other icon from                                        |
-| `src/theme.ts`                             | For an app with pages: `export const theme = defineTheme({ ... })`, the only place the app chooses a color    |
-| `src/<name>.server.ts`                     | The `toLayer` implementations                                                                                 |
-| `src/entry.server.ts`                      | Optional: `export const worker = server({ http, layer })`                                                     |
-| `src/generated/plover.ts`                  | Written by the plugin. Commit it                                                                              |
+| File                                 | Holds                                                                                                         |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `package.json`                       | The `name`, which becomes the `service.name` of every span and log                                            |
+| `vite.config.ts`                     | `plugins: [plover()]` from `@r_masseater/plover/vite`                                                         |
+| A shared route module                | The `Route.union` of the pages                                                                                |
+| One module for each query or command | Its declaration, in a folder named after what it works on                                                     |
+| One module for each page             | The screen                                                                                                    |
+| `src/app.ts`                         | For an app with pages: `export const app = pages(routes, { pages, notFound, i18n, site, error, visibility })` |
+| `src/icon.svg`                       | For an app with pages: the one icon plover makes every other icon from                                        |
+| `src/theme.ts`                       | For an app with pages: `export const theme = defineTheme({ ... })`, the only place the app chooses a color    |
+| `src/<name>.server.ts`               | The `toLayer` implementations                                                                                 |
+| `src/entry.server.ts`                | Optional: `export const worker = server({ http, layer })`                                                     |
+| `src/generated/plover.ts`            | Written by the plugin. Commit it                                                                              |
 
-The layers follow the monorepo's feature-sliced layout: `app`, `pages`, `entities` and `shared`.
+The sample app groups its modules by what they work on: `src/todo` holds the declarations and `src/todos` the pages. There are no layers.
 
 ## Rules
 
@@ -53,7 +53,7 @@ The layers follow the monorepo's feature-sliced layout: `app`, `pages`, `entitie
 - Every HTML response gets the full page security headers: a CSP with `default-src 'self'` and `require-trusted-types-for 'script'; trusted-types default`, COOP, COEP `credentialless` and CORP. The browser refuses every string written where it would be parsed as HTML or run as script, except a script URL of the page's own origin (a `blob:` URL the page made included), which plover's `default` policy lets through so workers start, and script text that is JSON, such as the JSON-LD that the head updates on navigation, and the build fails on `innerHTML`, `outerHTML`, `srcdoc`, `insertAdjacentHTML`, `createContextualFragment`, `setHTMLUnsafe`, `document.write` and a `javascript:` address in the app's code. Other responses get the API headers. A header the app already set is kept. The app adds no security middleware.
 - A page that shows images from another origin, embeds a frame or loads a font from elsewhere declares those sources once with `pages(routes, { ..., csp: { image, frame, font } })`. The Worker and the prerendered pages' `_headers` use the same policy. Declaring `frame` drops COEP, because an embedded player cannot be loaded under it. When a zone rule for pages served from R2 needs the same policy, keep the sources in a library, such as `EMBEDDED_VIDEO_SOURCES` of `@r_masseater/workers-otel/security-headers`, because one app cannot import another.
 - The Vite `base` is an absolute path such as `/`. It is the prefix of `_api`, `_rpc` and `_otlp`.
-- A site served under a path of a shared host, such as `masseater.dev/sloppedia`, sets the Vite `base` to that path, such as `/sloppedia/`, and routes the Worker with `routes: [{ pattern: "masseater.dev/sloppedia*", zoneName: "masseater.dev" }]` in place of `domain`. plover prefixes the assets, `_headers` and the prerendered pages with it.
+- A site served under a path of a shared host, such as `example.com/docs`, sets the Vite `base` to that path, such as `/docs/`, and routes the Worker with `routes: [{ pattern: "example.com/docs*", zoneName: "example.com" }]` in place of `domain`. plover prefixes the assets, `_headers` and the prerendered pages with it.
 - A page whose view needs code it loads with `import()` before it can draw, such as a Markdown body split into its own chunk, names that load in `pages(routes, { ..., preload: (route) => ... })`. The server renders with the code loaded, and the browser runs `preload` for the current route before it hydrates, so the server's nodes stay instead of being replaced by an empty view.
 - `prerender` lists the paths to render at build time, such as `["/", "/about"]`. The build writes each as an HTML file to the static assets, so Cloudflare serves it without running the Worker, and the page still hydrates. List every page whose content does not depend on the request. A path that is not listed is rendered by the Worker on each request.
 - `published: true` makes every link load the next page's document instead of routing in the page, and sends a `Speculation-Rules` header that points at `/_speculation-rules`, which the Worker serves, so the browser prerenders a page the reader is about to open without an inline script in the page. A site whose pages are served from R2 puts the same header on them, and the Worker must still serve the `/_*` paths. Set it on an app whose pages are all rendered ahead of time, such as a site published to static assets or R2: reading it then never calls the Worker, and the back and forward cache applies.
@@ -111,4 +111,4 @@ Alchemy is not compatible with `@cloudflare/vite-plugin`, and plover already run
 
 The generated file carries the types of `server`. Without it, a fresh checkout cannot type-check until the first build.
 
-This skill describes [`libs/plover/src`](../../src), [`libs/plover/src/split-build`](../../src/split-build) and [`apps/plover-todo`](../../../../apps/plover-todo).
+This skill describes [`libs/plover/src`](../../src), [`libs/plover/src/split-build`](../../src/split-build) and [`apps/plover-todo`](https://github.com/masseater/masseater.dev/tree/74a5ed875108405b010fa2ba365c75d3d11cba91/apps/plover-todo).

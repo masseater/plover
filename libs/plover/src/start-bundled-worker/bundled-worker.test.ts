@@ -1,8 +1,9 @@
 import { pathToFileURL } from "node:url";
 
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Path } from "effect";
 import { expect, test } from "vite-plus/test";
+
+import { nodeServices } from "#/node-services.ts";
 
 import { workerStarts } from "./bundled-worker.ts";
 

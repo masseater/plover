@@ -261,11 +261,17 @@ const decodePng = Schema.decodeUnknownEffect(Schema.Uint8Array);
 /** @hime5 plover.og-images.no-transfer */
 const NO_TRANSFER: [] = [];
 
+/** @hime5 plover.og-images.worker-script */
+const WORKER_SCRIPT = Bool.match(Str.endsWith(".ts")(import.meta.url), {
+  onTrue: () => "../og-worker.ts",
+  onFalse: () => "./og-worker.mjs",
+});
+
 const workerOf = (fontFiles: readonly string[]): Effect.Effect<Worker, never, Scope.Scope> =>
   Effect.acquireRelease(
     Effect.sync(
       () =>
-        new Worker(new URL("./og-worker.ts", import.meta.url), {
+        new Worker(new URL(WORKER_SCRIPT, import.meta.url), {
           workerData: { fontFiles, family: FONT_FAMILY },
         }),
     ),

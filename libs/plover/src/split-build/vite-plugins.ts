@@ -1,10 +1,10 @@
 import cloudflare from "@alchemy.run/cloudflare-runtime/vite";
 import type { CloudflareVitePluginOptions } from "@alchemy.run/cloudflare-runtime/vite";
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Array as Arr, Config, Effect, Predicate, pipe } from "effect";
-import type { Plugin, PluginOption } from "vite-plus";
+import type { Plugin, PluginOption, UserConfig } from "vite-plus";
 
 import { toolingCompatibility } from "#/compatibility.ts";
+import { nodeServices } from "#/node-services.ts";
 
 import { gates } from "./gates.ts";
 import { clientGuard, keys, plover } from "./plugin.ts";
@@ -81,6 +81,14 @@ const outsideTests = (found: Plugin): Plugin => {
   };
 };
 
+/** @hime5 plover.vite-plugins.package-name */
+const PACKAGE_NAME = "@r_masseater/plover";
+
+const publishedPackage = (): Plugin => ({
+  name: "plover:published-package",
+  config: (): UserConfig => ({ test: { server: { deps: { inline: [PACKAGE_NAME] } } } }),
+});
+
 export const plugin = (options: PloverOptions = {}): Promise<Plugin[]> =>
   Effect.runPromise(
     Effect.gen(function* load() {
@@ -94,6 +102,6 @@ export const plugin = (options: PloverOptions = {}): Promise<Plugin[]> =>
         ...gates(),
         ...workerPlugins(options, alchemy, name),
       ]);
-      return [keys(), ...pipe(found, Arr.map(outsideTests))];
+      return [keys(), publishedPackage(), ...pipe(found, Arr.map(outsideTests))];
     }).pipe(Effect.provide(nodeServices)),
   );

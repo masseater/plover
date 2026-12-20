@@ -4,7 +4,7 @@ description: Read when creating a new plover app, from an empty directory to a b
 
 # Create an app
 
-This takes an app from an empty directory to a built Worker. Create it in `apps/<name>` of the masseater.dev monorepo, and compare each file with the sample app.
+This takes an app from an empty directory to a built Worker. Compare each file with the sample app `plover-todo` in the masseater/plover repository.
 
 ## Create package.json
 
@@ -14,21 +14,16 @@ This takes an app from an empty directory to a built Worker. Create it in `apps/
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "imports": { "#/*": "./src/*" },
-  "dependencies": {
-    "@r_masseater/plover": "workspace:*",
-    "effect": "catalog:stack"
-  },
-  "devDependencies": {
-    "@cloudflare/workers-types": "catalog:",
-    "@types/node": "catalog:",
-    "typescript": "catalog:stack",
-    "vite-plus": "catalog:stack"
-  }
+  "imports": { "#/*": "./src/*" }
 }
 ```
 
-Run `vp install` after adding the directory.
+Add the packages. plover takes `effect`, `alchemy`, the Alchemy Cloudflare packages and every package that one of its entries imports as peers, so the app installs them itself. The README of `@r_masseater/plover` lists the commands; the three `@r_masseater/*` packages in it go in at the exact versions that the `peerDependencies` of plover list.
+
+```sh
+vp add @r_masseater/plover effect alchemy @alchemy.run/cloudflare @alchemy.run/cloudflare-runtime @distilled.cloud/cloudflare @effect/platform-node
+vp add -D vite-plus typescript @cloudflare/workers-types @types/node
+```
 
 ## Create vite.config.ts
 
@@ -49,11 +44,11 @@ import { Route } from "effect/ui";
 export const AppRoute = Route.union({ Home: Route.make("/"), NotFound: Route.make("/*") });
 ```
 
-Put it where the pages can import it, such as `src/shared/config/routes.ts`.
+Put it where the pages can import it, such as `src/routes.ts`.
 
 ## Create the first query, command and page
 
-Declare each query and command in its own module under `src/entities/<name>/model/`. The skill for server code shows how. The sample app's `src/entities/todo` and `src/pages/todos` are the reference.
+Declare each query and command in its own module, in a folder named after what it works on. The skill for server code shows how. The sample app's `src/todo` for the declarations and `src/todos` for the pages are the reference.
 
 ## Create the server file
 
@@ -65,12 +60,12 @@ Create `src/<name>.server.ts` that implements each declaration with `toLayer`, a
 
 ```ts no-check
 import { page, pages, verbatim } from "@r_masseater/plover";
-import { NotFoundHeading } from "@r_masseater/plover/ui";
+import { Main, NotFoundHeading } from "@r_masseater/plover/ui";
 
-import { AppRoute, messages } from "#/config/index.ts";
-import { HomePage } from "#/pages/home/index.ts";
-
-import { theme } from "./theme.ts";
+import { HomePage } from "#/home-page.ts";
+import { messages } from "#/messages.ts";
+import { AppRoute } from "#/routes.ts";
+import { theme } from "#/theme.ts";
 
 const SITE = { name: "<name>" } as const;
 
@@ -86,7 +81,7 @@ export const app = pages(AppRoute, {
       title: messages.text("notFoundTitle"),
       description: messages.text("notFoundDescription"),
     }),
-    view: (html) => NotFoundHeading(html),
+    view: (html) => Main(html).children(NotFoundHeading(html)),
   },
   i18n: messages,
   theme,
@@ -97,7 +92,7 @@ export const app = pages(AppRoute, {
 
 A page is an `Html.component`. `page(Component, { props: ({ params }) => ..., head })` builds its props from the route, so a page reads `html.props` and never subscribes to the router. A layout shared by every page is a `shell`: a component with `slots: ["page"]` that places `html.slots.page` and gets the current route as its `route` prop. `layout(AppRoute, { name, head, view: (html, page, route) => ... })` writes a shell that has no state, and `plain(name, Schema.Struct({ ... }), (html, props) => ...)` a page that has none. `transitionTypes`, given the route before and after a navigation, names the view transition types the navigation starts.
 
-Every text a page shows comes from the app's catalog, `defineMessages({ locales: ["ja"], defaultLocale: "ja", messages: { key: { ja: "..." } } })` in a config module, shown with `messages.text("key", args)` while a view or a head runs. Numbers, money, dates and lists go through `formatNumber`, `formatMoney`, `formatDateTime` and `formatList`, and data such as a title from the database through `verbatim`, inside an element with `translate="no"` when it is user content. A string literal as a child fails the build.
+Every text a page shows comes from the app's catalog, `defineMessages({ locales: ["ja"], defaultLocale: "ja", messages: { key: { ja: "..." } } })` in `src/messages.ts`, shown with `messages.text("key", args)` while a view or a head runs. Numbers, money, dates and lists go through `formatNumber`, `formatMoney`, `formatDateTime` and `formatList`, and data such as a title from the database through `verbatim`, inside an element with `translate="no"` when it is user content. A string literal as a child fails the build.
 
 Draw the icon as `src/icon.svg`. plover makes the favicon, the touch icon and the manifest icons from it.
 

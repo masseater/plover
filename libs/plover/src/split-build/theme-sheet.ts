@@ -1,11 +1,12 @@
 import { createRequire } from "node:module";
 
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { exactRegex } from "@rolldown/pluginutils";
 import { Array as Arr, Effect, FileSystem, Option, Path, Predicate, pipe } from "effect";
 import type { Plugin } from "vite-plus";
 import { runnerImport } from "vite-plus";
 
+import { nodeServices } from "#/node-services.ts";
+import { PACKAGE_URL } from "#/package-url.ts";
 import { contrastProblems, fontPackages, themeVariables } from "#/theme/index.ts";
 import type { Theme } from "#/theme/index.ts";
 
@@ -16,7 +17,7 @@ import { BuildError } from "./build-error.ts";
 const RESOLVED = `\0${THEME_SHEET}`;
 
 /** @hime5 plover.theme-sheet.kit-sheet */
-const KIT_SHEET = new URL("../design-system/kit.css", import.meta.url);
+const KIT_SHEET = new URL("./src/design-system/kit.css", PACKAGE_URL);
 
 const isTheme = (value: unknown): value is Theme =>
   Predicate.hasProperty(value, "colorScheme") &&

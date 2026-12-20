@@ -1,0 +1,566 @@
+---
+description: Lists plover breaking changes newest first with old forms, new forms, and how to locate each in an app. Read when upgrading a plover app.
+---
+
+# Breaking changes
+
+Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
+
+## A public app lists its route paths in `visibility.routes`, and `routes.published.json` is gone
+
+The list of every route path a public app has published moves from the file `routes.published.json`, which the build wrote and checked, into `visibility.routes`, which the type check reads. `pages()` fails to type-check when the app serves a path that `routes` leaves out, and when `routes` holds a path the app no longer serves that is not in `visibility.redirects` or `visibility.gone`. `visibility` must keep its literal types, so declare it with `as const satisfies Visibility` instead of annotating it as `Visibility`. A query whose arguments would make the URL longer than 8 KiB is sent as a `POST` with the arguments in the body; the app does not change for it.
+
+Old form:
+
+```ts no-check
+export const VISIBILITY: Visibility = { origin, image, indexed: true };
+// routes.published.json: ["/", "/posts/:id"]
+```
+
+New form:
+
+```ts no-check
+export const VISIBILITY = {
+  origin,
+  image,
+  indexed: true,
+  routes: ["/", "/posts/:id"],
+} as const satisfies Visibility;
+```
+
+1. Copy the array of `routes.published.json` into `visibility.routes`, and delete the file.
+2. Write `visibility` as `as const satisfies Visibility`. An app that uses `pathSitePages` passes the array as its `routes` option.
+3. Add each route path the type check names, and move each path of a route you removed to `redirects` or `gone`.
+
+Find the old form by searching for `routes.published.json` and for `visibility: Visibility` or `: Visibility =`.
+
+## App code reads time, randomness and the network through Effect, and every UI app passes the oracle
+
+The build fails on `Date.now()`, `new Date()` without arguments, `Math.random()`, `crypto.randomUUID()`, a global `fetch`, `setTimeout` and `setInterval` in app code, also when called through `globalThis`, `self` or `window`. Every failure of a plover build check is now one JSON line per problem with `invariantId`, `file`, `line`, `column`, `problem`, `expectedContract` and `fixExample`. A web font needs a face named `"<family> Fallback"` on a local font with `size-adjust`, `ascent-override` and `descent-override`; the theme's fonts carry it. A page in `x-pseudo` carries `lang="<default locale>-x-pseudo"`. A request is the owner's local call when the host of its URL is local, not its `Host` header. Each app with pages has a `src/oracle.test.ts` next to its `app.ts` that runs `verifyPloverApp` with the workspace and that app.
+
+Old form:
+
+```ts no-check
+const now = Date.now();
+const id = crypto.randomUUID();
+const answer = yield * Effect.promise(() => fetch(url));
+```
+
+New form:
+
+```ts no-check
+const now = yield * Clock.currentTimeMillis;
+const id = yield * Random.nextUUIDv4;
+const answer = yield * (yield * HttpClient.HttpClient).get(url);
+```
+
+1. Replace each call that the `plover:determinism` lines name with the `fixExample` they give.
+2. Read build failures as JSON lines, such as with `jq .invariantId`, in scripts that matched their text.
+3. Give the first image of every list that opens a page `priority: "high"`.
+4. Add `src/oracle.test.ts` as in <skill:@r_masseater/plover-skills#test-plover-app>, list in `knownDefects` only services that die on purpose, and fix every other finding.
+
+## Commands name what they invalidate, D1 for people declares its lifecycle, and the build checks speed and URLs
+
+Every `Command.Service` takes `invalidates`, `scopedD1Layer` takes one options object with `lifecycle`, and `safeHttpClient` takes `hosts`. The build fails on `console` in app code, on an expired `defineFlag`, on an `@font-face` without fallback metrics, on a `<video>`, `<iframe>` or outer `<svg>` without a size, on a first image in `<main>` without `fetchpriority="high"`, and in a public app on a published route that is neither served nor redirected nor gone.
+
+Old form:
+
+```ts no-check
+class Ping extends Command.Service<Ping>()({ access: Access.owner, impact: "reversible" }) {}
+scopedD1Layer(NotesDb, env.DB, {});
+safeHttpClient({ timeout: "5 seconds", maxBytes: 1_000_000 });
+console.log("synced", count);
+```
+
+New form:
+
+```ts no-check
+class Ping extends Command.Service<Ping>()({
+  access: Access.owner,
+  impact: "reversible",
+  invalidates: () => [],
+}) {}
+scopedD1Layer(NotesDb, {
+  binding: env.DB,
+  config: {},
+  lifecycle: { exportData, eraseData, purgeAfterDays: 30 },
+});
+safeHttpClient({ timeout: "5 seconds", maxBytes: 1_000_000, hosts: ["api.example.com"] });
+yield * Effect.log("synced", count);
+```
+
+1. Give each command `invalidates`, the queries it changes, or `() => []`.
+2. Pass `scopedD1Layer` `{ binding, config, lifecycle }`, re-export `ploverAuditLog`, `ploverErasures` and `ploverDeletionReceipts` from a `*.table.ts` file, generate a migration, and copy the two append-only triggers of plover's migration into it.
+3. Give `safeHttpClient` the hosts it calls, or `"user-supplied"`.
+4. Replace `console` in app code with `Effect.log`, `Effect.logWarning` or `Effect.logError`.
+5. Give the first image in `<main>` `fetchpriority="high"` and drop its `loading="lazy"`, and give each `<video>`, `<iframe>` and outer `<svg>` a width and height or a `viewBox`.
+6. In a public app, build once and commit `routes.published.json`.
+7. Set `PLOVER_DELIVERY=live` in the production stack of an app that sends notices through `Notifier`.
+
+Find the old forms by running the type check and the build, which name each one.
+
+## Every query and command names who may call it, runs under limits, and errors are RFC 9457 problems
+
+Each `Query.Service`, `Query.InfiniteService`, `Query.StreamService` and `Command.Service` of plover takes `access`, and the type check fails on a declaration without it. The Worker checks it on REST, RPC and server rendering and answers a refused call with a 401 or 403 problem. A typed failure is a 422 `application/problem+json` whose `failure` holds the encoded error, and every other error answer of the Worker is a problem with `traceId`. An app declares its services with plover's `Query` and `Command`, never those of `effect/ui`.
+
+Old form:
+
+```ts no-check
+import { Query } from "effect/ui";
+export class LoadDay extends Query.Service<LoadDay>()("LoadDay", { args, success }) {}
+export class ListTodos extends Query.Service<ListTodos>()({ success }) {}
+```
+
+New form:
+
+```ts no-check
+import { Access, Query } from "@r_masseater/plover";
+export class LoadDay extends Query.Service<LoadDay>()({ access: Access.public, args, success }) {}
+export class ListTodos extends Query.Service<ListTodos>()({ access: Access.owner, success }) {}
+```
+
+1. Import `Query` and `Command` from `@r_masseater/plover` and delete the key string; the class name is the key.
+2. Give each declaration `access`: `Access.public` for data anyone may read, `Access.owner` for an owner-only app, `Access.authenticated` or `Access.policy(schema, allows)` for signed-in people.
+3. A client that read a 422 body as the error itself reads its `failure` field.
+4. Give every `Query.Service` whose `success` is an array `maxItems`, the most items it can answer. Move a list without such a bound to `Query.InfiniteService`.
+5. Give a command that runs longer than 10 seconds `limits: { timeout }`, and one whose arguments exceed 256 KiB `limits: { maxBodyBytes }`.
+6. Replace any `innerHTML`, `insertAdjacentHTML` or `javascript:` address in browser code with parts of `@r_masseater/plover/ui`; pages now forbid them through Trusted Types and the build fails on them.
+7. Expect people signed in with plover's login to sign in once more: the session cookies are now `__Host-plover.*`.
+8. Move each `SecretString` out of a declaration's `success`, `error` and `page`; such a module now throws when it loads.
+
+Find the old forms with `grep -rn 'from "effect/ui"' src` and by running the type check, which names each declaration without `access`.
+
+## Pages are built from accessible parts, and destructive commands ask first
+
+Every page draws its content in one `Main`, and plover's frame adds the skip link, the offline notice and the reduced-motion rule. axe runs every rule of WCAG 2.2 AA and the best practices on the laid-out pages at build time. Fields are named and forms are `CommandForm` or `FilterForm`. `shown` and `shownList` draw the loading and failed states themselves, and the failed state and the failed page name the trace id of the request. A command declares `impact`, and a destructive one needs a `Confirmation` that only `ConfirmDialog` and `UndoNotice` give. The build or the type check fails on each old form below.
+
+Old form:
+
+```ts no-check
+Page(html).children(SkipLink(html), html.div.attr("id", "content").on("click", Clicked()).children(...));
+Label(html).children(text("title"), Input(html, { props: { value } }));
+Form(html, { onEmit, view: (form) => form.root(html.form).children(...) });
+shown(result, { loading: () => Loading(html), failed: () => Failed(html), ready });
+shownList(result, { loading, failed, empty: () => Empty(html), ready });
+Loaded(html, result, ready);
+class RemoveTodo extends Command.Service<RemoveTodo>()({ args: { title: Schema.String }, ... }) {}
+pages(AppRoute, { ..., error: FailedPage });
+```
+
+New form:
+
+```ts no-check
+Main(html).children(Button(html, { onPress: Clicked() }), ...);
+Field(html, { label: text("title"), description: Option.none(), error, control: (control) =>
+  Input(html, { label: control, autocomplete: "off", name: "title", value, onUpdate }) });
+CommandForm(html, { command: AddTodo, submit: text("add"), dirty, onSubmit, children: [...] });
+FilterForm(html, { onSubmit: Submitted(), children: [...] });
+shown(html, result, ready);
+shownList(html, result, { empty: text("none"), ready });
+class AddTodo extends Command.Service<AddTodo>()({ impact: "reversible", args: { title: Schema.String }, ... }) {}
+class RemoveTodo extends Command.Service<RemoveTodo>()({
+  impact: "destructive",
+  args: { title: Schema.String, confirmation: Confirmation },
+  ...
+}) {}
+ConfirmDialog(html, { open, title, description, confirm, onConfirm: (confirmation) => Confirmed({ confirmation }), onCancel: Cancelled() });
+UndoNotice(html, { props: { open, label }, onEmit: { Undone: () => Undid(), Committed: ({ confirmation }) => Committed({ confirmation }) } });
+pages(AppRoute, { ... });
+```
+
+1. Wrap each page's content in one `Main(html)`, delete the app's own skip link and `id="content"`, and move every click or key handler from a structural element to a `Button` or `Link`.
+2. Replace `Label` with `Field`, give every `Input` and `TextArea` a `label`, and give every `Input` an `autocomplete` token. A value the form sends but the person does not edit is a `HiddenInput`.
+3. Replace each form that runs a command with `CommandForm`, and each search or filter form with `FilterForm`. Pass `dirty` while the form holds input the person has not sent.
+4. Call `shown(html, result, ready)` and `shownList(html, result, { empty, ready })`, delete the app's loading and failed views and their messages, use `settledList` where a list should read as empty until it is ready, and wrap a `shown` that must give an array in `Array.ensure`.
+5. Add `impact: "reversible"` to every command whose change can be undone. Give a command that deletes or overwrites for good `impact: "destructive"` and a `confirmation: Confirmation` argument, and send it from `onConfirm` of a `ConfirmDialog`, or from `Committed` of an `UndoNotice` when the person should be able to take it back for five seconds.
+6. Delete `error` from `pages()`. plover shows `FailedPage` with the trace id.
+
+Find the old forms with `grep -rn 'SkipLink\|Label(\|Loaded\|error: \|Form(html' src` and by building the app; the type check names each command without `impact`.
+
+## Screens are drawn only with the design system of plover
+
+An app with pages passes `theme`, made by `defineTheme` from `@r_masseater/plover/theme` in `src/theme.ts`, to `pages()`, and draws every screen with the parts of `@r_masseater/plover/ui`. `@masseater.dev/effect-ui` is gone, plover no longer adds Tailwind, and `site` holds only `name`. The build fails on an import of `effect/ui/kit` or `@r_masseater/react-ui`, a bare control, heading, table or link element, `.class()`, `.style()`, `className`, `classList` and inline `style` on a DOM node, a style sheet the app imports and any style sheet under `src/`, and on a theme color below the WCAG 2.2 AA contrast.
+
+Old form: `import { Button, Table } from "@masseater.dev/effect-ui"`, `html.div.class("flex gap-4")`, `src/styles.css` with `@import "tailwindcss"`, `site: { name, themeColor, colorScheme }`.
+
+New form: `Button(html, { variant, props })`, `Cluster(html.div, { gap: "md" })`, `Stack(Surface(html.section, { padding: "lg" }), { gap: "md" })`, `Table(html, { label, children })`, `Text(html.p, { size: "sm", quiet: true })`, `Series(html.rect, { series: "income" })`, a theme with `tones` and `series` for the app's own colors, `Tone.primary` from `@r_masseater/plover/ui` for a color of plover's palette, and `site: { name }`.
+
+1. Write `src/theme.ts` with the colors of the old style sheet as OKLCH values, the app's extra colors as `tones` and chart colors as `series`, and pass `theme` to `pages()`.
+2. Replace every `.class()` with the part that has that look, and every bare element the build reports with its part, such as `Link` for `html.a` and `Heading` for `html.h2`.
+3. Delete `src/styles.css`, `tailwindcss`, `@tailwindcss/vite`, `@masseater.dev/effect-ui`, `@r_masseater/react-ui` and `tailwind-merge` from the app.
+4. Write a color of plover's palette as `Tone.<name>` from `@r_masseater/plover/ui`, such as `Link(html, { href, tone: Tone.primary })`, and a color of the app's theme by its name.
+5. Rebuild DOM that code builds by hand with `dom()`, the `Dom` parts and the layout parts, replace each `style` write with `place()`, `paintSeries()` or `sizeSidebar()`, and read canvas colors with `themeColors()` instead of a CSS variable of the old sheet. The build fails on `className`, `classList`, an inline `style`, `setAttribute("class")`, `setAttribute("style")` and `createElement` of a control, heading, table or link.
+6. Only a workspace whose screen deliberately does not follow the theme, such as a pixel-art game scene, keeps its sheet, declares `"plover": { "widget": true }` in its `package.json` and exports a scoped effect that links the sheet.
+
+Find the old form with `grep -rn '\.class(\|effect-ui\|styles.css\|className\|classList\|\.style\.' src`.
+
+## Screen text, numbers and dates go through a typed catalog
+
+`pages()` requires `i18n`, a catalog from `defineMessages`, and every text a page shows is a `LocalizedText`: a message from the catalog, a value from a format function, or data passed through `verbatim`. `Site.lang` is gone, because the catalog's locales decide `lang` and `dir`. `PageHead` takes `LocalizedText`, `notFound.head` is a function, and `MagicLinkLogin` and `LoginButton` take no `lang`. The `@masseater.dev/effect-ui` parts that took a string label, such as `ColumnHeading`, take `LocalizedText`.
+
+Old form:
+
+```ts no-check
+const SITE = { name: "<name>", lang: "ja", themeColor: "#18181b", colorScheme: "light dark" } as const;
+const TEXT = { empty: "まだありません" } as const;
+
+export const app = pages(AppRoute, {
+  notFound: { head: { title: "見つかりません", description: "..." }, view: NotFoundHeading },
+  site: SITE,
+  ...
+});
+
+html.p.children(TEXT.empty);
+html.p.children(`${count} 件`);
+html.time.children(date.toLocaleDateString("ja-JP"));
+html.h1.children(item.title);
+```
+
+New form:
+
+```ts no-check
+export const messages = defineMessages({
+  locales: ["ja"],
+  defaultLocale: "ja",
+  messages: {
+    notFoundTitle: { ja: "見つかりません" },
+    notFoundDescription: { ja: "..." },
+    empty: { ja: "まだありません" },
+    count: { ja: "{$count} 件" },
+  },
+});
+
+export const app = pages(AppRoute, {
+  notFound: {
+    head: () => ({
+      title: messages.text("notFoundTitle"),
+      description: messages.text("notFoundDescription"),
+    }),
+    view: NotFoundHeading,
+  },
+  i18n: messages,
+  site: { name: "<name>", themeColor: "#18181b", colorScheme: "light dark" },
+  ...
+});
+
+html.p.children(messages.text("empty"));
+html.p.children(messages.text("count", { count }));
+html.time.children(formatDateTime(utc, { timeZone: "Asia/Tokyo", dateStyle: "medium" }));
+html.h1.attr("translate", "no").children(verbatim(item.title));
+```
+
+Call `messages.text` while a view or a head runs, never at module level: a module constant that holds text becomes a function. A message with links or emphasis uses markup, `{#link}…{/link}`, and `messages.rich(key, args)` gives its parts. Format numbers with `formatNumber`, money with `formatMoney`, dates with `formatDateTime` (`dateStyle` and `timeStyle`, or the fields `year`, `month`, `day`, `weekday`, `hour` and `minute`), relative times with `formatRelative`, lists with `formatList(items, Intl.ListFormatOptions)`, and cut text with `truncateGraphemes`. Mark user content, names and code with `translate="no"`.
+
+The build fails on:
+
+- `plover/i18n-only/raw-text`: a string literal or template as a child or a label.
+- `plover/i18n-only/joined-text`: a template that joins messages; give the message a placeholder instead.
+- `plover/i18n-only/date-format`: `toLocaleString`, `toLocaleDateString` and the other locale methods.
+- `plover/i18n-only/cut-text`: `substring` and `substr` on shown text.
+- A prerendered page that shows a letter outside a message, a format function, `verbatim` or a `translate="no"` element when it renders in the `x-pseudo` locale. The message names the page and the text.
+- A physical CSS property in the bundled stylesheet, such as `margin-left`, `left` or `text-align: left`; use the logical one, such as `margin-inline-start`, `inset-inline-start` or `text-align: start`.
+
+Find it: `vp check` reports every string passed where `LocalizedText` is required; build the app for the rest.
+
+## The app's files moved from src/app/ to src/
+
+plover reads `app.ts`, `entry.server.ts`, `styles.css` and `icon.svg` from `src/` and writes the generated module to `src/generated/plover.ts`, because an app is a module tree and `src/app/` is a layer name that the layered-tree rule rejects.
+
+Old form: `src/app/app.ts`, `src/app/entry.server.ts`, `src/app/styles.css`, `src/app/icon.svg`, `src/app/generated/plover.ts`, imported as `#/app/generated/plover.ts`.
+
+New form: `src/app.ts`, `src/entry.server.ts`, `src/styles.css`, `src/icon.svg`, `src/generated/plover.ts`, imported as `#/generated/plover.ts`.
+
+Find it: `ls src/app`; the build fails without `src/icon.svg`.
+
+## The website is created with plover's website
+
+`website` from `@r_masseater/plover/stack` creates the Vite Worker with the compatibility date and flags, `notFoundHandling: "404-page"`, Workers Logs and Traces, and Logpush. The build fails when `alchemy.run.ts` calls `Website.Vite` or `Website.StaticSite`.
+
+Old form:
+
+```ts no-check
+Website.Vite("Web", {
+  compatibility: { date: compatibility.date, flags: [...compatibility.flags] },
+  logpush: true,
+  assets: { notFoundHandling: "404-page" },
+  env,
+});
+```
+
+New form:
+
+```ts no-check
+website("Web", { env });
+```
+
+Find it: build the app; the error names `alchemy.run.ts`.
+
+## pages() takes the routes and a page per route
+
+`pages(routes, definition)` takes the routes first and one `page(Component, { props, head })` for each route but the catch-all in `pages`. The root component, `head` as one function of the route, and the `/404` route are gone: each page gives its own head, `notFound` holds the 404 page, and a layout shared by every page is a `shell` with the slot `page`. plover prefetches the next page's queries from these components on hover, focus and touch.
+
+Old form:
+
+```ts no-check
+export const app = pages({
+  root: App,
+  routes: AppRoute,
+  head: (route) => AppRoute.match(route, { Home: () => home, NotFound: () => missing, Unknown: () => missing }),
+  ...
+});
+```
+
+New form:
+
+```ts no-check
+export const app = pages(AppRoute, {
+  shell: AppShell,
+  pages: { Home: page(HomePage, { head: () => home }) },
+  notFound: { head: missing, view: (html) => NotFoundHeading(html) },
+  ...
+});
+```
+
+Find it: search for `pages({`. A view function becomes an `Html.component`; a page that provides its own queries' services with `Component.provide` passes `prefetch: false`.
+
+## Queries are shown through shown and shownList
+
+A view shows a query with `shown` or `shownList` from `@r_masseater/plover`, which require a function for every state. A list needs `empty` too. The build fails when a file of the app imports `AsyncResult` from `effect/reactivity` as a value.
+
+Old form:
+
+```ts no-check
+AsyncResult.match(html.queries.todos, {
+  onInitial: () => Loading(html),
+  onFailure: () => Failed(html),
+  onSuccess: ({ value }) => TodoList(html, value),
+});
+const overview = AsyncResult.value(queries.money);
+const both = AsyncResult.all({ money: queries.money, records: queries.records });
+```
+
+New form:
+
+```ts no-check
+shownList(html.queries.todos, {
+  loading: () => Loading(html),
+  failed: () => Failed(html),
+  empty: () => NoTodos(html),
+  ready: (todos) => TodoList(html, todos),
+});
+const overview = settled(queries.money);
+const both = together({ money: queries.money, records: queries.records });
+```
+
+Find it: build the app; the error names the file.
+
+## The build checks accessibility and image sizes
+
+The build fails when a prerendered page or the 404 page breaks an axe rule, such as an image without `alt`, an input without a label or a link without a name, or has an `<img>` without `width` and `height`. Color contrast is not checked, because the build has no layout.
+
+Old form: `html.img({ src })`, `html.input({ id })`.
+
+New form: `html.img({ src, alt, width, height })`, and an input inside a `label` or named by `aria-label`.
+
+Find it: build the app; the error names the page, the rule and the element.
+
+## pages() requires what every app needs
+
+`pages()` requires `site`, `head`, `error` and `visibility`, and the routes need a catch-all `"/*"` route. plover writes the head itself from them: the title, the description, `lang`, `theme-color`, `color-scheme`, the icon links, the manifest link, `noindex` for a private or unindexed app, and the canonical URL and OGP for a public one. It serves `/robots.txt`, `/manifest.webmanifest`, `/sitemap.xml` for an indexed app and `/_health`, and makes every icon from `src/app/icon.svg` at build. The build fails when a prerendered page or the 404 page has no title or description, or does not have exactly one `<h1>`, or when two pages share a title.
+
+Old form:
+
+```ts no-check
+export const app = pages({ root: App, routes: AppRoute });
+// the root component sets head: ({ model }) => headOf(model.route)
+// public/favicon.ico, public/icon.svg, public/apple-touch-icon.png
+```
+
+New form:
+
+```ts no-check
+export const app = pages({
+  root: App,
+  routes: AppRoute,
+  site: { name: SITE_NAME, lang: "ja", themeColor: "#18181b", colorScheme: "light dark" },
+  head: (route) =>
+    AppRoute.match(route, {
+      Home: () => ({ title: SITE_NAME, description: "..." }),
+      NotFound: () => ({ title: "見つかりません", description: "..." }),
+      Unknown: () => ({ title: "見つかりません", description: "..." }),
+    }),
+  error: FailedPage,
+  visibility: "private",
+});
+// src/app/icon.svg
+```
+
+Delete the root component's `head` and the app's `head.ts`, unless a page sets a head from its data, which still wins over plover's. Move `public/icon.svg` to `src/app/icon.svg` and delete the other icons in `public/`. A public app passes `visibility: { origin, image, indexed }`. `FailedPage` comes from `@masseater.dev/effect-ui`.
+
+Find it: search for `pages({` whose argument has no `site`.
+
+## Queries and commands take no key
+
+A query's or command's key is its class name. plover's Vite plugin writes it in at build and test time, so `Query` and `Command` come from `@r_masseater/plover` and the declaration has no key string. The call URL becomes `<base>_api/<ClassName>`, and two queries or commands with one class name fail the build.
+
+Old form:
+
+```ts no-check
+import { Query } from "effect/ui";
+
+export class ListTodos extends Query.Service<ListTodos>()("todo/ListTodos", {
+  success: Schema.Array(Schema.String),
+  staleTime: 0,
+}) {}
+```
+
+New form:
+
+```ts no-check
+import { Query } from "@r_masseater/plover";
+
+export class ListTodos extends Query.Service<ListTodos>()({
+  success: Schema.Array(Schema.String),
+  staleTime: 0,
+}) {}
+```
+
+Tests and trace queries that expect `/_api/todo/ListTodos` or a span named `todo/ListTodos` expect `/_api/ListTodos` and `ListTodos`.
+
+Find it: search for `.Service<` with a string as the first argument, and for `from "effect/ui"` imports of `Query` or `Command` in files that declare one.
+
+## The website takes plover's compatibility settings
+
+`vp dev`, the prerender run and the deployed Worker use one compatibility date. A stack that creates the website with `Website.Vite` passes `compatibility` from `@r_masseater/plover/stack`.
+
+Old form:
+
+```ts no-check
+Website.Vite("Web", { compatibility: { flags: ["global_fetch_strictly_public"] }, env });
+```
+
+New form:
+
+```ts no-check
+import { compatibility } from "@r_masseater/plover/stack";
+
+Website.Vite("Web", {
+  compatibility: { date: compatibility.date, flags: [...compatibility.flags] },
+  env,
+});
+```
+
+Find it: search for `Website.Vite(` in the `alchemy.run.ts` of a plover app.
+
+## Queries and commands are URLs under `<base>_api`, and infinite queries work
+
+The browser calls a query with `GET <base>_api/<key>?args=<json>` and a command with `POST <base>_api/<key>`. Only streams stay on `<base>_rpc`. An infinite query no longer stops the app with `UnsupportedService`, and its implementation takes `(args, cursor)` with the cursor as an `Option`.
+
+The app's code does not change. What changes is what a test or a trace query expects.
+
+- The Worker's request span for a call has `http.route` `/_api/<key>` instead of `/_rpc`, and the handler span is named after the key.
+- The browser's span for a call is the Effect HTTP client span `GET` or `POST`, with `url.path` `/_api/<key>`.
+- A plain query that took a page argument to work around the missing infinite query can become `Query.InfiniteService`.
+
+Find it: search tests and dashboards for `_rpc`.
+
+## `pages` takes the paths to prerender
+
+`pages({ root, routes, prerender })` renders each listed path at build time into the static assets. Cloudflare serves those pages without running the Worker. The build also fails on output that breaks a Cloudflare limit, and a missing asset under `<base>assets/` answers 404.
+
+Old form: `pages({ root, routes })`, with every page rendered by the Worker.
+
+New form: `pages({ root, routes, prerender: ["/", "/about"] })`, listing every path whose page does not depend on the request.
+
+Find it: search for `pages({` and list the routes that read no cookie, session or request data.
+
+## One `app.ts` replaces `index.html`, `entry.client.ts` and `pages`
+
+An app with pages declares them once in `src/app/app.ts`. plover generates the client entry and the HTML page from it, adds Tailwind when `src/app/styles.css` exists, and sets the full page security headers on every HTML response. `src/app/entry.server.ts` is optional and holds only `http` and `layer`.
+
+Old form:
+
+```ts no-check
+// src/app/entry.client.ts
+Effect.runFork(hydrate({ app: App, routes: AppRoute }));
+// src/app/entry.server.ts
+export const worker = server({
+  pages: { root: App, routes: AppRoute },
+  http: Layer.mergeAll(routes, securityHeaders),
+  layer: Layer.empty,
+});
+// vite.config.ts
+plugins: mode === "test" ? [] : [tailwindcss(), plover()];
+```
+
+New form:
+
+```ts no-check
+// src/app/app.ts
+/** @stability experimental */
+export const app = pages({ root: App, routes: AppRoute });
+// src/app/entry.server.ts, only when there is http or a layer to give
+export const worker = server({ http: routes });
+// vite.config.ts
+plugins: [plover()];
+```
+
+1. Move the root component out of `src/app/app.ts`, for example to `src/app/root.ts`, and write the new `app.ts` with `pages` from `@r_masseater/plover`.
+2. Delete `index.html` and `src/app/entry.client.ts`. A `<link>` or `<meta>` that `index.html` held goes into the app's head.
+3. Remove `pages` from `server`, remove `layer: Layer.empty`, and remove `securityHeaders` from `http`. Delete `entry.server.ts` when nothing is left.
+4. Replace the plugins with `plover()` and drop the `@tailwindcss/vite` dependency unless another build uses it.
+
+Find it: search for `plover/client`, `pages: {` and `securityHeaders` in a plover app.
+
+## The generated file moved to `src/app/generated/plover.ts`
+
+The build writes the generated module to `src/app/generated/plover.ts` instead of `src/app/plover.gen.ts`. It imports the app's files through `#/` and is formatted with oxfmt, so lint and formatting skip it through the `generated` folder.
+
+Old form: `src/app/plover.gen.ts`, imported as `./plover.gen.ts`.
+
+New form: `src/app/generated/plover.ts`, imported as `#/app/generated/plover.ts`.
+
+Delete the old file, run `vp build` once to write the new one, and update every import of the old path. Tool settings that name the old path, such as a fallow `alwaysUsed` entry, change with it.
+
+Find it: search for `plover.gen`.
+
+## `pageHead` takes the title as an `Option`
+
+`pageHead` and `pageTitleOf` of `@masseater.dev/effect-ui` take `title: Option.Option<string>`. `Option.none()` shows only the site name.
+
+Old form:
+
+```ts no-check
+pageHead({ site, title: "Songs", description, path, type: "website", extra: [] });
+```
+
+New form:
+
+```ts no-check
+pageHead({ site, title: Option.some("Songs"), description, path, type: "website", extra: [] });
+```
+
+Find it: search for `pageHead(` and `pageTitleOf(`.
+
+## `serve` became `server`
+
+The Worker entry takes `pages` and `layer`, and `pages` is optional. The old `serve` function is gone.
+
+Old form:
+
+```ts no-check
+export const worker = serve({ app: TodosPage, routes: TodoRoute, layer: TodoStore.layer });
+```
+
+New form:
+
+```ts no-check
+export const worker = server({
+  pages: { root: TodosPage, routes: TodoRoute },
+  layer: TodoStore.layer,
+});
+```
+
+An app without pages leaves `pages` out, and then needs neither `index.html` nor `entry.client.ts`.
+
+Find it: search for `serve(` imported from `@r_masseater/plover/worker`.

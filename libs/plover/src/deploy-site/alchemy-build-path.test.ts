@@ -1,6 +1,5 @@
 import { fileURLToPath } from "node:url";
 
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import {
   Array as Arr,
   Effect,
@@ -16,6 +15,8 @@ import {
 import type { PlatformError } from "effect";
 import { parse } from "vite-plus";
 import { expect, test } from "vite-plus/test";
+
+import { nodeServices } from "#/node-services.ts";
 
 /** @hime5 plover.alchemy-build-path-test.package */
 const PACKAGE = import.meta.resolve("@alchemy.run/cloudflare");

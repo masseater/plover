@@ -1,7 +1,8 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Array as Arr, Effect, FileSystem, Path } from "effect";
 import type { PlatformError } from "effect";
 import { expect, test } from "vite-plus/test";
+
+import { nodeServices } from "#/node-services.ts";
 
 import { designGate, handWrittenSheets, paintsItself } from "./design-system-only.ts";
 import { findingsIn } from "./source-gate.ts";

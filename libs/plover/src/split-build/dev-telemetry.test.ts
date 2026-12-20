@@ -1,8 +1,9 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { withSqliteStore } from "@r_masseater/node-repo/sqlite-store";
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { expect, test } from "vite-plus/test";
+
+import { nodeServices } from "#/node-services.ts";
 
 import { appended, signalOf } from "./dev-telemetry.ts";
 

@@ -19,6 +19,7 @@ catalog:
   "@cloudflare/workers-types": 5.20261214.1
   "@effect/opentelemetry": 4.2.1
   "@effect/platform-node": 4.2.1
+  "@effect/platform-node-shared": 4.2.1
   "@effect/sql-sqlite-node": 4.2.1
   "@effect/vitest": 4.2.1
   "@fontsource-variable/noto-sans-jp": 5.3.2
@@ -41,7 +42,7 @@ catalog:
   "@opentelemetry/sdk-logs": 3.2.0
   "@opentelemetry/sdk-trace": 3.2.0
   "@paper-design/shaders": 0.0.84
-  "@r_masseater/msch": 0.191.4
+  "@r_masseater/msch": 0.195.0
   "@r_masseater/node-repo": 0.17.0
   "@r_masseater/quinvaro": 0.2.0
   "@r_masseater/workers-otel": 0.18.0
@@ -62,6 +63,7 @@ catalog:
   oxlint-tsgolint: 7.1.2000
   parse5: 8.1.1
   playwright-core: 1.66.0
+  publint: 0.3.25
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
 catalogs:
   stack:
@@ -85,8 +87,6 @@ overrides:
   vite@*: "catalog:" # exit: unused
   glob@>=9.0.0 <=14.0.5: ^14.0.6 # exit: unused
   "capnp-es>typescript": "-" # exit: npm:capnp-es drops typescript || npm:capnp-es allows typescript@>=7
-  minimatch@<11.0.1: ^11.0.1 # exit: unused
-  zod@<4.6.6: ^4.6.6 # exit: unused
 peerDependencyRules:
   allowAny:
     - vite
@@ -96,6 +96,10 @@ allowBuilds:
   workerd: true
   protobufjs: false
 permissions:
+  "@r_masseater/d1-test":
+    skills: true
+  "@r_masseater/like-pattern":
+    skills: true
   "@r_masseater/msch":
     skills: true
   "@r_masseater/node-repo":

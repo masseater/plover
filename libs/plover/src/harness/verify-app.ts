@@ -1,8 +1,8 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Array as Arr, Effect, Option, Random, Schema, pipe } from "effect";
 
 import type { AppGraphOf } from "#/app-graph.ts";
 import type { AnyApp } from "#/model/index.ts";
+import { nodeServices } from "#/node-services.ts";
 import { diagnosticsText } from "#/split-build/index.ts";
 import type { Check } from "#/split-build/index.ts";
 

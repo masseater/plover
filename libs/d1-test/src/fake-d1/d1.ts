@@ -1,10 +1,12 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { layer as nodeFileSystem } from "@effect/platform-node-shared/NodeFileSystem";
+import { layer as nodePath } from "@effect/platform-node-shared/NodePath";
 import { tailRuntimeEnv } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import {
   Array as Arr,
   Effect,
   FileSystem,
+  Layer,
   ManagedRuntime,
   Path,
   Schema,
@@ -33,7 +35,7 @@ export type D1 = Readonly<{
 }>;
 
 /** @hime5 d1-test.d1.services */
-const services = ManagedRuntime.make(nodeServices);
+const services = ManagedRuntime.make(Layer.mergeAll(nodeFileSystem, nodePath));
 
 /** @hime5 d1-test.d1.binding */
 const BINDING = "DB";

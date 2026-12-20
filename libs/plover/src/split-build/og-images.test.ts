@@ -1,8 +1,9 @@
 import { defaultMaxListeners } from "node:events";
 
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Array as Arr, Effect } from "effect";
 import { expect, test } from "vite-plus/test";
+
+import { nodeServices } from "#/node-services.ts";
 
 import { ogRenderer } from "./og-images.ts";
 

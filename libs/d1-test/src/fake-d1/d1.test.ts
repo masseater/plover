@@ -1,6 +1,7 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { layer as nodeFileSystem } from "@effect/platform-node-shared/NodeFileSystem";
+import { layer as nodePath } from "@effect/platform-node-shared/NodePath";
 import { layer } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 import { expect } from "vite-plus/test";
 
 import { makeD1 } from "./d1.ts";
@@ -34,7 +35,7 @@ const opensAgainAfterClose = Effect.gen(function* opensAgainAfterClose() {
   expect(count).toBe(FRESH_NOTES);
 });
 
-layer(nodeServices, { excludeTestServices: true })("fake D1", (it) => {
+layer(Layer.mergeAll(nodeFileSystem, nodePath), { excludeTestServices: true })("fake D1", (it) => {
   it.effect(
     "opens a migrated database again after it is closed",
     () => opensAgainAfterClose,
