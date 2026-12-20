@@ -1,4 +1,3 @@
-import { AnalyticsEngine, R2, Website } from "@alchemy.run/cloudflare";
 import type { Providers, SecretsStore, Workers } from "@alchemy.run/cloudflare";
 import { RemovalPolicy } from "alchemy";
 import type { InputProps } from "alchemy/Input";
@@ -9,6 +8,8 @@ import { Effect, Option } from "effect";
 
 import { compatibility } from "#/compatibility.ts";
 
+import { Bucket, Dataset, Vite } from "./alchemy-resources.ts";
+import type { ViteProps } from "./alchemy-resources.ts";
 import type { ClientSourceMapsResource } from "./client-source-maps.ts";
 import { ClientSourceMaps } from "./client-source-maps.ts";
 import { PloverProbeSecret } from "./probe-secret.ts";
@@ -25,15 +26,12 @@ const REQUEST_METRICS_DATASET = "masseater_dev_plover_request_metrics";
 /** @stability experimental */
 export type WebsiteProps<Bindings extends Workers.WorkerBindingProps = Workers.WorkerBindingProps> =
   InputProps<
-    Omit<
-      Website.ViteProps<Bindings>,
-      "compatibility" | "logpush" | "observability" | "assets" | "limits"
-    >,
+    Omit<ViteProps<Bindings>, "compatibility" | "logpush" | "observability" | "assets" | "limits">,
     "env"
   > &
     Readonly<{
       assets?: Omit<Workers.AssetsConfig, "notFoundHandling">;
-      limits: NonNullable<Website.ViteProps["limits"]> & Readonly<{ cpuMs: number }>;
+      limits: NonNullable<ViteProps["limits"]> & Readonly<{ cpuMs: number }>;
       base?: string;
     }>;
 
@@ -42,7 +40,7 @@ export type WebsiteProps<Bindings extends Workers.WorkerBindingProps = Workers.W
  * @hime5 plover.website.plover-bindings
  */
 export type PloverBindings = Readonly<{
-  REQUEST_METRICS: AnalyticsEngine.Dataset;
+  REQUEST_METRICS: Dataset;
   PLOVER_SOURCEMAPS_BUCKET: Output<string>;
   PLOVER_BASE: string;
   PLOVER_PROBE_SECRET: SecretsStore.Secret;
@@ -72,8 +70,8 @@ const TRACED: NonNullable<Workers.WorkerProps["observability"]> = {
 /** @hime5 plover.website.website-tag */
 const WEBSITE_TAG = "plover-website";
 
-const sourceMapsBucket = (id: string): Effect.Effect<R2.Bucket, never, Providers> =>
-  R2.Bucket(`${id}SourceMaps`, { locationHint: BUCKET_LOCATION }).pipe(RemovalPolicy.protect());
+const sourceMapsBucket = (id: string): Effect.Effect<Bucket, never, Providers> =>
+  Bucket(`${id}SourceMaps`, { locationHint: BUCKET_LOCATION }).pipe(RemovalPolicy.protect());
 
 const assetsHashOf = (hash: Workers.Worker["hash"]): Output<string | undefined> =>
   hash.pipe(
@@ -97,7 +95,7 @@ export function website(
   { assets, env, limits, base = ROOT_BASE, ...props }: WebsiteProps,
 ): Deployed<Workers.WorkerBindingProps> {
   return Effect.gen(function* deployWebsite() {
-    const REQUEST_METRICS = yield* AnalyticsEngine.Dataset("RequestMetrics", {
+    const REQUEST_METRICS = yield* Dataset("RequestMetrics", {
       dataset: REQUEST_METRICS_DATASET,
     });
     const bucket = yield* sourceMapsBucket(id);
@@ -112,7 +110,7 @@ export function website(
       Option.fromUndefinedOr(env),
       { onNone: () => own, onSome: (bindings) => ({ ...own, ...bindings }) },
     );
-    const worker = yield* Website.Vite<PloverBindings & Workers.WorkerBindingProps>(id, {
+    const worker = yield* Vite<PloverBindings & Workers.WorkerBindingProps>(id, {
       ...props,
       tags: [WEBSITE_TAG],
       env: mergedEnv,

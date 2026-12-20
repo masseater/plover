@@ -1,11 +1,12 @@
 import { fileURLToPath } from "node:url";
 
-import { Email } from "@alchemy.run/cloudflare";
 import { makeRandom } from "alchemy/Random";
 import { Effect } from "effect";
 import type { Redacted } from "effect";
 
 import { PACKAGE_URL } from "#/package-url.ts";
+
+import { SendEmail } from "./alchemy-resources.ts";
 
 /**
  * @hime5 plover.login-bindings.login-migrations
@@ -27,7 +28,7 @@ export const loginBindings = Effect.fn(function* loginBindings<Database>({
   emails,
 }: LoginBindingsProps<Database>) {
   const PLOVER_LOGIN_SECRET = yield* makeRandom("PloverLoginSecret");
-  const PLOVER_LOGIN_MAIL = yield* Email.SendEmail("PloverLoginMail", {
+  const PLOVER_LOGIN_MAIL = yield* SendEmail("PloverLoginMail", {
     allowedSenderAddresses: [from],
   });
   return {

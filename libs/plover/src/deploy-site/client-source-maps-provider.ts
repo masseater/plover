@@ -1,4 +1,4 @@
-import { CloudflareEnvironment } from "@alchemy.run/cloudflare";
+import { CloudflareEnvironment } from "@alchemy.run/cloudflare/CloudflareEnvironment";
 import type { SourceServices } from "@alchemy.run/cloudflare/Workers/Source";
 import { deleteBucketObject, uploadBucketObject } from "@distilled.cloud/cloudflare/r2";
 import type { CloudflareOpContext, UploadBucketObjectError } from "@distilled.cloud/cloudflare/r2";
