@@ -71,4 +71,4 @@ Every check of this repository runs through one command: `vp run verify`. `vp ru
 
 ## License
 
-[MIT](LICENSE)
+[AGPL-3.0](LICENSE) for the repository. Each package states its own license in its own directory.
