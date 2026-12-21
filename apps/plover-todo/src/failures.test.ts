@@ -597,7 +597,7 @@ const exceptionsOf =
   });
 
 const isProbeFrame = ({ file }: { readonly file: string }): boolean =>
-  Str.startsWith("libs/plover/src/")(file) && Str.endsWith("/probe.ts")(file);
+  Str.startsWith("libs/plover")(file) && Str.endsWith("/probe.ts")(file);
 
 const isConsoleError = ({ line, level }: ReceivedLine): boolean =>
   level === "error" && (line.message === "otlp.log" || line.message === "wide_event");
