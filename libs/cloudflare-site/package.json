@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/cloudflare-site",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Alchemy stack parts and Vite+ tasks that deploy masseater's sites to Cloudflare: traced stack providers, sites under a path of masseater.dev, the owner's Access applications, Japan-located D1 and R2, and deploy tasks that check the deployed site.",
   "keywords": [
     "alchemy",
