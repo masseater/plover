@@ -37,10 +37,10 @@ const TYPES: readonly string[] = [
 /** @hime5 cloudflare-logs.issues.analyse.test.files */
 const FILES: readonly string[] = [
   "apps/med-db/src/todo.ts",
-  "libs/plover/src/hydrate-page/rest-remote.ts",
+  "libs/plover-render/src/hydrate-page/rest-remote.ts",
   "node_modules/effect/dist/Effect.js",
-  "libs/plover/src/hydrate-page/probe.ts",
-  "libs/plover/src/serve-worker/probe.ts",
+  "libs/plover-render/src/hydrate-page/probe.ts",
+  "libs/plover-worker/src/serve-worker/probe.ts",
 ];
 
 /** @hime5 cloudflare-logs.issues.analyse.test.plover-types */
@@ -52,12 +52,12 @@ const PLOVER_TYPES: readonly string[] = [
 ];
 
 /** @hime5 cloudflare-logs.issues.analyse.test.outside-app */
-const OUTSIDE_APP: readonly string[] = ["libs/plover/", "node_modules"];
+const OUTSIDE_APP: readonly string[] = ["libs/plover", "node_modules"];
 
 /** @hime5 cloudflare-logs.issues.analyse.test.probe-sources */
 const PROBE_SOURCES: readonly string[] = [
-  "libs/plover/src/serve-worker/probe.ts",
-  "libs/plover/src/hydrate-page/probe.ts",
+  "libs/plover-worker/src/serve-worker/probe.ts",
+  "libs/plover-render/src/hydrate-page/probe.ts",
 ];
 
 /** @hime5 cloudflare-logs.issues.analyse.test.messages */

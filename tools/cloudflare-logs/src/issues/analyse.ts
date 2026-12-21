@@ -17,7 +17,7 @@ const PLOVER_TYPES: readonly string[] = [
 ];
 
 /** @hime5 cloudflare-logs.issues.analyse.outside-app */
-const OUTSIDE_APP: readonly string[] = ["libs/plover/", "node_modules"];
+const OUTSIDE_APP: readonly string[] = ["libs/plover", "node_modules"];
 
 /** @hime5 cloudflare-logs.issues.analyse.separator */
 const SEPARATOR = "\n";
