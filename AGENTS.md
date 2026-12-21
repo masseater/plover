@@ -4,7 +4,7 @@ Follow `mstyle`, a skill in the `mstyle` plugin of [masseater/agent-plugins](git
 
 Each workspace has its own AGENTS.md describing it and the rules that apply only there. Read it before changing that workspace.
 
-This repository holds Plover, a full-stack framework for Effect UI apps on Cloudflare Workers, the sample app that runs it end to end, and the test and log tools around it. The packages that other repositories use are published to npm under `@r_masseater/*`.
+This repository holds Plover, a full-stack framework for Effect UI apps on Cloudflare Workers, the sample app that runs it end to end, a browser demo of `@r_masseater/injection-bisect` that is deployed to production, and the test and log tools around it. The packages that other repositories use are published to npm under `@r_masseater/*`.
 
 ## Tech stack
 

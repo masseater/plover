@@ -1,0 +1,74 @@
+import type { Region } from "@r_masseater/injection-bisect";
+import { Schema } from "effect";
+
+/** @hime5 injection-bisect-demo.event.span */
+const SPAN = { start: Schema.Finite, end: Schema.Finite };
+
+/** @hime5 injection-bisect-demo.event.probe */
+const PROBE = {
+  ...SPAN,
+  probability: Schema.Finite,
+  cost: Schema.Finite,
+  model: Schema.String,
+  inputTokens: Schema.Finite,
+  depth: Schema.Finite,
+  millis: Schema.Finite,
+};
+
+/** @hime5 injection-bisect-demo.event.probe-schema */
+const ProbeSchema = Schema.Struct(PROBE);
+
+/**
+ * @hime5 injection-bisect-demo.event.unreadable-schema
+ * @stability experimental
+ */
+export const UnreadableSchema = Schema.Struct({ name: Schema.String, reason: Schema.String });
+
+/** @hime5 injection-bisect-demo.event.unreadable */
+const unreadable = UnreadableSchema.pipe(Schema.Array, Schema.optionalKey);
+
+/** @hime5 injection-bisect-demo.event.region-schema */
+const RegionSchema = Schema.Struct({
+  ...SPAN,
+  probability: Schema.Finite,
+}) satisfies Schema.Codec<Region>;
+
+/** @hime5 injection-bisect-demo.event.detection-schema */
+const DetectionSchema = Schema.Union([
+  Schema.Struct({
+    status: Schema.Literal("clean"),
+    probability: Schema.Finite,
+    probes: Schema.Array(ProbeSchema),
+    unreadable,
+  }),
+  Schema.Struct({
+    status: Schema.Literal("injected"),
+    probability: Schema.Finite,
+    regions: Schema.Array(RegionSchema),
+    probes: Schema.Array(ProbeSchema),
+    unreadable,
+  }),
+]);
+
+/** @hime5 injection-bisect-demo.event.at */
+const at = Schema.Finite;
+
+/**
+ * @hime5 injection-bisect-demo.event.inspect-event-schema
+ * @stability experimental
+ */
+export const InspectEventSchema = Schema.Union([
+  Schema.Struct({ type: Schema.Literal("planned"), sentences: Schema.Finite, at }),
+  Schema.Struct({
+    type: Schema.Literal("asked"),
+    id: Schema.Finite,
+    depth: Schema.Finite,
+    ...SPAN,
+    at,
+  }),
+  Schema.Struct({ type: Schema.Literal("answered"), id: Schema.Finite, ...PROBE, at }),
+  Schema.Struct({ type: Schema.Literal("done"), detection: DetectionSchema, at }),
+  Schema.Struct({ type: Schema.Literal("failed"), reason: Schema.String, at }),
+]);
+
+export type InspectEvent = typeof InspectEventSchema.Type;

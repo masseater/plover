@@ -61,7 +61,7 @@ Each package has its own README on npm.
 - [@r_masseater/d1-test](https://www.npmjs.com/package/@r_masseater/d1-test) gives Vitest tests a real [D1](https://developers.cloudflare.com/d1/) database and [R2](https://developers.cloudflare.com/r2/) bucket from [Miniflare](https://developers.cloudflare.com/workers/testing/miniflare/).
 - [@r_masseater/like-pattern](https://www.npmjs.com/package/@r_masseater/like-pattern) searches a D1 database with `LIKE` so that a search term matches literally.
 
-The repository also holds the sample app that runs Plover end to end and a tool that reads the run logs of Workers.
+The repository also holds the sample app that runs Plover end to end, a browser demo of [@r_masseater/injection-bisect](https://www.npmjs.com/package/@r_masseater/injection-bisect) that runs at [masseater.dev/injection-bisect](https://masseater.dev/injection-bisect/), and a tool that reads the run logs of Workers.
 
 ## Development
 
