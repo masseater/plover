@@ -129,8 +129,42 @@ const backdropColors = (node: HTMLElement): readonly string[] => {
   );
 };
 
-const shaderOf = (node: HTMLElement, colors: readonly string[]): ShaderMount =>
-  new ShaderMount(
+/** @hime5 plover.design-system.stage.shader-style-attribute */
+const SHADER_STYLE_ATTRIBUTE = "data-paper-shader";
+
+/** @hime5 plover.design-system.stage.shader-style */
+const SHADER_STYLE = `@layer paper-shaders {
+  :where([${SHADER_STYLE_ATTRIBUTE}]) {
+    isolation: isolate;
+    position: relative;
+
+    & > canvas {
+      contain: strict;
+      display: block;
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      corner-shape: inherit;
+    }
+  }
+}`;
+
+/** @stability experimental */
+export const ensureShaderStyle = (document: Document): void => {
+  if (document.querySelector(`style[${SHADER_STYLE_ATTRIBUTE}]`) === null) {
+    const style = document.createElement("style");
+    style.textContent = SHADER_STYLE;
+    style.setAttribute(SHADER_STYLE_ATTRIBUTE, "");
+    document.head.insertBefore(style, document.head.firstChild);
+  }
+};
+
+const shaderOf = (node: HTMLElement, colors: readonly string[]): ShaderMount => {
+  ensureShaderStyle(node.ownerDocument);
+  return new ShaderMount(
     node,
     meshGradientFragmentShader,
     {
@@ -147,6 +181,7 @@ const shaderOf = (node: HTMLElement, colors: readonly string[]): ShaderMount =>
     SHADER.minPixelRatio,
     SHADER.maxPixelCount,
   );
+};
 
 /** @hime5 plover.design-system.stage.mesh-gradient */
 const MeshGradient = Mount.makeStream("MeshGradient", {}, (node: HTMLElement) =>
