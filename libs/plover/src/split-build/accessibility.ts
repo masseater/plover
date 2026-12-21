@@ -13,11 +13,23 @@ const OFFLINE = {
   handleDisabledFileLoadingAsSuccess: true,
 };
 
-/** @hime5 plover.accessibility.window */
-const window = new Window({ url: ORIGIN, settings: OFFLINE });
+/** @hime5 plover.accessibility.window-key */
+const WINDOW_KEY = Symbol.for("plover.accessibility.window");
 
 /** @hime5 plover.accessibility.scope */
-const scope: { window?: unknown } = globalThis;
+const scope: { window?: unknown; [WINDOW_KEY]?: unknown } = globalThis;
+
+const isWindow = (value: unknown): value is Window => value instanceof Window;
+
+/** @hime5 plover.accessibility.window */
+const window: Window = pipe(
+  Option.liftPredicate(isWindow)(scope[WINDOW_KEY]),
+  Option.getOrElse(() => {
+    const created = new Window({ url: ORIGIN, settings: OFFLINE });
+    scope[WINDOW_KEY] = created;
+    return created;
+  }),
+);
 
 /** @hime5 plover.accessibility.loaded */
 const loaded = Effect.acquireUseRelease(

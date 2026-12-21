@@ -1,5 +1,5 @@
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 
 import { accessibilityProblems } from "./accessibility.ts";
 
@@ -50,4 +50,14 @@ test("best practices beyond WCAG, such as one main landmark, fail the build too"
     const problems = yield* accessibilityProblems("/twice", document("<main>Second</main>"));
 
     expect(pipe(problems, Arr.map(ruleOf))).toContain("landmark-no-duplicate-main");
+  }).pipe(Effect.runPromise));
+
+test("a second copy of the auditor in the same process audits its own page", () =>
+  Effect.gen(function* copies() {
+    yield* accessibilityProblems("/first", document(DESCRIBED));
+    vi.resetModules();
+    const second = yield* Effect.promise(() => import("./accessibility.ts"));
+    const problems = yield* second.accessibilityProblems("/form", document(BARE));
+
+    expect(pipe(problems, Arr.map(ruleOf))).toStrictEqual(["image-alt", "label", "link-name"]);
   }).pipe(Effect.runPromise));
