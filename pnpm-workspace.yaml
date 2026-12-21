@@ -44,6 +44,8 @@ catalog:
   "@opentelemetry/sdk-logs": 3.2.0
   "@opentelemetry/sdk-trace": 3.2.0
   "@paper-design/shaders": 0.0.84
+  "@r_masseater/cloudflare-site": 0.1.2
+  "@r_masseater/injection-bisect": 0.16.1
   "@r_masseater/msch": 0.195.3
   "@r_masseater/node-repo": 0.17.1
   "@r_masseater/quinvaro": 0.2.1
@@ -100,10 +102,13 @@ allowBuilds:
   esbuild: true
   workerd: true
   protobufjs: false
+  tesseract.js: false
 permissions:
   "@r_masseater/cloudflare-site":
     skills: true
   "@r_masseater/d1-test":
+    skills: true
+  "@r_masseater/injection-bisect":
     skills: true
   "@r_masseater/like-pattern":
     skills: true

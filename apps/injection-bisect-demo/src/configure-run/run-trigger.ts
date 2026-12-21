@@ -1,4 +1,4 @@
-import { ApiKeyInput, Button, Cluster } from "@masseater.dev/plover/ui";
+import { ApiKeyInput, Button, Cluster } from "@r_masseater/plover/ui";
 import { Redacted, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";

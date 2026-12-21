@@ -1,5 +1,5 @@
-import { Highlight, Mark, Pulse, Tone as Palette } from "@masseater.dev/plover/ui";
-import type { HtmlElement, RegisteredTone } from "@masseater.dev/plover/ui";
+import { Highlight, Mark, Pulse, Tone as Palette } from "@r_masseater/plover/ui";
+import type { HtmlElement, RegisteredTone } from "@r_masseater/plover/ui";
 import type { Html } from "effect/ui/html";
 
 import type { Tone } from "#/inspection/index.ts";

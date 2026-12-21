@@ -1,5 +1,5 @@
-import { Heading, Link, Text, Tone, Main } from "@masseater.dev/plover/ui";
-import type { HtmlElement } from "@masseater.dev/plover/ui";
+import { Heading, Link, Text, Tone, Main } from "@r_masseater/plover/ui";
+import type { HtmlElement } from "@r_masseater/plover/ui";
 import type { Html } from "effect/ui/html";
 
 import { AppRoute, messages } from "#/config/index.ts";

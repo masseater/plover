@@ -1,6 +1,6 @@
-import type { LocalizedText } from "@masseater.dev/plover";
-import { Cluster, Icon, Text } from "@masseater.dev/plover/ui";
-import type { HtmlElement } from "@masseater.dev/plover/ui";
+import type { LocalizedText } from "@r_masseater/plover";
+import { Cluster, Icon, Text } from "@r_masseater/plover/ui";
+import type { HtmlElement } from "@r_masseater/plover/ui";
 import type { Html } from "effect/ui/html";
 import type { IconNode } from "lucide";
 

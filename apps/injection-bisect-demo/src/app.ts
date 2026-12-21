@@ -1,6 +1,6 @@
-import { PathSiteStage, pathSitePages } from "@masseater.dev/cloudflare-account/path-site-pages";
-import { layout, page, pages, verbatim } from "@masseater.dev/plover";
+import { PathSiteStage, pathSitePages } from "@r_masseater/cloudflare-site/path-site-pages";
 import { BROWSER_SOURCES } from "@r_masseater/injection-bisect";
+import { layout, page, pages, verbatim } from "@r_masseater/plover";
 
 import { AppRoute, BASE_PATH, TITLE, messages } from "#/config/index.ts";
 import { InspectPage } from "#/inspect/index.ts";

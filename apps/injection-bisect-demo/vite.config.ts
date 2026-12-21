@@ -1,5 +1,4 @@
-import { pathSiteConfig } from "@masseater.dev/cloudflare-account/run-tasks";
-import { lapse } from "@r_masseater/workers-otel/lapse";
+import { pathSiteConfig } from "@r_masseater/cloudflare-site/path-site-config";
 import { defaultClientConditions, defineConfig, mergeConfig } from "vite-plus";
 
 import { BASE_PATH, TITLE, messages } from "./src/config/index.ts";
@@ -11,7 +10,12 @@ export default mergeConfig(
     card: { name: TITLE, description: messages.text("description"), face: "sans" },
   }),
   defineConfig({
-    plugins: [lapse(), textFormats()],
+    msch: {
+      devDependencies: {
+        "workers-otel lists the OpenTelemetry API as a peer": { use: ["instrumentation"] },
+      },
+    },
+    plugins: [textFormats()],
     environments: { client: { resolve: { conditions: ["worker", ...defaultClientConditions] } } },
     build: {
       rolldownOptions: {

@@ -1,5 +1,5 @@
-import type { HtmlElement } from "@masseater.dev/plover/ui";
-import { Main } from "@masseater.dev/plover/ui";
+import type { HtmlElement } from "@r_masseater/plover/ui";
+import { Main } from "@r_masseater/plover/ui";
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 

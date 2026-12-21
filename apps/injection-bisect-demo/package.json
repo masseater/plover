@@ -8,8 +8,8 @@
     "#/*": "./src/*"
   },
   "dependencies": {
-    "@masseater.dev/plover": "workspace:*",
     "@r_masseater/injection-bisect": "catalog:",
+    "@r_masseater/plover": "workspace:*",
     "@r_masseater/workers-otel": "catalog:",
     "effect": "catalog:stack",
     "lucide": "catalog:"
@@ -17,9 +17,11 @@
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:stack",
     "@cloudflare/workers-types": "catalog:",
+    "@effect/platform-node": "catalog:",
     "@effect/tsgo": "catalog:stack",
     "@effect/vitest": "catalog:",
-    "@masseater.dev/cloudflare-account": "workspace:*",
+    "@opentelemetry/api": "catalog:",
+    "@r_masseater/cloudflare-site": "catalog:",
     "alchemy": "catalog:stack",
     "typescript": "catalog:stack",
     "vite": "catalog:",

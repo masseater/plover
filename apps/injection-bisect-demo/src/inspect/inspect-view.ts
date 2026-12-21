@@ -1,6 +1,6 @@
-import { verbatim } from "@masseater.dev/plover";
-import { Cluster, Grid, Heading, Link, Text, Tone, Main } from "@masseater.dev/plover/ui";
-import type { HtmlElement } from "@masseater.dev/plover/ui";
+import { verbatim } from "@r_masseater/plover";
+import { Cluster, Grid, Heading, Link, Text, Tone, Main } from "@r_masseater/plover/ui";
+import type { HtmlElement } from "@r_masseater/plover/ui";
 import type { Html } from "effect/ui/html";
 
 import { AppRoute, TITLE, messages } from "#/config/index.ts";

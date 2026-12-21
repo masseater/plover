@@ -1,5 +1,5 @@
-import { ploverPathSite } from "@masseater.dev/cloudflare-account/path-site";
-import { tracedStackProps } from "@masseater.dev/cloudflare-account/traced-providers";
+import { ploverPathSite } from "@r_masseater/cloudflare-site/path-site";
+import { tracedStackProps } from "@r_masseater/cloudflare-site/traced-providers";
 import { Stack } from "alchemy";
 import { Effect } from "effect";
 

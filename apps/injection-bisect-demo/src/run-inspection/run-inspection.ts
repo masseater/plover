@@ -1,4 +1,4 @@
-import { Access, Command } from "@masseater.dev/plover";
+import { Access, Command } from "@r_masseater/plover";
 import { Effect, Redacted, Schema, Stream } from "effect";
 
 import { InspectEventSchema, UnreadableSchema } from "#/inspection/index.ts";

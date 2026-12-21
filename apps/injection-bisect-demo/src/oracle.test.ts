@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { verifyPloverApp } from "@masseater.dev/plover/harness";
+import { verifyPloverApp } from "@r_masseater/plover/harness";
 import { expect, test } from "vite-plus/test";
 
 import { app } from "./app.ts";

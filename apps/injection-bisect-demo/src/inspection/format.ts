@@ -1,5 +1,5 @@
-import { formatNumber } from "@masseater.dev/plover";
-import type { LocalizedText } from "@masseater.dev/plover";
+import { formatNumber } from "@r_masseater/plover";
+import type { LocalizedText } from "@r_masseater/plover";
 
 /** @hime5 injection-bisect-demo.format.dollar-digits */
 const DOLLAR_DIGITS = 2;

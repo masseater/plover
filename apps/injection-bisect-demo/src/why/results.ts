@@ -1,5 +1,5 @@
-import { formatNumber } from "@masseater.dev/plover";
-import type { LocalizedText } from "@masseater.dev/plover";
+import { formatNumber } from "@r_masseater/plover";
+import type { LocalizedText } from "@r_masseater/plover";
 
 import { messages } from "#/config/index.ts";
 

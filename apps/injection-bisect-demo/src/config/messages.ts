@@ -1,4 +1,4 @@
-import { defineMessages } from "@masseater.dev/plover";
+import { defineMessages } from "@r_masseater/plover";
 
 /**
  * @hime5 injection-bisect-demo.messages.messages
