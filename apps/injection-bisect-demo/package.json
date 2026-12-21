@@ -1,0 +1,28 @@
+{
+  "name": "injection-bisect-demo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Serverless browser demo of injection-bisect that shows where a prompt injection hides in a document.",
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "dependencies": {
+    "@masseater.dev/plover": "workspace:*",
+    "@r_masseater/injection-bisect": "catalog:",
+    "@r_masseater/workers-otel": "catalog:",
+    "effect": "catalog:stack",
+    "lucide": "catalog:"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:stack",
+    "@cloudflare/workers-types": "catalog:",
+    "@effect/tsgo": "catalog:stack",
+    "@effect/vitest": "catalog:",
+    "@masseater.dev/cloudflare-account": "workspace:*",
+    "alchemy": "catalog:stack",
+    "typescript": "catalog:stack",
+    "vite": "catalog:",
+    "vite-plus": "catalog:stack"
+  }
+}
