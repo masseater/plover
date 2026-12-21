@@ -31,6 +31,7 @@
         "allowedExperimentalApis": [
           "@effect/ui-devtools",
           "@r_masseater/node-repo",
+          "@r_masseater/cloudflare-site",
           "@r_masseater/node-repo/sqlite-store",
           "@r_masseater/plover",
           "@r_masseater/workers-otel/security-headers",

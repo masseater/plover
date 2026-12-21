@@ -29,6 +29,8 @@ catalog:
   "@fontsource/dotgothic16": 5.3.2
   "@fontsource/ibm-plex-mono": 5.3.2
   "@fontsource/m-plus-rounded-1c": 5.3.1
+  "@fontsource/noto-sans-jp": 5.3.2
+  "@fontsource/noto-serif-jp": 5.3.2
   "@fontsource/shippori-mincho-b1": 5.3.1
   "@fontsource/zen-kaku-gothic-new": 5.3.2
   "@jridgewell/trace-mapping": 0.3.31
@@ -50,6 +52,7 @@ catalog:
   "@rolldown/pluginutils": 1.1.2
   "@sentry/browser": 11.27.0
   "@tanstack/oracles": 0.0.7
+  "@types/react": 19.3.4
   "@types/node": 26.6.12
   axe-core: 4.14.1
   fast-check: 4.11.1
@@ -64,6 +67,8 @@ catalog:
   parse5: 8.1.1
   playwright-core: 1.66.0
   publint: 0.3.25
+  react: 19.3.1
+  satori: 0.67.0
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
 catalogs:
   stack:
@@ -96,9 +101,13 @@ allowBuilds:
   workerd: true
   protobufjs: false
 permissions:
+  "@r_masseater/cloudflare-site":
+    skills: true
   "@r_masseater/d1-test":
     skills: true
   "@r_masseater/like-pattern":
+    skills: true
+  "@r_masseater/og-card":
     skills: true
   "@r_masseater/msch":
     skills: true

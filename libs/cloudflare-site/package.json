@@ -1,0 +1,193 @@
+{
+  "name": "@r_masseater/cloudflare-site",
+  "version": "0.1.0",
+  "description": "Alchemy stack parts and Vite+ tasks that deploy masseater's sites to Cloudflare: traced stack providers, sites under a path of masseater.dev, the owner's Access applications, Japan-located D1 and R2, and deploy tasks that check the deployed site.",
+  "keywords": [
+    "alchemy",
+    "cloudflare",
+    "tanstack-intent",
+    "vite-plus",
+    "workers"
+  ],
+  "homepage": "https://github.com/masseater/plover/tree/main/libs/cloudflare-site#readme",
+  "bugs": {
+    "url": "https://github.com/masseater/masseater.dev/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/masseater/plover.git",
+    "directory": "libs/cloudflare-site"
+  },
+  "files": [
+    "LICENSE",
+    "dist",
+    "skills",
+    "src/api/web-analytics-token.ts"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./traced-providers": "./src/trace-stacks/index.ts",
+    "./run-tasks": "./src/run-owner-site/index.ts",
+    "./path-site-pages": "./src/serve-owner-site/index.ts",
+    "./path-site": "./src/deploy-owner-site/index.ts",
+    "./portfolio": "./src/describe-portfolio/index.ts",
+    "./japan": "./src/config/index.ts",
+    "./owner-access": "./src/grant-owner-access/index.ts",
+    "./japan-database": "./src/relocate-database/index.ts",
+    "./japan-bucket": "./src/api/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      "./traced-providers": "./dist/traced-providers.mjs",
+      "./run-tasks": "./dist/run-tasks.mjs",
+      "./path-site-pages": "./dist/path-site-pages.mjs",
+      "./path-site": "./dist/path-site.mjs",
+      "./portfolio": "./dist/portfolio.mjs",
+      "./japan": "./dist/japan.mjs",
+      "./owner-access": "./dist/owner-access.mjs",
+      "./japan-database": "./dist/japan-database.mjs",
+      "./japan-bucket": "./dist/japan-bucket.mjs"
+    },
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:stack",
+    "@alchemy.run/cloudflare-runtime": "catalog:stack",
+    "@capsizecss/core": "catalog:",
+    "@capsizecss/metrics": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
+    "@distilled.cloud/cloudflare": "catalog:stack",
+    "@effect/platform-node": "catalog:",
+    "@effect/platform-node-shared": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@paper-design/shaders": "catalog:",
+    "@r_masseater/node-repo": "catalog:",
+    "@r_masseater/og-card": "workspace:*",
+    "@r_masseater/plover": "workspace:*",
+    "@r_masseater/quinvaro": "catalog:",
+    "@r_masseater/workers-otel": "catalog:",
+    "@resvg/resvg-js": "catalog:",
+    "@rolldown/pluginutils": "catalog:",
+    "@types/node": "catalog:",
+    "alchemy": "catalog:stack",
+    "effect": "catalog:stack",
+    "fontaine": "catalog:",
+    "happy-dom": "catalog:",
+    "lightningcss": "catalog:",
+    "lucide": "catalog:",
+    "oxfmt": "catalog:",
+    "parse5": "catalog:",
+    "publint": "catalog:",
+    "react": "catalog:",
+    "satori": "catalog:",
+    "typescript": "catalog:stack",
+    "vite": "catalog:",
+    "vite-plus": "catalog:stack"
+  },
+  "peerDependencies": {
+    "@alchemy.run/cloudflare": "^2.0.0-beta.88",
+    "@alchemy.run/cloudflare-runtime": "^2.0.0-beta.88",
+    "@capsizecss/core": "^4.1.3",
+    "@capsizecss/metrics": "^4.5.0",
+    "@distilled.cloud/cloudflare": ">=1.0.0-rc.23 <1.0.0-rc.24",
+    "@effect/platform-node-shared": "^4.2.1",
+    "@paper-design/shaders": "^0.0.84",
+    "@r_masseater/node-repo": "0.17.1",
+    "@r_masseater/og-card": "0.1.0",
+    "@r_masseater/plover": "0.1.0",
+    "@r_masseater/quinvaro": "0.2.1",
+    "@r_masseater/workers-otel": "0.18.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "@rolldown/pluginutils": "^1.1.2",
+    "alchemy": "^2.0.0-beta.88",
+    "effect": "^4.2.1",
+    "fontaine": "^1.1.1",
+    "happy-dom": "^21.0.4",
+    "lightningcss": "^1.33.0",
+    "lucide": "^1.93.0",
+    "oxfmt": "^0.83.0",
+    "parse5": "^8.1.1",
+    "react": "^19.0.0",
+    "satori": "^0.67.0",
+    "vite": ">=8.4.0",
+    "vite-plus": "^1.11.1"
+  },
+  "peerDependenciesMeta": {
+    "@alchemy.run/cloudflare-runtime": {
+      "optional": true
+    },
+    "@capsizecss/core": {
+      "optional": true
+    },
+    "@capsizecss/metrics": {
+      "optional": true
+    },
+    "@effect/platform-node-shared": {
+      "optional": true
+    },
+    "@paper-design/shaders": {
+      "optional": true
+    },
+    "@r_masseater/node-repo": {
+      "optional": true
+    },
+    "@r_masseater/og-card": {
+      "optional": true
+    },
+    "@r_masseater/plover": {
+      "optional": true
+    },
+    "@r_masseater/quinvaro": {
+      "optional": true
+    },
+    "@r_masseater/workers-otel": {
+      "optional": true
+    },
+    "@resvg/resvg-js": {
+      "optional": true
+    },
+    "@rolldown/pluginutils": {
+      "optional": true
+    },
+    "fontaine": {
+      "optional": true
+    },
+    "happy-dom": {
+      "optional": true
+    },
+    "lightningcss": {
+      "optional": true
+    },
+    "lucide": {
+      "optional": true
+    },
+    "oxfmt": {
+      "optional": true
+    },
+    "parse5": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "satori": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    },
+    "vite-plus": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=26.13.1"
+  }
+}
