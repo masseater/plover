@@ -33,14 +33,14 @@ export const pathSite = Effect.fn(function* pathSite({ basePath, command, outdir
   });
 });
 
-export const ploverPathSite = Effect.fn(function* ploverPathSite(
+/** @stability experimental */
+export const ploverPathSite = (
   basePath: string,
   worker: string = PLOVER_WORKER,
-) {
-  return yield* website(worker, {
+): ReturnType<typeof website> =>
+  website(worker, {
     base: `${basePath}/`,
     limits: { cpuMs: PLOVER_CPU_MS },
     routes: routesUnder(basePath),
     workersDev: false,
   });
-});
