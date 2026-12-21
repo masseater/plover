@@ -60,6 +60,8 @@ Each package has its own README on npm.
 - [@r_masseater/plover](https://www.npmjs.com/package/@r_masseater/plover) is the framework.
 - [@r_masseater/d1-test](https://www.npmjs.com/package/@r_masseater/d1-test) gives Vitest tests a real [D1](https://developers.cloudflare.com/d1/) database and [R2](https://developers.cloudflare.com/r2/) bucket from [Miniflare](https://developers.cloudflare.com/workers/testing/miniflare/).
 - [@r_masseater/like-pattern](https://www.npmjs.com/package/@r_masseater/like-pattern) searches a D1 database with `LIKE` so that a search term matches literally.
+- [@r_masseater/og-card](https://www.npmjs.com/package/@r_masseater/og-card) draws the link preview image of a site at build time.
+- [@r_masseater/cloudflare-site](https://www.npmjs.com/package/@r_masseater/cloudflare-site) holds the Alchemy stack parts and the deploy task that masseater's apps use to deploy to Cloudflare. It is made for masseater's account and zone.
 
 The repository also holds the sample app that runs Plover end to end, a browser demo of [@r_masseater/injection-bisect](https://www.npmjs.com/package/@r_masseater/injection-bisect) that runs at [masseater.dev/injection-bisect](https://masseater.dev/injection-bisect/), and a tool that reads the run logs of Workers.
 
