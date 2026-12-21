@@ -1,0 +1,47 @@
+# @r_masseater/cloudflare-site
+
+The Alchemy stack parts and Vite+ tasks that masseater's apps use to deploy to Cloudflare from their own repositories: stack props that trace every Worker, sites under a path of masseater.dev, the owner's Access applications, D1 databases and R2 buckets located in Japan, and a `deploy:production` task that fails when the deployed site does not answer as expected. It is made for masseater's account and zone and is published so that those repositories can install it from npm.
+
+```sh
+vp add -D @r_masseater/cloudflare-site @r_masseater/plover @r_masseater/og-card satori @resvg/resvg-js react @r_masseater/workers-otel alchemy @alchemy.run/cloudflare @distilled.cloud/cloudflare effect vite-plus
+```
+
+Install the `@r_masseater/*` peers at the exact versions that `peerDependencies` lists. You need Node.js 26.13.1 or newer.
+
+## Subpaths
+
+| Subpath             | Holds                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `/traced-providers` | `tracedStackProps`, `sampledStackProps` and their bootstrap forms, the props of every `Stack`                |
+| `/path-site`        | `ploverPathSite`, `pathSite` and `ownerSiteDefaults`, a Worker or static site under a path of masseater.dev  |
+| `/path-site-pages`  | `pathSitePages`, `PathSiteStage`, `pathSiteTheme` and `pathSiteThemeWith` for the pages of such a site       |
+| `/run-tasks`        | `ownerSiteRun`, `pathSiteConfig`, `deployCheckedBy`, `rejectsUnauthenticated`, `servesPage` and the D1 tasks |
+| `/owner-access`     | `ownerAccess`, `ownerMcpAccess` and `ownerPolicy`, the Access applications that let the owner in             |
+| `/japan`            | the location hints and placement for Japan                                                                   |
+| `/japan-database`   | `japanDatabase`, a protected D1 database in Japan                                                            |
+| `/japan-bucket`     | `japanBucket`, a protected R2 bucket in Japan, and the account's read-only tokens                            |
+| `/portfolio`        | `portfolio`, the name, links and sections of masseater.dev, and `browserRuntime` that sends browser traces   |
+
+```ts
+import { ploverPathSite } from "@r_masseater/cloudflare-site/path-site";
+import { tracedStackProps } from "@r_masseater/cloudflare-site/traced-providers";
+import { Stack } from "alchemy";
+import { Effect } from "effect";
+
+export default Stack(
+  "notes",
+  tracedStackProps,
+  Effect.gen(function* stack() {
+    const { url } = yield* ploverPathSite("/notes");
+    return { url };
+  }),
+);
+```
+
+## Agent skills
+
+The package ships the agent skill `deploy-owner-site`. Add `permissions: { "@r_masseater/cloudflare-site": { skills: true } }` to `pnpm-workspace.yaml` and `vp install` links it into the skill directories of your agents.
+
+## License
+
+[MIT](LICENSE)
