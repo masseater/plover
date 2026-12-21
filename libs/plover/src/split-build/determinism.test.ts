@@ -38,3 +38,18 @@ test("dates from an instant, Effect's services and names in strings pass", () =>
       class Worker { fetch(request) { return request; } }
     `),
   ).resolves.toStrictEqual([]));
+
+test("calls and members named like Object.prototype members are not mistaken for flagged ones", () =>
+  expect(
+    invariantsOf(`
+      const value = valueOf();
+      const text = toString();
+      const own = hasOwnProperty("fetch");
+      const kind = constructor();
+      const nested = globalThis.valueOf();
+      const date = Date.valueOf();
+      const math = Math.toString();
+      const maker = crypto.constructor;
+      const via = Date["hasOwnProperty"];
+    `),
+  ).resolves.toStrictEqual([]));

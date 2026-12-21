@@ -1,4 +1,4 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import { Visitor } from "vite/rolldown/utils";
 import type { ESTree } from "vite/rolldown/utils";
 
@@ -101,8 +101,8 @@ const memberUse = (node: ESTree.MemberExpression): Option.Option<Finding> =>
     Option.all({ owner: nameOf(node.object), member: propertyOf(node) }),
     Option.flatMap(({ owner, member }) =>
       pipe(
-        Option.fromUndefinedOr(MEMBERS[owner]),
-        Option.flatMap((members) => Option.fromUndefinedOr(members[member])),
+        Rec.get(MEMBERS, owner),
+        Option.flatMap((members) => Rec.get(members, member)),
       ),
     ),
     Option.map(findingOf(node.start)),
@@ -111,7 +111,7 @@ const memberUse = (node: ESTree.MemberExpression): Option.Option<Finding> =>
 const callUse = (node: ESTree.CallExpression): Option.Option<Finding> =>
   pipe(
     nameOf(node.callee),
-    Option.flatMap((name) => Option.fromUndefinedOr(CALLS[name])),
+    Option.flatMap((name) => Rec.get(CALLS, name)),
     Option.map(findingOf(node.start)),
   );
 
