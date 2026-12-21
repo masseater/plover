@@ -1,10 +1,9 @@
+import { Command } from "@r_masseater/plover-model/command.ts";
+import { Query } from "@r_masseater/plover-model/query.ts";
 import { Array as Arr, Effect, Option, Record, pipe } from "effect";
 import { RolldownMagicString } from "vite/rolldown";
 import { Visitor } from "vite/rolldown/utils";
 import type { ESTree } from "vite/rolldown/utils";
-
-import { Command } from "#/command.ts";
-import { Query } from "#/query.ts";
 
 import { parseSource } from "./parse-source.ts";
 

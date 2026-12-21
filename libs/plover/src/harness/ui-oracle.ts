@@ -1,9 +1,9 @@
+import type { AppGraphOf } from "@r_masseater/plover-model/app-graph.ts";
+import { PSEUDO_LOCALE } from "@r_masseater/plover-model/i18n/index.ts";
+import { LIVE_MARKER } from "@r_masseater/plover-ui/live-marker.ts";
 import { Array as Arr, Effect, Random, String as Str, pipe } from "effect";
 import type { Browser, BrowserContext, Page, Route } from "playwright-core";
 
-import type { AppGraphOf } from "#/app-graph.ts";
-import { PSEUDO_LOCALE } from "#/i18n/index.ts";
-import { LIVE_MARKER } from "#/live-marker.ts";
 import { visitedPages } from "#/sample-pages.ts";
 import { accessibilityProblems, checkedPage, untranslatedIn } from "#/split-build/index.ts";
 import type { Check } from "#/split-build/index.ts";

@@ -1,4 +1,5 @@
 import type { SourceServices } from "@alchemy.run/cloudflare/Workers/Source";
+import { clientMapKey } from "@r_masseater/plover-render/source-maps/index.ts";
 import type { Stack } from "alchemy/Stack";
 import {
   Array as Arr,
@@ -12,7 +13,6 @@ import {
 import type { PlatformError } from "effect";
 import { Digest } from "effect/crypto";
 
-import { clientMapKey } from "#/source-maps/index.ts";
 import { CLIENT_SOURCEMAPS } from "#/split-build/index.ts";
 
 import type { ClientSourceMapsProps } from "./client-source-maps.ts";

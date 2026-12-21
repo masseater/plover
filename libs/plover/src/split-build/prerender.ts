@@ -1,3 +1,4 @@
+import { Listing } from "@r_masseater/plover-model/model/index.ts";
 import {
   Array as Arr,
   Effect,
@@ -12,8 +13,6 @@ import {
 import type { PlatformError, FileSystem, Path } from "effect";
 import { Headers } from "effect/http";
 import type { HttpClient, HttpClientResponse } from "effect/http";
-
-import { Listing } from "#/model/index.ts";
 
 import { audited, sampled } from "./audited-pages.ts";
 import type { Audits, Sampled } from "./audited-pages.ts";

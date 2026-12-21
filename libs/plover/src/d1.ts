@@ -13,7 +13,7 @@ export {
   ploverOutbox,
   scopedD1Layer,
   withDrizzleD1,
-} from "#/drizzle-d1/index.ts";
+} from "@r_masseater/plover-worker/drizzle-d1/index.ts";
 export type {
   AtomicRows,
   Atomically,
@@ -27,4 +27,4 @@ export type {
   ScopedD1Options,
   UserDataLifecycle,
   Within,
-} from "#/drizzle-d1/index.ts";
+} from "@r_masseater/plover-worker/drizzle-d1/index.ts";

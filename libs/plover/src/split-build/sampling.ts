@@ -1,8 +1,8 @@
+import { AppGraph } from "@r_masseater/plover-model/app-graph.ts";
 import { trimSlashes } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
 import type { Plugin, ResolvedConfig } from "vite-plus";
 
-import { AppGraph } from "#/app-graph.ts";
 import { sampleKeyOf, sampledPages } from "#/sample-pages.ts";
 
 import { pagePath } from "./prerender-paths.ts";

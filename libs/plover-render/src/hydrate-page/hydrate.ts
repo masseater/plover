@@ -1,0 +1,40 @@
+import { registryLayer } from "@r_masseater/plover-model/atom/index.ts";
+import type { App } from "@r_masseater/plover-model/model/index.ts";
+import type { UnsupportedService } from "@r_masseater/plover-model/remote.ts";
+import { Effect, Layer, pipe } from "effect";
+import type { Cause, Fiber, Schema } from "effect";
+
+import { agentTools } from "./agent-tools.ts";
+import { routerOf } from "./document-router.ts";
+import { prefetchHits } from "./framework-metrics.ts";
+import { hydrated } from "./hydration.ts";
+import { launchedWith } from "./probe.ts";
+import type { BrowserOptions } from "./probe.ts";
+import { remoteLayer } from "./remote-layer.ts";
+
+/**
+ * @hime5 plover.hydrate.start-failure
+ * @stability experimental
+ */
+export type StartFailure = Schema.SchemaError | Cause.NoSuchElementError | UnsupportedService;
+
+/** @internal */
+export const hydrate = <Shown extends Readonly<{ _tag: string }>>(
+  definition: App<Shown>,
+  options: BrowserOptions,
+): Effect.Effect<never, StartFailure> => {
+  const { routes, published = false } = definition;
+  return pipe(
+    Layer.mergeAll(hydrated(definition), prefetchHits, agentTools),
+    Layer.provide(registryLayer),
+    Layer.provide(remoteLayer),
+    Layer.provide(routerOf(routes, published)),
+    launchedWith(options),
+  );
+};
+
+/** @internal */
+export const start = <Shown extends Readonly<{ _tag: string }>>(
+  definition: App<Shown>,
+  options: BrowserOptions,
+): Fiber.Fiber<never, StartFailure> => Effect.runFork(hydrate(definition, options));

@@ -28,6 +28,8 @@
     "./dist/og-worker.mjs"
   ],
   "imports": {
+    "#/remotes/index.ts": "@r_masseater/plover-render/remotes/index.ts",
+    "#/implementations/index.ts": "@r_masseater/plover-worker/implementations/index.ts",
     "#/*": "./src/*"
   },
   "exports": {
@@ -119,8 +121,12 @@
     "@opentelemetry/sdk-logs": "catalog:",
     "@opentelemetry/sdk-trace": "catalog:",
     "@paper-design/shaders": "catalog:",
-    "@r_masseater/d1-test": "workspace:*",
     "@r_masseater/node-repo": "catalog:",
+    "@r_masseater/plover-model": "workspace:*",
+    "@r_masseater/plover-render": "workspace:*",
+    "@r_masseater/plover-theme": "workspace:*",
+    "@r_masseater/plover-ui": "workspace:*",
+    "@r_masseater/plover-worker": "workspace:*",
     "@r_masseater/quinvaro": "catalog:",
     "@r_masseater/workers-otel": "catalog:",
     "@resvg/resvg-js": "catalog:",
@@ -131,7 +137,6 @@
     "alchemy": "catalog:stack",
     "axe-core": "catalog:",
     "better-auth": "catalog:stack",
-    "drizzle-kit": "catalog:stack",
     "drizzle-orm": "catalog:stack",
     "effect": "catalog:stack",
     "fast-check": "catalog:",

@@ -1,14 +1,18 @@
 import { text } from "node:stream/consumers";
 
 import { withSqliteStore } from "@r_masseater/node-repo/sqlite-store";
+import {
+  logsPath,
+  metricsPath,
+  reportsPath,
+  tracesPath,
+} from "@r_masseater/plover-model/config/index.ts";
+import type { Path as UrlPath } from "@r_masseater/plover-model/config/index.ts";
 import { Array as Arr, Effect, FileSystem, Option, Path, Schema, pipe } from "effect";
 import type { PlatformError } from "effect";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql";
 import type { Connect } from "vite-plus";
-
-import { logsPath, metricsPath, reportsPath, tracesPath } from "#/config/index.ts";
-import type { Path as UrlPath } from "#/config/index.ts";
 
 import { runForked } from "./load-sources.ts";
 

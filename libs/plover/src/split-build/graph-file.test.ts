@@ -1,8 +1,8 @@
+import { AppGraph } from "@r_masseater/plover-model/app-graph.ts";
 import { Effect, FileSystem, Path, Schema } from "effect";
 import type { PlatformError } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { AppGraph } from "#/app-graph.ts";
 import { nodeServices } from "#/node-services.ts";
 
 import { GRAPH_FILE, graphWritten } from "./graph-file.ts";

@@ -1,0 +1,70 @@
+{
+  "name": "@r_masseater/plover-worker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Worker entry of plover apps: routing, REST, sign-in, security headers, D1 and the remote and implementation slots the build fills.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/remotes/index.ts": "@r_masseater/plover-render/remotes/index.ts",
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./*": "./src/*"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:stack",
+    "@better-auth/passkey": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
+    "@effect/platform-node": "catalog:",
+    "@effect/sql-d1": "catalog:stack",
+    "@paper-design/shaders": "catalog:",
+    "@r_masseater/d1-test": "workspace:*",
+    "@r_masseater/plover-model": "workspace:*",
+    "@r_masseater/plover-render": "workspace:*",
+    "@r_masseater/plover-theme": "workspace:*",
+    "@r_masseater/workers-otel": "catalog:",
+    "@types/node": "catalog:",
+    "alchemy": "catalog:stack",
+    "better-auth": "catalog:stack",
+    "drizzle-kit": "catalog:stack",
+    "drizzle-orm": "catalog:stack",
+    "effect": "catalog:stack",
+    "fast-check": "catalog:",
+    "jose": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:stack"
+  },
+  "peerDependencies": {
+    "@alchemy.run/cloudflare": "^2.0.0-beta.88",
+    "@better-auth/passkey": "^1.7.30",
+    "@effect/sql-d1": "^4.2.1",
+    "@r_masseater/workers-otel": "0.18.0",
+    "alchemy": "^2.0.0-beta.88",
+    "better-auth": "^1.7.30",
+    "drizzle-orm": ">=1.0.0-rc.5-ab785fc",
+    "effect": "^4.2.1",
+    "jose": "^6.3.1"
+  },
+  "peerDependenciesMeta": {
+    "@better-auth/passkey": {
+      "optional": true
+    },
+    "@effect/sql-d1": {
+      "optional": true
+    },
+    "@r_masseater/workers-otel": {
+      "optional": true
+    },
+    "better-auth": {
+      "optional": true
+    },
+    "drizzle-orm": {
+      "optional": true
+    },
+    "jose": {
+      "optional": true
+    }
+  }
+}

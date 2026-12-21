@@ -1,3 +1,4 @@
+import { AppGraph } from "@r_masseater/plover-model/app-graph.ts";
 import {
   Array as Arr,
   Effect,
@@ -9,8 +10,6 @@ import {
   pipe,
 } from "effect";
 import type { PlatformError } from "effect";
-
-import { AppGraph } from "#/app-graph.ts";
 
 /**
  * @hime5 plover.graph-file.graph-file

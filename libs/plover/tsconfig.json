@@ -1,6 +1,14 @@
 {
   "extends": "../../tsconfig.json",
-  "include": ["src", "*.ts"],
+  "include": [
+    "src",
+    "*.ts",
+    "../plover-theme/src",
+    "../plover-model/src",
+    "../plover-ui/src",
+    "../plover-render/src",
+    "../plover-worker/src"
+  ],
   "compilerOptions": {
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["node", "vite/client", "@cloudflare/workers-types", "@r_masseater/msch/vite"]

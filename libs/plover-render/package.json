@@ -1,0 +1,89 @@
+{
+  "name": "@r_masseater/plover-render",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Server rendering, hydration, source maps and browser telemetry of plover pages.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./*": "./src/*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "@effect/opentelemetry": "catalog:",
+    "@jridgewell/trace-mapping": "catalog:",
+    "@opentelemetry/api": "catalog:",
+    "@opentelemetry/browser-instrumentation": "catalog:",
+    "@opentelemetry/browser-sdk": "catalog:",
+    "@opentelemetry/core": "catalog:",
+    "@opentelemetry/exporter-logs-otlp-http": "catalog:",
+    "@opentelemetry/exporter-trace-otlp-http": "catalog:",
+    "@opentelemetry/otlp-transformer": "catalog:",
+    "@opentelemetry/sdk-logs": "catalog:",
+    "@opentelemetry/sdk-trace": "catalog:",
+    "@r_masseater/plover-model": "workspace:*",
+    "@r_masseater/plover-ui": "workspace:*",
+    "@sentry/browser": "catalog:",
+    "@types/node": "catalog:",
+    "effect": "catalog:stack",
+    "vite": "catalog:",
+    "vite-plus": "catalog:stack"
+  },
+  "peerDependencies": {
+    "@effect/opentelemetry": "^4.2.1",
+    "@jridgewell/trace-mapping": "^0.3.31",
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/browser-instrumentation": "^0.15.0",
+    "@opentelemetry/browser-sdk": "^0.11.0",
+    "@opentelemetry/core": "^3.2.0",
+    "@opentelemetry/exporter-logs-otlp-http": "^0.303.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.303.0",
+    "@opentelemetry/otlp-transformer": "^0.303.0",
+    "@opentelemetry/sdk-logs": "^3.2.0",
+    "@opentelemetry/sdk-trace": "^3.2.0",
+    "@sentry/browser": "^11.27.0",
+    "effect": "^4.2.1"
+  },
+  "peerDependenciesMeta": {
+    "@effect/opentelemetry": {
+      "optional": true
+    },
+    "@jridgewell/trace-mapping": {
+      "optional": true
+    },
+    "@opentelemetry/api": {
+      "optional": true
+    },
+    "@opentelemetry/browser-instrumentation": {
+      "optional": true
+    },
+    "@opentelemetry/browser-sdk": {
+      "optional": true
+    },
+    "@opentelemetry/core": {
+      "optional": true
+    },
+    "@opentelemetry/exporter-logs-otlp-http": {
+      "optional": true
+    },
+    "@opentelemetry/exporter-trace-otlp-http": {
+      "optional": true
+    },
+    "@opentelemetry/otlp-transformer": {
+      "optional": true
+    },
+    "@opentelemetry/sdk-logs": {
+      "optional": true
+    },
+    "@opentelemetry/sdk-trace": {
+      "optional": true
+    },
+    "@sentry/browser": {
+      "optional": true
+    }
+  }
+}

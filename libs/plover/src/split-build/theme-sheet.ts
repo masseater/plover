@@ -1,5 +1,7 @@
 import { createRequire } from "node:module";
 
+import { contrastProblems, fontPackages, themeVariables } from "@r_masseater/plover-theme";
+import type { Theme } from "@r_masseater/plover-theme";
 import { exactRegex } from "@rolldown/pluginutils";
 import { Array as Arr, Effect, FileSystem, Option, Path, Predicate, pipe } from "effect";
 import type { Plugin } from "vite-plus";
@@ -7,8 +9,6 @@ import { runnerImport } from "vite-plus";
 
 import { nodeServices } from "#/node-services.ts";
 import { PACKAGE_URL } from "#/package-url.ts";
-import { contrastProblems, fontPackages, themeVariables } from "#/theme/index.ts";
-import type { Theme } from "#/theme/index.ts";
 
 import { THEME, THEME_SHEET } from "./app-files.ts";
 import { BuildError } from "./build-error.ts";

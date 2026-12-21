@@ -1,3 +1,5 @@
+import { AppGraph } from "@r_masseater/plover-model/app-graph.ts";
+import type { AppGraphOf } from "@r_masseater/plover-model/app-graph.ts";
 import {
   Array as Arr,
   Effect,
@@ -16,8 +18,6 @@ import { chromium } from "playwright-core";
 import type { Browser } from "playwright-core";
 import { createBuilder } from "vite-plus";
 
-import { AppGraph } from "#/app-graph.ts";
-import type { AppGraphOf } from "#/app-graph.ts";
 import { toolingCompatibility } from "#/compatibility.ts";
 import { GRAPH_FILE, sampleBuild } from "#/split-build/index.ts";
 
