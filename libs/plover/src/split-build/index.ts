@@ -14,3 +14,9 @@ export { GRAPH_FILE } from "./graph-file.ts";
 export { checkedPage, untranslatedIn } from "./page-checks.ts";
 /** @internal */
 export { sampleBuild } from "./sampling.ts";
+/** @internal */
+export { lintRules, lintSeverities } from "./lint-rules.ts";
+/** @internal */
+export type { LintRule } from "./lint-rules.ts";
+/** @internal */
+export { sourceGates } from "./source-gates.ts";
