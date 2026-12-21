@@ -1,0 +1,39 @@
+{
+  "name": "@r_masseater/plover-ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The parts, design system and browser-side behaviors that plover apps draw their pages with.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./*": "./src/*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "@paper-design/shaders": "catalog:",
+    "@r_masseater/plover-model": "workspace:*",
+    "@r_masseater/plover-theme": "workspace:*",
+    "@types/node": "catalog:",
+    "effect": "catalog:stack",
+    "lucide": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:stack"
+  },
+  "peerDependencies": {
+    "@paper-design/shaders": "^0.0.84",
+    "effect": "^4.2.1",
+    "lucide": "^1.93.0"
+  },
+  "peerDependenciesMeta": {
+    "@paper-design/shaders": {
+      "optional": true
+    },
+    "lucide": {
+      "optional": true
+    }
+  }
+}

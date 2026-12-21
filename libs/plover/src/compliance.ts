@@ -4,7 +4,7 @@ export {
   marketingNotice,
   notifierLayer,
   transactionalNotice,
-} from "#/compliance/index.ts";
+} from "@r_masseater/plover-model/compliance/index.ts";
 export type {
   AuditEntry,
   MarketingNotice,
@@ -13,4 +13,4 @@ export type {
   SendNotice,
   Subprocessors,
   TransactionalNotice,
-} from "#/compliance/index.ts";
+} from "@r_masseater/plover-model/compliance/index.ts";

@@ -120,4 +120,4 @@ Use the trace ID of the browser span. Requests from many clicks overlap in time.
 
 Check the `_otlp` paths first. The Worker must serve `POST <base>_otlp/v1/traces` and `<base>_otlp/v1/logs`, and the Worker accepts only same-origin `POST` requests on them.
 
-This skill describes [the telemetry of the Worker](../../../plover/src/serve-worker/telemetry.ts), [the hydration of a page](../../../plover/src/hydrate-page), [the grouping of issues](../../../../tools/cloudflare-logs/src/issues) and the tests [`todos.test.ts`](../../../../apps/plover-todo/src/todos.test.ts) and [`failures.test.ts`](../../../../apps/plover-todo/src/failures.test.ts) of the sample app.
+This skill describes [the telemetry of the Worker](../../../plover-worker/src/serve-worker/telemetry.ts), [the hydration of a page](../../../plover-render/src/hydrate-page), [the grouping of issues](../../../../tools/cloudflare-logs/src/issues) and the tests [`todos.test.ts`](../../../../apps/plover-todo/src/todos.test.ts) and [`failures.test.ts`](../../../../apps/plover-todo/src/failures.test.ts) of the sample app.

@@ -1,8 +1,4 @@
 import { layerTest } from "@effect/platform-node/NodeHttpServer";
-import { Array as Arr, Effect, Layer, Option, Stream, String as Str, pipe } from "effect";
-import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
-import { expect, test } from "vite-plus/test";
-
 import {
   Add,
   Catalog,
@@ -20,8 +16,12 @@ import {
   TWO,
   fired,
   implementations,
-} from "#/doubles/index.ts";
-import type { Remote } from "#/model/index.ts";
+} from "@r_masseater/plover-model/doubles/index.ts";
+import type { Remote } from "@r_masseater/plover-model/model/index.ts";
+import { Array as Arr, Effect, Layer, Option, Stream, String as Str, pipe } from "effect";
+import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { expect, test } from "vite-plus/test";
+
 import { services } from "#/remotes/index.ts";
 
 import { remoteLayerAt } from "./client.ts";

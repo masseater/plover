@@ -1,8 +1,8 @@
+import type { AppGraphOf } from "@r_masseater/plover-model/app-graph.ts";
+import { GET_URL_LIMIT, queryBodyOf } from "@r_masseater/plover-model/remote.ts";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import type { Miniflare, RequestInit } from "miniflare";
 
-import type { AppGraphOf } from "#/app-graph.ts";
-import { GET_URL_LIMIT, queryBodyOf } from "#/remote.ts";
 import type { Check } from "#/split-build/index.ts";
 
 import { findingOf } from "./findings.ts";

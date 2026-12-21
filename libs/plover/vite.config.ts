@@ -1,5 +1,3 @@
-import { fileURLToPath } from "node:url";
-
 import { library } from "@r_masseater/msch/library";
 import { LOCKED } from "@r_masseater/msch/locked-inputs";
 import { defineConfig } from "vite-plus";
@@ -38,8 +36,8 @@ export default defineConfig({
   pack: await library({
     directory: import.meta.dirname,
     entry: {
-      "remotes/index": "src/remotes/index.ts",
-      "implementations/index": "src/implementations/index.ts",
+      "remotes/index": "../plover-render/src/remotes/index.ts",
+      "implementations/index": "../plover-worker/src/implementations/index.ts",
     },
     deps: {
       neverBundle: ["#/remotes/index.ts", "#/implementations/index.ts", "cloudflare:workers"],
@@ -59,7 +57,7 @@ export default defineConfig({
     alias: [
       {
         find: "#/remotes/index.ts",
-        replacement: fileURLToPath(new URL("./src/doubles/index.ts", import.meta.url)),
+        replacement: "@r_masseater/plover-model/doubles/index.ts",
       },
     ],
   },

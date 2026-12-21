@@ -1,8 +1,7 @@
+import { REGISTER_MODULE } from "@r_masseater/plover-model/config/index.ts";
 import { Array as Arr, Effect, FileSystem, Path, String as Str, pipe } from "effect";
 import type { PlatformError, Schema } from "effect";
 import { format } from "oxfmt";
-
-import { REGISTER_MODULE } from "#/config/index.ts";
 
 import { BuildError } from "./build-error.ts";
 import { typesModule } from "./codegen.ts";

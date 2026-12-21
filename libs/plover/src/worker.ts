@@ -1,4 +1,4 @@
 /** @internal */
-export { restLayer, rpcLayer } from "#/serve-worker/index.ts";
+export { restLayer, rpcLayer } from "@r_masseater/plover-worker/serve-worker/index.ts";
 /** @stability experimental */
-export { server, webRoutes } from "#/serve-worker/index.ts";
+export { server, webRoutes } from "@r_masseater/plover-worker/serve-worker/index.ts";

@@ -19,6 +19,6 @@ export {
   originalFrame,
   traceMapOf,
   workerMapModule,
-} from "#/source-maps/index.ts";
+} from "@r_masseater/plover-render/source-maps/index.ts";
 /** @stability experimental */
-export type { Context, Frame, Unresolved } from "#/source-maps/index.ts";
+export type { Context, Frame, Unresolved } from "@r_masseater/plover-render/source-maps/index.ts";

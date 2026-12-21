@@ -1,8 +1,7 @@
+import type { AppGraphOf } from "@r_masseater/plover-model/app-graph.ts";
 import { Array as Arr, Effect, pipe } from "effect";
 import { Response } from "miniflare";
 import { expect, test } from "vite-plus/test";
-
-import type { AppGraphOf } from "#/app-graph.ts";
 
 import { apiFindings } from "./api-oracle.ts";
 import type { Fetcher } from "./api-oracle.ts";

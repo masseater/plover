@@ -1,5 +1,6 @@
 import { findPackageJSON } from "node:module";
 
+import { REPLACED_TAGS } from "@r_masseater/plover-ui/raw-elements.ts";
 import {
   Array as Arr,
   Effect,
@@ -14,8 +15,6 @@ import {
 import type { Plugin } from "vite-plus";
 import { Visitor } from "vite/rolldown/utils";
 import type { ESTree } from "vite/rolldown/utils";
-
-import { REPLACED_TAGS } from "#/raw-elements.ts";
 
 import { SOURCE } from "./app-files.ts";
 import { BuildError } from "./build-error.ts";

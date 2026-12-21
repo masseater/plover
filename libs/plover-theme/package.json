@@ -1,0 +1,26 @@
+{
+  "name": "@r_masseater/plover-theme",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Themes of plover apps: colors, type scales and the CSS variables they produce.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "@capsizecss/core": "catalog:",
+    "@capsizecss/metrics": "catalog:",
+    "effect": "catalog:stack",
+    "vite-plus": "catalog:stack"
+  },
+  "peerDependencies": {
+    "@capsizecss/core": "^4.1.3",
+    "@capsizecss/metrics": "^4.5.0",
+    "effect": "^4.2.1"
+  }
+}

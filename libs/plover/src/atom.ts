@@ -1,2 +1,2 @@
 /** @stability experimental */
-export { subscribe } from "#/atom/index.ts";
+export { subscribe } from "@r_masseater/plover-model/atom/index.ts";

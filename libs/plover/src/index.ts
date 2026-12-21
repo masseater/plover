@@ -1,15 +1,15 @@
 /** @stability experimental */
-export { pages } from "#/ui/index.ts";
+export { pages } from "@r_masseater/plover-ui/ui/index.ts";
 /** @stability experimental */
-export { page } from "#/ui/index.ts";
+export { page } from "@r_masseater/plover-ui/ui/index.ts";
 /** @stability experimental */
-export type { PageOptions } from "#/ui/index.ts";
+export type { PageOptions } from "@r_masseater/plover-ui/ui/index.ts";
 /** @stability experimental */
-export { layout } from "#/ui/index.ts";
+export { layout } from "@r_masseater/plover-ui/ui/index.ts";
 /** @stability experimental */
-export { plain } from "#/ui/index.ts";
+export { plain } from "@r_masseater/plover-ui/ui/index.ts";
 /** @stability experimental */
-export type { LayoutParts } from "#/ui/index.ts";
+export type { LayoutParts } from "@r_masseater/plover-ui/ui/index.ts";
 /** @stability experimental */
 export type {
   App,
@@ -22,39 +22,55 @@ export type {
   Visibility,
   Shell,
   TransitionTypes,
-} from "#/model/index.ts";
+} from "@r_masseater/plover-model/model/index.ts";
 /** @stability experimental */
-export { Access, Principals, authorized } from "#/access.ts";
+export { Access, Principals, authorized } from "@r_masseater/plover-model/access.ts";
 /** @stability experimental */
-export type { AccessPolicy, Principal, SignedIn, Verdict } from "#/access.ts";
+export type {
+  AccessPolicy,
+  Principal,
+  SignedIn,
+  Verdict,
+} from "@r_masseater/plover-model/access.ts";
 /** @stability experimental */
-export { Command } from "#/command.ts";
+export { Command } from "@r_masseater/plover-model/command.ts";
 /** @stability experimental */
-export { VersionConflict, expectVersion } from "#/conflict.ts";
+export { VersionConflict, expectVersion } from "@r_masseater/plover-model/conflict.ts";
 /** @stability experimental */
-export { PiiString, SecretString, classified, redactBySchema } from "#/data-class.ts";
+export {
+  PiiString,
+  SecretString,
+  classified,
+  redactBySchema,
+} from "@r_masseater/plover-model/data-class.ts";
 /** @stability experimental */
-export type { DataClass } from "#/data-class.ts";
+export type { DataClass } from "@r_masseater/plover-model/data-class.ts";
 /** @stability experimental */
-export { defineFlag } from "#/flags.ts";
+export { defineFlag } from "@r_masseater/plover-model/flags.ts";
 /** @stability experimental */
-export type { CalendarDate, Flag, FlagOptions } from "#/flags.ts";
+export type { CalendarDate, Flag, FlagOptions } from "@r_masseater/plover-model/flags.ts";
 /** @stability experimental */
-export type { Limits, RateLimit } from "#/limits.ts";
+export type { Limits, RateLimit } from "@r_masseater/plover-model/limits.ts";
 /** @stability experimental */
-export { Confirmation } from "#/confirmation.ts";
+export { Confirmation } from "@r_masseater/plover-model/confirmation.ts";
 /** @stability experimental */
-export type { Confirmed } from "#/confirmation.ts";
+export type { Confirmed } from "@r_masseater/plover-model/confirmation.ts";
 /** @stability experimental */
-export { Query } from "#/query.ts";
+export { Query } from "@r_masseater/plover-model/query.ts";
 /** @stability experimental */
-export { NearEnd } from "#/ui/index.ts";
+export { NearEnd } from "@r_masseater/plover-ui/ui/index.ts";
 /** @stability experimental */
-export { settled, settledList, shown, shownList, together } from "#/ui/index.ts";
+export {
+  settled,
+  settledList,
+  shown,
+  shownList,
+  together,
+} from "@r_masseater/plover-ui/ui/index.ts";
 /** @stability experimental */
-export type { NotList, Shown } from "#/ui/index.ts";
+export type { NotList, Shown } from "@r_masseater/plover-ui/ui/index.ts";
 /** @stability experimental */
-export { untilUnmount, withHttpClient } from "#/ui/index.ts";
+export { untilUnmount, withHttpClient } from "@r_masseater/plover-ui/ui/index.ts";
 /** @stability experimental */
 export {
   CurrencyCode,
@@ -71,7 +87,7 @@ export {
   msg,
   truncateGraphemes,
   verbatim,
-} from "#/i18n/index.ts";
+} from "@r_masseater/plover-model/i18n/index.ts";
 /** @stability experimental */
 export type {
   Arg,
@@ -117,4 +133,4 @@ export type {
   TranslationArgs,
   Translator,
   VariantArgs,
-} from "#/i18n/index.ts";
+} from "@r_masseater/plover-model/i18n/index.ts";

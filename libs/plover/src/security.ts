@@ -7,7 +7,7 @@ export {
   safeHttpClient,
   verifiedWebhook,
   verifyUpload,
-} from "#/security/index.ts";
+} from "@r_masseater/plover-worker/security/index.ts";
 export type {
   MediaType,
   Retirement,
@@ -15,4 +15,4 @@ export type {
   UploadRules,
   VerifiedUpload,
   WebhookRules,
-} from "#/security/index.ts";
+} from "@r_masseater/plover-worker/security/index.ts";

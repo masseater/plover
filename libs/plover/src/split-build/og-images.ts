@@ -4,6 +4,7 @@ import { promisify } from "node:util";
 import { Worker } from "node:worker_threads";
 import { inflate } from "node:zlib";
 
+import { ogImageOf } from "@r_masseater/plover-ui/og-image.ts";
 import { attributeOf, textOf } from "@r_masseater/quinvaro";
 import {
   Array as Arr,
@@ -18,8 +19,6 @@ import {
   pipe,
 } from "effect";
 import type { PlatformError, Scope } from "effect";
-
-import { ogImageOf } from "#/og-image.ts";
 
 import { elementsOf } from "./html-ast.ts";
 import type { PrerenderTarget } from "./prerender-paths.ts";

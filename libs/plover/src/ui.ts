@@ -188,7 +188,7 @@ export {
   TimelineHeads,
   TimelineLanes,
   themeColors,
-} from "#/design-system/index.ts";
+} from "@r_masseater/plover-ui/design-system/index.ts";
 /** @stability experimental */
 export type {
   AutofillToken,
@@ -236,8 +236,8 @@ export type {
   ToggleSize,
   ThemeColorName,
   ThemeColors,
-} from "#/design-system/index.ts";
+} from "@r_masseater/plover-ui/design-system/index.ts";
 /** @stability experimental */
-export type { RegisteredSeries, RegisteredTone } from "#/model/index.ts";
+export type { RegisteredSeries, RegisteredTone } from "@r_masseater/plover-model/model/index.ts";
 /** @stability experimental */
-export { Tone } from "#/theme/index.ts";
+export { Tone } from "@r_masseater/plover-theme";

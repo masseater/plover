@@ -291,4 +291,4 @@ The build fails on `Date.now()`, `new Date()`, `Math.random()`, `crypto.randomUU
 
 plover already serves every query and command at `<base>_api/<key>`. A second endpoint is a second source of truth for the same types. When something other than the app's own browser must call the Worker, add an HTTP route to the `http` option of `server` instead.
 
-This skill describes [`libs/plover/src/split-build`](../../../plover/src/split-build), [`libs/plover/src/serve-worker`](../../../plover/src/serve-worker), [`libs/plover/src/remote.ts`](../../../plover/src/remote.ts) and [`apps/plover-todo/src`](https://github.com/masseater/masseater.dev/tree/74a5ed875108405b010fa2ba365c75d3d11cba91/apps/plover-todo/src).
+This skill describes [`libs/plover/src/split-build`](../../../plover/src/split-build), [`libs/plover-worker/src/serve-worker`](../../../plover-worker/src/serve-worker) and [the sample app](https://github.com/masseater/masseater.dev/tree/74a5ed875108405b010fa2ba365c75d3d11cba91/apps/plover-todo/src).
