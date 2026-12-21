@@ -33,6 +33,7 @@
   "exports": {
     "./traced-providers": "./src/trace-stacks/index.ts",
     "./run-tasks": "./src/run-owner-site/index.ts",
+    "./path-site-config": "./src/configure-path-site/index.ts",
     "./path-site-pages": "./src/serve-owner-site/index.ts",
     "./path-site": "./src/deploy-owner-site/index.ts",
     "./portfolio": "./src/describe-portfolio/index.ts",
@@ -45,6 +46,7 @@
     "exports": {
       "./traced-providers": "./dist/traced-providers.mjs",
       "./run-tasks": "./dist/run-tasks.mjs",
+      "./path-site-config": "./dist/path-site-config.mjs",
       "./path-site-pages": "./dist/path-site-pages.mjs",
       "./path-site": "./dist/path-site.mjs",
       "./portfolio": "./dist/portfolio.mjs",

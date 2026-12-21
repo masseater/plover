@@ -4,8 +4,7 @@ import { plover } from "@r_masseater/plover/vite";
 import type { PluginOption, UserConfig } from "vite-plus";
 
 import { portfolio } from "#/describe-portfolio/index.ts";
-
-import { alchemyTasks, deployCheckedBy, servesPage } from "./run-tasks.ts";
+import { alchemyTasks, deployCheckedBy, servesPage } from "#/run-owner-site/index.ts";
 
 /** @hime5 cloudflare-site.path-site-config.og-title */
 const OG_TITLE = 'property="og:title"';
