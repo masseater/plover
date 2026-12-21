@@ -49,7 +49,8 @@
     "./ui": "./src/ui.ts",
     "./theme": "./src/theme.ts",
     "./kit.css": "./src/design-system/kit.css",
-    "./harness": "./src/harness.ts"
+    "./harness": "./src/harness.ts",
+    "./oxlint-plugin": "./src/oxlint-plugin.ts"
   },
   "publishConfig": {
     "imports": {
@@ -75,7 +76,8 @@
       "./ui": "./dist/ui.mjs",
       "./theme": "./dist/theme.mjs",
       "./kit.css": "./src/design-system/kit.css",
-      "./harness": "./dist/harness.mjs"
+      "./harness": "./dist/harness.mjs",
+      "./oxlint-plugin": "./dist/oxlint-plugin.mjs"
     },
     "access": "public",
     "provenance": true
@@ -90,7 +92,8 @@
     "@fontsource/ibm-plex-mono": "catalog:",
     "@fontsource/m-plus-rounded-1c": "catalog:",
     "@fontsource/shippori-mincho-b1": "catalog:",
-    "@fontsource/zen-kaku-gothic-new": "catalog:"
+    "@fontsource/zen-kaku-gothic-new": "catalog:",
+    "minimatch": "catalog:"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:stack",
@@ -123,6 +126,7 @@
     "@resvg/resvg-js": "catalog:",
     "@rolldown/pluginutils": "catalog:",
     "@sentry/browser": "catalog:",
+    "@tanstack/oracles": "catalog:",
     "@types/node": "catalog:",
     "alchemy": "catalog:stack",
     "axe-core": "catalog:",

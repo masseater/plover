@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 
-import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { matcher } from "@r_masseater/quinvaro/glob";
+import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 import type { FileSystem, Path } from "effect";
 import type { Plugin } from "vite-plus";
 import type { ESTree } from "vite/rolldown/utils";
@@ -8,6 +9,7 @@ import type { ESTree } from "vite/rolldown/utils";
 import { PACKAGE_URL } from "#/package-url.ts";
 
 import { diagnosticsText } from "./build-error.ts";
+import type { PloverDiagnostic } from "./build-error.ts";
 import { run } from "./load-sources.ts";
 import { parseSource } from "./parse-source.ts";
 
@@ -81,23 +83,38 @@ const gated = (gate: Gate, root: string, id: string): boolean => {
   return !Str.startsWith(PLOVER_PACKAGE)(id);
 };
 
+/** @hime5 plover.source-gate.typescript-file */
+const TYPESCRIPT_FILE = matcher(TYPESCRIPT);
+
+/** @internal */
+export const checks = (gate: Gate, root: string, id: string): boolean =>
+  gated(gate, root, id) && !matcher(excludedBy(gate))(id) && TYPESCRIPT_FILE(id);
+
+/** @internal */
+export const diagnosticsOf =
+  (gate: Gate) =>
+  (
+    file: string,
+    code: string,
+    findings: readonly Finding[],
+  ): readonly (typeof PloverDiagnostic.Type)[] =>
+    pipe(
+      findings,
+      Arr.map(({ invariantId, at, problem, fix }) => ({
+        invariantId,
+        file,
+        ...placeOf(code, at),
+        problem,
+        expectedContract: gate.contract,
+        fixExample: fix,
+      })),
+    );
+
 /** @internal */
 export const reportOf =
   (gate: Gate) =>
   (file: string, code: string, findings: readonly Finding[]): string =>
-    diagnosticsText(
-      pipe(
-        findings,
-        Arr.map(({ invariantId, at, problem, fix }) => ({
-          invariantId,
-          file,
-          ...placeOf(code, at),
-          problem,
-          expectedContract: gate.contract,
-          fixExample: fix,
-        })),
-      ),
-    );
+    diagnosticsText(diagnosticsOf(gate)(file, code, findings));
 
 /** @internal */
 export const findingsIn = (
@@ -107,32 +124,76 @@ export const findingsIn = (
 ): Effect.Effect<readonly Finding[]> =>
   parseSource(file, code).pipe(Effect.map(({ program }) => gate.findings(program, code)));
 
+const keptIn =
+  (file: string, code: string) =>
+  (
+    gate: Gate,
+  ): Effect.Effect<
+    readonly (typeof PloverDiagnostic.Type)[],
+    never,
+    FileSystem.FileSystem | Path.Path
+  > => {
+    const allowed = Option.match(Option.fromUndefinedOr(gate.allowed), {
+      onNone: () => Effect.succeed<ReadonlySet<string>>(new Set()),
+      onSome: (of) => of(file),
+    });
+    return Effect.all([findingsIn(gate, file, code), allowed], { concurrency: 1 }).pipe(
+      Effect.map(([findings, exempt]) => diagnosticsOf(gate)(file, code, kept(findings, exempt))),
+    );
+  };
+
+/** @hime5 plover.source-gate.dev-mode */
+const DEV_MODE = "dev";
+
 /** @internal */
-export const sourceGate = (gate: Gate): Plugin => ({
-  name: gate.name,
-  enforce: "pre",
-  transform: {
-    filter: { id: { include: TYPESCRIPT, exclude: [...excludedBy(gate)] } },
-    handler(code, id): Promise<void> {
-      if (!gated(gate, this.environment.config.root, id)) {
-        return Promise.resolve();
-      }
-      const report = (findings: readonly Finding[]) => (): never =>
-        this.error(reportOf(gate)(id, code, findings));
-      const fail = (findings: readonly Finding[]): Effect.Effect<void> => {
-        const found = Effect.succeed(Arr.isReadonlyArrayNonEmpty(findings));
-        return Effect.sync(report(findings)).pipe(Effect.when(found), Effect.asVoid);
-      };
-      const allowed = Option.match(Option.fromUndefinedOr(gate.allowed), {
-        onNone: () => Effect.succeed<ReadonlySet<string>>(new Set()),
-        onSome: (of) => of(id),
-      });
-      return run(
-        Effect.all([findingsIn(gate, id, code), allowed], { concurrency: 1 }).pipe(
-          Effect.map(([findings, exempt]) => kept(findings, exempt)),
-          Effect.flatMap(fail),
-        ),
-      );
+export const sourceChecks = (name: string, gates: readonly Gate[]): Plugin => {
+  const found = new Map<string, readonly (typeof PloverDiagnostic.Type)[]>();
+  return {
+    name,
+    enforce: "pre",
+    buildStart(): void {
+      found.clear();
     },
-  },
-});
+    transform: {
+      filter: { id: { include: TYPESCRIPT, exclude: [...OUTSIDE_APP] } },
+      handler(code, id): Promise<void> {
+        const { root } = this.environment.config;
+        const applying = pipe(
+          gates,
+          Arr.filter((gate) => checks(gate, root, id)),
+        );
+        const settle = (diagnostics: readonly (typeof PloverDiagnostic.Type)[]): void => {
+          found.delete(id);
+          if (Arr.isReadonlyArrayNonEmpty(diagnostics) && this.environment.mode === DEV_MODE) {
+            this.error(diagnosticsText(diagnostics));
+          }
+          if (Arr.isReadonlyArrayNonEmpty(diagnostics)) {
+            found.set(id, diagnostics);
+          }
+        };
+        return run(
+          Effect.forEach(applying, keptIn(id, code), { concurrency: 1 }).pipe(
+            Effect.flatMap((lists) =>
+              Effect.sync((): void => {
+                settle(Arr.flatten(lists));
+              }),
+            ),
+          ),
+        );
+      },
+    },
+    buildEnd(): void {
+      const diagnostics = pipe(
+        [...found.entries()],
+        Arr.sortWith(([id]) => id, Order.String),
+        Arr.flatMap(([, list]) => list),
+      );
+      if (Arr.isReadonlyArrayNonEmpty(diagnostics)) {
+        this.error(diagnosticsText(diagnostics));
+      }
+    },
+  };
+};
+
+/** @internal */
+export const sourceGate = (gate: Gate): Plugin => sourceChecks(gate.name, [gate]);

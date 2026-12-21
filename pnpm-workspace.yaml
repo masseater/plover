@@ -54,8 +54,8 @@ catalog:
   "@rolldown/pluginutils": 1.1.2
   "@sentry/browser": 11.27.0
   "@tanstack/oracles": 0.0.7
-  "@types/react": 19.3.4
   "@types/node": 26.6.12
+  "@types/react": 19.3.4
   axe-core: 4.14.1
   fast-check: 4.11.1
   fontaine: 1.1.1
@@ -64,6 +64,7 @@ catalog:
   lightningcss: 1.33.0
   lucide: 1.93.0
   miniflare: 5.20261210.1
+  minimatch: 11.0.13
   oxfmt: 0.83.0
   oxlint-tsgolint: 7.1.2000
   parse5: 8.1.1
