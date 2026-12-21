@@ -6,21 +6,22 @@ The Alchemy stack parts and Vite+ tasks that masseater's apps use to deploy to C
 vp add -D @r_masseater/cloudflare-site @r_masseater/plover @r_masseater/og-card satori @resvg/resvg-js react @r_masseater/workers-otel alchemy @alchemy.run/cloudflare @distilled.cloud/cloudflare effect vite-plus
 ```
 
-Install the `@r_masseater/*` peers at the exact versions that `peerDependencies` lists. You need Node.js 26.13.1 or newer.
+Install the `@r_masseater/*` peers at the exact versions that `peerDependencies` lists. Only `/path-site-config` needs `@r_masseater/plover`, `@r_masseater/og-card`, `satori`, `@resvg/resvg-js` and `react`. You need Node.js 26.13.1 or newer.
 
 ## Subpaths
 
-| Subpath             | Holds                                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `/traced-providers` | `tracedStackProps`, `sampledStackProps` and their bootstrap forms, the props of every `Stack`                |
-| `/path-site`        | `ploverPathSite`, `pathSite` and `ownerSiteDefaults`, a Worker or static site under a path of masseater.dev  |
-| `/path-site-pages`  | `pathSitePages`, `PathSiteStage`, `pathSiteTheme` and `pathSiteThemeWith` for the pages of such a site       |
-| `/run-tasks`        | `ownerSiteRun`, `pathSiteConfig`, `deployCheckedBy`, `rejectsUnauthenticated`, `servesPage` and the D1 tasks |
-| `/owner-access`     | `ownerAccess`, `ownerMcpAccess` and `ownerPolicy`, the Access applications that let the owner in             |
-| `/japan`            | the location hints and placement for Japan                                                                   |
-| `/japan-database`   | `japanDatabase`, a protected D1 database in Japan                                                            |
-| `/japan-bucket`     | `japanBucket`, a protected R2 bucket in Japan, and the account's read-only tokens                            |
-| `/portfolio`        | `portfolio`, the name, links and sections of masseater.dev, and `browserRuntime` that sends browser traces   |
+| Subpath             | Holds                                                                                                       |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `/traced-providers` | `tracedStackProps`, `sampledStackProps` and their bootstrap forms, the props of every `Stack`               |
+| `/path-site`        | `ploverPathSite`, `pathSite` and `ownerSiteDefaults`, a Worker or static site under a path of masseater.dev |
+| `/path-site-pages`  | `pathSitePages`, `PathSiteStage`, `pathSiteTheme` and `pathSiteThemeWith` for the pages of such a site      |
+| `/run-tasks`        | `ownerSiteRun`, `deployCheckedBy`, `rejectsUnauthenticated`, `servesPage` and the D1 tasks                  |
+| `/path-site-config` | `pathSiteConfig`, the Vite+ config of a plover site under a path, with its Open Graph image                 |
+| `/owner-access`     | `ownerAccess`, `ownerMcpAccess` and `ownerPolicy`, the Access applications that let the owner in            |
+| `/japan`            | the location hints and placement for Japan                                                                  |
+| `/japan-database`   | `japanDatabase`, a protected D1 database in Japan                                                           |
+| `/japan-bucket`     | `japanBucket`, a protected R2 bucket in Japan, and the account's read-only tokens                           |
+| `/portfolio`        | `portfolio`, the name, links and sections of masseater.dev, and `browserRuntime` that sends browser traces  |
 
 ```ts
 import { ploverPathSite } from "@r_masseater/cloudflare-site/path-site";
