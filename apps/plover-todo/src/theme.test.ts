@@ -1,14 +1,16 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import type { palettesFromSeed } from "@r_masseater/plover/theme";
-import { Effect } from "effect";
+import { Effect, String as Str } from "effect";
+import { FetchHttpClient, HttpClient } from "effect/http";
 import type { Browser } from "playwright-core";
+import { createServer } from "vite-plus";
 import { expect, test } from "vite-plus/test";
 
 import { theme } from "./theme.ts";
 
 type Mode = keyof ReturnType<typeof palettesFromSeed>;
 
-const { built, withMiniflare, withBrowser } = ploverTodo;
+const { appRoot, built, withMiniflare, withBrowser } = ploverTodo;
 
 /** @hime5 plover-todo.theme.test.painted */
 type Painted = Readonly<{
@@ -73,3 +75,31 @@ test("the page is painted only with the parts and the theme plover generates, in
       buttons: light.buttons.length > NOTHING && !light.buttons.includes(""),
     }).toStrictEqual({ parts: true, buttons: true });
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
+/** @hime5 plover-todo.theme.test.linked-sheet */
+const LINKED_SHEET = "/@id/__x00__virtual:plover/theme.css";
+
+/** @hime5 plover-todo.theme.test.serving */
+const serving = Effect.acquireRelease(
+  Effect.promise(() =>
+    createServer({ root: appRoot, logLevel: "silent", server: { port: 0 } }),
+  ).pipe(Effect.tap((server) => Effect.promise(() => server.listen()))),
+  (server) => Effect.promise(() => server.close()),
+);
+
+test("the development server answers the link to the theme with a style sheet", () =>
+  Effect.gen(function* linked() {
+    const { resolvedUrls } = yield* serving;
+    const { local } = yield* Effect.fromNullishOr(resolvedUrls);
+    const [origin] = local;
+    const answer = yield* HttpClient.get(new URL(LINKED_SHEET, origin), {
+      headers: { accept: "text/css" },
+    });
+    const sheet = yield* answer.text;
+
+    expect({
+      status: answer.status,
+      type: answer.headers["content-type"],
+      themed: Str.includes("--ds-font-body")(sheet),
+    }).toStrictEqual({ status: 200, type: "text/css", themed: true });
+  }).pipe(Effect.scoped, Effect.provide(FetchHttpClient.layer), Effect.runPromise));

@@ -15,6 +15,9 @@ import { fontFileOf } from "./font-packages.ts";
 /** @hime5 plover.theme-sheet.resolved */
 const RESOLVED = `\0${THEME_SHEET}`;
 
+/** @hime5 plover.theme-sheet.linked */
+const LINKED = `${RESOLVED}?direct`;
+
 /** @hime5 plover.theme-sheet.kit-sheet */
 const KIT_SHEET = new URL("./src/design-system/kit.css", PACKAGE_URL);
 
@@ -54,7 +57,7 @@ export const themeSheet = (): Plugin => ({
     handler: (): string => RESOLVED,
   },
   load: {
-    filter: { id: [exactRegex(RESOLVED)] },
+    filter: { id: [exactRegex(RESOLVED), exactRegex(LINKED)] },
     handler(): Promise<string> {
       return Effect.runPromise(
         themeSheetOf(this.environment.config.root, (file) => {
