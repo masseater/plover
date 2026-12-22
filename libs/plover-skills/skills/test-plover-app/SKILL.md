@@ -103,4 +103,4 @@ alchemy bundles it differently from the Vite build, so a side effect it drops or
 
 The browser exports its spans when the page unloads. Closing it abruptly can drop the last spans, and the assertion waits until its timeout.
 
-This skill describes [`apps/plover-todo/src/todos.test.ts`](https://github.com/masseater/masseater.dev/blob/74a5ed875108405b010fa2ba365c75d3d11cba91/apps/plover-todo/src/todos.test.ts) and [`apps/plover-todo/src/vitest.setup.ts`](https://github.com/masseater/masseater.dev/blob/74a5ed875108405b010fa2ba365c75d3d11cba91/apps/plover-todo/src/vitest.setup.ts).
+This skill describes [`apps/plover-todo/src/todos.test.ts`](../../../../apps/plover-todo/src/todos.test.ts) and [`apps/plover-todo/src/vitest.setup.ts`](../../../../apps/plover-todo/src/vitest.setup.ts).

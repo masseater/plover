@@ -137,4 +137,4 @@ Then give the smallest real example from [how plover works](references/how-it-wo
 - **What does the browser download?** The shared declarations and the generated HTTP client. Server implementations and their dependencies are not in the bundle, and the sample app's test checks this.
 - **How is it known to work?** plover is built test first. The sample app's test proves the split, the calls, prerendering and the traces from both sides.
 
-This skill describes [`libs/plover/src`](../../../plover/src) and [`apps/plover-todo/src`](https://github.com/masseater/masseater.dev/tree/74a5ed875108405b010fa2ba365c75d3d11cba91/apps/plover-todo/src).
+This skill describes [`libs/plover/src`](../../../plover/src) and [`apps/plover-todo/src`](../../../../apps/plover-todo/src).

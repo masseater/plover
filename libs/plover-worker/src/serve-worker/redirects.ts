@@ -1,5 +1,6 @@
+import { pagePath } from "@r_masseater/plover-model/model/index.ts";
 import type { AnyApp, Public } from "@r_masseater/plover-model/model/index.ts";
-import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { base } from "#/remotes/index.ts";
@@ -15,7 +16,8 @@ const GONE = 410;
 /** @hime5 plover.redirects.cache */
 const CACHE = { "cache-control": "public, max-age=86400" };
 
-const served = (path: string): `/${string}` => `${base}${Str.slice("/".length)(path)}`;
+/** @hime5 plover.redirects.served */
+const served = pagePath(base);
 
 const movedTo = (to: string): HttpServerResponse.HttpServerResponse =>
   HttpServerResponse.empty({ status: PERMANENT, headers: { ...CACHE, location: served(to) } });

@@ -36,6 +36,8 @@ export type {
 /** @internal */
 export { Listing } from "./listing.ts";
 /** @internal */
+export { pagePath } from "./page-path.ts";
+/** @internal */
 export { PageTypeId } from "./app.ts";
 /** @internal */
 export type { PageTable, Tagged } from "./app.ts";

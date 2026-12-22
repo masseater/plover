@@ -1,12 +1,17 @@
 import {
+  deleteNamespaceValue,
   getNamespaceValue,
   listNamespaceKeys,
   listNamespaces,
+  putNamespaceValue,
 } from "@distilled.cloud/cloudflare/kv";
 import { Array as Arr, Effect, Option, Schema, Stream, pipe } from "effect";
 
-/** @hime5 cloudflare-site.demotions.namespace-title */
-const DEMOTIONS_TITLE = "governor-demotions";
+/**
+ * @hime5 cloudflare-site.demotions.namespace-title
+ * @internal
+ */
+export const DEMOTIONS_TITLE = "governor-demotions";
 
 /** @hime5 cloudflare-site.demotions.concurrency */
 const CONCURRENCY = 8;
@@ -47,7 +52,8 @@ const valueOf = Effect.fn(function* valueOf(
   return yield* Schema.decodeEffect(DemotionJson)(text);
 });
 
-const readDemotions = Effect.fn(function* readDemotions(accountId: string) {
+/** @internal */
+export const readDemotions = Effect.fn(function* readDemotions(accountId: string) {
   const namespaceId = yield* namespaceIdOf(accountId);
   const keys = yield* listNamespaceKeys.items({ accountId, namespaceId }).pipe(Stream.runCollect);
   return yield* Effect.forEach(
@@ -75,4 +81,24 @@ export const demotedRateOf = Effect.fn(function* demotedRateOf(
     Arr.findFirst(([name]) => name === scriptName),
     Option.map(([, demotion]) => demotion.rate),
   );
+});
+
+/** @internal */
+export const writeDemotion = Effect.fn(function* writeDemotion(
+  accountId: string,
+  scriptName: string,
+  demotion: typeof Demotion.Type,
+) {
+  const namespaceId = yield* namespaceIdOf(accountId);
+  const value = yield* Schema.encodeEffect(DemotionJson)(demotion);
+  yield* putNamespaceValue({ accountId, namespaceId, keyName: scriptName, value });
+});
+
+/** @internal */
+export const deleteDemotion = Effect.fn(function* deleteDemotion(
+  accountId: string,
+  scriptName: string,
+) {
+  const namespaceId = yield* namespaceIdOf(accountId);
+  yield* deleteNamespaceValue({ accountId, namespaceId, keyName: scriptName });
 });

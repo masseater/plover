@@ -1,4 +1,4 @@
-import { attributeOf, trimSlashes } from "@r_masseater/quinvaro";
+import { attributeOf } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
 import type { PlatformError } from "effect";
 
@@ -18,16 +18,6 @@ export const PRERENDER_HEADER = "x-plover-prerender";
  * @internal
  */
 export const PRERENDER_LIST = "_prerender";
-
-/** @internal */
-export const pagePath =
-  (base: string) =>
-  (path: string): string => {
-    if (path === "/") {
-      return base;
-    }
-    return `${trimSlashes({ trailing: true })(base)}${path}`;
-  };
 
 const hasNoExtension = (pathname: string): boolean =>
   pipe(

@@ -88,4 +88,4 @@ Presign the URL and let the browser upload directly.
 
 Build the key on the server from the user's identity.
 
-This skill describes [`infra/cloudflare-account/AGENTS.md`](https://github.com/masseater/masseater.dev/blob/74a5ed875108405b010fa2ba365c75d3d11cba91/infra/cloudflare-account/AGENTS.md) and [`libs/plover-worker/src/security/upload.ts`](../../../plover-worker/src/security/upload.ts).
+This skill describes [`libs/cloudflare-site/src/relocate-bucket/japan-bucket.ts`](../../../cloudflare-site/src/relocate-bucket/japan-bucket.ts) and [`libs/plover-worker/src/security/upload.ts`](../../../plover-worker/src/security/upload.ts).

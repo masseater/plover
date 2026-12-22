@@ -47,7 +47,7 @@ catalog:
   "@paper-design/shaders": 0.0.84
   "@r_masseater/glossary": 0.2.0
   "@r_masseater/injection-bisect": 0.18.0
-  "@r_masseater/msch": 0.198.1
+  "@r_masseater/msch": 0.198.3
   "@r_masseater/node-repo": 0.19.0
   "@r_masseater/quinvaro": 0.4.0
   "@r_masseater/workers-otel": 0.19.0
@@ -99,7 +99,6 @@ allowBuilds:
   "@r_masseater/vite-plus-adopt": true
   esbuild: true
   workerd: true
-  protobufjs: false
   tesseract.js: false
 permissions:
   "@r_masseater/cloudflare-site":

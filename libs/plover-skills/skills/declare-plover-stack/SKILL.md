@@ -16,8 +16,8 @@ The stack file `alchemy.run.ts` declares the resources. The website resource tak
 
 ```ts no-check
 import type { InferEnv } from "@alchemy.run/cloudflare";
-import { japanDatabase } from "@masseater.dev/cloudflare-account/japan-database";
-import { tracedStackProps } from "@masseater.dev/cloudflare-account/traced-providers";
+import { japanDatabase } from "@r_masseater/cloudflare-site/japan-database";
+import { tracedStackProps } from "@r_masseater/cloudflare-site/traced-providers";
 import { website } from "@r_masseater/plover/stack";
 import { Stack } from "alchemy";
 import { Effect, Option } from "effect";
@@ -63,16 +63,16 @@ Create the website with `website` from `@r_masseater/plover/stack`, never with `
 
 ## Use the owner's account helpers
 
-These keep every app on the same decisions, so an app does not choose them again.
+These come from `@r_masseater/cloudflare-site` and keep every app on the same decisions, so an app does not choose them again.
 
 - `tracedStackProps()` gives the stack the providers that keep Worker traces and logs. Without it spans are produced and not stored.
 - `japanDatabase` creates a D1 database whose primary is in Japan, and `japanBucket` creates an R2 bucket in Japan. Keep every resource in Japan.
-- `ownerAccess` puts Cloudflare Access with the owner policy in front of a host. Do not let requests through with bypass policies, and let a service token through only with `ownerMcpAccess({ serviceToken: true })` on a host listed in `SERVICE_TOKEN_HOSTS`.
-- The app-name helper checks that every resource name starts with the app name.
+- `ownerAccess` puts Cloudflare Access with the owner policy in front of a host. Do not let requests through with bypass policies, and let a service token through only with `ownerMcpAccess({ serviceToken: true })` on a host listed in `SERVICE_TOKEN_HOSTS` of [masseater/masseater.dev](https://github.com/masseater/masseater.dev).
+- `appNamed` from `@r_masseater/workers-otel/app-name` checks that every resource name starts with the app name.
 
 ## Add a second Worker for work that is not a page
 
-plover's Worker serves pages and the derived routes. A queue consumer, a cron or a workflow lives in its own Alchemy Effect Worker in the same stack, as the sibling skills show. The two Workers meet through bindings: the website binds the Queue or the Workflow to send work, and the second Worker consumes it. Give the second Worker `placement: JAPAN_PLACEMENT` from the account helpers and `workersDev: false`, so it runs in Japan and has no workers.dev address.
+plover's Worker serves pages and the derived routes. A queue consumer, a cron or a workflow lives in its own Alchemy Effect Worker in the same stack, as the sibling skills show. The two Workers meet through bindings: the website binds the Queue or the Workflow to send work, and the second Worker consumes it. Give the second Worker `placement: JAPAN_PLACEMENT` from `@r_masseater/cloudflare-site/japan` and `workersDev: false`, so it runs in Japan and has no workers.dev address.
 
 ## Cost
 
@@ -92,4 +92,4 @@ A binding exists only while a request runs. Read it inside a layer or an effect 
 
 Alchemy generates the Worker's configuration from the stack. A `wrangler` file is a second source of truth.
 
-This skill describes [`apps/portfolio/alchemy.run.ts`](https://github.com/masseater/masseater.dev/blob/74a5ed875108405b010fa2ba365c75d3d11cba91/apps/portfolio/alchemy.run.ts) and [`infra/cloudflare-account/AGENTS.md`](https://github.com/masseater/masseater.dev/blob/74a5ed875108405b010fa2ba365c75d3d11cba91/infra/cloudflare-account/AGENTS.md).
+This skill describes [`apps/portfolio/alchemy.run.ts`](https://github.com/masseater/portfolio/blob/832276652c1150e897e8525f4dbea629aab1eba1/apps/portfolio/alchemy.run.ts) and [`libs/cloudflare-site`](../../../cloudflare-site).

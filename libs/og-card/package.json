@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/og-card",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Draws the link preview image of a site at build time: a Vite plugin that renders the title and description with satori and resvg into a PNG and the head tags that point to it.",
   "keywords": [
     "og-image",
@@ -11,7 +11,7 @@
   ],
   "homepage": "https://github.com/masseater/plover/tree/main/libs/og-card#readme",
   "bugs": {
-    "url": "https://github.com/masseater/masseater.dev/issues"
+    "url": "https://github.com/masseater/plover/issues"
   },
   "license": "MIT",
   "repository": {
