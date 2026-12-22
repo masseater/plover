@@ -1,9 +1,10 @@
-import { Boolean as Bool, Option, pipe } from "effect";
-import type { Layer } from "effect";
+import { Boolean as Bool, Layer, Option, pipe } from "effect";
 import type { Route, Router } from "effect/ui";
 import { BrowserRouter } from "effect/ui/html";
 
 import { base } from "#/remotes/index.ts";
+
+import { leavingPage } from "./leaving-page.ts";
 
 const pathOf = (url: string): string => new URL(url, globalThis.location.href).pathname;
 
@@ -35,4 +36,4 @@ export const routerOf = (
   BrowserRouter.layer({
     routes: Bool.match(published, { onTrue: () => thisPage(routes), onFalse: () => routes }),
     base,
-  });
+  }).pipe(Layer.merge(leavingPage));
