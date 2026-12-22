@@ -3,14 +3,14 @@ import { Toaster as KitToaster } from "effect/ui/kit";
 import type { ToastData as KitToastData } from "effect/ui/kit";
 
 /** @stability experimental */
-export type Words = Omit<KitToastData, "id">;
+export type ToastWords = Omit<KitToastData, "id">;
 
 /** @stability experimental */
 export interface TrackedToast<Value, Failure> {
   readonly id: string;
-  readonly pending: Words;
-  readonly success: (value: Value) => Words;
-  readonly failure: (error: Failure) => Words;
+  readonly pending: ToastWords;
+  readonly success: (value: Value) => ToastWords;
+  readonly failure: (error: Failure) => ToastWords;
 }
 
 /** @hime5 dorvelin.toast.settled-timeout */
@@ -26,7 +26,7 @@ export const trackedByToast =
     effect: Effect.Effect<Value, Failure, Needs>,
   ): Effect.Effect<Value, Failure, Needs | KitToaster> =>
     KitToaster.use((toaster) => {
-      const settle = (type: string, words: Words): Effect.Effect<void> =>
+      const settle = (type: string, words: ToastWords): Effect.Effect<void> =>
         toaster.update({ type, timeout: SETTLED, ...words, id });
       return pipe(
         toaster.add({ type: "pending", timeout: NEVER, ...pending, id }),

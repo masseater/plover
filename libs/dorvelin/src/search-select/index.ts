@@ -60,7 +60,7 @@ const Headless = Html.component({
   },
   parts: (part, { query }) =>
     part.child(Combobox, {
-      props: { ...part.props, inputInPopup: true, inputValue: query },
+      props: { autoHighlight: true, ...part.props, inputInPopup: true, inputValue: query },
       onEmit: {
         Picked: ({ value }) => asked(SearchSelectEvents.Picked({ value })),
         Created: ({ text }) => asked(SearchSelectEvents.Created({ text })),

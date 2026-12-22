@@ -88,16 +88,22 @@ export const TrackLasso = behavior<typeof Lasso.Type>()(
         tell({ phase, points, picked: pickedBy(node, points), adding });
       },
     });
+    const pick = (picked: readonly string[]): void => {
+      tell({ phase: "end", points: [], picked, adding: false });
+    };
     node.addEventListener(
       "keydown",
       (event) => {
+        if (event.key === "Escape") {
+          pick([]);
+        }
         if (event.key === "a" && (event.ctrlKey || event.metaKey)) {
           event.preventDefault();
-          const picked = pipe(
+          const all = pipe(
             itemsUnder(node),
             Arr.map(([value]) => value),
           );
-          tell({ phase: "end", points: [], picked, adding: false });
+          pick(all);
         }
       },
       { signal },

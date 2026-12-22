@@ -70,7 +70,8 @@ export const PreviewCard = describePart(KitPreviewCard, {
 /** @hime5 dorvelin.kit-parts.context-menu-descriptor */
 const CONTEXT_MENU: PartDescriptor<KitContextMenuProps, KitMenuEvents> = {
   kind: "context-menu",
-  anchors: ["contextTrigger", "popup"],
+  anchors: ["trigger", "popup"],
+  items: ["item"],
   face: (props) => ({ ...openFace(props), options: props.items }),
   actions: {
     pick: takes("Pick one item, open or closed.", Schema.String, (props, value) =>

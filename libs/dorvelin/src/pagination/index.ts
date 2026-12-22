@@ -31,8 +31,7 @@ export const PaginationProps = Schema.Struct({
   disabled: Schema.optional(Schema.Boolean),
 });
 
-/** @stability experimental */
-export type Props = typeof PaginationProps.Type;
+type Props = typeof PaginationProps.Type;
 
 /**
  * @hime5 dorvelin.pagination.events
@@ -61,7 +60,10 @@ export const pageItems = ({
   pages,
   siblings = ONE,
   boundaries = ONE,
-}: Pick<Props, "page" | "pages" | "siblings" | "boundaries">): readonly PageItem[] => {
+}: Pick<
+  typeof PaginationProps.Type,
+  "page" | "pages" | "siblings" | "boundaries"
+>): readonly PageItem[] => {
   const around = siblings * TWO + ONE;
   const start = pipe(
     page - siblings,

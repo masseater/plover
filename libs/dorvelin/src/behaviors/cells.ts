@@ -132,6 +132,7 @@ const focusCell = (node: HTMLElement, cell: AnyCell): void => {
   pipe(
     cellIn(node, cell),
     Option.map((element) => {
+      element.tabIndex = -ONE;
       element.focus();
       return element;
     }),
@@ -166,6 +167,14 @@ const byPointer = ({ node, signal, latest, tell }: AttachedCells): void => {
     (event) => {
       if (event.button === ZERO) {
         select(event, event.shiftKey);
+        pipe(
+          cellAt(event.target),
+          Option.map((cell) => {
+            event.preventDefault();
+            focusCell(node, cell);
+            return cell;
+          }),
+        );
       }
     },
     { signal },
@@ -198,18 +207,28 @@ const byKeys = ({ node, signal, latest, tell }: AttachedCells): void => {
   node.addEventListener(
     "keydown",
     (event) => {
-      const { rows, columns } = latest();
+      const { rows, columns, range } = latest();
+      const current = pipe(
+        cellAt(event.target),
+        Option.orElse(() =>
+          pipe(
+            Option.fromNullOr(range),
+            Option.map(({ focus }) => focus),
+          ),
+        ),
+        Option.getOrElse(() => ({ row: -ONE, column: -ONE })),
+      );
       if (event.key === "a" && (event.ctrlKey || event.metaKey)) {
         everything(event);
       }
       pipe(
-        Option.all([cellAt(event.target), arrowOf(event, ONE)]),
-        Option.map(([{ row, column }, { dx, dy }]) => {
+        arrowOf(event, ONE),
+        Option.map(({ dx, dy }) => {
           select(event, {
-            row: held(row + Math.sign(dy), ZERO, rows - ONE),
-            column: held(column + Math.sign(dx), ZERO, columns - ONE),
+            row: held(current.row + Math.sign(dy), ZERO, rows - ONE),
+            column: held(current.column + Math.sign(dx), ZERO, columns - ONE),
           });
-          return row;
+          return current;
         }),
       );
     },

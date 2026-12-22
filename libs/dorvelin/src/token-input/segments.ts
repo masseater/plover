@@ -116,20 +116,33 @@ const ENDLESS = Number.POSITIVE_INFINITY;
 /** @hime5 dorvelin.token-input.text-end */
 const TEXT_END: Stretch = { start: ENDLESS, end: ENDLESS };
 
+const segmentPut = (
+  segments: readonly Segment[],
+  at: Stretch | null,
+  put: Segment,
+): readonly Segment[] => {
+  const { start, end } = at ?? TEXT_END;
+  return tidied([
+    ...between(segments, { start: ZERO, end: start }),
+    put,
+    TextSegment.Words({ text: " " }),
+    ...between(segments, { start: end, end: ENDLESS }),
+  ]);
+};
+
 /** @stability experimental */
 export const tokenPut = (
   segments: readonly Segment[],
   at: Stretch | null,
   token: Token,
-): readonly Segment[] => {
-  const { start, end } = at ?? TEXT_END;
-  return tidied([
-    ...between(segments, { start: ZERO, end: start }),
-    TextSegment.Token({ token }),
-    TextSegment.Words({ text: " " }),
-    ...between(segments, { start: end, end: ENDLESS }),
-  ]);
-};
+): readonly Segment[] => segmentPut(segments, at, TextSegment.Token({ token }));
+
+/** @stability experimental */
+export const wordsPut = (
+  segments: readonly Segment[],
+  at: Stretch | null,
+  text: string,
+): readonly Segment[] => segmentPut(segments, at, TextSegment.Words({ text }));
 
 /** @stability experimental */
 export const textPut = (text: string, at: Stretch | null, put: string): string => {

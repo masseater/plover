@@ -143,9 +143,8 @@ export const HeadlessCarousel = Html.component({
       if (!push.settled) {
         return step.evolve({ drag: push.slides });
       }
-      return step
-        .evolve({ drag: ZERO })
-        .emit(...wentTo(step.props, step.props.index + thrownBy(push, trackOf(step.props))));
+      const index = step.props.index + thrownBy(push, trackOf(step.props));
+      return step.evolve({ drag: ZERO }).emit(...wentTo(step.props, index));
     },
     Turned: (step) => {
       const { props } = step;

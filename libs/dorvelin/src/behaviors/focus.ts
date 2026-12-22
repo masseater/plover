@@ -88,7 +88,14 @@ export interface GridPlace {
   readonly columns: number;
 }
 
-const rowEdge = (key: string, { at, count, columns }: GridPlace): Option.Option<number> => {
+const gridEdge = (
+  { key, ctrlKey, metaKey }: KeyboardEvent,
+  { at, count, columns }: GridPlace,
+): Option.Option<number> => {
+  if (ctrlKey || metaKey) {
+    const edges: Readonly<Record<string, number>> = { Home: ZERO, End: count - ONE };
+    return Option.fromUndefinedOr(edges[key]);
+  }
   const start = at - (at % columns);
   if (key === "Home") {
     return Option.some(start);
@@ -148,7 +155,7 @@ export const MoveGridFocus = behavior<never>()(
       return pipe(
         arrowOf(event, ONE),
         Option.map((way) => gridStep(way, place)),
-        Option.orElse(() => rowEdge(event.key, place)),
+        Option.orElse(() => gridEdge(event, place)),
       );
     });
   },

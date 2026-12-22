@@ -280,10 +280,11 @@ export { SearchSelect, SearchSelectEvents, SearchSelectProps } from "./search-se
 export { SegmentedControl, SegmentedControlProps } from "./segmented-control/index.ts";
 export { Select, SelectProps } from "./select/index.ts";
 export { Shortcut, isMac, shortcutAttribute, shortcutText } from "./shortcut/index.ts";
+export type { ShortcutKeys } from "./shortcut/index.ts";
 export { Slider, SliderProps } from "./slider/index.ts";
 export type { Thumb } from "./slider/index.ts";
 export { Stepper, StepperEvents, StepperProps, StepperStep, placedSteps } from "./stepper/index.ts";
-export type { StepStatus } from "./stepper/index.ts";
+export type { PlacedStep, StepStatus } from "./stepper/index.ts";
 export {
   Input,
   SubmitKey,
@@ -293,7 +294,7 @@ export {
 } from "./text-input/index.ts";
 export { Timeline, TimelineItem, TimelineProps } from "./timeline/index.ts";
 export { trackedByToast } from "./toast/index.ts";
-export type { TrackedToast } from "./toast/index.ts";
+export type { ToastWords, TrackedToast } from "./toast/index.ts";
 export {
   InputToken,
   TextSegment,
@@ -303,6 +304,7 @@ export {
   plainText,
   textPut,
   tokenPut,
+  wordsPut,
 } from "./token-input/index.ts";
 export { Tooltip, TooltipProps } from "./tooltip/index.ts";
 export { Tree, TreeEvents, TreeProps, treeFromPaths } from "./tree/index.ts";

@@ -33,8 +33,7 @@ export const StepperProps = Schema.Struct({
   label: Schema.optional(Schema.String),
 });
 
-/** @stability experimental */
-export type Props = typeof StepperProps.Type;
+type Props = typeof StepperProps.Type;
 
 /**
  * @hime5 dorvelin.stepper.events
@@ -52,7 +51,7 @@ export type StepStatus = "current" | "done" | "invalid" | "ahead";
  * @hime5 dorvelin.stepper.placed
  * @stability experimental
  */
-export interface Placed {
+export interface PlacedStep {
   readonly value: string;
   readonly label: string;
   readonly index: number;
@@ -77,7 +76,11 @@ const statusOf = (
 };
 
 /** @stability experimental */
-export const placedSteps = ({ steps, value, linear = false }: Props): readonly Placed[] => {
+export const placedSteps = ({
+  steps,
+  value,
+  linear = false,
+}: typeof StepperProps.Type): readonly PlacedStep[] => {
   const waiting = pipe(
     steps,
     Arr.findFirstIndex((step) => step.done !== true && step.optional !== true),
@@ -122,20 +125,20 @@ const choices = (
     Arr.map(({ value, label, reachable }) => ({ value, label, disabled: !reachable })),
   );
 
-const held = (steps: readonly Placed[], value: string): Option.Option<Placed> =>
+const held = (steps: readonly PlacedStep[], value: string): Option.Option<PlacedStep> =>
   pipe(
     steps,
     Arr.findFirst((step) => step.value === value),
   );
 
-const statusFor = (steps: readonly Placed[], value: string): StepStatus | undefined =>
+const statusFor = (steps: readonly PlacedStep[], value: string): StepStatus | undefined =>
   pipe(
     held(steps, value),
     Option.map(({ status }) => status),
     Option.getOrUndefined,
   );
 
-const isReachable = (steps: readonly Placed[], value: string): boolean =>
+const isReachable = (steps: readonly PlacedStep[], value: string): boolean =>
   pipe(
     held(steps, value),
     Option.exists(({ reachable }) => reachable),

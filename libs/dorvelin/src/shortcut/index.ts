@@ -14,11 +14,11 @@ export const Shortcut = Schema.Struct({
 });
 
 /** @stability experimental */
-export type Keys = typeof Shortcut.Type;
+export type ShortcutKeys = typeof Shortcut.Type;
 
 /** @hime5 dorvelin.shortcut.modifier */
 interface Modifier {
-  readonly held: (keys: Keys, mac: boolean) => boolean;
+  readonly held: (keys: ShortcutKeys, mac: boolean) => boolean;
   readonly spoken: string;
   readonly mac: string;
   readonly other: string;
@@ -54,7 +54,7 @@ const KEY_NAMES: Readonly<Record<string, string>> = {
   " ": "Space",
 };
 
-const heldIn = (keys: Keys, mac: boolean): readonly Modifier[] =>
+const heldIn = (keys: ShortcutKeys, mac: boolean): readonly Modifier[] =>
   pipe(
     MODIFIERS,
     Arr.filter(({ held }) => held(keys, mac)),
@@ -72,7 +72,7 @@ export const isMac = (): boolean =>
   pipe(globalThis.navigator.userAgent, Str.includes("Mac"));
 
 /** @stability experimental */
-export const shortcutText = (keys: Keys, mac: boolean = isMac()): string => {
+export const shortcutText = (keys: ShortcutKeys, mac: boolean = isMac()): string => {
   const held = heldIn(keys, mac);
   if (mac) {
     return `${pipe(
@@ -90,7 +90,7 @@ export const shortcutText = (keys: Keys, mac: boolean = isMac()): string => {
 };
 
 /** @stability experimental */
-export const shortcutAttribute = (keys: Keys, mac: boolean = isMac()): string =>
+export const shortcutAttribute = (keys: ShortcutKeys, mac: boolean = isMac()): string =>
   pipe(
     heldIn(keys, mac),
     Arr.map(({ spoken }) => spoken),

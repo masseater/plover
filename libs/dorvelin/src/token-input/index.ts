@@ -23,7 +23,7 @@ import type { TokenTold } from "./edit-tokens.ts";
 import { TextSegment, plainText, tidied } from "./segments.ts";
 import type { Segment } from "./segments.ts";
 
-export { InputToken, TextSegment, plainText, textPut, tokenPut } from "./segments.ts";
+export { InputToken, TextSegment, plainText, textPut, tokenPut, wordsPut } from "./segments.ts";
 
 /** @hime5 dorvelin.token-input.value */
 const Written = Schema.Array(TextSegment);

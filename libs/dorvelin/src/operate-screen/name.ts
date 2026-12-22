@@ -9,7 +9,7 @@ const SPACES = /\s+/gu;
 
 /** @hime5 dorvelin.operate-screen.spoken-by-content */
 const NAMED_BY_CONTENT =
-  "button,a,summary,label,legend,[role=button],[role=tab],[role=link],[role=menuitem],[role=option],[role=radio],[role=checkbox],[role=switch]";
+  "button,a,summary,label,legend,[role=button],[role=tab],[role=link],[role=menuitem],[role=option],[role=radio],[role=checkbox],[role=switch],[data-menu-context]";
 
 /** @hime5 dorvelin.operate-screen.labelled-fields */
 const FIELDS = "input,textarea,select,button,[role]";
@@ -87,7 +87,7 @@ const firstOf = <Value>(
 const inside = (element: Element, selector: string): readonly Element[] =>
   pipe(
     Arr.fromIterable(element.querySelectorAll(selector)),
-    Arr.filter((field) => !field.hasAttribute(OPTION_ATTRIBUTE)),
+    Arr.filter((field) => !element.contains(field.closest(`[${OPTION_ATTRIBUTE}]`))),
   );
 
 const outerLabel = (element: Element): Option.Option<string> =>

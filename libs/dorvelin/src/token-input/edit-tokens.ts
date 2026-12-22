@@ -13,7 +13,7 @@ import { isOnEdge, putCaret, readCaret } from "#/caret/index.ts";
 import type { Caret } from "#/caret/index.ts";
 import { ONE, ZERO } from "#/numbers.ts";
 
-import { TextSegment, isSameText, tidied } from "./segments.ts";
+import { TextSegment, isSameText, plainText, tidied } from "./segments.ts";
 import type { Segment } from "./segments.ts";
 
 /** @hime5 dorvelin.token-input.token-class */
@@ -56,6 +56,35 @@ const written = (owner: Document, segment: Segment): Node =>
     },
   });
 
+const endsInBreak = (segments: readonly Segment[]): boolean =>
+  Str.endsWith("\n")(plainText(segments));
+
+const readSegments = (node: HTMLElement): readonly Segment[] => {
+  const segments = tidied(segmentsAt(node));
+  if (!endsInBreak(segments)) {
+    return segments;
+  }
+  return pipe(
+    Arr.last(segments),
+    Option.map((last) =>
+      TextSegment.match(last, {
+        Words: ({ text }): Segment => TextSegment.Words({ text: Str.slice(ZERO, -ONE)(text) }),
+        Token: (token): Segment => token,
+      }),
+    ),
+    Option.map((last) => tidied([...Arr.dropRight(segments, ONE), last])),
+    Option.getOrElse(() => segments),
+  );
+};
+
+const drawn = (segments: readonly Segment[]): readonly Segment[] => [
+  ...segments,
+  ...pipe(
+    [TextSegment.Words({ text: "\n" })],
+    Arr.filter(() => endsInBreak(segments)),
+  ),
+];
+
 const write = (node: HTMLElement, segments: readonly Segment[]): void => {
   const before = pipe(
     readCaret(node),
@@ -63,7 +92,7 @@ const write = (node: HTMLElement, segments: readonly Segment[]): void => {
   );
   node.replaceChildren(
     ...pipe(
-      segments,
+      drawn(segments),
       Arr.map((segment) => written(node.ownerDocument, segment)),
     ),
   );
@@ -133,7 +162,7 @@ export const EditTokens = behavior<TokenTold>()(
     write(node, latest().value);
     const edited = (): void => {
       state.revision += ONE;
-      tell({ edited: { value: tidied(segmentsAt(node)), revision: state.revision } });
+      tell({ edited: { value: readSegments(node), revision: state.revision } });
     };
     node.addEventListener(
       "input",
@@ -162,7 +191,7 @@ export const EditTokens = behavior<TokenTold>()(
       { signal },
     );
     whenChanged(({ value, revision }) => {
-      if (revision >= state.revision && !isSameText(segmentsAt(node), value)) {
+      if (revision >= state.revision && !isSameText(readSegments(node), value)) {
         write(node, value);
       }
     });
