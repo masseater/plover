@@ -1,6 +1,6 @@
 import { Array as Arr, HashSet, Number as Num, Option, Record as Rec, Schema, pipe } from "effect";
 
-import { fractionIn } from "#/motion/index.ts";
+import { fractionIn, held } from "#/motion/index.ts";
 import { HUNDRED, ONE, ZERO } from "#/numbers.ts";
 import type { TreeItem, TreeRow } from "#/tree/index.ts";
 
@@ -122,7 +122,7 @@ export const ticksIn = ({ start, end }: Shown, most: number): readonly number[] 
   }
   return pipe(
     Arr.range(first, last),
-    Arr.map((count) => count * step),
+    Arr.map((count) => held(count * step, start, end)),
   );
 };
 
