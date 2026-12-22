@@ -1,0 +1,34 @@
+diff --git a/dist/tree-shaking-b23ac664.mjs b/dist/tree-shaking-b23ac664.mjs
+index 573ff0374cbd97208cc5a64a0c9081b362ef6659..3dd5073d5ebe1acae58b01b94d88a61f8da4b710 100644
+--- a/dist/tree-shaking-b23ac664.mjs
++++ b/dist/tree-shaking-b23ac664.mjs
+@@ -165,17 +165,6 @@ const requiredPeerAdvice = (fromStack) => {
+ 	return "Make it a required peer by removing it from peerDependenciesMeta when every project that installs this package already has it, or move it to dependencies, which count toward msch.publish.installSize.";
+ };
+ const librariesIn = (used) => pipe(used, Array.filter(({ entry }) => !isBinEntry(entry)));
+-const optionalPeerProblems = ({ located, manifest, used }) => {
+-	const libraries = librariesIn(used);
+-	const bins = pipe(used, Array.filter(({ entry }) => isBinEntry(entry)));
+-	if (libraries.length <= SINGLE) return [];
+-	return pipe(Record.keys(manifest.dependencies ?? {}), Array.flatMap((name) => {
+-		const importers = pipe(libraries, Array.filter(importsPackage(name)));
+-		const neededByBin = pipe(bins, Array.some(importsPackage(name)));
+-		if (!(importers.length > START$2 && importers.length < libraries.length) || neededByBin) return [];
+-		return [problemFor(located, name, importers)];
+-	}));
+-};
+ const requiredPeerProblems = ({ located, manifest, used }) => {
+ 	const libraries = librariesIn(used);
+ 	const stack = stackPackagesOf(manifest);
+@@ -398,11 +387,6 @@ const analyse = Effect.fn(function* analyse(pack) {
+ 			excesses
+ 		}),
+ 		...effects,
+-		...optionalPeerProblems({
+-			located,
+-			manifest,
+-			used
+-		}),
+ 		...requiredPeerProblems({
+ 			located,
+ 			manifest,

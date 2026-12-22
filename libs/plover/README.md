@@ -2,14 +2,15 @@
 
 plover builds full-stack apps on Cloudflare Workers from Effect UI: the server side of each query and command is a `.server.ts` file, the browser calls it as a REST-style URL, and the build prerenders pages and fails when the output breaks a Cloudflare limit, an accessibility rule or a security rule. It is for people who write Effect UI apps and want the Worker, the browser entry and the HTML page generated from file conventions.
 
+plover is based in spirit on [Void](https://void.cloud), the full-stack framework for Cloudflare Workers from [VoidZero](https://voidzero.dev), and adds many features of its own on top of that idea. It depends deeply on [Effect](https://effect.website): pages, queries, commands, server code and the deploy stack are all written with it, so an app that does not use Effect cannot use plover.
+
+> plover is a personal project of [masseater](https://github.com/masseater). It is not made, endorsed or supported by VoidZero, and has no relation to the official Void or [Vite+](https://viteplus.dev) projects.
+
 ```sh
-vp add @r_masseater/plover effect alchemy @alchemy.run/cloudflare @alchemy.run/cloudflare-runtime @distilled.cloud/cloudflare @effect/platform-node
-vp add @capsizecss/core @capsizecss/metrics @effect/opentelemetry @effect/platform-node-shared @jridgewell/trace-mapping @paper-design/shaders @resvg/resvg-js @rolldown/pluginutils @sentry/browser axe-core better-auth @better-auth/passkey fontaine happy-dom jose lightningcss lucide oxfmt parse5
-vp add @opentelemetry/api @opentelemetry/browser-instrumentation @opentelemetry/browser-sdk @opentelemetry/core @opentelemetry/exporter-logs-otlp-http @opentelemetry/exporter-trace-otlp-http @opentelemetry/otlp-transformer @opentelemetry/sdk-logs @opentelemetry/sdk-trace
-vp add @r_masseater/node-repo @r_masseater/quinvaro @r_masseater/workers-otel
+vp add @r_masseater/plover effect alchemy @alchemy.run/cloudflare @effect/platform-node
 ```
 
-plover takes these as optional peers so that an entry you do not use never forces its packages on you, and an app needs all of the packages above. Install the three `@r_masseater/*` packages at the exact versions that `peerDependencies` of plover lists. Install `drizzle-orm` and `@effect/sql-d1` as well when the app stores data in D1, and `miniflare` and `playwright-core` for the tests of the testing skill.
+Add `drizzle-orm` when the app stores data in D1, and `miniflare` and `playwright-core` for the tests of the testing skill.
 
 ## Usage
 

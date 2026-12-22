@@ -24,7 +24,7 @@ import { Effect, Option } from "effect";
 
 const web = Effect.gen(function* web() {
   const DB = yield* japanDatabase("Notes", { migrations: "./migrations", name: Option.none() });
-  return yield* website("Web", { env: { DB } });
+  return yield* website("Web", { env: { DB }, limits: { cpuMs: 100 } });
 });
 
 export type WebEnv = InferEnv<typeof web>;

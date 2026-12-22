@@ -18,6 +18,7 @@ It takes over everything apps would otherwise repeat: it splits server code from
 Everything else on Cloudflare, such as a database, a queue, a cron, a workflow, files, a cache and sign-in, is the official module used directly. The skills of plover carry the owner conventions for each, so the decisions are already made without plover wrapping the API.
 
 The shortest description is Rails for Effect on Cloudflare: it decides what you would otherwise have to decide, and it adds what you would otherwise have to remember to add.
+In spirit it is based on Void, the full-stack framework for Workers from VoidZero, with many features added and everything written in Effect. It is masseater's personal project and has no relation to VoidZero, Void or Vite+.
 
 ## What it does for a person
 
