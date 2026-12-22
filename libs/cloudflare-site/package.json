@@ -11,7 +11,7 @@
   ],
   "homepage": "https://github.com/masseater/plover/tree/main/libs/cloudflare-site#readme",
   "bugs": {
-    "url": "https://github.com/masseater/plover/issues"
+    "url": "https://github.com/masseater/masseater.dev/issues"
   },
   "license": "MIT",
   "repository": {
@@ -90,10 +90,9 @@
     "@alchemy.run/cloudflare": "^2.0.0-beta.88",
     "@alchemy.run/cloudflare-runtime": "^2.0.0-beta.88",
     "@distilled.cloud/cloudflare": ">=1.0.0-rc.23 <1.0.0-rc.24",
-    "@r_masseater/node-repo": "0.19.0",
     "@r_masseater/og-card": "workspace:*",
     "@r_masseater/plover": "workspace:*",
-    "@r_masseater/workers-otel": "0.19.0",
+    "@r_masseater/workers-otel": "0.20.0",
     "@resvg/resvg-js": "^2.6.2",
     "alchemy": "^2.0.0-beta.88",
     "effect": "^4.2.1",
@@ -104,9 +103,6 @@
   },
   "peerDependenciesMeta": {
     "@alchemy.run/cloudflare-runtime": {
-      "optional": true
-    },
-    "@r_masseater/node-repo": {
       "optional": true
     },
     "@r_masseater/og-card": {

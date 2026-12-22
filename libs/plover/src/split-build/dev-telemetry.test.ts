@@ -1,4 +1,4 @@
-import { withSqliteStore } from "@r_masseater/node-repo/sqlite-store";
+import { localStore } from "@r_masseater/node-repo/local-state";
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { expect, test } from "vite-plus/test";
@@ -36,7 +36,7 @@ test("each telemetry request is kept in .plover/telemetry.db as one row of compa
     const signal = { name: "traces", path: "/app/_otlp/v1/traces" } as const;
     yield* appended(root, signal, SPANS);
     yield* appended(root, signal, SPANS);
-    const file = path.join(root, ".plover", "telemetry.db");
+    const store = localStore({ in: path.join(root, ".plover"), name: "telemetry" });
     const traces = yield* Effect.gen(function* rows() {
       const sql = yield* SqlClient.SqlClient;
       const all = SqlSchema.findAll({
@@ -45,7 +45,7 @@ test("each telemetry request is kept in .plover/telemetry.db as one row of compa
         execute: () => sql`SELECT signal, body FROM telemetry ORDER BY rowid`,
       });
       return yield* all();
-    }).pipe(withSqliteStore({ file }));
+    }).pipe(Effect.provide([store]));
     const ignore = yield* fs.readFileString(path.join(root, ".plover", ".gitignore"));
 
     expect({ traces, ignore }).toStrictEqual({

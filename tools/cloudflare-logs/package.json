@@ -8,7 +8,8 @@
   },
   "type": "module",
   "imports": {
-    "#/*": "./src/*"
+    "#/*": "./src/*",
+    "#package.json": "./package.json"
   },
   "exports": {
     "./issues": "./src/issues/index.ts"
