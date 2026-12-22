@@ -1,12 +1,4 @@
-import {
-  Array as Arr,
-  Effect,
-  HashSet,
-  Number as Num,
-  Predicate,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Effect, HashSet, Predicate, String as Str, pipe } from "effect";
 import { defaultTreeAdapter, parse } from "parse5";
 import type { DefaultTreeAdapterTypes } from "parse5";
 import { Visitor } from "vite/rolldown/utils";
