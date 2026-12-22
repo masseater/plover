@@ -220,9 +220,10 @@ export const trackPull = (node: HTMLElement, given: PullOptions): void => {
   const holding = MutableRef.make(Option.none<Held>());
   const finish = finishing(holding, options.pulled);
   node.addEventListener("pointerdown", grabbing(node, holding, options), { signal });
-  node.addEventListener("pointermove", goingOn(node, holding, options), { signal });
+  const { ownerDocument: page } = node;
+  page.addEventListener("pointermove", goingOn(node, holding, options), { signal });
   for (const { name, phase } of ENDINGS) {
-    node.addEventListener(
+    page.addEventListener(
       name,
       (event) => {
         finish(phase, event);
@@ -230,7 +231,7 @@ export const trackPull = (node: HTMLElement, given: PullOptions): void => {
       { signal },
     );
   }
-  node.ownerDocument.addEventListener(
+  page.addEventListener(
     "keydown",
     (event) => {
       if (event.key === "Escape") {

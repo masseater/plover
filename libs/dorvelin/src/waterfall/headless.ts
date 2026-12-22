@@ -5,6 +5,7 @@ import { VirtualList as KitVirtualList } from "effect/ui/kit";
 
 import { flag, stateless } from "#/flag.ts";
 import { valuesIn } from "#/listbox-extras/index.ts";
+import { ownStyle } from "#/own-style.ts";
 import { HeadlessTree, TreeEvents } from "#/tree/index.ts";
 import type { TreeRow } from "#/tree/index.ts";
 
@@ -114,12 +115,14 @@ export const HeadlessWaterfall = Html.component({
       const { left, width, cut } = barFor(spans, shown, id);
       return element
         .attrs({ "aria-hidden": "true", "data-cut": flag(cut) })
-        .style({ position: "absolute", insetInlineStart: `${left}%`, width: `${width}%` });
+        .forward(
+          ownStyle({ position: "absolute", insetInlineStart: `${left}%`, width: `${width}%` }),
+        );
     });
     const tick = part.part("span", (element, at: number) =>
       element
         .attr("aria-hidden", "true")
-        .style({ position: "absolute", insetInlineStart: percentAt(at, shown) }),
+        .forward(ownStyle({ position: "absolute", insetInlineStart: percentAt(at, shown) })),
     );
     return part.child(HeadlessTree, {
       props: { items: spanTree(spans), expanded, value: valuesIn(value), label },

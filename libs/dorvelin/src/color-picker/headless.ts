@@ -1,4 +1,4 @@
-import { Option, Predicate, pipe } from "effect";
+import { Array as Arr, Option, Predicate, pipe } from "effect";
 import { Mount } from "effect/ui";
 import type { Component, View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -8,6 +8,7 @@ import type { AreaPoint } from "#/behaviors/index.ts";
 import type { Hsv } from "#/color/index.ts";
 import { said, stateless, truth } from "#/flag.ts";
 import { ONE } from "#/numbers.ts";
+import { ownStyle } from "#/own-style.ts";
 
 import { PickFromScreen } from "./pick-from-screen.ts";
 import {
@@ -35,6 +36,23 @@ type Mounted<Told> = Mount.Issued<Message, never, HTMLElement, Told>;
 type Step = Component.Update<Model, Message, typeof ColorPickerEvents.Type, Props>;
 
 const isLocked = ({ disabled = false, readOnly = false }: Props): boolean => disabled || readOnly;
+
+const swatchMarks = (
+  props: Props,
+  given: string,
+): Readonly<{
+  type: "button";
+  "aria-label": string;
+  "aria-pressed": ReturnType<typeof truth>;
+}> => ({
+  type: "button",
+  "aria-label": pipe(
+    props.swatches ?? [],
+    Arr.findFirst(({ value }) => value === given),
+    Option.match({ onNone: () => given, onSome: ({ label }) => label }),
+  ),
+  "aria-pressed": truth(isSameColor(props, given, props.value ?? "")),
+});
 
 const pulling = (props: Props, { saturation, value }: Hsv): Mounted<typeof AreaPoint.Type> =>
   pipe(
@@ -146,17 +164,16 @@ export const HeadlessColorPicker = Html.component({
           .on("input", sliding(channel, false))
           .on("change", sliding(channel, true)),
       );
+    const toned = ownStyle({ "--picker-color": text, "--picker-hue": hue });
     return {
       swatches,
       color: text,
-      root: part.part("div", (element) =>
-        element.attrs(groupMarks(props)).style({ "--picker-color": text, "--picker-hue": hue }),
-      ),
+      root: part.part("div", (element) => element.attrs(groupMarks(props)).forward(toned)),
       area: part.part("div", (element) =>
-        element.style({ position: "relative" }).onMount(pulling(props, color)),
+        element.forward(ownStyle({ position: "relative" })).onMount(pulling(props, color)),
       ),
       thumb: part.part("div", (element) =>
-        element.attrs(thumbMarks(color, labels.area)).style(thumbPlace(color)),
+        element.attrs(thumbMarks(color, labels.area)).forward(ownStyle(thumbPlace(color))),
       ),
       hue: range("hue"),
       alpha: range("alpha"),
@@ -170,8 +187,8 @@ export const HeadlessColorPicker = Html.component({
       ),
       swatch: part.part("button", (element, given: string) =>
         element
-          .attrs({ type: "button", "aria-pressed": truth(isSameColor(props, given, value ?? "")) })
-          .style({ "--swatch": given })
+          .attrs(swatchMarks(props, given))
+          .forward(ownStyle({ "--swatch": given }))
           .disabled(locked)
           .on("click", PickerMessage.Chose({ value: given })),
       ),

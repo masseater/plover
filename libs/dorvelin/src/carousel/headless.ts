@@ -6,6 +6,7 @@ import { DirectionProvider } from "effect/ui/kit";
 import { isRightToLeft } from "#/active-list/index.ts";
 import { flag, only, said } from "#/flag.ts";
 import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
+import { ownStyle } from "#/own-style.ts";
 
 import { TrackSlides, TurnByItself } from "./mounts.ts";
 import { Pushed, isShown, lastIndex, reachedIndex, slidePlace, thrownBy } from "./places.ts";
@@ -94,7 +95,13 @@ const slideState = (
   const moved = (place + drag) * side * HUNDRED;
   return {
     shown: isShown(track, place),
-    label: `${at + ONE} / ${track.count}`,
+    label: pipe(
+      Arr.get(props.slides, at),
+      Option.match({
+        onNone: () => value,
+        onSome: ({ label }) => `${label} (${at + ONE} / ${track.count})`,
+      }),
+    ),
     transform: `translateX(${moved}%)`,
   };
 };
@@ -138,7 +145,7 @@ export const HeadlessCarousel = Html.component({
       }
       return step
         .evolve({ drag: ZERO })
-        .emit(...wentTo(step.props, step.props.index + thrownBy(push)));
+        .emit(...wentTo(step.props, step.props.index + thrownBy(push, trackOf(step.props))));
     },
     Turned: (step) => {
       const { props } = step;
@@ -167,7 +174,7 @@ export const HeadlessCarousel = Html.component({
             "data-dragging": flag(drag !== ZERO),
             "aria-live": LIVE[Number(playing)],
           })
-          .style({ display: "grid", overflow: "hidden" })
+          .forward(ownStyle({ display: "grid", overflow: "hidden" }))
           .onMount(pushing(props)),
       ),
       slide: part.part("div", (element, value: string) => {
@@ -175,7 +182,7 @@ export const HeadlessCarousel = Html.component({
         return element
           .attrs({ role: "group", "aria-roledescription": "slide", "aria-label": name })
           .attrs({ "aria-hidden": said(!shown), inert: flag(!shown), "data-shown": flag(shown) })
-          .style({ gridArea: "1 / 1", width: `${HUNDRED / count}%`, transform });
+          .forward(ownStyle({ gridArea: "1 / 1", width: `${HUNDRED / count}%`, transform }));
       }),
       turn: part.part("button", (element, way: Way) =>
         element

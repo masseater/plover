@@ -282,7 +282,7 @@ const Headless = Html.component({
       segment,
       root: part.part("div", (element) =>
         element
-          .attrs({ role: "group", "data-disabled": flag(disabled) })
+          .attrs({ role: "group", "aria-label": props.label, "data-disabled": flag(disabled) })
           .attr("data-invalid", flag(model.invalid))
           .onMount(leaving),
       ),

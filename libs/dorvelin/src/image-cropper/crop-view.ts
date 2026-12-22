@@ -7,6 +7,7 @@ import { isSettled } from "#/behaviors/index.ts";
 import type { Edge } from "#/behaviors/index.ts";
 import { flag, stateless } from "#/flag.ts";
 import { HUNDRED } from "#/numbers.ts";
+import { ownStyle } from "#/own-style.ts";
 
 import {
   Crop,
@@ -213,20 +214,22 @@ export const CropView = Html.component({
       view: part.part("div", (element) =>
         element
           .attrs({ role: "group", tabindex: "0", "data-crop-view": "", "aria-label": labels.view })
-          .style({ position: "relative", overflow: "hidden", aspectRatio: aspectOf(model) })
+          .forward(
+            ownStyle({ position: "relative", overflow: "hidden", aspectRatio: aspectOf(model) }),
+          )
           .onMount(viewing(props)),
       ),
       image: part.part("img", (element) =>
         element
           .attrs({ src: props.source, alt: props.alt, draggable: "false" })
-          .style({ ...COVERING, transform: imageTransform(value) })
+          .forward(ownStyle({ ...COVERING, transform: imageTransform(value) }))
           .onMount(measuring(props)),
       ),
       box: part.part("div", (element) =>
         element
           .attrs({ role: "group", tabindex: "0", "data-viewport-item": "" })
           .attrs({ "aria-label": labels.box, "data-pulling": flag(model.from !== stateless()) })
-          .style(boxPlace(value))
+          .forward(ownStyle(boxPlace(value)))
           .onMount(gripping(props, WHOLE_BOX)),
       ),
       handle: part.part("button", (element, edge: typeof Edge.Type) =>

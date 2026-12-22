@@ -97,6 +97,16 @@ export const onPage = (items: readonly Entry[], path: readonly string[]): readon
 };
 
 /** @internal */
+export const underPage = (items: readonly Entry[], path: readonly string[]): readonly Entry[] => {
+  const own = onPage(items, path);
+  const nested = pipe(
+    own,
+    Arr.flatMap(({ value }) => underPage(items, [value])),
+  );
+  return [...own, ...nested];
+};
+
+/** @internal */
 export const hasPage = (items: readonly Entry[], value: string): boolean =>
   pipe(
     items,

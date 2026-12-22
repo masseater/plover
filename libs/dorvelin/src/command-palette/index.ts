@@ -1,7 +1,7 @@
 import { Array as Arr, Schema, pipe } from "effect";
 
 import { choiceIn } from "#/describe-choices/index.ts";
-import { describePart, sets } from "#/describe-part/index.ts";
+import { describePart, takes } from "#/describe-part/index.ts";
 
 import { HeadlessPalette } from "./headless.ts";
 import { eventFor } from "./state.ts";
@@ -22,7 +22,7 @@ export const CommandPalette = describePart(HeadlessPalette, {
     value: pipe(path, Arr.join(" / ")),
   }),
   actions: {
-    set: sets("Run a command, or open its page.", Schema.String, (props: Props, value) =>
+    run: takes("Run a command, or open its page.", Schema.String, (props: Props, value) =>
       choiceIn(props.items, value, () => eventFor(props, value)),
     ),
   },

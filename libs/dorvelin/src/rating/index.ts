@@ -8,6 +8,7 @@ import { describePart, sets } from "#/describe-part/index.ts";
 import { flag, said, stateless } from "#/flag.ts";
 import { snapped } from "#/motion/index.ts";
 import { HUNDRED, ONE, ZERO } from "#/numbers.ts";
+import { ownStyle } from "#/own-style.ts";
 
 /**
  * @hime5 dorvelin.rating.props
@@ -209,7 +210,7 @@ const Headless = Html.component({
             "data-filled": flag(fill === ONE),
             "data-partial": flag(fill > ZERO && fill < ONE),
           })
-          .style({ "--rating-fill": `${fill * HUNDRED}%` });
+          .forward(ownStyle({ "--rating-fill": `${fill * HUNDRED}%` }));
       }),
       field: part.part("input", (element) =>
         element.attrs({

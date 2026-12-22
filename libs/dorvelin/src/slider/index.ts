@@ -94,6 +94,11 @@ export const Slider = describePart(Headless, {
     set: sets(
       "Set the value, or every value of a slider that has several.",
       KitSliderProps.fields.value,
+      (_props, value) => KitSliderEvents.Moved({ value }),
+    ),
+    commit: sets(
+      "Set the value and let go of the slider, for an app that saves it then.",
+      KitSliderProps.fields.value,
       (_props, value) => KitSliderEvents.Committed({ value }),
     ),
   },

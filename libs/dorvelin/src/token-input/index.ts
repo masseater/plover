@@ -16,6 +16,7 @@ import { locksOf } from "#/describe-choices/index.ts";
 import { describePart, does, sets } from "#/describe-part/index.ts";
 import { flag, said, truth } from "#/flag.ts";
 import { ZERO } from "#/numbers.ts";
+import { ownStyle } from "#/own-style.ts";
 
 import { EditTokens, Edited } from "./edit-tokens.ts";
 import type { TokenTold } from "./edit-tokens.ts";
@@ -142,7 +143,7 @@ const Headless = Html.component({
             "data-empty": flag(Str.isEmpty(text)),
             "data-placeholder": props.placeholder,
           })
-          .style({ whiteSpace: "pre-wrap", overflowWrap: "anywhere" })
+          .forward(ownStyle({ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }))
           .onMount(
             pipe(
               EditTokens({ value, revision, submitOn, recalls }),

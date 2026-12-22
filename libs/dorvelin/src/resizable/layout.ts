@@ -9,6 +9,7 @@ import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
  */
 export const ResizablePanel = Schema.Struct({
   value: Schema.String,
+  label: Schema.optional(Schema.String),
   min: Schema.optional(Schema.Finite),
   max: Schema.optional(Schema.Finite),
   collapsible: Schema.optional(Schema.Boolean),
@@ -127,7 +128,7 @@ export const handleRange = (
 export const foldToggled = (
   panels: readonly Panel[],
   sizes: Sizes,
-  value: string,
+  { value, before }: Readonly<{ value: string; before: Sizes }>,
 ): Option.Option<Sizes> =>
   pipe(
     panels,
@@ -139,8 +140,9 @@ export const foldToggled = (
           const size = sizeAt(sizes, index);
           const isLast = index === Arr.length(panels) - ONE;
           const handle = index - Number(isLast);
+          const largest = Math.max(minOf(panel), sizeAt(before, index));
           const target = pipe(
-            Option.some(minOf(panel)),
+            Option.some(largest),
             Option.filter(() => isFolded(panel, size)),
             Option.getOrElse(() => foldedOf(panel)),
           );

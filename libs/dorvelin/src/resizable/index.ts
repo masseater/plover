@@ -1,155 +1,43 @@
-import { Array as Arr, Boolean as Bool, Option, Result, Schema, pipe } from "effect";
-import { Mount, UiSchema } from "effect/ui";
+import { Array as Arr, Option, Result, Schema, pipe } from "effect";
+import { Mount } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { DirectionProvider, ListNavigation } from "effect/ui/kit";
+import { DirectionProvider } from "effect/ui/kit";
 
 import { isRightToLeft } from "#/active-list/index.ts";
 import { describePart, sets, takes } from "#/describe-part/index.ts";
 import { flag, only, stateless } from "#/flag.ts";
-import { HUNDRED, TWO } from "#/numbers.ts";
 
-import { ResizablePanel, areSizes, foldToggled, handleRange, isFolded, resized } from "./layout.ts";
-import { KeepSizes, Pulled, TrackHandle } from "./mounts.ts";
+import { areSizes, foldToggled, resized } from "./layout.ts";
+import { KeepSizes, TrackHandle } from "./mounts.ts";
+import {
+  ResizableEvents,
+  ResizableMessage,
+  ResizableProps,
+  SizesSchema,
+  labelAt,
+  namedAt,
+  isPanelFolded,
+  panelStyle,
+  pressedOn,
+  rootMarks,
+  separator,
+} from "./state.ts";
+import type { Props } from "./state.ts";
 
 export { ResizablePanel } from "./layout.ts";
-
-/** @hime5 dorvelin.resizable.sizes-schema */
-const SizesSchema = Schema.Array(Schema.Finite);
-
-/**
- * @hime5 dorvelin.resizable.props
- * @stability experimental
- */
-export const ResizableProps = Schema.Struct({
-  panels: Schema.Array(ResizablePanel),
-  sizes: SizesSchema,
-  orientation: Schema.optional(ListNavigation.Orientation),
-  step: Schema.optional(Schema.Finite),
-  storageKey: Schema.optional(Schema.String),
-  disabled: Schema.optional(Schema.Boolean),
-});
-
-type Props = typeof ResizableProps.Type;
-
-/**
- * @hime5 dorvelin.resizable.events
- * @stability experimental
- */
-export const ResizableEvents = UiSchema.TaggedEnum({
-  Resized: { sizes: SizesSchema, settled: Schema.Boolean },
-});
-
-/** @hime5 dorvelin.resizable.message */
-const ResizableMessage = UiSchema.TaggedEnum({
-  Pulled: { handle: Schema.Finite, pull: Pulled },
-  Stepped: { handle: Schema.Finite, by: Schema.Finite },
-  Folded: { value: Schema.String },
-  Restored: { sizes: SizesSchema },
-});
-
-/** @hime5 dorvelin.resizable.key-step */
-const STEP = 5;
-
-const stepFor = (
-  { orientation = "horizontal", step = STEP }: Props,
-  key: string,
-  rtl: boolean,
-): Option.Option<number> => {
-  const { next, previous } = ListNavigation.arrowKeys(orientation, rtl);
-  const steps = new Map([
-    [next, step],
-    [previous, -step],
-    ["Home", -HUNDRED],
-    ["End", HUNDRED],
-  ]);
-  return Option.fromUndefinedOr(steps.get(key));
-};
-
-const foldable = ({ panels }: Props, handle: number): Option.Option<string> =>
-  pipe(
-    panels,
-    Arr.drop(handle),
-    Arr.take(TWO),
-    Arr.findFirst(({ collapsible }) => collapsible === true),
-    Option.map(({ value }) => value),
-  );
-
-/** @hime5 dorvelin.resizable.handle-key */
-interface HandleKey {
-  readonly handle: number;
-  readonly key: string;
-  readonly rtl: boolean;
-}
-
-const pressedOn = (
-  props: Props,
-  { handle, key, rtl }: HandleKey,
-): typeof ResizableMessage.Type | undefined => {
-  if (key === "Enter") {
-    return pipe(
-      foldable(props, handle),
-      Option.map((value) => ResizableMessage.Folded({ value })),
-      Option.getOrUndefined,
-    );
-  }
-  return pipe(
-    stepFor(props, key, rtl),
-    Option.map((by) => ResizableMessage.Stepped({ handle, by })),
-    Option.getOrUndefined,
-  );
-};
-
-const panelState = (
-  { panels, sizes }: Props,
-  value: string,
-): { readonly size: number; readonly folded: boolean } =>
-  pipe(
-    Arr.zip(panels, sizes),
-    Arr.findFirst(([panel]) => panel.value === value),
-    Option.map(([panel, size]) => ({ size, folded: isFolded(panel, size) })),
-    Option.getOrElse(() => ({ size: 0, folded: false })),
-  );
-
-const namedAt = ({ panels }: Props, index: number): string =>
-  pipe(
-    Arr.get(panels, index),
-    Option.map(({ value }) => value),
-    Option.getOrElse(() => ""),
-  );
-
-const separator = (
-  { panels, sizes, orientation = "horizontal" }: Props,
-  handle: number,
-): Readonly<
-  Record<"aria-valuenow" | "aria-valuemin" | "aria-valuemax", string> & {
-    role: "separator";
-    "aria-orientation": ListNavigation.Orientation;
-  }
-> => {
-  const { now, min, max } = handleRange(panels, sizes, handle);
-  return {
-    role: "separator",
-    "aria-orientation": Bool.match(orientation === "horizontal", {
-      onFalse: () => "horizontal" as const,
-      onTrue: () => "vertical" as const,
-    }),
-    "aria-valuenow": String(now),
-    "aria-valuemin": String(min),
-    "aria-valuemax": String(max),
-  };
-};
+export { ResizableEvents, ResizableProps } from "./state.ts";
 
 /** @hime5 dorvelin.resizable.headless */
 const Headless = Html.component({
   name: "Resizable",
   props: ResizableProps,
-  model: Schema.Struct({ from: Schema.NullOr(SizesSchema) }),
+  model: Schema.Struct({ from: Schema.NullOr(SizesSchema), before: SizesSchema }),
   message: ResizableMessage,
   events: ResizableEvents,
   reads: { direction: { provider: DirectionProvider, optional: true } },
   restore: false,
 }).make({
-  init: () => ({ from: stateless() }),
+  init: () => ({ from: stateless(), before: [] }),
   update: {
     Pulled: (step, { handle, pull }) => {
       const from = step.model.from ?? step.props.sizes;
@@ -169,10 +57,13 @@ const Headless = Html.component({
     },
     Folded: (step, { value }) =>
       pipe(
-        foldToggled(step.props.panels, step.props.sizes, value),
+        foldToggled(step.props.panels, step.props.sizes, { value, before: step.model.before }),
         Option.match({
           onNone: () => step.model,
-          onSome: (sizes) => step.emit(ResizableEvents.Resized({ sizes, settled: true })),
+          onSome: (sizes) =>
+            step
+              .evolve({ before: step.props.sizes })
+              .emit(ResizableEvents.Resized({ sizes, settled: true })),
         }),
       ),
     Restored: (step, { sizes }) => {
@@ -184,30 +75,33 @@ const Headless = Html.component({
   },
   parts: (part, model) => {
     const { props } = part;
-    const { sizes, orientation = "horizontal", storageKey, disabled = false } = props;
+    const { sizes, storageKey, disabled = false } = props;
     const rtl = isRightToLeft(part.reads.direction);
     return {
       resizing: model.from !== stateless(),
       root: part.part("div", (element) =>
-        element.attr("data-resizable", orientation).onMount(
+        element.attrs(rootMarks(props)).onMount(
           pipe(
             KeepSizes({ name: storageKey, sizes }),
             Mount.map((kept) => ResizableMessage.Restored({ sizes: kept })),
           ),
         ),
       ),
-      panel: part.part("div", (element, value: string) => {
-        const { size, folded } = panelState(props, value);
-        return element
-          .attrs({ id: part.id("panel", value), "data-collapsed": flag(folded) })
-          .style({ flex: `${size} 1 0px`, overflow: "hidden", minWidth: "0", minHeight: "0" });
-      }),
+      panel: part.part("div", (element, value: string) =>
+        element
+          .attrs({
+            id: part.id("panel", value),
+            "data-collapsed": flag(isPanelFolded(props, value)),
+          })
+          .forward(panelStyle(props, value)),
+      ),
       handle: part.part("div", (element, handle: number) =>
         element
           .attrs(separator(props, handle))
           .attrs({
             tabindex: "0",
             "aria-controls": part.id("panel", namedAt(props, handle)),
+            "aria-label": labelAt(props, handle),
             "data-resizing": flag(model.from !== stateless()),
           })
           .on("keydown", ({ key }) => only(!disabled, pressedOn(props, { handle, key, rtl })), {
@@ -233,7 +127,7 @@ export const Resizable = describePart(Headless, {
     disabled: props.disabled,
     options: pipe(
       props.panels,
-      Arr.map(({ value }) => ({ value })),
+      Arr.map(({ value, label }) => ({ value, label })),
     ),
   }),
   actions: {
@@ -249,7 +143,7 @@ export const Resizable = describePart(Headless, {
     ),
     toggle: takes("Collapse a panel, or open it again.", Schema.String, (props: Props, value) =>
       pipe(
-        foldToggled(props.panels, props.sizes, value),
+        foldToggled(props.panels, props.sizes, { value, before: [] }),
         Option.map((sizes) => ResizableEvents.Resized({ sizes, settled: true })),
         Result.fromOption(() => `${value} cannot be collapsed`),
       ),

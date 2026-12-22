@@ -12,6 +12,7 @@ import { NO_TRIGGER, openFace, opens, popupDoor } from "#/describe-choices/index
 import { describePart, takes } from "#/describe-part/index.ts";
 import { stateless } from "#/flag.ts";
 import { Spring, springEasing } from "#/motion/index.ts";
+import { ownStyle } from "#/own-style.ts";
 
 import { FollowSwipe, STRETCHED_STYLE } from "./follow-swipe.ts";
 
@@ -61,10 +62,10 @@ const Headless = Html.component({
       parts: (drawer) => ({
         ...drawer,
         popup: part.part(drawer.popup, (element) =>
-          element.style(moving).onMount(FollowSwipe({ themeColor })),
+          element.forward(ownStyle(moving)).onMount(FollowSwipe({ themeColor })),
         ),
-        backdrop: part.part(drawer.backdrop, (element) => element.style(moving)),
-        stretched: part.part("div", (element) => element.style(STRETCHED_STYLE)),
+        backdrop: part.part(drawer.backdrop, (element) => element.forward(ownStyle(moving))),
+        stretched: part.part("div", (element) => element.forward(ownStyle(STRETCHED_STYLE))),
       }),
     });
   },

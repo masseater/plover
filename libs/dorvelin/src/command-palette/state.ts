@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Schema, pipe } from "effect";
+import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 import type { Component } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -7,7 +7,15 @@ import { LIST_KEYS, shownActive } from "#/active-list/index.ts";
 import { flag, only, said, stateless, truth } from "#/flag.ts";
 import { shortcutAttribute, shortcutText } from "#/shortcut/index.ts";
 
-import { CommandItem, entryAt, hasPage, matchedCommands, onPage, pathTo } from "./entries.ts";
+import {
+  CommandItem,
+  entryAt,
+  hasPage,
+  matchedCommands,
+  onPage,
+  underPage,
+  pathTo,
+} from "./entries.ts";
 import type { Entry } from "./entries.ts";
 
 /**
@@ -71,11 +79,10 @@ export const listed = (
   { items, path = [], unfiltered = false }: Props,
   query: string,
 ): readonly Entry[] => {
-  const page = onPage(items, path);
-  if (unfiltered) {
-    return page;
+  if (unfiltered || Str.isEmpty(query)) {
+    return onPage(items, path);
   }
-  return matchedCommands(page, query);
+  return matchedCommands(underPage(items, path), query);
 };
 
 /** @internal */

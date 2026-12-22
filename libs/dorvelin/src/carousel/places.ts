@@ -59,5 +59,11 @@ export const Pushed = Schema.Struct({
 const THROW_SECONDS = 0.2;
 
 /** @internal */
-export const thrownBy = ({ slides, velocity }: typeof Pushed.Type): number =>
-  -Math.round(slides + velocity * THROW_SECONDS);
+export const thrownBy = (
+  { slides, velocity }: typeof Pushed.Type,
+  { shown }: Pick<Track, "shown">,
+): number => {
+  const most = Math.max(Math.ceil(Math.abs(slides)), shown);
+  const thrown = Math.round(slides + velocity * THROW_SECONDS);
+  return -pipe(thrown, Num.clamp({ minimum: -most, maximum: most }));
+};
