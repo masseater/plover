@@ -34,7 +34,6 @@
           "@r_masseater/quinvaro"
         ],
         "allowedExperimentalApis": [
-          "@effect/ui-devtools",
           "@r_masseater/node-repo",
           "@r_masseater/cloudflare-site",
           "@r_masseater/node-repo/sqlite-store",
@@ -46,12 +45,10 @@
         ],
         "allowedUnstableApis": [
           "@effect/ai-openrouter",
-          "@effect/atom-react",
           "@effect/opentelemetry",
           "@effect/platform-node",
           "@effect/platform-node-shared",
           "@effect/sql-d1/D1Client",
-          "@effect/ui-devtools",
           "@effect/vitest",
           "effect/Crypto",
           "effect/FileSystem",
