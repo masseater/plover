@@ -1,10 +1,13 @@
 import { String as Str, pipe } from "effect";
 
+import { underBase } from "#/under-base.ts";
+
 /** @internal */
 export const ogImageOf = (base: string, page: string): string => {
-  const relative = pipe(page, Str.slice(base.length));
+  const file = underBase(base);
+  const relative = pipe(page, Str.slice(file("").length));
   if (relative === "" || Str.endsWith("/")(relative)) {
-    return `${base}_og/${relative}index.png`;
+    return file(`_og/${relative}index.png`);
   }
-  return `${base}_og/${relative}.png`;
+  return file(`_og/${relative}.png`);
 };

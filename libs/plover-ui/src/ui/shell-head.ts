@@ -13,13 +13,14 @@ import type {
 } from "@r_masseater/plover-model/model/index.ts";
 import { backgroundOf } from "@r_masseater/plover-theme/index.ts";
 import type { Theme } from "@r_masseater/plover-theme/index.ts";
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 import { Head } from "effect/ui";
 import type { View } from "effect/ui";
 import { HtmlHead } from "effect/ui/html";
 import type { Html } from "effect/ui/html";
 
 import { ogImageOf } from "#/og-image.ts";
+import { underBase } from "#/under-base.ts";
 
 /**
  * @internal
@@ -41,17 +42,8 @@ export const titleOf = (site: Site, page: PageHead): string => {
   return `${page.title} | ${site.name}`;
 };
 
-const fileIn =
-  (base: string) =>
-  (file: string): string => {
-    if (Str.endsWith("/")(base)) {
-      return `${Str.takeLeft(base.length - "/".length)(base)}/${file}`;
-    }
-    return `${base}/${file}`;
-  };
-
 const iconEntries = (base: string): readonly HtmlHead.Entry[] => {
-  const file = fileIn(base);
+  const file = underBase(base);
   return [
     HtmlHead.link({ rel: "icon", href: file("favicon.ico"), sizes: "32x32" }),
     HtmlHead.link({ rel: "icon", href: file("icon.svg"), type: "image/svg+xml" }),
