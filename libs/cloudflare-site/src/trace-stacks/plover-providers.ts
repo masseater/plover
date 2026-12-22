@@ -20,8 +20,17 @@ const probeSecret = Layer.succeed(
   }),
 );
 
+type PloverProviders = Layer.Layer<
+  Layer.Success<typeof clientSourceMapsProvider> | Layer.Success<typeof probeSecret>,
+  Layer.Error<typeof clientSourceMapsProvider>,
+  Layer.Services<typeof clientSourceMapsProvider>
+>;
+
 /**
  * @hime5 cloudflare-site.plover-providers.plover-providers
  * @internal
  */
-export const ploverProviders = Layer.mergeAll(clientSourceMapsProvider, probeSecret);
+export const ploverProviders: PloverProviders = Layer.mergeAll(
+  clientSourceMapsProvider,
+  probeSecret,
+);
