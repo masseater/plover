@@ -1,4 +1,4 @@
-import { Listing } from "@r_masseater/plover-model/model/index.ts";
+import { Listing, pagePath } from "@r_masseater/plover-model/model/index.ts";
 import {
   Array as Arr,
   Effect,
@@ -22,7 +22,7 @@ import { ogRenderer, ogWritten } from "./og-images.ts";
 import type { OgRenderer } from "./og-images.ts";
 import { PSEUDO_QUERY, pageProblems, untranslatedIn } from "./page-checks.ts";
 import type { Checked } from "./page-checks.ts";
-import { PRERENDER_LIST, linksOf, pagePath, written, writtenFile } from "./prerender-paths.ts";
+import { PRERENDER_LIST, linksOf, written, writtenFile } from "./prerender-paths.ts";
 import type { PrerenderTarget } from "./prerender-paths.ts";
 import { running } from "./preview-site.ts";
 import type { Site } from "./preview-site.ts";

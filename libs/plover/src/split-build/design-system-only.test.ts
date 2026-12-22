@@ -89,7 +89,7 @@ test("importing a style sheet from the app or a workspace library fails the buil
   expect(
     invariantsOf(`
       import "./styles.css";
-      import "@masseater.dev/sloppedia/styles.css?inline";
+      import "@r_masseater/sloppedia/styles.css?inline";
     `),
   ).resolves.toStrictEqual(Arr.replicate("plover/design-system-only/style-sheet", COUNT.sheets)));
 

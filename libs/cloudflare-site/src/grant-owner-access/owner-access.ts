@@ -7,8 +7,7 @@ import {
 import { CloudflareEnvironment } from "@alchemy.run/cloudflare/CloudflareEnvironment";
 import { Effect, Option } from "effect";
 
-import { mcpPortalStack } from "#/api/index.ts";
-import { OWNER_POLICY_STACK, ownerStack } from "#/reference-owner-stack/index.ts";
+import { mcpPortalStack, ownerPolicyStack, ownerStack } from "#/reference-owner-stack/index.ts";
 
 /** @hime5 cloudflare-site.owner-access.props */
 export type OwnerAccessProps = Readonly<{
@@ -78,7 +77,7 @@ const ownerApplication = Effect.fn(function* ownerApplication({
   dynamicClientRegistration,
 }: OwnerApplication) {
   const holder = yield* ownerStack;
-  const owner = yield* AccessPolicy.ref("OwnerPolicy", OWNER_POLICY_STACK);
+  const owner = yield* AccessPolicy.ref("OwnerPolicy", ownerPolicyStack());
   const agents = yield* Effect.when(
     AccessPolicy.ref("McpPortalServiceTokenPolicy", mcpPortalStack()),
     Effect.succeed(serviceToken),

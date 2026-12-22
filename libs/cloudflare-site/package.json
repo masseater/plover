@@ -11,7 +11,7 @@
   ],
   "homepage": "https://github.com/masseater/plover/tree/main/libs/cloudflare-site#readme",
   "bugs": {
-    "url": "https://github.com/masseater/masseater.dev/issues"
+    "url": "https://github.com/masseater/plover/issues"
   },
   "license": "MIT",
   "repository": {
@@ -22,8 +22,7 @@
   "files": [
     "LICENSE",
     "dist",
-    "skills",
-    "src/api/web-analytics-token.ts"
+    "skills"
   ],
   "type": "module",
   "sideEffects": false,
@@ -39,8 +38,10 @@
     "./portfolio": "./src/describe-portfolio/index.ts",
     "./japan": "./src/config/index.ts",
     "./owner-access": "./src/grant-owner-access/index.ts",
+    "./owner-stack": "./src/reference-owner-stack/index.ts",
+    "./demotions": "./src/keep-demotions/index.ts",
     "./japan-database": "./src/relocate-database/index.ts",
-    "./japan-bucket": "./src/api/index.ts"
+    "./japan-bucket": "./src/relocate-bucket/index.ts"
   },
   "publishConfig": {
     "exports": {
@@ -52,6 +53,8 @@
       "./portfolio": "./dist/portfolio.mjs",
       "./japan": "./dist/japan.mjs",
       "./owner-access": "./dist/owner-access.mjs",
+      "./owner-stack": "./dist/owner-stack.mjs",
+      "./demotions": "./dist/demotions.mjs",
       "./japan-database": "./dist/japan-database.mjs",
       "./japan-bucket": "./dist/japan-bucket.mjs"
     },

@@ -99,7 +99,6 @@ allowBuilds:
   "@r_masseater/vite-plus-adopt": true
   esbuild: true
   workerd: true
-  protobufjs: false
   tesseract.js: false
 permissions:
   "@r_masseater/cloudflare-site":
