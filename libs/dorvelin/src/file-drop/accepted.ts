@@ -1,15 +1,21 @@
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
-import type { FileDropProps } from "effect/ui/kit";
+import type { FileDropProps, FileDropRejectReason } from "effect/ui/kit";
 
 import { ONE } from "#/numbers.ts";
 
-/** @internal */
+/**
+ * @hime5 dorvelin.file-drop.turned
+ * @internal
+ */
 export interface Turned {
   readonly files: readonly File[];
-  readonly reason: "too-many-files" | "invalid-type" | "file-too-large";
+  readonly reason: FileDropRejectReason;
 }
 
-/** @internal */
+/**
+ * @hime5 dorvelin.file-drop.checked
+ * @internal
+ */
 export interface Checked {
   readonly taken: readonly File[];
   readonly turned: readonly Turned[];

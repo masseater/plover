@@ -58,7 +58,8 @@ export const TriggerModel = Schema.Struct({
   picks: Schema.Finite,
 });
 
-type Model = typeof TriggerModel.Type;
+/** @internal */
+export type Model = typeof TriggerModel.Type;
 
 /**
  * @hime5 dorvelin.trigger-menu.message
@@ -72,16 +73,19 @@ export const TriggerMessage = UiSchema.TaggedEnum({
   Placed: { placement: Positioning.Placement },
 });
 
-type Step = Component.Update<
+/** @internal */
+export type Step = Component.Update<
   Model,
   typeof TriggerMessage.Type,
   typeof TriggerMenuEvents.Type,
   Props
 >;
 
-type Stepped = ReturnType<Step["emit"]>;
+/** @internal */
+export type Stepped = ReturnType<Step["emit"]>;
 
-type Entry = typeof CommandItem.Type;
+/** @internal */
+export type Entry = typeof CommandItem.Type;
 
 /** @internal */
 export const sourceOf = (
@@ -185,7 +189,7 @@ export const itemMarks = (
   { value, active }: Readonly<{ value: string; active: string | null }>,
 ): Readonly<{
   role: "option";
-  "aria-selected": "true" | "false";
+  "aria-selected": ReturnType<typeof truth>;
   "aria-disabled": "true" | undefined;
   "data-active": "" | undefined;
 }> => ({

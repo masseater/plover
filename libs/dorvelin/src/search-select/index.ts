@@ -3,7 +3,7 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Combobox, ComboboxProps } from "#/combobox/index.ts";
-import { OneOrMany, locksOf, opens } from "#/describe-choices/index.ts";
+import { OneOrMany, faceOfPicker, opens } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
 import { chosenIn } from "#/listbox-extras/index.ts";
 
@@ -82,13 +82,7 @@ export const SearchSelect = describePart(Headless, {
   kind: "search-select",
   anchors: ["trigger", "popup"],
   items: ["item"],
-  face: (props) => ({
-    ...locksOf(props),
-    value: props.value,
-    options: props.items,
-    open: props.open,
-    busy: props.busy,
-  }),
+  face: faceOfPicker,
   actions: {
     set: sets("Pick an option, or several where it takes them.", OneOrMany, (props, value) =>
       pipe(chosenIn(props, value), Result.map(pressed)),

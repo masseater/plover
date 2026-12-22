@@ -32,9 +32,11 @@ export const Cell = Schema.Struct({ row: Schema.Finite, column: Schema.Finite })
  */
 export const CellRange = Schema.Struct({ anchor: Cell, focus: Cell });
 
-type AnyCell = typeof Cell.Type;
+/** @stability experimental */
+export type AnyCell = typeof Cell.Type;
 
-type AnyRange = typeof CellRange.Type;
+/** @stability experimental */
+export type AnyRange = typeof CellRange.Type;
 
 /**
  * @hime5 dorvelin.behaviors.cells-told
@@ -52,7 +54,6 @@ const CellsArgs = {
   range: Schema.NullOr(CellRange),
 };
 
-/** @hime5 dorvelin.behaviors.attached-cells */
 type AttachedCells = Attached<
   Readonly<{ rows: number; columns: number; range: AnyRange | null }>,
   typeof CellsTold.Type

@@ -4,7 +4,6 @@ import { UiSchema } from "effect/ui";
 import type { View } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
 
-/** @hime5 dorvelin.stage.changed */
 export interface Changed<State> {
   readonly _tag: "Changed";
   readonly patch: Partial<State>;
@@ -13,8 +12,8 @@ export interface Changed<State> {
 /** @hime5 dorvelin.stage.scene */
 export type Scene = (container: Element) => Effect.Effect<unknown, unknown, Scope.Scope>;
 
-/** @hime5 dorvelin.stage.scene-options */
-interface SceneOptions<State> {
+/** @internal */
+export interface SceneOptions<State> {
   readonly init: State;
   readonly refuses?: (patch: Partial<State>) => boolean;
   readonly view: (

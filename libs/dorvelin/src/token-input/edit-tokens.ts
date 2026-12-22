@@ -90,7 +90,10 @@ export const Edited = Schema.Struct({
   revision: Schema.Finite,
 });
 
-/** @internal */
+/**
+ * @hime5 dorvelin.token-input.token-told
+ * @internal
+ */
 export type TokenTold =
   | { readonly edited: typeof Edited.Type }
   | { readonly recalled: number }

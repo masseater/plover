@@ -1,6 +1,7 @@
 import { Array as Arr, Option, Predicate, Result, pipe } from "effect";
 
 import { choicesIn } from "#/describe-choices/index.ts";
+import { truth } from "#/flag.ts";
 
 /** @hime5 dorvelin.listbox-extras.pick-many-item */
 export interface Item {
@@ -49,8 +50,14 @@ export interface Pool {
   readonly max?: number | undefined;
 }
 
+/**
+ * @hime5 dorvelin.listbox-extras.how-many
+ * @internal
+ */
+export type HowMany = "all" | "some" | "none";
+
 /** @internal */
-export const allState = ({ items, value, max }: Pool): "all" | "some" | "none" => {
+export const allState = ({ items, value, max }: Pool): HowMany => {
   const enabled = enabledIn(items);
   const held = pipe(valuesIn(value), Arr.intersection(enabled));
   if (Arr.isReadonlyArrayEmpty(held)) {
@@ -117,15 +124,15 @@ export const selectAllItem = (
 export const allMarks = (
   pool: Pool,
   value: string,
-): { readonly "aria-selected"?: "true" | "false"; readonly "data-indeterminate"?: "" } => {
+): { readonly "aria-selected"?: ReturnType<typeof truth>; readonly "data-indeterminate"?: "" } => {
   const state = allState(pool);
   if (value !== SELECT_ALL || state === "none") {
     return {};
   }
   if (state === "all") {
-    return { "aria-selected": "true" };
+    return { "aria-selected": truth(true) };
   }
-  return { "aria-selected": "false", "data-indeterminate": "" };
+  return { "aria-selected": truth(false), "data-indeterminate": "" };
 };
 
 const whole = (pool: Pool, picked: readonly string[]): readonly string[] | string | null => {

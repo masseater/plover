@@ -1,4 +1,4 @@
-import { Array as Arr, Schema, pipe } from "effect";
+import { Array as Arr, Schema, Struct, pipe } from "effect";
 import {
   Accordion as KitAccordion,
   AccordionEvents as KitAccordionEvents,
@@ -219,8 +219,8 @@ export const SortableList = describePart(KitSortableList, {
   },
 });
 
-/** @hime5 dorvelin.kit-parts.place */
-const Place = Schema.Struct({ list: Schema.String, index: Schema.Finite });
+/** @hime5 dorvelin.kit-parts.group-move */
+const GroupMove = KitSortableGroupEvents.cases.Moved.mapFields(Struct.omit(["_tag"]));
 
 /** @stability experimental */
 export const SortableGroup = describePart(KitSortableGroup, {
@@ -243,7 +243,7 @@ export const SortableGroup = describePart(KitSortableGroup, {
   actions: {
     move: takes(
       "Move an item from a place in one list to a place in another, counted from 0.",
-      Schema.Struct({ id: Schema.String, from: Place, to: Place }),
+      GroupMove,
       (_props, move) => KitSortableGroupEvents.Moved(move),
     ),
   },

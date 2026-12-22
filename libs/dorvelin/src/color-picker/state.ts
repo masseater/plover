@@ -139,7 +139,9 @@ export const shownColor = (props: Props, held: Hsv): Hsv =>
     Option.match({
       onNone: () => held,
       onSome: (color) => {
-        const isHeld = colorText(color, "oklch") === colorText(asRgb(props, held), "oklch");
+        const isHeld =
+          colorText(color, ColorFormat.enums.oklch) ===
+          colorText(asRgb(props, held), ColorFormat.enums.oklch);
         if (isHeld || written(props, held) === props.value) {
           return held;
         }
@@ -178,8 +180,14 @@ export const isSameColor = (props: Props, first: string, second: string): boolea
     Option.exists(([one, other]) => one === other),
   );
 
+/**
+ * @hime5 dorvelin.color-picker.channel
+ * @internal
+ */
+export type Channel = "hue" | "alpha";
+
 /** @internal */
-export const slid = (color: Hsv, channel: "hue" | "alpha", amount: string): Hsv =>
+export const slid = (color: Hsv, channel: Channel, amount: string): Hsv =>
   ({
     hue: { ...color, hue: Number(amount) },
     alpha: { ...color, alpha: Number(amount) },

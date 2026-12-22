@@ -18,8 +18,11 @@ interface Markable {
   readonly on: (name: string, handler: () => unknown) => Markable;
 }
 
-/** @hime5 dorvelin.describe-part.callable */
-type Callable = (...args: readonly unknown[]) => unknown;
+/**
+ * @hime5 dorvelin.describe-part.callable
+ * @internal
+ */
+export type Callable = (...args: readonly unknown[]) => unknown;
 
 /** @internal */
 export const isCallable = (value: unknown): value is Callable => Predicate.isFunction(value);
@@ -212,8 +215,11 @@ export const partsWith = (
     },
   });
 
-/** @hime5 dorvelin.describe-part.describable */
-interface Describable {
+/**
+ * @hime5 dorvelin.describe-part.describable
+ * @stability experimental
+ */
+export interface Describable {
   readonly props: { readonly Type: unknown };
   readonly events: { readonly Type: unknown };
 }

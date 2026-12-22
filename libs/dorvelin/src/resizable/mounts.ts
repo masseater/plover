@@ -1,6 +1,6 @@
 import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 
-import { Phase, behavior, trackPull } from "#/behaviors/index.ts";
+import { Phase, behavior, isSettled, trackPull } from "#/behaviors/index.ts";
 import type { Way } from "#/behaviors/index.ts";
 import { HUNDRED } from "#/numbers.ts";
 
@@ -8,7 +8,7 @@ import { HUNDRED } from "#/numbers.ts";
  * @hime5 dorvelin.resizable.pulled
  * @internal
  */
-export const Pulled = Schema.Struct({ phase: Phase, by: Schema.Finite });
+export const Pulled = Schema.Struct({ phase: Phase, settled: Schema.Boolean, by: Schema.Finite });
 
 type AnyPull = typeof Pulled.Type;
 
@@ -39,7 +39,7 @@ export const TrackHandle = behavior<{ readonly handle: number; readonly pull: An
         const root = node.closest("[data-resizable]");
         if (root instanceof HTMLElement) {
           const by = shareOf(root, { dx, dy }) * HUNDRED;
-          tell({ handle: latest().handle, pull: { phase, by } });
+          tell({ handle: latest().handle, pull: { phase, settled: isSettled(phase), by } });
         }
       },
     });

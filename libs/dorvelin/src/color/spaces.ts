@@ -167,7 +167,10 @@ export const encoded = (channel: number): number => {
   return Math.sign(channel) * curved;
 };
 
-/** @internal */
+/**
+ * @hime5 dorvelin.color.row
+ * @internal
+ */
 export interface Row {
   readonly first: number;
   readonly second: number;

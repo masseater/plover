@@ -2,7 +2,7 @@ import { Array as Arr, Option, Result, Schema, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 import type { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { DirectionProvider, ListNavigation, Typeahead } from "effect/ui/kit";
+import { DirectionProvider, ListNavigation, SelectItem, Typeahead } from "effect/ui/kit";
 
 import {
   ActiveModel,
@@ -24,22 +24,14 @@ import { describePart, does, sets } from "#/describe-part/index.ts";
 import { flag, only, said, truth } from "#/flag.ts";
 import { allState, chosenIn, pickedFrom, valuesIn, withinLimit } from "#/listbox-extras/index.ts";
 
-/**
- * @hime5 dorvelin.listbox.item
- * @stability experimental
- */
-export const ListboxItem = Schema.Struct({
-  value: Schema.String,
-  label: Schema.String,
-  disabled: Schema.optional(Schema.Boolean),
-});
+export { SelectItem as ListboxItem } from "effect/ui/kit";
 
 /**
  * @hime5 dorvelin.listbox.props
  * @stability experimental
  */
 export const ListboxProps = Schema.Struct({
-  items: Schema.Array(ListboxItem),
+  items: Schema.Array(SelectItem),
   value: Schema.NullOr(OneOrMany),
   multiple: Schema.optional(Schema.Boolean),
   max: Schema.optional(Schema.Finite),

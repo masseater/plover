@@ -74,10 +74,7 @@ const questionsIn = ({ waiting }: WaitingList): readonly Asked[] =>
     Arr.map(({ question }) => question),
   );
 
-/**
- * @hime5 dorvelin.confirm.confirmer
- * @stability experimental
- */
+/** @stability experimental */
 export class Confirmer extends Context.Service<
   Confirmer,
   {

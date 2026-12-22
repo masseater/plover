@@ -2,6 +2,7 @@ import { Array as Arr, Option, Predicate, Schema, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { ListNavigation, Typeahead } from "effect/ui/kit";
+import type { DirectionProviderDirection } from "effect/ui/kit";
 
 import { ONE } from "#/numbers.ts";
 
@@ -16,18 +17,25 @@ export const KeyPress = UiSchema.TaggedEnum({
   Write: { key: Schema.String },
 });
 
-type Press = typeof KeyPress.Type;
+/** @internal */
+export type Press = typeof KeyPress.Type;
 
-/** @hime5 dorvelin.active-list.direction */
-interface Direction {
-  readonly direction: "ltr" | "rtl";
+/**
+ * @hime5 dorvelin.active-list.direction
+ * @internal
+ */
+export interface Direction {
+  readonly direction: DirectionProviderDirection;
 }
 
 /** @internal */
 export const isRightToLeft = (read: Direction | undefined): boolean =>
   Predicate.isNotUndefined(read) && read.direction === "rtl";
 
-/** @internal */
+/**
+ * @hime5 dorvelin.active-list.key-rules
+ * @internal
+ */
 export interface KeyRules {
   readonly typing: Typeahead.State;
   readonly multiple: boolean;
@@ -35,11 +43,24 @@ export interface KeyRules {
   readonly sideways?: boolean;
 }
 
-/** @hime5 dorvelin.active-list.page-keys */
-const PAGE_KEYS = ["PageUp", "PageDown"] as const;
+/**
+ * @hime5 dorvelin.active-list.list-keys
+ * @internal
+ */
+export const LIST_KEYS = {
+  ArrowUp: "ArrowUp",
+  ArrowDown: "ArrowDown",
+  ArrowLeft: "ArrowLeft",
+  ArrowRight: "ArrowRight",
+  PageUp: "PageUp",
+  PageDown: "PageDown",
+  Home: "Home",
+  End: "End",
+} as const;
 
-/** @hime5 dorvelin.active-list.side-keys */
-const SIDE_KEYS = ["ArrowLeft", "ArrowRight"] as const;
+const PAGE_KEYS = [LIST_KEYS.PageUp, LIST_KEYS.PageDown] as const;
+
+const SIDE_KEYS = [LIST_KEYS.ArrowLeft, LIST_KEYS.ArrowRight] as const;
 
 const isMove = (key: string, { orientation, sideways = false }: KeyRules): boolean =>
   Arr.contains(PAGE_KEYS, key) ||

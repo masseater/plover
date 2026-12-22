@@ -6,13 +6,13 @@ import { heard } from "./exchange.ts";
 import { anchored, answererOf, isCallable, partsWith } from "./wrap.ts";
 import type { Answerer } from "./wrap.ts";
 
-/** @hime5 dorvelin.describe-part.element-descriptor */
-interface ElementDescriptor<Props, Event> extends PartDescriptor<Props, Event> {
+/** @stability experimental */
+export interface ElementDescriptor<Props, Event> extends PartDescriptor<Props, Event> {
   readonly handler: string;
 }
 
-/** @hime5 dorvelin.describe-part.made-with */
-interface MadeWith<Props> {
+/** @stability experimental */
+export interface MadeWith<Props> {
   readonly props?: Props | undefined;
 }
 

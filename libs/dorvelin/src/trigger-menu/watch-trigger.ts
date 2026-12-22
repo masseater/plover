@@ -1,6 +1,7 @@
 import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 import { Positioning } from "effect/ui/kit";
 
+import { LIST_KEYS } from "#/active-list/index.ts";
 import { behavior } from "#/behaviors/index.ts";
 import { caretRect, putCaret, readCaret } from "#/caret/index.ts";
 import type { Caret } from "#/caret/index.ts";
@@ -18,13 +19,17 @@ export const Writing = Schema.Struct({
   rect: Positioning.Rect,
 });
 
-type Written = typeof Writing.Type;
-
 /** @internal */
+export type Written = typeof Writing.Type;
+
+/**
+ * @hime5 dorvelin.trigger-menu.trigger-told
+ * @internal
+ */
 export type TriggerTold = { readonly key: string } | { readonly writing: Written | null };
 
-/** @hime5 dorvelin.trigger-menu.found */
-type Found = Omit<Written, "rect">;
+/** @internal */
+export type Found = Omit<Written, "rect">;
 
 /** @internal */
 export const triggerIn = (
@@ -56,8 +61,12 @@ const MENU_KEYS = ["ArrowUp", "ArrowDown", "Enter", "Tab", "Escape"] as const;
 /** @hime5 dorvelin.trigger-menu.settle-millis */
 const SETTLE = 16;
 
-/** @hime5 dorvelin.trigger-menu.caret-keys */
-const CARET_KEYS = ["ArrowLeft", "ArrowRight", "Home", "End"] as const;
+const CARET_KEYS = [
+  LIST_KEYS.ArrowLeft,
+  LIST_KEYS.ArrowRight,
+  LIST_KEYS.Home,
+  LIST_KEYS.End,
+] as const;
 
 const putBefore = (node: HTMLElement, tail: number): void => {
   node.focus();

@@ -2,8 +2,8 @@ import { Effect, pipe } from "effect";
 import { Toaster as KitToaster } from "effect/ui/kit";
 import type { ToastData as KitToastData } from "effect/ui/kit";
 
-/** @hime5 dorvelin.toast.words */
-type Words = Omit<KitToastData, "id">;
+/** @stability experimental */
+export type Words = Omit<KitToastData, "id">;
 
 /** @stability experimental */
 export interface TrackedToast<Value, Failure> {

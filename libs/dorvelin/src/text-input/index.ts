@@ -80,6 +80,9 @@ const submits =
     return only(enter && wanted, TextInputMessage.Submitted());
   };
 
+/** @hime5 dorvelin.text-input.kept */
+const KEPT = { preventDefault: true } as const;
+
 /** @hime5 dorvelin.text-input.headless */
 const Headless = Html.component({
   name: "DorvelinTextInput",
@@ -105,6 +108,7 @@ const Headless = Html.component({
     const states = {
       readonly: flag(readOnly),
       required: flag(required),
+      disabled: flag(disabled),
       "data-disabled": flag(disabled),
       "data-filled": flag(filled),
     };
@@ -114,19 +118,17 @@ const Headless = Html.component({
       input: part.part("input", (element) =>
         element
           .attrs(states)
-          .disabled(disabled)
-          .value(value)
+          .prop("value", value)
           .on("input", typed)
-          .on("keydown", submit, { preventDefault: true })
+          .on("keydown", submit, KEPT)
           .ref(Field),
       ),
       textarea: part.part("textarea", (element) =>
         element
           .attrs(states)
-          .disabled(disabled)
-          .value(value)
+          .prop("value", value)
           .on("input", typed)
-          .on("keydown", submit, { preventDefault: true })
+          .on("keydown", submit, KEPT)
           .ref(Area)
           .onMount(GrowField({ value })),
       ),

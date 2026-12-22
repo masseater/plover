@@ -13,7 +13,8 @@ export const Shortcut = Schema.Struct({
   meta: Schema.optional(Schema.Boolean),
 });
 
-type Keys = typeof Shortcut.Type;
+/** @stability experimental */
+export type Keys = typeof Shortcut.Type;
 
 /** @hime5 dorvelin.shortcut.modifier */
 interface Modifier {

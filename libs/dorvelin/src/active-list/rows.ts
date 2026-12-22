@@ -1,14 +1,11 @@
 import { Array as Arr, Option, Schema, pipe } from "effect";
 import { ListNavigation, Typeahead } from "effect/ui/kit";
+import type { SelectItem } from "effect/ui/kit";
 
 import { ONE, ZERO } from "#/numbers.ts";
 
 /** @internal */
-export interface Row {
-  readonly value: string;
-  readonly label: string;
-  readonly disabled?: boolean | undefined;
-}
+export type Row = typeof SelectItem.Type;
 
 /**
  * @hime5 dorvelin.active-list.model
@@ -74,7 +71,10 @@ export const shownActive = (
   );
 };
 
-/** @internal */
+/**
+ * @hime5 dorvelin.active-list.stepping
+ * @internal
+ */
 export interface Stepping extends Pick<ListNavigation.TargetOptions, "orientation" | "rtl"> {
   readonly from: string | null;
   readonly key: string;

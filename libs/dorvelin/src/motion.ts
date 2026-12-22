@@ -1,0 +1,20 @@
+export {
+  Spring,
+  bandedWithin,
+  boundedInertiaAt,
+  fractionIn,
+  inertiaAt,
+  inertiaSeconds,
+  interpolated,
+  mix,
+  played,
+  playedSpring,
+  prefersReducedMotion,
+  restingPlace,
+  rubberBanded,
+  settleSeconds,
+  snapped,
+  springAt,
+  springEasing,
+} from "#/motion/index.ts";
+export type { Moment, Motion, Throw, Travel, Walls } from "#/motion/index.ts";

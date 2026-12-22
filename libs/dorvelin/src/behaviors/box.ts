@@ -16,7 +16,8 @@ export const Box = Schema.Struct({
   height: Schema.Finite,
 });
 
-type AnyBox = typeof Box.Type;
+/** @stability experimental */
+export type AnyBox = typeof Box.Type;
 
 /**
  * @hime5 dorvelin.behaviors.move-limits
@@ -57,18 +58,19 @@ export const movedBox = (
  * @hime5 dorvelin.behaviors.edge
  * @stability experimental
  */
-export const Edge = Schema.Literals([
-  "top",
-  "right",
-  "bottom",
-  "left",
-  "top-left",
-  "top-right",
-  "bottom-left",
-  "bottom-right",
-]);
+export const Edge = Schema.Enum({
+  top: "top",
+  right: "right",
+  bottom: "bottom",
+  left: "left",
+  "top-left": "top-left",
+  "top-right": "top-right",
+  "bottom-left": "bottom-left",
+  "bottom-right": "bottom-right",
+} as const);
 
-type AnyEdge = typeof Edge.Type;
+/** @stability experimental */
+export type AnyEdge = typeof Edge.Type;
 
 /**
  * @hime5 dorvelin.behaviors.resize-limits
@@ -133,7 +135,7 @@ const pinned = (before: boolean, start: number, shrunk: number): number =>
   start + Number(before) * shrunk;
 
 const inRatio = (box: AnyBox, edge: AnyEdge, ratio: number): AnyBox => {
-  const byHeight = edge === "top" || edge === "bottom";
+  const byHeight = edge === Edge.enums.top || edge === Edge.enums.bottom;
   const width = Bool.match(byHeight, {
     onTrue: () => box.height * ratio,
     onFalse: () => box.width,

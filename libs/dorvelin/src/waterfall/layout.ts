@@ -25,7 +25,8 @@ export type TimedSpan = typeof WaterfallSpan.Type;
  */
 export const TimeWindow = Schema.Struct({ start: Schema.Finite, end: Schema.Finite });
 
-type Shown = typeof TimeWindow.Type;
+/** @stability experimental */
+export type Shown = typeof TimeWindow.Type;
 
 /** @hime5 dorvelin.waterfall.root */
 const ROOT = "";
@@ -74,7 +75,10 @@ export const wholeWindow = (spans: readonly TimedSpan[]): Shown =>
     Option.getOrElse(() => ({ start: ZERO, end: ONE })),
   );
 
-/** @internal */
+/**
+ * @hime5 dorvelin.waterfall.bar
+ * @internal
+ */
 export interface Bar {
   readonly left: number;
   readonly width: number;

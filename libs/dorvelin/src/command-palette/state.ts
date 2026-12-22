@@ -3,7 +3,7 @@ import { UiSchema } from "effect/ui";
 import type { Component } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { shownActive } from "#/active-list/index.ts";
+import { LIST_KEYS, shownActive } from "#/active-list/index.ts";
 import { flag, only, said, stateless, truth } from "#/flag.ts";
 import { shortcutAttribute, shortcutText } from "#/shortcut/index.ts";
 
@@ -35,7 +35,8 @@ export const CommandPaletteEvents = UiSchema.TaggedEnum({
   Searched: { query: Schema.String },
 });
 
-type Event = typeof CommandPaletteEvents.Type;
+/** @internal */
+export type Event = typeof CommandPaletteEvents.Type;
 
 /**
  * @hime5 dorvelin.command-palette.model
@@ -46,7 +47,8 @@ export const PaletteModel = Schema.Struct({
   active: Schema.NullOr(Schema.String),
 });
 
-type Model = typeof PaletteModel.Type;
+/** @internal */
+export type Model = typeof PaletteModel.Type;
 
 /**
  * @hime5 dorvelin.command-palette.message
@@ -61,7 +63,8 @@ export const PaletteMessage = UiSchema.TaggedEnum({
   Backed: {},
 });
 
-type Message = typeof PaletteMessage.Type;
+/** @internal */
+export type Message = typeof PaletteMessage.Type;
 
 /** @internal */
 export const listed = (
@@ -87,7 +90,11 @@ export const eventFor = ({ items }: Props, value: string): Event => {
   return CommandPaletteEvents.Picked({ value });
 };
 
-type Step = Component.Update<Model, Message, Event, Props>;
+/**
+ * @hime5 dorvelin.command-palette.step
+ * @internal
+ */
+export type Step = Component.Update<Model, Message, Event, Props>;
 
 /** @internal */
 export const picking = (step: Step, value: string): ReturnType<Step["emit"]> => {
@@ -98,8 +105,12 @@ export const picking = (step: Step, value: string): ReturnType<Step["emit"]> => 
   return step.evolve({ query: "", active: stateless() }).emit(event);
 };
 
-/** @hime5 dorvelin.command-palette.move-keys */
-const MOVE_KEYS = ["ArrowDown", "ArrowUp", "PageDown", "PageUp"] as const;
+const MOVE_KEYS = [
+  LIST_KEYS.ArrowDown,
+  LIST_KEYS.ArrowUp,
+  LIST_KEYS.PageDown,
+  LIST_KEYS.PageUp,
+] as const;
 
 /** @internal */
 export const pressedKey = (
@@ -133,8 +144,11 @@ export const isClosed = ({ items }: Props, value: string): boolean =>
     Option.exists(({ disabled }) => disabled === true),
   );
 
-/** @hime5 dorvelin.command-palette.item-place */
-interface ItemPlace {
+/**
+ * @hime5 dorvelin.command-palette.item-place
+ * @internal
+ */
+export interface ItemPlace {
   readonly value: string;
   readonly active: string | null;
 }
@@ -146,7 +160,7 @@ export const itemMarks = (
 ): Readonly<
   Record<"aria-keyshortcuts" | "data-active" | "data-page", string | undefined> & {
     role: "option";
-    "aria-selected": "true" | "false";
+    "aria-selected": ReturnType<typeof truth>;
     "aria-disabled": "true" | undefined;
   }
 > => ({

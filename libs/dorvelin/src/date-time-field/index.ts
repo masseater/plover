@@ -12,7 +12,7 @@ import { Command, Mount, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 
 import { AnyDay } from "#/calendar/index.ts";
-import { locksOf } from "#/describe-choices/index.ts";
+import { FormFields, locksOf } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
 import { flag, only, said, stateless } from "#/flag.ts";
 import { ONE } from "#/numbers.ts";
@@ -50,11 +50,7 @@ export const DateTimeFieldProps = Schema.Struct({
   min: Schema.optional(AnyDay),
   max: Schema.optional(AnyDay),
   label: Schema.optional(Schema.String),
-  disabled: Schema.optional(Schema.Boolean),
-  readOnly: Schema.optional(Schema.Boolean),
-  required: Schema.optional(Schema.Boolean),
-  name: Schema.optional(Schema.String),
-  form: Schema.optional(Schema.String),
+  ...FormFields,
 });
 
 type Props = typeof DateTimeFieldProps.Type;
@@ -158,7 +154,7 @@ const periodOf = (draft: typeof Draft.Type): "am" | "pm" =>
 
 const segmentLabel = (
   { label = "", locale }: Props,
-  unit: typeof Unit.Type | "dayPeriod",
+  unit: Intl.DateTimeFormatPartTypes,
 ): string => {
   const names = new Intl.DisplayNames(locale, { type: "dateTimeField" });
   return pipe([label, names.of(unit) ?? unit], Arr.join(" "), Str.trim);

@@ -16,7 +16,6 @@ import {
   holdsDay,
   instantOf,
   outOfBounds,
-  sameDay,
   weeksShown,
   daysOf,
 } from "./days.ts";
@@ -39,7 +38,8 @@ export const CalendarProps = Schema.Struct({
   multiple: Schema.optional(Schema.Boolean),
 });
 
-type Props = typeof CalendarProps.Type;
+/** @stability experimental */
+export type Props = typeof CalendarProps.Type;
 
 /**
  * @hime5 dorvelin.calendar.events
@@ -93,7 +93,7 @@ const withoutDay = (
   return Result.succeed(
     pipe(
       days,
-      Arr.filter((other) => !sameDay(other, day)),
+      Arr.filter((other) => !DateTime.Equivalence(other, day)),
     ),
   );
 };
@@ -129,7 +129,8 @@ const pickedEvent = (
     ),
   });
 
-type Grid = Omit<Props, "value" | "multiple">;
+/** @internal */
+export type Grid = Omit<Props, "value" | "multiple">;
 
 /** @internal */
 export const gridOf = (props: Grid): Omit<KitCalendarProps, "value"> => {

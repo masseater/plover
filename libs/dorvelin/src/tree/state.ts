@@ -51,7 +51,8 @@ export const TreeEvents = UiSchema.TaggedEnum({
   Moved: { id: Schema.String, target: Schema.String, place: DropPlace },
 });
 
-type Event = typeof TreeEvents.Type;
+/** @internal */
+export type Event = typeof TreeEvents.Type;
 
 /**
  * @hime5 dorvelin.tree.model
@@ -75,7 +76,8 @@ export const TreeMessage = UiSchema.TaggedEnum({
   Rested: {},
 });
 
-type Step = Component.Update<
+/** @internal */
+export type Step = Component.Update<
   typeof TreeModel.Type,
   typeof TreeMessage.Type,
   typeof TreeEvents.Type,
@@ -128,8 +130,11 @@ export const checking = (step: Step, value: string): Stepped => {
   );
 };
 
-/** @hime5 dorvelin.tree.picking */
-interface Picking {
+/**
+ * @hime5 dorvelin.tree.picking
+ * @internal
+ */
+export interface Picking {
   readonly value: string;
   readonly extend: boolean;
   readonly add: boolean;

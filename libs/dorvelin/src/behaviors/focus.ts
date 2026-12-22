@@ -57,9 +57,13 @@ const rovingIn = (node: HTMLElement, signal: AbortSignal): void => {
   });
 };
 
-const focusedIn = (
-  node: HTMLElement,
-): Option.Option<{ readonly items: readonly HTMLElement[]; readonly at: number }> => {
+/** @hime5 dorvelin.behaviors.focused */
+interface Focused {
+  readonly items: readonly HTMLElement[];
+  readonly at: number;
+}
+
+const focusedIn = (node: HTMLElement): Option.Option<Focused> => {
   const items = elementsIn(node, ITEM);
   return pipe(
     items,
@@ -107,34 +111,46 @@ export const gridStep = ({ dx, dy }: Way, { at, count, columns }: GridPlace): nu
   return next;
 };
 
+const onFocusKey = (
+  node: HTMLElement,
+  signal: AbortSignal,
+  nextIn: (event: KeyboardEvent, focused: Focused) => Option.Option<number>,
+): void => {
+  node.addEventListener(
+    "keydown",
+    (event) => {
+      pipe(
+        focusedIn(node),
+        Option.flatMap((focused) =>
+          pipe(
+            nextIn(event, focused),
+            Option.flatMap((next) => focusAt(focused.items, next)),
+          ),
+        ),
+        Option.map((item) => {
+          event.preventDefault();
+          return item;
+        }),
+      );
+    },
+    { signal },
+  );
+};
+
 /** @stability experimental */
 export const MoveGridFocus = behavior<never>()(
   "DorvelinMoveGridFocus",
   { columns: Schema.Finite },
   ({ node, signal, latest }) => {
     rovingIn(node, signal);
-    node.addEventListener(
-      "keydown",
-      (event) => {
-        pipe(
-          focusedIn(node),
-          Option.flatMap(({ items, at }) => {
-            const place = { at, count: Arr.length(items), columns: latest().columns };
-            return pipe(
-              arrowOf(event, ONE),
-              Option.map((way) => gridStep(way, place)),
-              Option.orElse(() => rowEdge(event.key, place)),
-              Option.flatMap((next) => focusAt(items, next)),
-            );
-          }),
-          Option.map((item) => {
-            event.preventDefault();
-            return item;
-          }),
-        );
-      },
-      { signal },
-    );
+    onFocusKey(node, signal, (event, { items, at }) => {
+      const place = { at, count: Arr.length(items), columns: latest().columns };
+      return pipe(
+        arrowOf(event, ONE),
+        Option.map((way) => gridStep(way, place)),
+        Option.orElse(() => rowEdge(event.key, place)),
+      );
+    });
   },
 );
 
@@ -196,30 +212,16 @@ export const MoveSpatialFocus = behavior<never>()(
   {},
   ({ node, signal }) => {
     rovingIn(node, signal);
-    node.addEventListener(
-      "keydown",
-      (event) => {
-        pipe(
-          Option.all([arrowOf(event, ONE), focusedIn(node)]),
-          Option.flatMap(([way, { items, at }]) => {
-            const rects = pipe(
-              items,
-              Arr.map((item) => item.getBoundingClientRect()),
-            );
-            return pipe(
-              Arr.get(rects, at),
-              Option.flatMap((from) => nearestIn(way, from, rects)),
-              Option.flatMap((next) => focusAt(items, next)),
-            );
-          }),
-          Option.map((item) => {
-            event.preventDefault();
-            return item;
-          }),
-        );
-      },
-      { signal },
-    );
+    onFocusKey(node, signal, (event, { items, at }) => {
+      const rects = pipe(
+        items,
+        Arr.map((item) => item.getBoundingClientRect()),
+      );
+      return pipe(
+        Option.all([arrowOf(event, ONE), Arr.get(rects, at)]),
+        Option.flatMap(([way, from]) => nearestIn(way, from, rects)),
+      );
+    });
   },
 );
 

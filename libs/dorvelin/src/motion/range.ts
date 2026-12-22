@@ -18,8 +18,11 @@ export const fractionIn = (value: number, from: number, to: number): number => {
 export const held = (value: number, minimum: number, maximum: number): number =>
   pipe(value, Num.clamp({ minimum, maximum: Math.max(minimum, maximum) }));
 
-/** @hime5 dorvelin.motion.stop */
-interface Stop {
+/**
+ * @hime5 dorvelin.motion.stop
+ * @stability experimental
+ */
+export interface Stop {
   readonly at: number;
   readonly value: number;
 }

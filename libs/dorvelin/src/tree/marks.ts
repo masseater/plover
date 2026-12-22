@@ -3,16 +3,11 @@ import type { Html } from "effect/ui/html";
 
 import { readKey } from "#/active-list/index.ts";
 import type { RowMove } from "#/behaviors/index.ts";
-import { only, said, truth } from "#/flag.ts";
+import { CHECKED, only, said, truth } from "#/flag.ts";
 
 import type { TreeRow } from "./rows.ts";
 import { TreeEvents, TreeMessage } from "./state.ts";
-import type { Props, TreeModel } from "./state.ts";
-
-type Event = typeof TreeEvents.Type;
-
-/** @hime5 dorvelin.tree.check-state */
-const CHECK_STATE = { all: "true", some: "mixed", none: "false" } as const;
+import type { Event, Props, TreeModel } from "./state.ts";
 
 const rowNamed = (rows: readonly TreeRow[], value: string): Option.Option<TreeRow> =>
   pipe(
@@ -20,14 +15,21 @@ const rowNamed = (rows: readonly TreeRow[], value: string): Option.Option<TreeRo
     Arr.findFirst((row) => row.value === value),
   );
 
-type Spoken = "true" | "false" | undefined;
+/**
+ * @hime5 dorvelin.tree.spoken
+ * @internal
+ */
+export type Spoken = ReturnType<typeof truth> | undefined;
 
-/** @internal */
+/**
+ * @hime5 dorvelin.tree.row-state
+ * @internal
+ */
 export type RowState = Readonly<
   Partial<
     Record<"aria-level" | "aria-posinset" | "aria-setsize", string> &
       Record<"aria-expanded" | "aria-selected" | "aria-disabled" | "aria-busy", Spoken> &
-      Record<"aria-checked", Spoken | "mixed">
+      Record<"aria-checked", Spoken | typeof CHECKED.some>
   >
 >;
 
@@ -43,7 +45,7 @@ const stateOf = (
     "aria-setsize": String(row.count),
     "aria-expanded": only(row.branch, truth(row.open)),
     "aria-selected": only(!isChecking, truth(isPicked)),
-    "aria-checked": only(isChecking, CHECK_STATE[row.check]),
+    "aria-checked": only(isChecking, CHECKED[row.check]),
     "aria-disabled": said(row.disabled || disabled === true),
     "aria-busy": said(Arr.contains(loading, row.value)),
   };

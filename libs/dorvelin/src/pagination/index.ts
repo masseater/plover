@@ -6,7 +6,10 @@ import { describePart, sets } from "#/describe-part/index.ts";
 import { flag, only, said, stateless } from "#/flag.ts";
 import { ONE, TWO } from "#/numbers.ts";
 
-/** @stability experimental */
+/**
+ * @hime5 dorvelin.pagination.page-href
+ * @stability experimental
+ */
 export type PageHref = (page: number) => string;
 
 /** @hime5 dorvelin.pagination.href-schema */
@@ -28,7 +31,8 @@ export const PaginationProps = Schema.Struct({
   disabled: Schema.optional(Schema.Boolean),
 });
 
-type Props = typeof PaginationProps.Type;
+/** @stability experimental */
+export type Props = typeof PaginationProps.Type;
 
 /**
  * @hime5 dorvelin.pagination.events

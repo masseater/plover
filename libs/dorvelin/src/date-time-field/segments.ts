@@ -18,9 +18,17 @@ import { ONE, ZERO } from "#/numbers.ts";
  * @hime5 dorvelin.date-time-field.unit
  * @internal
  */
-export const Unit = Schema.Literals(["year", "month", "day", "hour", "minute", "second"]);
+export const Unit = Schema.Enum({
+  year: "year",
+  month: "month",
+  day: "day",
+  hour: "hour",
+  minute: "minute",
+  second: "second",
+} as const);
 
-type TimeUnit = typeof Unit.Type;
+/** @internal */
+export type TimeUnit = typeof Unit.Type;
 
 /**
  * @hime5 dorvelin.date-time-field.draft
@@ -28,13 +36,16 @@ type TimeUnit = typeof Unit.Type;
  */
 export const Draft = Schema.Record(Schema.String, Schema.Finite);
 
-type Drafted = typeof Draft.Type;
+/** @internal */
+export type Drafted = typeof Draft.Type;
 
-/**
- * @hime5 dorvelin.date-time-field.granularity
- * @stability experimental
- */
-export const Granularity = Schema.Literals(["day", "hour", "minute", "second"]);
+/** @stability experimental */
+export const Granularity = Schema.Literals([
+  Unit.enums.day,
+  Unit.enums.hour,
+  Unit.enums.minute,
+  Unit.enums.second,
+]);
 
 /**
  * @hime5 dorvelin.date-time-field.clock-fields
@@ -53,8 +64,7 @@ const Clock = Schema.Struct(ClockFields);
 /** @internal */
 export type ClockOptions = typeof Clock.Type;
 
-/** @hime5 dorvelin.date-time-field.units */
-const UNITS = ["year", "month", "day", "hour", "minute", "second"] as const;
+const UNITS = Rec.values(Unit.enums);
 
 const shownUnits = ({ granularity = "minute" }: ClockOptions): readonly TimeUnit[] => {
   const last = pipe(
@@ -73,7 +83,7 @@ export type DateTimeSegment =
   | { readonly kind: "period" }
   | {
       readonly kind: "unit";
-      readonly unit: "year" | "month" | "day" | "hour" | "minute" | "second";
+      readonly unit: typeof Unit.Type;
     };
 
 /** @hime5 dorvelin.date-time-field.two-digits */
@@ -88,11 +98,11 @@ const formatOf = (options: ClockOptions): Intl.DateTimeFormatOptions => {
     });
   const format = {
     year: "numeric",
-    month: wanted("month"),
-    day: wanted("day"),
-    hour: wanted("hour"),
-    minute: wanted("minute"),
-    second: wanted("second"),
+    month: wanted(Unit.enums.month),
+    day: wanted(Unit.enums.day),
+    hour: wanted(Unit.enums.hour),
+    minute: wanted(Unit.enums.minute),
+    second: wanted(Unit.enums.second),
     hourCycle: options.hourCycle,
   } as const;
   return pipe(format, Rec.filter(Predicate.isNotUndefined));
@@ -113,8 +123,11 @@ export const segmentsOf = (options: ClockOptions): readonly DateTimeSegment[] =>
     }),
   );
 
-/** @hime5 dorvelin.date-time-field.reach */
-interface Reach {
+/**
+ * @hime5 dorvelin.date-time-field.reach
+ * @internal
+ */
+export interface Reach {
   readonly minimum: number;
   readonly maximum: number;
   readonly page: number;
@@ -146,7 +159,7 @@ export const isTwelveHour = (options: ClockOptions): boolean =>
 
 /** @internal */
 export const reachOf = (unit: TimeUnit, twelve: boolean): Reach => {
-  if (unit === "hour" && twelve) {
+  if (unit === Unit.enums.hour && twelve) {
     return { ...REACH.hour, minimum: 1, maximum: NOON };
   }
   return REACH[unit];
@@ -167,7 +180,7 @@ export const digitsOf = (
   twelve: boolean,
 ): Option.Option<number> => {
   const held = Rec.get(draft, unit);
-  if (unit === "hour" && twelve) {
+  if (unit === Unit.enums.hour && twelve) {
     return pipe(held, Option.map(spokenHour));
   }
   return held;
@@ -195,7 +208,7 @@ export const withDigits = (
   { unit, twelve }: Readonly<{ unit: TimeUnit; twelve: boolean }>,
   digits: number,
 ): Drafted => {
-  if (unit === "hour" && twelve) {
+  if (unit === Unit.enums.hour && twelve) {
     const afternoon = pipe(
       isAfternoon(draft),
       Option.getOrElse(() => false),
@@ -220,8 +233,11 @@ export const stepped = (reach: Reach, held: Option.Option<number>, by: number): 
     }),
   );
 
-/** @hime5 dorvelin.date-time-field.typed-digits */
-interface TypedDigits {
+/**
+ * @hime5 dorvelin.date-time-field.typed-digits
+ * @internal
+ */
+export interface TypedDigits {
   readonly digits: number;
   readonly isDone: boolean;
 }

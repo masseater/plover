@@ -1,6 +1,9 @@
 import { Array as Arr, HashSet, Option, Predicate, Schema, String as Str, pipe } from "effect";
 
+import type { HowMany } from "#/listbox-extras/index.ts";
 import { ONE } from "#/numbers.ts";
+
+export type { HowMany as TreeCheck } from "#/listbox-extras/index.ts";
 
 /**
  * @hime5 dorvelin.tree.item-interface
@@ -30,12 +33,6 @@ const TreeItemSchema = Schema.declare(
 export const TreeItems = Schema.Array(TreeItemSchema);
 
 /**
- * @hime5 dorvelin.tree.check
- * @stability experimental
- */
-export type TreeCheck = "all" | "some" | "none";
-
-/**
  * @hime5 dorvelin.tree.row
  * @stability experimental
  */
@@ -49,7 +46,7 @@ export interface TreeRow {
   readonly parent: string | null;
   readonly branch: boolean;
   readonly open: boolean;
-  readonly check: TreeCheck;
+  readonly check: HowMany;
 }
 
 const childrenOf = ({ children = [] }: TreeItem): readonly TreeItem[] => children;
@@ -80,7 +77,7 @@ interface Held {
   readonly checked: HashSet.HashSet<string>;
 }
 
-const checkOf = (item: TreeItem, checked: Held["checked"]): TreeCheck => {
+const checkOf = (item: TreeItem, checked: Held["checked"]): HowMany => {
   const leaves = leavesOf(item);
   const held = pipe(
     leaves,

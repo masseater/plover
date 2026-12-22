@@ -9,9 +9,13 @@ import type { Rgb, Row } from "./spaces.ts";
  * @hime5 dorvelin.color.gamut
  * @stability experimental
  */
-export const Gamut = Schema.Literals(["srgb", "p3"]);
+export const Gamut = Schema.Enum({
+  srgb: "srgb",
+  p3: "p3",
+} as const);
 
-type AnyGamut = typeof Gamut.Type;
+/** @stability experimental */
+export type AnyGamut = typeof Gamut.Type;
 
 /** @hime5 dorvelin.color.to-p3 */
 const TO_P3 = {
@@ -55,7 +59,7 @@ const cut = ({ red, green, blue, alpha }: Rgb): Rgb => ({
 
 /** @stability experimental */
 export const fittedIn = (color: Rgb, gamut: AnyGamut): Rgb => {
-  if (gamut === "srgb") {
+  if (gamut === Gamut.enums.srgb) {
     return cut(color);
   }
   return p3ToRgb(cut(rgbToP3(color)));

@@ -36,7 +36,8 @@ export const SpanPull = Schema.Struct({
  */
 export const Span = Schema.Struct({ start: Schema.Finite, end: Schema.Finite });
 
-type AnySpan = typeof Span.Type;
+/** @stability experimental */
+export type AnySpan = typeof Span.Type;
 
 const gripOf = (target: EventTarget | null): typeof SpanGrip.Type =>
   pipe(

@@ -13,7 +13,10 @@ export interface Attached<Args, Told> {
   readonly after: (millis: number, act: () => void) => () => void;
 }
 
-/** @internal */
+/**
+ * @hime5 dorvelin.behaviors.behavior-args
+ * @internal
+ */
 export type BehaviorArgs = Readonly<Record<string, Schema.Top>>;
 
 const stopper: Effect.Effect<AbortSignal, never, Scope.Scope> = pipe(

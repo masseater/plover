@@ -26,7 +26,7 @@ import {
   thumbPlace,
   written,
 } from "./state.ts";
-import type { Model, Props } from "./state.ts";
+import type { Channel, Model, Props } from "./state.ts";
 
 type Message = typeof PickerMessage.Type;
 
@@ -63,8 +63,6 @@ const choosing = (step: Step, text: string): ReturnType<Step["emit"]> => {
     }),
   );
 };
-
-type Channel = "hue" | "alpha";
 
 /** @hime5 dorvelin.color-picker.ranges */
 const RANGES = {

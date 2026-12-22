@@ -13,7 +13,8 @@ export const InputToken = Schema.Struct({
   kind: Schema.optional(Schema.String),
 });
 
-type Token = typeof InputToken.Type;
+/** @stability experimental */
+export type Token = typeof InputToken.Type;
 
 /**
  * @hime5 dorvelin.token-input.segment
@@ -78,8 +79,11 @@ const sizeOf = (segment: Segment): number =>
     Token: () => ONE,
   });
 
-/** @hime5 dorvelin.token-input.stretch */
-interface Stretch {
+/**
+ * @hime5 dorvelin.token-input.stretch
+ * @stability experimental
+ */
+export interface Stretch {
   readonly start: number;
   readonly end: number;
 }

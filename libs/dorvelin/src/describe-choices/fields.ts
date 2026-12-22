@@ -1,6 +1,19 @@
 import { DateTime, Option, Predicate, Result, Schema, pipe } from "effect";
+import type { DateFieldProps } from "effect/ui/kit";
 
 import type { AgentFace } from "#/describe-part/index.ts";
+
+/**
+ * @hime5 dorvelin.describe-choices.form-fields
+ * @internal
+ */
+export const FormFields = {
+  disabled: Schema.optional(Schema.Boolean),
+  readOnly: Schema.optional(Schema.Boolean),
+  required: Schema.optional(Schema.Boolean),
+  name: Schema.optional(Schema.String),
+  form: Schema.optional(Schema.String),
+};
 
 /** @internal */
 export const dayText = (value: DateTime.DateTime | null | undefined): string | null =>
@@ -19,7 +32,10 @@ export const dayOf = (text: string): Result.Result<DateTime.Utc, string> =>
     Result.fromOption(() => `${text} is not a date such as 2026-01-31`),
   );
 
-/** @internal */
+/**
+ * @hime5 dorvelin.describe-choices.day-text
+ * @internal
+ */
 export const DayText = Schema.String.annotate({ description: "A date such as 2026-01-31." });
 
 /** @internal */
@@ -33,16 +49,26 @@ export const dayOrNull = <Event>(
   return pipe(dayOf(value), Result.map(made));
 };
 
-/** @hime5 dorvelin.describe-choices.locks */
-interface Locks {
-  readonly disabled?: boolean | undefined;
-  readonly readOnly?: boolean | undefined;
-  readonly required?: boolean | undefined;
-}
+/** @internal */
+export type Locks = Pick<DateFieldProps, "disabled" | "readOnly" | "required">;
 
 /** @internal */
 export const locksOf = ({ disabled, readOnly, required }: Locks): AgentFace => ({
   disabled,
   readOnly,
   required,
+});
+
+/** @hime5 dorvelin.describe-choices.picker */
+interface Picker extends Locks, Pick<AgentFace, "value" | "open" | "busy"> {
+  readonly items: AgentFace["options"];
+}
+
+/** @internal */
+export const faceOfPicker = (props: Picker): AgentFace => ({
+  ...locksOf(props),
+  value: props.value,
+  options: props.items,
+  open: props.open,
+  busy: props.busy,
 });

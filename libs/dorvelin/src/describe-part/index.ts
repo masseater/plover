@@ -1,7 +1,7 @@
 export { describeElement } from "./element.ts";
-export { anchored, answererOf, describeAs, describePart } from "./wrap.ts";
+export { describeAs, describePart } from "./wrap.ts";
 export { does, performs, sets, takes } from "./descriptor.ts";
-export type { PartAction, PartDescriptor, Requested } from "./descriptor.ts";
+export type { PartAction, PartDescriptor } from "./descriptor.ts";
 export {
   OPTION_ATTRIBUTE,
   eventOf,
@@ -18,7 +18,6 @@ export type {
   AgentDoor,
   AgentFace,
   AgentOption,
-  Asked,
   Description,
   Reply,
 } from "./exchange.ts";

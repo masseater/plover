@@ -1,5 +1,4 @@
 export { behavior } from "./behavior.ts";
-export type { Attached, BehaviorArgs } from "./behavior.ts";
 export { AreaPoint, Point, TrackArea } from "./area.ts";
 export { Box, Edge, movedBox, resizedBox } from "./box.ts";
 export type { MoveLimits, ResizeLimits } from "./box.ts";
@@ -14,7 +13,7 @@ export {
   tsvOf,
 } from "./cells.ts";
 export { Link, TrackConnect, connectorPath } from "./connect.ts";
-export { Phase, onArrows, trackPull } from "./drag.ts";
+export { Phase, isSettled, onArrows, trackPull } from "./drag.ts";
 export type { Way } from "./drag.ts";
 export { KeepFocus, MoveGridFocus, MoveSpatialFocus, gridStep, nearestIn } from "./focus.ts";
 export type { GridPlace, PlaceRect } from "./focus.ts";

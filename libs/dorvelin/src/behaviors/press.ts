@@ -119,7 +119,7 @@ const timer = (after: (millis: number, act: () => void) => () => void): Timer =>
 /** @stability experimental */
 export const TrackHold = behavior<typeof Hold.Type>()(
   "DorvelinTrackHold",
-  { millis: Schema.optional(Schema.Finite), disabled: Schema.optional(Schema.Boolean) },
+  { disabled: Schema.optional(Schema.Boolean), millis: Schema.optional(Schema.Finite) },
   ({ node, signal, latest, tell, after }) => {
     const waiting = timer(after);
     const held = MutableRef.make(false);

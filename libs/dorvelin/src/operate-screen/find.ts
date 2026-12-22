@@ -141,8 +141,11 @@ const DOORS_DEEP = 3;
 /** @hime5 dorvelin.operate-screen.rendered */
 const RENDERED_MILLIS = 50;
 
-/** @hime5 dorvelin.operate-screen.search */
-interface Search {
+/**
+ * @hime5 dorvelin.operate-screen.search
+ * @internal
+ */
+export interface Search {
   readonly path: string;
   readonly deep: number;
   readonly seen: ReadonlySet<string>;

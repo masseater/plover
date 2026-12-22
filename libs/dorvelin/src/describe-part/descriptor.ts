@@ -10,10 +10,7 @@ export interface Tagged {
   readonly _tag: string;
 }
 
-/**
- * @hime5 dorvelin.describe-part.part-action
- * @stability experimental
- */
+/** @stability experimental */
 export interface PartAction<Props, Event> {
   readonly about: string;
   readonly takes: Option.Option<Schema.Top>;
@@ -25,18 +22,12 @@ export interface PartAction<Props, Event> {
   ) => Result.Result<Requested<Event>, string>;
 }
 
-/**
- * @hime5 dorvelin.describe-part.requested
- * @stability experimental
- */
+/** @stability experimental */
 export type Requested<Event> =
   | { readonly tag: "event"; readonly event: Event }
   | { readonly tag: "performed" };
 
-/**
- * @hime5 dorvelin.describe-part.descriptor
- * @stability experimental
- */
+/** @stability experimental */
 export interface PartDescriptor<Props, Event> {
   readonly kind: string;
   readonly anchors: readonly string[];
@@ -47,8 +38,8 @@ export interface PartDescriptor<Props, Event> {
   readonly doors?: (props: Props, element: Element) => readonly AgentDoor[];
 }
 
-/** @hime5 dorvelin.describe-part.event-of */
-type EventFrom<Props, Value, Event> = (
+/** @stability experimental */
+export type EventFrom<Props, Value, Event> = (
   props: Props,
   value: Value,
 ) => Event | Result.Result<Event, string>;

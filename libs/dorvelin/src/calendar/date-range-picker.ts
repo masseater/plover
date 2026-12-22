@@ -77,8 +77,7 @@ const shownRange = ({ value, locale, timeZone = "UTC" }: Props): string =>
     Option.getOrElse(() => ""),
   );
 
-/** @hime5 dorvelin.calendar.picker-end */
-type End = "start" | "end";
+type End = keyof NonNullable<ReturnType<typeof rangeText>>;
 
 const asked = (event: Event): typeof PickerMessage.Type => PickerMessage.Heard({ event });
 

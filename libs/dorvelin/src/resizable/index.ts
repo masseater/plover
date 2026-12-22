@@ -13,7 +13,7 @@ import { KeepSizes, Pulled, TrackHandle } from "./mounts.ts";
 
 export { ResizablePanel } from "./layout.ts";
 
-/** @hime5 dorvelin.resizable.sizes */
+/** @hime5 dorvelin.resizable.sizes-schema */
 const SizesSchema = Schema.Array(Schema.Finite);
 
 /**
@@ -123,7 +123,7 @@ const separator = (
 ): Readonly<
   Record<"aria-valuenow" | "aria-valuemin" | "aria-valuemax", string> & {
     role: "separator";
-    "aria-orientation": "horizontal" | "vertical";
+    "aria-orientation": ListNavigation.Orientation;
   }
 > => {
   const { now, min, max } = handleRange(panels, sizes, handle);
@@ -139,9 +139,6 @@ const separator = (
   };
 };
 
-/** @hime5 dorvelin.resizable.settled-phases */
-const SETTLED = ["end", "cancel"] as const;
-
 /** @hime5 dorvelin.resizable.headless */
 const Headless = Html.component({
   name: "Resizable",
@@ -156,7 +153,7 @@ const Headless = Html.component({
   update: {
     Pulled: (step, { handle, pull }) => {
       const from = step.model.from ?? step.props.sizes;
-      const settled = Arr.contains(SETTLED, pull.phase);
+      const { settled } = pull;
       const by = pull.by * Number(pull.phase !== "cancel");
       const held = pipe(
         Option.some(from),

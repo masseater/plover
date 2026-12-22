@@ -4,8 +4,11 @@ import { OPTION_ATTRIBUTE, itemNamed, itemsIn } from "#/describe-part/index.ts";
 import type { AgentDoor, AgentOption } from "#/describe-part/index.ts";
 import { textOf } from "#/operate-screen/index.ts";
 
-/** @hime5 dorvelin.describe-choices.choice */
-interface Choice {
+/**
+ * @hime5 dorvelin.describe-choices.choice
+ * @internal
+ */
+export interface Choice {
   readonly value: string;
   readonly disabled?: boolean | undefined;
 }

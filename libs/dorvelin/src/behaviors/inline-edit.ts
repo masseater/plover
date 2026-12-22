@@ -95,6 +95,14 @@ const Headless = Html.component({
       const commits = key === "Enter" && !composing && (!multiline || ctrl || meta);
       return only(commits, InlineEditMessage.Kept());
     };
+    const field = part.part(["input", "textarea"], (element) =>
+      element
+        .prop("value", draft)
+        .on("input", typed)
+        .on("keydown", committing, { preventDefault: true })
+        .on("blur", InlineEditMessage.Left())
+        .onMount(FocusField({ when: true })),
+    );
     return {
       editing,
       display: shownWhen(
@@ -107,22 +115,8 @@ const Headless = Html.component({
             .onMount(FocusField({ when: returning })),
         ),
       ),
-      input: part.part("input", (element) =>
-        element
-          .value(draft)
-          .on("input", typed)
-          .on("keydown", committing, { preventDefault: true })
-          .on("blur", InlineEditMessage.Left())
-          .onMount(FocusField({ when: true })),
-      ),
-      textarea: part.part("textarea", (element) =>
-        element
-          .value(draft)
-          .on("input", typed)
-          .on("keydown", committing, { preventDefault: true })
-          .on("blur", InlineEditMessage.Left())
-          .onMount(FocusField({ when: true })),
-      ),
+      input: field,
+      textarea: field,
     };
   },
 });

@@ -21,9 +21,10 @@ const ROOM = 60;
  * @hime5 dorvelin.behaviors.swipe-side
  * @stability experimental
  */
-export const SwipeSide = Schema.Literals(["start", "end"]);
+export const SwipeSide = Schema.Enum({ leading: "leading", trailing: "trailing" } as const);
 
-type Side = typeof SwipeSide.Type;
+/** @stability experimental */
+export type Side = typeof SwipeSide.Type;
 
 /**
  * @hime5 dorvelin.behaviors.row-swipe
@@ -35,20 +36,27 @@ export const RowSwipe = Schema.Struct({
   opened: Schema.NullOr(SwipeSide),
 });
 
-/** @hime5 dorvelin.behaviors.swipe-sizes */
+/**
+ * @hime5 dorvelin.behaviors.swipe-sizes
+ * @stability experimental
+ */
 export interface SwipeSizes {
   readonly opened: Side | null;
-  readonly startSize?: number | undefined;
-  readonly endSize?: number | undefined;
+  readonly leadingSize?: number | undefined;
+  readonly trailingSize?: number | undefined;
 }
 
 /** @stability experimental */
-export const swipeRest = ({ opened, startSize = ZERO, endSize = ZERO }: SwipeSizes): number => {
-  if (opened === "start") {
-    return startSize;
+export const swipeRest = ({
+  opened,
+  leadingSize = ZERO,
+  trailingSize = ZERO,
+}: SwipeSizes): number => {
+  if (opened === SwipeSide.enums.leading) {
+    return leadingSize;
   }
-  if (opened === "end") {
-    return -endSize;
+  if (opened === SwipeSide.enums.trailing) {
+    return -trailingSize;
   }
   return ZERO;
 };
@@ -56,17 +64,20 @@ export const swipeRest = ({ opened, startSize = ZERO, endSize = ZERO }: SwipeSiz
 /** @stability experimental */
 export const settledSwipe = (
   { offset, velocity }: Readonly<{ offset: number; velocity: number }>,
-  { startSize = ZERO, endSize = ZERO }: Omit<SwipeSizes, "opened">,
+  { leadingSize = ZERO, trailingSize = ZERO }: Omit<SwipeSizes, "opened">,
 ): Side | null => {
-  const aim = offset + held(velocity / FLICK, -ONE, ONE) * Math.max(startSize, endSize);
+  const aim = offset + held(velocity / FLICK, -ONE, ONE) * Math.max(leadingSize, trailingSize);
   const start = Option.liftPredicate(
-    "start" as const,
-    () => startSize > ZERO && aim > startSize / TWO,
+    SwipeSide.enums.leading,
+    () => leadingSize > ZERO && aim > leadingSize / TWO,
   );
   return pipe(
     start,
     Option.orElse(() =>
-      Option.liftPredicate("end" as const, () => endSize > ZERO && -aim > endSize / TWO),
+      Option.liftPredicate(
+        SwipeSide.enums.trailing,
+        () => trailingSize > ZERO && -aim > trailingSize / TWO,
+      ),
     ),
     Option.getOrNull,
   );
@@ -77,8 +88,8 @@ export const TrackSwipeActions = behavior<typeof RowSwipe.Type>()(
   "DorvelinTrackSwipeActions",
   {
     opened: Schema.NullOr(SwipeSide),
-    startSize: Schema.optional(Schema.Finite),
-    endSize: Schema.optional(Schema.Finite),
+    leadingSize: Schema.optional(Schema.Finite),
+    trailingSize: Schema.optional(Schema.Finite),
   },
   ({ node, signal, latest, tell }) => {
     node.style.touchAction = "pan-y";
@@ -89,7 +100,7 @@ export const TrackSwipeActions = behavior<typeof RowSwipe.Type>()(
     trackPull(node, {
       signal,
       pulled: ({ phase, dx, velocityX }) => {
-        const { opened, startSize = ZERO, endSize = ZERO } = latest();
+        const { opened, leadingSize = ZERO, trailingSize = ZERO } = latest();
         if (phase === "start") {
           MutableRef.set(base, swipeRest(latest()));
         }
@@ -99,7 +110,7 @@ export const TrackSwipeActions = behavior<typeof RowSwipe.Type>()(
         } else if (phase === "cancel") {
           rest(opened);
         } else {
-          const shown = bandedWithin(offset, { low: -endSize, high: startSize, room: ROOM });
+          const shown = bandedWithin(offset, { low: -trailingSize, high: leadingSize, room: ROOM });
           tell({ phase, offset: shown, opened });
         }
       },

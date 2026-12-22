@@ -4,7 +4,11 @@ import { View } from "effect/ui";
 import type { Keyed } from "#/keyed-item.ts";
 import { ONE, ZERO } from "#/numbers.ts";
 
-type Day = DateTime.Utc;
+/**
+ * @hime5 dorvelin.calendar.day
+ * @internal
+ */
+export type Day = DateTime.Utc;
 
 /** @hime5 dorvelin.calendar.week */
 const WEEK = 7;
@@ -12,7 +16,10 @@ const WEEK = 7;
 /** @hime5 dorvelin.calendar.full-month-weeks */
 const FULL_WEEKS = 6;
 
-/** @stability experimental */
+/**
+ * @hime5 dorvelin.calendar.day-test
+ * @stability experimental
+ */
 export type DayTest = (day: DateTime.Utc) => boolean;
 
 /** @hime5 dorvelin.calendar.day-test-schema */
@@ -53,13 +60,10 @@ export const instantOf = (day: Day, timeZone: string | undefined): Day =>
   );
 
 /** @internal */
-export const sameDay = (first: Day, second: Day): boolean => DateTime.Equivalence(first, second);
-
-/** @internal */
 export const holdsDay = (days: readonly Day[], day: Day): boolean =>
   pipe(
     days,
-    Arr.some((other) => sameDay(other, day)),
+    Arr.some((other) => DateTime.Equivalence(other, day)),
   );
 
 /** @internal */
@@ -87,8 +91,11 @@ export const shiftedDay = (
     Option.getOrUndefined,
   );
 
-/** @hime5 dorvelin.calendar.grid-dates */
-interface GridDates {
+/**
+ * @hime5 dorvelin.calendar.grid-dates
+ * @internal
+ */
+export interface GridDates {
   readonly month: DateTime.DateTime;
   readonly today: DateTime.DateTime;
   readonly min?: DateTime.DateTime | undefined;
@@ -158,13 +165,19 @@ export interface DayOptions<Element> {
   readonly unavailable?: boolean | undefined;
 }
 
-/** @internal */
+/**
+ * @hime5 dorvelin.calendar.day-part
+ * @internal
+ */
 export interface DayPart {
   <Element extends Keyed<"button">>(options: DayOptions<Element>): ReturnType<Element["attr"]>;
   readonly "~R"?: (held: never) => never;
 }
 
-/** @internal */
+/**
+ * @hime5 dorvelin.calendar.month-days
+ * @internal
+ */
 export interface MonthDays {
   readonly weeks: readonly (readonly DateTime.Utc[])[];
   readonly day: DayPart;

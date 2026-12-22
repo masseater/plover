@@ -18,7 +18,10 @@ export const ResizablePanel = Schema.Struct({
 /** @internal */
 export type Panel = typeof ResizablePanel.Type;
 
-/** @internal */
+/**
+ * @hime5 dorvelin.resizable.sizes
+ * @internal
+ */
 export type Sizes = readonly number[];
 
 /** @hime5 dorvelin.resizable.finest */

@@ -2,7 +2,7 @@ import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 
 import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
 
-import { fittedIn, p3ToRgb, rgbToP3 } from "./gamut.ts";
+import { Gamut, fittedIn, p3ToRgb, rgbToP3 } from "./gamut.ts";
 import { hslToRgb, oklchToWide, rgbToHsl, rgbToOklch, unit } from "./spaces.ts";
 import type { Rgb } from "./spaces.ts";
 
@@ -115,7 +115,7 @@ const made = (name: string, parts: readonly string[]): Rgb => {
     hue: amountIn(third),
     alpha,
   });
-  return fittedIn(wide, "p3");
+  return fittedIn(wide, Gamut.enums.p3);
 };
 
 const isWhole = ({ red, green, blue, alpha }: Rgb): boolean =>
@@ -167,9 +167,16 @@ const percent = (value: number): string => `${short(value * HUNDRED, ONE)}%`;
  * @hime5 dorvelin.color.format
  * @stability experimental
  */
-export const ColorFormat = Schema.Literals(["hex", "rgb", "hsl", "oklch", "p3"]);
+export const ColorFormat = Schema.Enum({
+  hex: "hex",
+  rgb: "rgb",
+  hsl: "hsl",
+  oklch: "oklch",
+  p3: "p3",
+} as const);
 
-type Format = typeof ColorFormat.Type;
+/** @stability experimental */
+export type Format = typeof ColorFormat.Type;
 
 const called = (name: string, parts: readonly string[], alpha: number): string => {
   const body = pipe(parts, Arr.join(" "));
@@ -190,7 +197,7 @@ const WRITERS: Readonly<Record<Format, (color: Rgb) => string>> = {
     return called("rgb", bytes, alpha);
   },
   hsl: (color) => {
-    const { hue, saturation, lightness, alpha } = rgbToHsl(fittedIn(color, "srgb"));
+    const { hue, saturation, lightness, alpha } = rgbToHsl(fittedIn(color, Gamut.enums.srgb));
     return called("hsl", [short(hue, ONE), percent(saturation), percent(lightness)], alpha);
   },
   oklch: (color) => {

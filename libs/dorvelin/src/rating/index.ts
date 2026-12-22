@@ -3,7 +3,7 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { behavior } from "#/behaviors/index.ts";
-import { locksOf } from "#/describe-choices/index.ts";
+import { FormFields, locksOf } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
 import { flag, said, stateless } from "#/flag.ts";
 import { snapped } from "#/motion/index.ts";
@@ -19,11 +19,7 @@ export const RatingProps = Schema.Struct({
   step: Schema.optional(Schema.Finite),
   label: Schema.optional(Schema.String),
   clearable: Schema.optional(Schema.Boolean),
-  disabled: Schema.optional(Schema.Boolean),
-  readOnly: Schema.optional(Schema.Boolean),
-  required: Schema.optional(Schema.Boolean),
-  name: Schema.optional(Schema.String),
-  form: Schema.optional(Schema.String),
+  ...FormFields,
 });
 
 type Props = typeof RatingProps.Type;

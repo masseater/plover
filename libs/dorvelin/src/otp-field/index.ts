@@ -40,7 +40,7 @@ export const fittingCode = (text: string, pattern: string | undefined): string =
   );
 };
 
-const reasonOf = (event: Event): "input-change" | "input-paste" => {
+const reasonOf = (event: Event): Extract<Event["reason"], "input-change" | "input-paste"> => {
   if (event.reason === "input-paste") {
     return "input-paste";
   }

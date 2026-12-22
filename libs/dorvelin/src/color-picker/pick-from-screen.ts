@@ -9,6 +9,7 @@ interface EyeDropper {
   }) => Promise<{ readonly sRGBHex: string }>;
 }
 
+/** @hime5 dorvelin.color-picker.eye-dropper-maker */
 type EyeDropperMaker = new () => EyeDropper;
 
 const isMaker = (given: unknown): given is EyeDropperMaker => Predicate.isFunction(given);

@@ -31,10 +31,16 @@ export const Size = Schema.Struct({ width: Schema.Finite, height: Schema.Finite 
 export type AnySize = typeof Size.Type;
 
 /**
+ * @hime5 dorvelin.image-cropper.whole-box
+ * @internal
+ */
+export const WHOLE_BOX = "box";
+
+/**
  * @hime5 dorvelin.image-cropper.grip
  * @internal
  */
-export const Grip = Schema.Union([Schema.Literal("box"), Edge]);
+export const Grip = Schema.Union([Schema.Literal(WHOLE_BOX), Edge]);
 
 /** @hime5 dorvelin.image-cropper.whole */
 const WHOLE = { x: 0, y: 0, width: 1, height: 1 } as const;
@@ -66,7 +72,7 @@ export const gripped = (
   { grip, dx, dy }: Way & { readonly grip: typeof Grip.Type },
   ratio?: number,
 ): AnyCrop => {
-  if (grip === "box") {
+  if (grip === WHOLE_BOX) {
     return { ...crop, box: movedBox(crop.box, { dx, dy }, { within: WHOLE }) };
   }
   const limits = { within: WHOLE, minWidth: LEAST, minHeight: LEAST, ratio };

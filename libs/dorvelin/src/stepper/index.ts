@@ -33,7 +33,8 @@ export const StepperProps = Schema.Struct({
   label: Schema.optional(Schema.String),
 });
 
-type Props = typeof StepperProps.Type;
+/** @stability experimental */
+export type Props = typeof StepperProps.Type;
 
 /**
  * @hime5 dorvelin.stepper.events
@@ -47,8 +48,11 @@ export const StepperEvents = UiSchema.TaggedEnum({ Requested: { value: Schema.St
  */
 export type StepStatus = "current" | "done" | "invalid" | "ahead";
 
-/** @hime5 dorvelin.stepper.placed */
-interface Placed {
+/**
+ * @hime5 dorvelin.stepper.placed
+ * @stability experimental
+ */
+export interface Placed {
   readonly value: string;
   readonly label: string;
   readonly index: number;

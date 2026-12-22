@@ -14,7 +14,7 @@ export type PlotInset = Readonly<{ top: number; right: number; bottom: number; l
  * @hime5 plover.design-system.plot-corner
  * @stability experimental
  */
-export type PlotCorner = Readonly<{ x: Edge; y: "top" | "bottom" }>;
+export type PlotCorner = Readonly<{ x: Edge; y: Extract<keyof PlotInset, "top" | "bottom"> }>;
 
 const px = (value: number): string => `${String(value)}px`;
 

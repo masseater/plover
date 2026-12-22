@@ -3,7 +3,7 @@ import { Option, Schema } from "effect";
 import { ONE, ZERO } from "#/numbers.ts";
 
 import { behavior } from "./behavior.ts";
-import { Phase, onArrows, trackPull } from "./drag.ts";
+import { Phase, StepArgs, onArrows, trackPull } from "./drag.ts";
 import type { Pull, Way } from "./drag.ts";
 
 /**
@@ -19,7 +19,8 @@ export const Drag = Schema.Struct({
   by: Schema.Literals(["pointer", "keyboard"]),
 });
 
-type AnyDrag = typeof Drag.Type;
+/** @stability experimental */
+export type AnyDrag = typeof Drag.Type;
 
 /** @internal */
 export const dragOf = ({ phase, dx, dy, velocityX, velocityY }: Pull): AnyDrag => ({
@@ -44,7 +45,7 @@ export const nudgeOf = ({ dx, dy }: Way): AnyDrag => ({
 /** @stability experimental */
 export const TrackMove = behavior<AnyDrag>()(
   "DorvelinTrackMove",
-  { step: Schema.optional(Schema.Finite), disabled: Schema.optional(Schema.Boolean) },
+  StepArgs,
   ({ node, signal, latest, tell }) => {
     node.style.touchAction = "none";
     trackPull(node, {

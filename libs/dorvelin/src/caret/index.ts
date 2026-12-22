@@ -2,12 +2,19 @@ import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 
 import { ZERO } from "#/numbers.ts";
 
-/** @internal */
+/**
+ * @hime5 dorvelin.caret.token-mark
+ * @internal
+ */
 export const TOKEN_MARK = "\u{FFFC}";
 
+/** @hime5 dorvelin.caret.field */
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
-/** @internal */
+/**
+ * @hime5 dorvelin.caret.caret
+ * @internal
+ */
 export interface Caret {
   readonly text: string;
   readonly start: number;
@@ -142,7 +149,10 @@ const mirrorOf = (field: Field): HTMLElement => {
   return mirror;
 };
 
-/** @internal */
+/**
+ * @hime5 dorvelin.caret.caret-rect
+ * @internal
+ */
 export interface CaretRect {
   readonly x: number;
   readonly y: number;

@@ -1,4 +1,4 @@
-import { Predicate, Redacted, Schema, String as Str, pipe } from "effect";
+import { Boolean as Bool, Predicate, Redacted, Schema, String as Str, pipe } from "effect";
 import { Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -55,9 +55,6 @@ const WatchCaps = behavior<boolean>()("DorvelinWatchCaps", {}, ({ node, signal, 
   node.addEventListener("pointerdown", read, { signal });
 });
 
-/** @hime5 dorvelin.password-input.input-types */
-const TYPES = ["password", "text"] as const;
-
 /** @hime5 dorvelin.password-input.headless */
 const Headless = Html.component({
   name: "PasswordInput",
@@ -88,7 +85,7 @@ const Headless = Html.component({
       input: part.part("input", (element) =>
         element
           .attrs({
-            type: TYPES[Number(shown)],
+            type: Bool.match(shown, { onFalse: () => "password", onTrue: () => "text" }),
             autocomplete,
             autocapitalize: "none",
             spellcheck: "false",

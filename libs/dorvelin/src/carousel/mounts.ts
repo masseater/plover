@@ -1,6 +1,6 @@
 import { MutableRef, Predicate, Schema } from "effect";
 
-import { behavior, trackPull } from "#/behaviors/index.ts";
+import { behavior, isSettled, trackPull } from "#/behaviors/index.ts";
 import { prefersReducedMotion } from "#/motion/index.ts";
 import { ONE, TWO } from "#/numbers.ts";
 
@@ -21,7 +21,7 @@ export const TrackSlides = behavior<typeof Pushed.Type>()(
       pulled: ({ phase, dx, velocityX }) => {
         const width = node.getBoundingClientRect().width / latest().shown;
         const side = ONE - TWO * Number(getComputedStyle(node).direction === "rtl");
-        const settled = phase === "end" || phase === "cancel";
+        const settled = isSettled(phase);
         const moved = Number(phase !== "cancel") * side;
         tell({ slides: (dx * moved) / width, velocity: (velocityX * moved) / width, settled });
       },

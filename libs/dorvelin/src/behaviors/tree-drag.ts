@@ -12,9 +12,14 @@ const ROW = "data-tree-row";
  * @hime5 dorvelin.behaviors.drop-place
  * @stability experimental
  */
-export const DropPlace = Schema.Literals(["before", "inside", "after"]);
+export const DropPlace = Schema.Enum({
+  before: "before",
+  inside: "inside",
+  after: "after",
+} as const);
 
-type Place = typeof DropPlace.Type;
+/** @stability experimental */
+export type Place = typeof DropPlace.Type;
 
 /**
  * @hime5 dorvelin.behaviors.row-move
@@ -27,7 +32,8 @@ export const RowMove = Schema.Struct({
   place: DropPlace,
 });
 
-type AnyMove = typeof RowMove.Type;
+/** @stability experimental */
+export type AnyMove = typeof RowMove.Type;
 
 /** @hime5 dorvelin.behaviors.drop-edge */
 const EDGE = 0.25;
@@ -35,12 +41,12 @@ const EDGE = 0.25;
 /** @stability experimental */
 export const dropPlace = (fraction: number): Place => {
   if (fraction < EDGE) {
-    return "before";
+    return DropPlace.enums.before;
   }
   if (fraction > ONE - EDGE) {
-    return "after";
+    return DropPlace.enums.after;
   }
-  return "inside";
+  return DropPlace.enums.inside;
 };
 
 const rowsIn = (node: HTMLElement): readonly Element[] =>
@@ -57,6 +63,7 @@ const rowAt = (node: HTMLElement, at: Readonly<{ x: number; y: number }>): Optio
     Option.filter((row) => node.contains(row)),
   );
 
+/** @hime5 dorvelin.behaviors.rows */
 type Rows = readonly Element[];
 
 /** @hime5 dorvelin.behaviors.keyed-place */
@@ -69,27 +76,27 @@ interface KeyedPlace {
 const KEY_PLACES: Readonly<
   Record<string, (rows: Readonly<{ before: Rows; after: Rows; level: number }>) => KeyedPlace>
 > = {
-  ArrowUp: ({ before }) => ({ row: Arr.last(before), place: "before" }),
+  ArrowUp: ({ before }) => ({ row: Arr.last(before), place: DropPlace.enums.before }),
   ArrowDown: ({ after, level }) => ({
     row: pipe(
       after,
       Arr.findFirst((row) => levelOf(row) <= level),
     ),
-    place: "after",
+    place: DropPlace.enums.after,
   }),
   ArrowRight: ({ before, level }) => ({
     row: pipe(
       before,
       Arr.findLast((row) => levelOf(row) === level),
     ),
-    place: "inside",
+    place: DropPlace.enums.inside,
   }),
   ArrowLeft: ({ before, level }) => ({
     row: pipe(
       before,
       Arr.findLast((row) => levelOf(row) < level),
     ),
-    place: "after",
+    place: DropPlace.enums.after,
   }),
 };
 

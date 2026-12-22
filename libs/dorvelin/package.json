@@ -21,7 +21,8 @@
   },
   "files": [
     "LICENSE",
-    "dist"
+    "dist",
+    "skills"
   ],
   "type": "module",
   "sideEffects": false,
@@ -29,11 +30,19 @@
     "#/*": "./src/*"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./behaviors": "./src/behaviors.ts",
+    "./motion": "./src/motion.ts",
+    "./color": "./src/color.ts",
+    "./agent": "./src/agent.ts"
   },
   "publishConfig": {
     "exports": {
-      ".": "./dist/index.mjs"
+      ".": "./dist/index.mjs",
+      "./behaviors": "./dist/behaviors.mjs",
+      "./motion": "./dist/motion.mjs",
+      "./color": "./dist/color.mjs",
+      "./agent": "./dist/agent.mjs"
     },
     "access": "public",
     "provenance": true

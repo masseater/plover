@@ -57,7 +57,7 @@ const Headless = Html.component({
   restore: false,
 }).make({
   init: stateless,
-  update: { Asked: (step, { event }) => step.emit(asked(step.props, event)) },
+  update: { Asked: (step, { event }) => step.emit(event) },
   parts: (part) => {
     const { sheet, selectAll: _all, ...props } = part.props;
     const items = pipe(selectAllItem(part.props), Arr.appendAll(props.items));
@@ -66,7 +66,7 @@ const Headless = Html.component({
     );
     return part.child(KitSelect, {
       props: { ...props, items },
-      onEmit: (event) => SelectMessage.Asked({ event }),
+      onEmit: (event) => SelectMessage.Asked({ event: asked(part.props, event) }),
       parts: (select) => ({
         ...select,
         item: View.wrapPart(

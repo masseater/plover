@@ -17,7 +17,7 @@ import type { Props } from "./crop-view.ts";
 import { panned, turnedTo } from "./geometry.ts";
 import type { AnyCrop } from "./geometry.ts";
 
-/** @hime5 dorvelin.image-cropper.message */
+/** @hime5 dorvelin.image-cropper.dial-message */
 const DialMessage = UiSchema.TaggedEnum({ Told: { event: ImageCropperEvents } });
 
 type Message = typeof DialMessage.Type;
@@ -60,10 +60,13 @@ const zoomRange = ({
   disabled: flag(disabled),
 });
 
-const isFlipped = ({ flipX, flipY }: AnyCrop, axis: "x" | "y"): boolean =>
+/** @hime5 dorvelin.image-cropper.axis */
+type Axis = "x" | "y";
+
+const isFlipped = ({ flipX, flipY }: AnyCrop, axis: Axis): boolean =>
   ({ x: flipX, y: flipY })[axis];
 
-const flipped = (crop: AnyCrop, axis: "x" | "y"): AnyCrop =>
+const flipped = (crop: AnyCrop, axis: Axis): AnyCrop =>
   ({ x: { ...crop, flipX: !crop.flipX }, y: { ...crop, flipY: !crop.flipY } })[axis];
 
 /**
@@ -85,6 +88,7 @@ export const HeadlessImageCropper = Html.component({
     const { value, labels = ENGLISH, disabled = false } = props;
     const zoomed = (zoom: number): AnyCrop => panned(value, { ...value, zoom });
     const turned = (turn: number): AnyCrop => ({ ...value, turn });
+    const quarter = (degrees: number): AnyCrop => turned(turnedTo(value.turn + degrees));
     const dials = {
       root: part.part("div", (element) => element.attrs(rootMarks(props))),
       zoom: part.part("input", (element) =>
@@ -105,9 +109,9 @@ export const HeadlessImageCropper = Html.component({
         element
           .attr("type", "button")
           .disabled(disabled)
-          .on("click", set(turned(turnedTo(value.turn + degrees)), true)),
+          .on("click", set(quarter(degrees), true)),
       ),
-      flip: part.part("button", (element, axis: "x" | "y") =>
+      flip: part.part("button", (element, axis: Axis) =>
         element
           .attrs({
             type: "button",

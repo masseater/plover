@@ -34,7 +34,8 @@ export const RangeCalendarProps = Schema.Struct({
   value: Schema.NullOr(Schema.Struct({ start: AnyDay, end: AnyDay })),
 });
 
-type Props = typeof RangeCalendarProps.Type;
+/** @stability experimental */
+export type RangeProps = typeof RangeCalendarProps.Type;
 
 /**
  * @hime5 dorvelin.calendar.range-events
@@ -47,13 +48,16 @@ export const RangeCalendarEvents = UiSchema.TaggedEnum({
 
 type Event = typeof RangeCalendarEvents.Type;
 
-/** @internal */
+/**
+ * @hime5 dorvelin.calendar.day-range
+ * @internal
+ */
 export interface DayRange {
   readonly start: DateTime.Utc;
   readonly end: DateTime.Utc;
 }
 
-const rangeIn = ({ value, timeZone }: Pick<Props, "value" | "timeZone">): DayRange | null =>
+const rangeIn = ({ value, timeZone }: Pick<RangeProps, "value" | "timeZone">): DayRange | null =>
   pipe(
     Option.fromNullOr(value),
     Option.map(({ start, end }) => ({
@@ -64,13 +68,13 @@ const rangeIn = ({ value, timeZone }: Pick<Props, "value" | "timeZone">): DayRan
   );
 
 const fits = (
-  { minDays = ONE, maxDays = Number.POSITIVE_INFINITY }: Pick<Props, "minDays" | "maxDays">,
+  { minDays = ONE, maxDays = Number.POSITIVE_INFINITY }: Pick<RangeProps, "minDays" | "maxDays">,
   count: number,
 ): boolean => Num.between(count, { minimum: minDays, maximum: maxDays });
 
 /** @internal */
 export const checkedRange = (
-  props: Props,
+  props: RangeProps,
   { start, end }: DayRange,
 ): Result.Result<DayRange, string> => {
   const { minDays = ONE, maxDays = Number.POSITIVE_INFINITY, timeZone } = props;
@@ -147,7 +151,7 @@ export const RangeText = Schema.Struct({ start: DayText, end: DayText });
 
 /** @internal */
 export const wantedRange = (
-  props: Props,
+  props: RangeProps,
   { start, end }: typeof RangeText.Type,
 ): Result.Result<DayRange, string> =>
   pipe(
@@ -157,7 +161,7 @@ export const wantedRange = (
 
 /** @internal */
 export const rangeText = (
-  props: Pick<Props, "value" | "timeZone">,
+  props: Pick<RangeProps, "value" | "timeZone">,
 ): { readonly start: string | null; readonly end: string | null } | null =>
   pipe(
     Option.fromNullOr(rangeIn(props)),
@@ -175,7 +179,7 @@ export const RangeCalendar = describePart(RangeCalendarHeadless, {
     readOnly: props.readOnly,
   }),
   actions: {
-    set: sets("Pick the first and the last day.", RangeText, (props: Props, wanted) =>
+    set: sets("Pick the first and the last day.", RangeText, (props: RangeProps, wanted) =>
       pipe(
         wantedRange(props, wanted),
         Result.map((range): Event => RangeCalendarEvents.Picked(range)),

@@ -4,7 +4,7 @@ import { held } from "#/motion/index.ts";
 import { ONE, TWO } from "#/numbers.ts";
 
 import { placeAt } from "./area.ts";
-import type { Point } from "./area.ts";
+import type { AnyPoint } from "./area.ts";
 import { behavior } from "./behavior.ts";
 import type { Attached } from "./behavior.ts";
 import { onArrows } from "./drag.ts";
@@ -15,9 +15,8 @@ import { onArrows } from "./drag.ts";
  */
 export const Camera = Schema.Struct({ x: Schema.Finite, y: Schema.Finite, zoom: Schema.Finite });
 
-type AnyCamera = typeof Camera.Type;
-
-type AnyPoint = typeof Point.Type;
+/** @stability experimental */
+export type AnyCamera = typeof Camera.Type;
 
 /** @hime5 dorvelin.behaviors.viewport-args */
 const ViewportArgs = {

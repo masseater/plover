@@ -14,7 +14,8 @@ export const Spring = Schema.Struct({
   mass: Schema.optional(Schema.Finite),
 });
 
-type SpringConfig = typeof Spring.Type;
+/** @stability experimental */
+export type SpringConfig = typeof Spring.Type;
 
 /**
  * @hime5 dorvelin.motion.travel

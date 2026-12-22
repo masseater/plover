@@ -3,11 +3,21 @@ import { Mount, UiSchema } from "effect/ui";
 import type { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { isSettled } from "#/behaviors/index.ts";
 import type { Edge } from "#/behaviors/index.ts";
 import { flag, stateless } from "#/flag.ts";
 import { HUNDRED } from "#/numbers.ts";
 
-import { Crop, Size, gripped, imageTransform, panned, ratioInView, withRatio } from "./geometry.ts";
+import {
+  Crop,
+  Size,
+  WHOLE_BOX,
+  gripped,
+  imageTransform,
+  panned,
+  ratioInView,
+  withRatio,
+} from "./geometry.ts";
 import type { AnyCrop, Grip } from "./geometry.ts";
 import { Camera, MeasureImage, Pulled, TrackGrip, TrackView, alongEdge } from "./mounts.ts";
 
@@ -106,7 +116,7 @@ const measured = (step: Step, size: typeof Size.Type): ReturnType<Step["emit"]> 
 const pulled = (step: Step, pull: typeof Pulled.Type): ReturnType<Step["emit"]> => {
   const { props, model } = step;
   const from = model.from ?? props.value;
-  const settled = pull.phase === "end" || pull.phase === "cancel";
+  const settled = isSettled(pull.phase);
   const held = pipe(
     Option.liftPredicate(from, () => !settled),
     Option.getOrNull,
@@ -217,7 +227,7 @@ export const CropView = Html.component({
           .attrs({ role: "group", tabindex: "0", "data-viewport-item": "" })
           .attrs({ "aria-label": labels.box, "data-pulling": flag(model.from !== stateless()) })
           .style(boxPlace(value))
-          .onMount(gripping(props, "box")),
+          .onMount(gripping(props, WHOLE_BOX)),
       ),
       handle: part.part("button", (element, edge: typeof Edge.Type) =>
         element

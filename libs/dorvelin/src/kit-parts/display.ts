@@ -27,7 +27,10 @@ export const Progress = describePart(KitProgress, {
   actions: {},
 });
 
-/** @internal */
+/**
+ * @hime5 dorvelin.kit-parts.scrolls
+ * @internal
+ */
 export const scrolls = performs(
   "Scroll to a place, in pixels from the top and the left.",
   Schema.Struct({ top: Schema.optional(Schema.Finite), left: Schema.optional(Schema.Finite) }),

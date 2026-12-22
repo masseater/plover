@@ -104,8 +104,11 @@ export interface AgentChange {
   readonly event: string;
 }
 
-/** @hime5 dorvelin.describe-part.exchange */
-interface Exchange {
+/**
+ * @hime5 dorvelin.describe-part.exchange
+ * @internal
+ */
+export interface Exchange {
   readonly kinds: Set<string>;
   readonly listeners: Set<(change: AgentChange) => void>;
   asked: Option.Option<Asked>;

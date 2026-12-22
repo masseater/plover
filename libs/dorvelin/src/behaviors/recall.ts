@@ -8,6 +8,7 @@ import {
   pipe,
 } from "effect";
 
+import { isOnEdge, readCaret } from "#/caret/index.ts";
 import { ZERO } from "#/numbers.ts";
 
 import { behavior } from "./behavior.ts";
@@ -38,17 +39,11 @@ interface Recalling {
   readonly draft: string;
 }
 
-const onEdge = (field: HTMLInputElement | HTMLTextAreaElement, key: string): boolean => {
-  const caret = field.selectionStart ?? ZERO;
-  const { value } = field;
-  if (caret !== field.selectionEnd) {
-    return false;
-  }
-  if (key === "ArrowUp") {
-    return !pipe(value, Str.slice(ZERO, caret), Str.includes("\n"));
-  }
-  return key === "ArrowDown" && !pipe(value, Str.slice(caret), Str.includes("\n"));
-};
+const isEdge = (field: HTMLElement, key: string): boolean =>
+  pipe(
+    readCaret(field),
+    Option.exists((caret) => isOnEdge(caret, key)),
+  );
 
 /** @stability experimental */
 export const RecallInput = behavior<string>()(
@@ -74,7 +69,7 @@ export const RecallInput = behavior<string>()(
       (event) => {
         const { target, key } = event;
         const isField = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
-        if (!isField || event.isComposing || event.shiftKey || !onEdge(target, key)) {
+        if (!isField || event.isComposing || event.shiftKey || !isEdge(target, key)) {
           return;
         }
         const by = Number(key === "ArrowUp") - Number(key === "ArrowDown");

@@ -8,7 +8,7 @@ import {
 } from "effect/ui/kit";
 import type { ComboboxItem as KitComboboxItem } from "effect/ui/kit";
 
-import { OneOrMany, locksOf, opens } from "#/describe-choices/index.ts";
+import { OneOrMany, faceOfPicker, opens } from "#/describe-choices/index.ts";
 import { describePart, sets, takes } from "#/describe-part/index.ts";
 import { flag, said, stateless } from "#/flag.ts";
 import type { Keyed, PickedItem } from "#/keyed-item.ts";
@@ -156,12 +156,8 @@ export const Combobox = describePart(Headless, {
   anchors: ["input", "trigger", "popup"],
   items: ["item"],
   face: (props) => ({
-    ...locksOf(props),
-    value: props.value,
+    ...faceOfPicker(props),
     text: props.inputValue,
-    options: props.items,
-    open: props.open,
-    busy: props.busy,
   }),
   actions: {
     set: sets("Pick an option, or several where it takes them.", OneOrMany, (props, value) =>

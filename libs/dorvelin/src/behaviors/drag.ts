@@ -6,15 +6,34 @@ import { ONE, ZERO } from "#/numbers.ts";
  * @hime5 dorvelin.behaviors.phase
  * @stability experimental
  */
-export const Phase = Schema.Literals(["start", "move", "end", "cancel"]);
+export const Phase = Schema.Enum({
+  start: "start",
+  move: "move",
+  end: "end",
+  cancel: "cancel",
+} as const);
 
-type AnyPhase = typeof Phase.Type;
+/** @internal */
+export type AnyPhase = typeof Phase.Type;
+
+/** @internal */
+export const isSettled = (phase: AnyPhase): boolean =>
+  phase === Phase.enums.end || phase === Phase.enums.cancel;
 
 /** @hime5 dorvelin.behaviors.way */
 export interface Way {
   readonly dx: number;
   readonly dy: number;
 }
+
+/**
+ * @hime5 dorvelin.behaviors.step-args
+ * @internal
+ */
+export const StepArgs = {
+  step: Schema.optional(Schema.Finite),
+  disabled: Schema.optional(Schema.Boolean),
+};
 
 /** @hime5 dorvelin.behaviors.pull */
 export interface Pull extends Way {
@@ -43,8 +62,8 @@ interface Held {
 
 /** @hime5 dorvelin.behaviors.endings */
 const ENDINGS = [
-  ["pointerup", "end"],
-  ["pointercancel", "cancel"],
+  { name: "pointerup", phase: Phase.enums.end },
+  { name: "pointercancel", phase: Phase.enums.cancel },
 ] as const;
 
 /** @hime5 dorvelin.behaviors.slack */
@@ -87,7 +106,10 @@ const rested = (held: Held, event: Event): Held => {
   return held;
 };
 
-/** @internal */
+/**
+ * @hime5 dorvelin.behaviors.pull-options
+ * @internal
+ */
 export interface PullOptions {
   readonly signal: AbortSignal;
   readonly accepts?: (event: PointerEvent) => boolean;
@@ -124,9 +146,9 @@ const goingOn =
         MutableRef.set(holding, Option.some({ ...next, started: next.started || starts }));
         if (starts) {
           node.setPointerCapture(event.pointerId);
-          pulled(pullOf("start", next, event));
+          pulled(pullOf(Phase.enums.start, next, event));
         } else if (next.started) {
-          pulled(pullOf("move", next, event));
+          pulled(pullOf(Phase.enums.move, next, event));
         }
         return next;
       }),
@@ -135,7 +157,7 @@ const goingOn =
 
 const finishing =
   (holding: Holding, pulled: PullOptions["pulled"]) =>
-  (phase: "end" | "cancel", event: Event): void => {
+  (phase: Exclude<AnyPhase, "start" | "move">, event: Event): void => {
     pipe(
       MutableRef.getAndSet(holding, Option.none()),
       Option.filter(({ started }) => started),
@@ -158,7 +180,7 @@ const grabbing =
     MutableRef.set(holding, Option.some(held));
     if (held.started) {
       node.setPointerCapture(event.pointerId);
-      pulled(pullOf("start", held, event));
+      pulled(pullOf(Phase.enums.start, held, event));
     }
   };
 
@@ -199,7 +221,7 @@ export const trackPull = (node: HTMLElement, given: PullOptions): void => {
   const finish = finishing(holding, options.pulled);
   node.addEventListener("pointerdown", grabbing(node, holding, options), { signal });
   node.addEventListener("pointermove", goingOn(node, holding, options), { signal });
-  for (const [name, phase] of ENDINGS) {
+  for (const { name, phase } of ENDINGS) {
     node.addEventListener(
       name,
       (event) => {
@@ -212,7 +234,7 @@ export const trackPull = (node: HTMLElement, given: PullOptions): void => {
     "keydown",
     (event) => {
       if (event.key === "Escape") {
-        finish("cancel", event);
+        finish(Phase.enums.cancel, event);
       }
     },
     { signal },

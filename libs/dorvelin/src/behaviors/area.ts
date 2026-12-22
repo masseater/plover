@@ -4,7 +4,7 @@ import { held } from "#/motion/index.ts";
 import { HUNDRED, ONE, ZERO } from "#/numbers.ts";
 
 import { behavior } from "./behavior.ts";
-import { Phase, onArrows, trackPull } from "./drag.ts";
+import { Phase, StepArgs, onArrows, trackPull } from "./drag.ts";
 import type { Pull } from "./drag.ts";
 
 /**
@@ -19,7 +19,8 @@ export const Point = Schema.Struct({ x: Schema.Finite, y: Schema.Finite });
  */
 export const AreaPoint = Schema.Struct({ ...Point.fields, phase: Phase });
 
-type AnyPoint = typeof Point.Type;
+/** @internal */
+export type AnyPoint = typeof Point.Type;
 
 const unit = (value: number): number => held(value, ZERO, ONE);
 
@@ -38,17 +39,12 @@ export const placeAt = (node: Element, { x, y }: AnyPoint): AnyPoint => {
 /** @stability experimental */
 export const TrackArea = behavior<typeof AreaPoint.Type>()(
   "DorvelinTrackArea",
-  {
-    x: Schema.Finite,
-    y: Schema.Finite,
-    step: Schema.optional(Schema.Finite),
-    disabled: Schema.optional(Schema.Boolean),
-  },
+  { ...Point.fields, ...StepArgs },
   ({ node, signal, latest, tell }) => {
-    node.style.touchAction = "none";
     const pulled = (pull: Pull): void => {
       tell({ ...fractionAt(node, pull), phase: pull.phase });
     };
+    node.style.touchAction = "none";
     trackPull(node, { signal, slack: ZERO, accepts: () => latest().disabled !== true, pulled });
     const step = (): number => latest().step ?? ONE / HUNDRED;
     onArrows(node, { signal, step }, ({ dx, dy }) => {

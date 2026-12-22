@@ -22,12 +22,15 @@ export const said = (shown: boolean | undefined): "true" | undefined =>
     Option.getOrUndefined,
   );
 
+/**
+ * @hime5 dorvelin.flag.checked
+ * @internal
+ */
+export const CHECKED = { all: "true", some: "mixed", none: "false" } as const;
+
 /** @internal */
-export const truth = (holds: boolean): "true" | "false" =>
-  Bool.match(holds, {
-    onFalse: () => "false" as const,
-    onTrue: () => "true" as const,
-  });
+export const truth = (holds: boolean): typeof CHECKED.all | typeof CHECKED.none =>
+  Bool.match(holds, { onFalse: () => CHECKED.none, onTrue: () => CHECKED.all });
 
 /** @internal */
 export const only = <Value>(shown: boolean, value: Value): Value | undefined =>
