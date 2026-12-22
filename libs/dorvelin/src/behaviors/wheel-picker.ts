@@ -1,9 +1,8 @@
 import { MutableRef, Option, Schema, pipe } from "effect";
 
+import { behavior } from "#/behavior.ts";
 import { held } from "#/motion/index.ts";
 import { ONE, ZERO } from "#/numbers.ts";
-
-import { behavior } from "./behavior.ts";
 
 /** @hime5 dorvelin.behaviors.settle-millis */
 const SETTLE = 120;

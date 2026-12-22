@@ -3,7 +3,7 @@ import { UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Popover as KitPopover, PopoverProps as KitPopoverProps } from "effect/ui/kit";
 
-import { behavior } from "#/behaviors/behavior.ts";
+import { behavior } from "#/behavior.ts";
 import { locksOf, openDoor, opens } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
 import { stateless } from "#/flag.ts";

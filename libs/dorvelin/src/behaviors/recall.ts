@@ -8,10 +8,9 @@ import {
   pipe,
 } from "effect";
 
+import { behavior } from "#/behavior.ts";
 import { isOnEdge, readCaret } from "#/caret/index.ts";
 import { ZERO } from "#/numbers.ts";
-
-import { behavior } from "./behavior.ts";
 
 /** @hime5 dorvelin.behaviors.kept-entries */
 const KEPT = 100;

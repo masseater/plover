@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import { behavior } from "#/behaviors/behavior.ts";
+import { behavior } from "#/behavior.ts";
 import { ONE } from "#/numbers.ts";
 
 /**

@@ -1,12 +1,12 @@
 import { Array as Arr, Number as Num, Option, Schema, pipe } from "effect";
 
+import { behavior } from "#/behavior.ts";
+import type { Attached } from "#/behavior.ts";
 import { held } from "#/motion/index.ts";
 import { ONE, TWO } from "#/numbers.ts";
 
 import { placeAt } from "./area.ts";
 import type { AnyPoint } from "./area.ts";
-import { behavior } from "./behavior.ts";
-import type { Attached } from "./behavior.ts";
 import { onArrows } from "./drag.ts";
 
 /**

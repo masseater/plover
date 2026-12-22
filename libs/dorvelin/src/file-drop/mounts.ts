@@ -1,6 +1,6 @@
 import { Array as Arr, Schema } from "effect";
 
-import { behavior } from "#/behaviors/behavior.ts";
+import { behavior } from "#/behavior.ts";
 
 /**
  * @hime5 dorvelin.file-drop.file-schema

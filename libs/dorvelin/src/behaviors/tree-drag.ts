@@ -1,8 +1,8 @@
 import { Array as Arr, Option, Predicate, Schema, pipe } from "effect";
 
+import { behavior } from "#/behavior.ts";
 import { ONE } from "#/numbers.ts";
 
-import { behavior } from "./behavior.ts";
 import { Phase, trackPull } from "./drag.ts";
 
 /** @hime5 dorvelin.behaviors.tree-row-attribute */

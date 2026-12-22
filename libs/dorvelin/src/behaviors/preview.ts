@@ -1,7 +1,8 @@
 import { MutableRef, Option, Schema, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 
-import { behavior } from "./behavior.ts";
+import { behavior } from "#/behavior.ts";
+
 import { markedBy } from "./connect.ts";
 
 /** @hime5 dorvelin.behaviors.preview-attribute */

@@ -1,12 +1,20 @@
 # @r_masseater/dorvelin
 
-Unstyled UI parts for [Effect UI](https://effect.website) apps that a person and an AI agent operate in the same way. It holds the interactive parts of `effect/ui/kit` with more features, parts that the kit lacks, the behaviors behind them, and a bridge through which an agent reads and operates the live page. The features follow those of the kit and of [Vercel's UI SDK](https://github.com/vercel-labs/ui). No code of the UI SDK is copied.
+Unstyled UI parts for [Effect UI](https://effect.website) apps that a person and an AI agent operate in the same way. They merge `effect/ui/kit` with the features of [Vercel's UI SDK](https://github.com/vercel-labs/ui), add behaviors for parts of your own, and come with a bridge through which an agent reads and operates the live page.
 
 ```sh
 vp add @r_masseater/dorvelin
 ```
 
-`effect` is the only peer dependency. You need no theme, build plugin or framework.
+`effect` is the only peer dependency. You need no theme, build plugin or framework. No code of the UI SDK is copied.
+
+## Core Concepts
+
+- **Part**: a control without a look of its own, such as `Select` or `Tree`. Your component keeps its state and draws its elements.
+- **Request**: the event with which a part asks for a change. Your component accepts it by storing the new state, or refuses it by keeping the old one.
+- **Behavior**: one gesture or keyboard pattern alone, such as moving or a lasso, for a part you build yourself.
+- **Agent**: the reader and operator of the page that an AI works through. Its changes reach your component as the same requests.
+- **Mark**: an attribute that hides an element from the agent, hides its value, or asks a person first.
 
 ## Use a part
 

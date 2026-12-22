@@ -1,9 +1,9 @@
 import { Option, Schema, pipe } from "effect";
 
+import { behavior } from "#/behavior.ts";
 import { held, snapped } from "#/motion/index.ts";
 import { HUNDRED, ONE, ZERO } from "#/numbers.ts";
 
-import { behavior } from "./behavior.ts";
 import { markedBy } from "./connect.ts";
 import { Phase, onArrows, trackPull } from "./drag.ts";
 

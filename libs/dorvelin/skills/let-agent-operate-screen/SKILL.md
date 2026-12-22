@@ -58,7 +58,7 @@ Apply them with `html.div.attrs(danger)`.
 
 ## Common mistakes
 
-### CRITICAL: Counting on allow alone for a secret
+### HIGH: Counting on allow alone for a secret
 
 `allow` stops operations, not reading. A value that the agent must not see needs `agentMarks({ secret: true })` or `hidden`. Only password, card and one-time code fields are secret by themselves.
 

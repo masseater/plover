@@ -1,10 +1,10 @@
 import { Array as Arr, Boolean as Bool, MutableRef, Option, Schema, pipe } from "effect";
 
+import { behavior } from "#/behavior.ts";
 import { ONE, TWO } from "#/numbers.ts";
 
 import { Point, placeAt } from "./area.ts";
 import type { AnyPoint } from "./area.ts";
-import { behavior } from "./behavior.ts";
 import { markedBy } from "./connect.ts";
 import { Phase, trackPull } from "./drag.ts";
 

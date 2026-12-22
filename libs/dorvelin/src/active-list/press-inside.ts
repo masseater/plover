@@ -1,7 +1,7 @@
 import { Schema, pipe } from "effect";
 import { Mount } from "effect/ui";
 
-import { behavior } from "#/behaviors/behavior.ts";
+import { behavior } from "#/behavior.ts";
 
 /** @hime5 dorvelin.active-list.press-inside */
 const PressInside = behavior<string>()(

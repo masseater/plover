@@ -1,10 +1,10 @@
 import { MutableRef, Option, Schema, pipe } from "effect";
 
+import { behavior } from "#/behavior.ts";
 import { stateless } from "#/flag.ts";
 import { bandedWithin, held } from "#/motion/index.ts";
 import { ONE, TWO, ZERO } from "#/numbers.ts";
 
-import { behavior } from "./behavior.ts";
 import { markedBy } from "./connect.ts";
 import { Phase, trackPull } from "./drag.ts";
 

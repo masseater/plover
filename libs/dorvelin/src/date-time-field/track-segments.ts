@@ -1,6 +1,6 @@
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 
-import { behavior } from "#/behaviors/behavior.ts";
+import { behavior } from "#/behavior.ts";
 import { ONE } from "#/numbers.ts";
 
 const moveSegment = (node: HTMLElement, target: Node, by: number): void => {

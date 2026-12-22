@@ -9,11 +9,11 @@ import {
 } from "effect";
 import { UiSchema } from "effect/ui";
 
+import { behavior } from "#/behavior.ts";
+import type { Attached } from "#/behavior.ts";
 import { held } from "#/motion/index.ts";
 import { ONE, ZERO } from "#/numbers.ts";
 
-import { behavior } from "./behavior.ts";
-import type { Attached } from "./behavior.ts";
 import { markedBy } from "./connect.ts";
 import { arrowOf } from "./drag.ts";
 

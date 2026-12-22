@@ -1,8 +1,8 @@
 import { Option, Schema } from "effect";
 
+import { behavior } from "#/behavior.ts";
 import { ONE, ZERO } from "#/numbers.ts";
 
-import { behavior } from "./behavior.ts";
 import { Phase, StepArgs, onArrows, trackPull } from "./drag.ts";
 import type { Pull, Way } from "./drag.ts";
 

@@ -12,7 +12,7 @@ import {
   pipe,
 } from "effect";
 
-import { SCENES } from "#/scenes.ts";
+import { SCENES } from "#/gallery/index.ts";
 
 /** @hime5 dorvelin-gallery.answers */
 const ANSWERS = MutableRef.make(false);

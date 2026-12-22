@@ -19,10 +19,9 @@ import { expect } from "vite-plus/test";
 
 import { ASKS, OPENED, TYPED, UNASKED } from "./asks.test.fixture.ts";
 import type { AskedStep } from "./asks.test.fixture.ts";
-import { BEHAVIORS } from "./gallery/behaviors.ts";
+import { SCENES } from "./gallery/index.ts";
 import { PRESSES, PULLS } from "./gestures.test.fixture.ts";
 import type { Pull } from "./gestures.test.fixture.ts";
-import { SCENES } from "./scenes.ts";
 import { WALKS } from "./walks.test.fixture.ts";
 
 /** @hime5 dorvelin-gallery.root */
@@ -395,7 +394,9 @@ const HALF = 0.5;
 
 const centreOf = (held: Locator): Effect.Effect<{ readonly x: number; readonly y: number }> =>
   pipe(
-    Effect.promise(() => held.evaluate((element) => element.getBoundingClientRect().toJSON())),
+    Effect.promise(() =>
+      held.evaluate((element): unknown => element.getBoundingClientRect().toJSON()),
+    ),
     Effect.flatMap(decodeCorners),
     Effect.map(({ left, top, right, bottom }) => ({
       x: Num.sum(left, right) * HALF,
@@ -468,9 +469,9 @@ layer(stageBrowser, { excludeTestServices: true, timeout: TOGETHER.timeout })("g
     TOGETHER,
   );
 
-  it.effect("every part is asked through the agent", () =>
+  it.effect("every part is asked through the agent, and every behavior is tried", () =>
     Effect.sync(() => {
-      const asked = [...Rec.keys(ASKS), ...UNASKED, ...Rec.keys(BEHAVIORS)];
+      const asked = [...Rec.keys(ASKS), ...UNASKED, ...Rec.keys(PULLS), ...Rec.keys(PRESSES)];
 
       expect(pipe(Rec.keys(SCENES), Arr.difference(asked))).toStrictEqual([]);
     }),

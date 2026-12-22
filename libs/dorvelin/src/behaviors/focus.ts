@@ -1,9 +1,9 @@
 import { Array as Arr, MutableRef, Option, Order, Schema, pipe } from "effect";
 
+import { behavior } from "#/behavior.ts";
 import { held } from "#/motion/index.ts";
 import { ONE, TWO, ZERO } from "#/numbers.ts";
 
-import { behavior } from "./behavior.ts";
 import { arrowOf } from "./drag.ts";
 import type { Way } from "./drag.ts";
 

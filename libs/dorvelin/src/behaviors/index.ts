@@ -1,4 +1,4 @@
-export { behavior } from "./behavior.ts";
+export { behavior } from "#/behavior.ts";
 export { AreaPoint, TrackArea, areaPointSchema, pointSchema } from "./area.ts";
 export { Box, Edge, movedBox, resizedBox, boxSchema, edgeSchema } from "./box.ts";
 export {
