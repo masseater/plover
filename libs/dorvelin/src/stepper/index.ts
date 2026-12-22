@@ -1,0 +1,219 @@
+import { Array as Arr, Option, Schema, pipe } from "effect";
+import { UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { ListNavigation } from "effect/ui/kit";
+
+import { choiceIn } from "#/describe-choices/index.ts";
+import { describePart, sets } from "#/describe-part/index.ts";
+import { flag, only, stateless } from "#/flag.ts";
+import { ZERO } from "#/numbers.ts";
+
+/**
+ * @hime5 dorvelin.stepper.step
+ * @stability experimental
+ */
+export const StepperStep = Schema.Struct({
+  value: Schema.String,
+  label: Schema.String,
+  done: Schema.optional(Schema.Boolean),
+  optional: Schema.optional(Schema.Boolean),
+  invalid: Schema.optional(Schema.Boolean),
+  disabled: Schema.optional(Schema.Boolean),
+});
+
+/**
+ * @hime5 dorvelin.stepper.props
+ * @stability experimental
+ */
+export const StepperProps = Schema.Struct({
+  steps: Schema.Array(StepperStep),
+  value: Schema.String,
+  linear: Schema.optional(Schema.Boolean),
+  orientation: Schema.optional(ListNavigation.Orientation),
+  label: Schema.optional(Schema.String),
+});
+
+type Props = typeof StepperProps.Type;
+
+/**
+ * @hime5 dorvelin.stepper.events
+ * @stability experimental
+ */
+export const StepperEvents = UiSchema.TaggedEnum({ Requested: { value: Schema.String } });
+
+/**
+ * @hime5 dorvelin.stepper.status
+ * @stability experimental
+ */
+export type StepStatus = "current" | "done" | "invalid" | "ahead";
+
+/** @hime5 dorvelin.stepper.placed */
+interface Placed {
+  readonly value: string;
+  readonly label: string;
+  readonly index: number;
+  readonly status: StepStatus;
+  readonly reachable: boolean;
+}
+
+const statusOf = (
+  { value, done = false, invalid = false }: typeof StepperStep.Type,
+  current: string,
+): StepStatus => {
+  if (value === current) {
+    return "current";
+  }
+  if (invalid) {
+    return "invalid";
+  }
+  if (done) {
+    return "done";
+  }
+  return "ahead";
+};
+
+/** @stability experimental */
+export const placedSteps = ({ steps, value, linear = false }: Props): readonly Placed[] => {
+  const waiting = pipe(
+    steps,
+    Arr.findFirstIndex((step) => step.done !== true && step.optional !== true),
+    Option.getOrElse(() => Arr.length(steps)),
+  );
+  return pipe(
+    steps,
+    Arr.map((step, index) => ({
+      value: step.value,
+      label: step.label,
+      index,
+      status: statusOf(step, value),
+      reachable: step.value === value || (step.disabled !== true && (!linear || index <= waiting)),
+    })),
+  );
+};
+
+const neighbour = (props: Props, by: number): Option.Option<string> => {
+  const placed = placedSteps(props);
+  const at = pipe(
+    placed,
+    Arr.findFirstIndex(({ value }) => value === props.value),
+    Option.getOrElse(() => ZERO),
+  );
+  return pipe(
+    Arr.get(placed, at + by),
+    Option.filter(({ reachable }) => reachable),
+    Option.map(({ value }) => value),
+  );
+};
+
+/** @hime5 dorvelin.stepper.ways */
+const WAYS = { previous: -1, next: 1 } as const;
+
+type Way = keyof typeof WAYS;
+
+const choices = (
+  props: Props,
+): readonly Readonly<{ value: string; label: string; disabled: boolean }>[] =>
+  pipe(
+    placedSteps(props),
+    Arr.map(({ value, label, reachable }) => ({ value, label, disabled: !reachable })),
+  );
+
+const held = (steps: readonly Placed[], value: string): Option.Option<Placed> =>
+  pipe(
+    steps,
+    Arr.findFirst((step) => step.value === value),
+  );
+
+const statusFor = (steps: readonly Placed[], value: string): StepStatus | undefined =>
+  pipe(
+    held(steps, value),
+    Option.map(({ status }) => status),
+    Option.getOrUndefined,
+  );
+
+const isReachable = (steps: readonly Placed[], value: string): boolean =>
+  pipe(
+    held(steps, value),
+    Option.exists(({ reachable }) => reachable),
+  );
+
+const requested = (target: Option.Option<string>): typeof StepperEvents.Type | undefined =>
+  pipe(
+    target,
+    Option.map((value) => StepperEvents.Requested({ value })),
+    Option.getOrUndefined,
+  );
+
+/** @hime5 dorvelin.stepper.headless */
+const Headless = Html.component({
+  name: "Stepper",
+  props: StepperProps,
+  model: Schema.Null,
+  message: StepperEvents,
+  events: StepperEvents,
+  restore: false,
+}).make({
+  init: stateless,
+  update: { Requested: (step, { value }) => step.emit(StepperEvents.Requested({ value })) },
+  parts: (part) => {
+    const { props } = part;
+    const steps = placedSteps(props);
+    const { label, orientation = "horizontal" } = props;
+    return {
+      steps,
+      root: part.part("ol", (element) =>
+        element.attrs({ "aria-label": label, "data-orientation": orientation }),
+      ),
+      step: part.part("li", (element, value: string) =>
+        element.attr("data-status", statusFor(steps, value)),
+      ),
+      trigger: part.part("button", (element, value: string) =>
+        element
+          .attrs({
+            type: "button",
+            id: part.id("trigger", value),
+            "aria-current": only(value === props.value, "step"),
+            "data-status": statusFor(steps, value),
+          })
+          .disabled(!isReachable(steps, value))
+          .on("click", () => only(value !== props.value, StepperEvents.Requested({ value }))),
+      ),
+      panel: part.part("div", (element, value: string) =>
+        element.attrs({
+          role: "group",
+          "aria-labelledby": part.id("trigger", value),
+          hidden: flag(value !== props.value),
+        }),
+      ),
+      move: part.part("button", (element, way: Way) =>
+        element
+          .attr("type", "button")
+          .disabled(Option.isNone(neighbour(props, WAYS[way])))
+          .on("click", () => requested(neighbour(props, WAYS[way]))),
+      ),
+    };
+  },
+});
+
+/** @stability experimental */
+export const Stepper = describePart(Headless, {
+  kind: "stepper",
+  anchors: ["root"],
+  items: ["trigger"],
+  face: (props) => ({ value: props.value, options: choices(props) }),
+  actions: {
+    set: sets("Go to a step that can be reached.", Schema.String, (props: Props, value) =>
+      choiceIn(choices(props), value, (step) => StepperEvents.Requested({ value: step })),
+    ),
+  },
+  doors: (props) =>
+    pipe(
+      placedSteps(props),
+      Arr.filter(({ reachable, value }) => reachable && value !== props.value),
+      Arr.map(({ value, label }) => ({
+        label,
+        open: { action: "set", value },
+        close: { action: "set", value: props.value },
+      })),
+    ),
+});

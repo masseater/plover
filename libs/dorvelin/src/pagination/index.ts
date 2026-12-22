@@ -1,0 +1,176 @@
+import { Array as Arr, Number as Num, Option, Predicate, Result, Schema, pipe } from "effect";
+import { UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+
+import { describePart, sets } from "#/describe-part/index.ts";
+import { flag, only, said, stateless } from "#/flag.ts";
+import { ONE, TWO } from "#/numbers.ts";
+
+/** @stability experimental */
+export type PageHref = (page: number) => string;
+
+/** @hime5 dorvelin.pagination.href-schema */
+const HrefSchema = Schema.declare((value: unknown): value is PageHref =>
+  Predicate.isFunction(value),
+);
+
+/**
+ * @hime5 dorvelin.pagination.props
+ * @stability experimental
+ */
+export const PaginationProps = Schema.Struct({
+  page: Schema.Finite,
+  pages: Schema.Finite,
+  siblings: Schema.optional(Schema.Finite),
+  boundaries: Schema.optional(Schema.Finite),
+  label: Schema.optional(Schema.String),
+  href: Schema.optional(HrefSchema),
+  disabled: Schema.optional(Schema.Boolean),
+});
+
+type Props = typeof PaginationProps.Type;
+
+/**
+ * @hime5 dorvelin.pagination.events
+ * @stability experimental
+ */
+export const PaginationEvents = UiSchema.TaggedEnum({ Requested: { page: Schema.Finite } });
+
+/**
+ * @hime5 dorvelin.pagination.page-item
+ * @stability experimental
+ */
+export type PageItem =
+  | { readonly kind: "page"; readonly page: number }
+  | { readonly kind: "gap"; readonly after: number };
+
+const spanned = (from: number, to: number): readonly number[] => {
+  if (from > to) {
+    return [];
+  }
+  return Arr.range(from, to);
+};
+
+/** @stability experimental */
+export const pageItems = ({
+  page,
+  pages,
+  siblings = ONE,
+  boundaries = ONE,
+}: Pick<Props, "page" | "pages" | "siblings" | "boundaries">): readonly PageItem[] => {
+  const around = siblings * TWO + ONE;
+  const start = pipe(
+    page - siblings,
+    Num.clamp({ minimum: ONE, maximum: Math.max(pages - around - boundaries, ONE) }),
+  );
+  const end = pipe(
+    page + siblings,
+    Num.clamp({ minimum: Math.min(around + boundaries + ONE, pages), maximum: pages }),
+  );
+  const shown = pipe(
+    [
+      ...spanned(ONE, Math.min(boundaries, pages)),
+      ...spanned(start, end),
+      ...spanned(Math.max(pages - boundaries + ONE, ONE), pages),
+    ],
+    Arr.dedupe,
+    Arr.sortBy(Num.Order),
+  );
+  return pipe(
+    shown,
+    Arr.flatMap((number, index): readonly PageItem[] => {
+      const last = pipe(
+        Arr.get(shown, index - ONE),
+        Option.getOrElse(() => number - ONE),
+      );
+      const own: PageItem = { kind: "page", page: number };
+      if (number - last === ONE) {
+        return [own];
+      }
+      if (number - last === TWO) {
+        return [{ kind: "page", page: last + ONE }, own];
+      }
+      return [{ kind: "gap", after: last }, own];
+    }),
+  );
+};
+
+const isPage = ({ pages }: Props, page: number): boolean =>
+  Number.isInteger(page) && pipe(page, Num.between({ minimum: ONE, maximum: pages }));
+
+const hrefFor = (props: Props, page: number): string | undefined =>
+  pipe(
+    Option.fromUndefinedOr(props.href),
+    Option.filter(() => isPage(props, page) && props.disabled !== true),
+    Option.map((href) => href(page)),
+    Option.getOrUndefined,
+  );
+
+/** @hime5 dorvelin.pagination.headless */
+const Headless = Html.component({
+  name: "Pagination",
+  props: PaginationProps,
+  model: Schema.Null,
+  message: PaginationEvents,
+  events: PaginationEvents,
+  restore: false,
+}).make({
+  init: stateless,
+  update: {
+    Requested: (step, { page }) => step.emit(PaginationEvents.Requested({ page })),
+  },
+  parts: (part) => {
+    const { props } = part;
+    const { page: current, label = "Pagination", disabled = false } = props;
+    const turnable = (page: number): boolean =>
+      !disabled && isPage(props, page) && page !== current;
+    const turned = (page: number): typeof PaginationEvents.Type | undefined =>
+      only(turnable(page), PaginationEvents.Requested({ page }));
+    const link = part.part("a", (element, page: number) =>
+      element
+        .attrs({
+          href: hrefFor(props, page),
+          "aria-current": only(page === current, "page"),
+          "aria-disabled": said(!isPage(props, page) || disabled),
+          "data-current": flag(page === current),
+        })
+        .on("click", ({ ctrl, meta, shift }) => only(!ctrl && !meta && !shift, turned(page)), {
+          preventDefault: true,
+        }),
+    );
+    const button = part.part("button", (element, page: number) =>
+      element
+        .attrs({
+          type: "button",
+          "aria-current": only(page === current, "page"),
+          "data-current": flag(page === current),
+        })
+        .disabled(disabled || !isPage(props, page))
+        .on("click", () => turned(page)),
+    );
+    return {
+      items: pageItems(props),
+      previousPage: current - ONE,
+      nextPage: current + ONE,
+      root: part.part("nav", (element) => element.attr("aria-label", label)),
+      gap: part.part("span", (element) => element.attr("aria-hidden", "true")),
+      link,
+      button,
+    };
+  },
+});
+
+/** @stability experimental */
+export const Pagination = describePart(Headless, {
+  kind: "pagination",
+  anchors: ["root"],
+  face: ({ page, pages, disabled }) => ({ value: page, min: 1, max: pages, disabled }),
+  actions: {
+    set: sets("Go to a page.", Schema.Finite, (props: Props, page) => {
+      if (!isPage(props, page)) {
+        return Result.fail(`there is no page ${page}`);
+      }
+      return Result.succeed(PaginationEvents.Requested({ page }));
+    }),
+  },
+});

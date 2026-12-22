@@ -1,0 +1,199 @@
+import { Array as Arr, Option, Predicate, Schema, pipe } from "effect";
+import { Mount, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { DirectionProvider } from "effect/ui/kit";
+
+import { isRightToLeft } from "#/active-list/index.ts";
+import { flag, only, said } from "#/flag.ts";
+import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
+
+import { TrackSlides, TurnByItself } from "./mounts.ts";
+import { Pushed, isShown, lastIndex, reachedIndex, slidePlace, thrownBy } from "./places.ts";
+import type { Track } from "./places.ts";
+
+/**
+ * @hime5 dorvelin.carousel.slide
+ * @stability experimental
+ */
+export const CarouselSlide = Schema.Struct({ value: Schema.String, label: Schema.String });
+
+/**
+ * @hime5 dorvelin.carousel.props
+ * @stability experimental
+ */
+export const CarouselProps = Schema.Struct({
+  slides: Schema.Array(CarouselSlide),
+  index: Schema.Finite,
+  label: Schema.optional(Schema.String),
+  shown: Schema.optional(Schema.Finite),
+  loop: Schema.optional(Schema.Boolean),
+  every: Schema.optional(Schema.Finite),
+  playing: Schema.optional(Schema.Boolean),
+  draggable: Schema.optional(Schema.Boolean),
+});
+
+/** @internal */
+export type Props = typeof CarouselProps.Type;
+
+/**
+ * @hime5 dorvelin.carousel.events
+ * @stability experimental
+ */
+export const CarouselEvents = UiSchema.TaggedEnum({
+  Requested: { index: Schema.Finite },
+  RequestedPlay: { playing: Schema.Boolean },
+});
+
+/** @hime5 dorvelin.carousel.message */
+const CarouselMessage = UiSchema.TaggedEnum({
+  Went: { index: Schema.Finite },
+  Pushed: { push: Pushed },
+  Turned: {},
+  PressedPlay: {},
+});
+
+/** @internal */
+export const trackOf = ({ slides, shown = ONE, loop = false }: Props): Track => ({
+  count: Arr.length(slides),
+  shown,
+  loop,
+});
+
+const isPlaying = ({ every, playing = true }: Props): boolean =>
+  Predicate.isNotUndefined(every) && playing;
+
+/** @hime5 dorvelin.carousel.ways */
+const WAYS = { previous: -1, next: 1 } as const;
+
+type Way = keyof typeof WAYS;
+
+const wentTo = (props: Props, index: number): readonly (typeof CarouselEvents.Type)[] => {
+  const reached = reachedIndex(trackOf(props), index);
+  if (reached === props.index) {
+    return [];
+  }
+  return [CarouselEvents.Requested({ index: reached })];
+};
+
+/** @internal */
+export const slideAt = ({ slides }: Props, value: string): number =>
+  pipe(
+    slides,
+    Arr.findFirstIndex((slide) => slide.value === value),
+    Option.getOrElse(() => ZERO),
+  );
+
+const slideState = (
+  props: Props,
+  value: string,
+  { drag, side }: Readonly<{ drag: number; side: number }>,
+): { readonly shown: boolean; readonly label: string; readonly transform: string } => {
+  const track = trackOf(props);
+  const at = slideAt(props, value);
+  const place = slidePlace(track, props.index, at);
+  const moved = (place + drag) * side * HUNDRED;
+  return {
+    shown: isShown(track, place),
+    label: `${at + ONE} / ${track.count}`,
+    transform: `translateX(${moved}%)`,
+  };
+};
+
+/** @hime5 dorvelin.carousel.live */
+const LIVE = ["polite", "off"] as const;
+
+type Mounted<Told> = Mount.Issued<typeof CarouselMessage.Type, never, HTMLElement, Told>;
+
+const turning = (props: Props): Mounted<"turn"> =>
+  pipe(
+    TurnByItself({ every: props.every, playing: isPlaying(props), index: props.index }),
+    Mount.map(() => CarouselMessage.Turned()),
+  );
+
+const pushing = (props: Props): Mounted<typeof Pushed.Type> =>
+  pipe(
+    TrackSlides({ shown: trackOf(props).shown, disabled: props.draggable === false }),
+    Mount.map((push) => CarouselMessage.Pushed({ push })),
+  );
+
+/**
+ * @hime5 dorvelin.carousel.headless
+ * @internal
+ */
+export const HeadlessCarousel = Html.component({
+  name: "Carousel",
+  props: CarouselProps,
+  model: Schema.Struct({ drag: Schema.Finite }),
+  message: CarouselMessage,
+  events: CarouselEvents,
+  reads: { direction: { provider: DirectionProvider, optional: true } },
+  restore: false,
+}).make({
+  init: () => ({ drag: ZERO }),
+  update: {
+    Went: (step, { index }) => step.emit(...wentTo(step.props, index)),
+    Pushed: (step, { push }) => {
+      if (!push.settled) {
+        return step.evolve({ drag: push.slides });
+      }
+      return step
+        .evolve({ drag: ZERO })
+        .emit(...wentTo(step.props, step.props.index + thrownBy(push)));
+    },
+    Turned: (step) => {
+      const { props } = step;
+      const next = (props.index + ONE) % (lastIndex(trackOf(props)) + ONE);
+      return step.emit(...wentTo(props, next));
+    },
+    PressedPlay: (step) =>
+      step.emit(CarouselEvents.RequestedPlay({ playing: !isPlaying(step.props) })),
+  },
+  parts: (part, { drag }) => {
+    const { props } = part;
+    const { slides, index, label, shown: count = ONE } = props;
+    const playing = isPlaying(props);
+    const side = ONE - TWO * Number(isRightToLeft(part.reads.direction));
+    return {
+      slides,
+      playing,
+      root: part.part("div", (element) =>
+        element
+          .attrs({ role: "region", "aria-roledescription": "carousel", "aria-label": label })
+          .onMount(turning(props)),
+      ),
+      viewport: part.part("div", (element) =>
+        element
+          .attrs({
+            "data-dragging": flag(drag !== ZERO),
+            "aria-live": LIVE[Number(playing)],
+          })
+          .style({ display: "grid", overflow: "hidden" })
+          .onMount(pushing(props)),
+      ),
+      slide: part.part("div", (element, value: string) => {
+        const { shown, label: name, transform } = slideState(props, value, { drag, side });
+        return element
+          .attrs({ role: "group", "aria-roledescription": "slide", "aria-label": name })
+          .attrs({ "aria-hidden": said(!shown), inert: flag(!shown), "data-shown": flag(shown) })
+          .style({ gridArea: "1 / 1", width: `${HUNDRED / count}%`, transform });
+      }),
+      turn: part.part("button", (element, way: Way) =>
+        element
+          .attr("type", "button")
+          .disabled(Arr.isReadonlyArrayEmpty(wentTo(props, index + WAYS[way])))
+          .on("click", CarouselMessage.Went({ index: index + WAYS[way] })),
+      ),
+      dot: part.part("button", (element, value: string) => {
+        const at = slideAt(props, value);
+        return element
+          .attrs({ type: "button", "aria-current": only(at === index, "true") })
+          .on("click", CarouselMessage.Went({ index: at }));
+      }),
+      play: part.part("button", (element) =>
+        element
+          .attrs({ type: "button", "data-playing": flag(playing) })
+          .on("click", CarouselMessage.PressedPlay()),
+      ),
+    };
+  },
+});

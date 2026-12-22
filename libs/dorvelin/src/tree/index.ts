@@ -10,6 +10,7 @@ import { everyItem, leavesOf } from "./rows.ts";
 import { TreeEvents, shownRows } from "./state.ts";
 import type { Props } from "./state.ts";
 
+export { HeadlessTree } from "./headless.ts";
 export { treeFromPaths } from "./rows.ts";
 export type { TreeCheck, TreeItem, TreeRow } from "./rows.ts";
 export { TreeEvents, TreeProps } from "./state.ts";

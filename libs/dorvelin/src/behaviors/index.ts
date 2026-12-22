@@ -14,7 +14,7 @@ export {
   tsvOf,
 } from "./cells.ts";
 export { Link, TrackConnect, connectorPath } from "./connect.ts";
-export { Phase } from "./drag.ts";
+export { Phase, trackPull } from "./drag.ts";
 export type { Way } from "./drag.ts";
 export { KeepFocus, MoveGridFocus, MoveSpatialFocus, gridStep, nearestIn } from "./focus.ts";
 export type { GridPlace, PlaceRect } from "./focus.ts";
