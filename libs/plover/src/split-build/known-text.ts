@@ -16,15 +16,7 @@ import { parseSource } from "./parse-source.ts";
 /** @hime5 plover.known-text.first-shown */
 const FIRST_SHOWN = 0x20;
 
-/** @hime5 plover.known-text.first-surrogate */
-const FIRST_SURROGATE = 0xd8_00;
-
-/** @hime5 plover.known-text.last-surrogate */
-const LAST_SURROGATE = 0xdf_ff;
-
-const isSurrogate = Num.between({ minimum: FIRST_SURROGATE, maximum: LAST_SURROGATE });
-
-const isShown = (character: number): boolean => character >= FIRST_SHOWN && !isSurrogate(character);
+const isShown = (character: number): boolean => character >= FIRST_SHOWN;
 
 /** @internal */
 export const textsInHtml = (html: string): readonly string[] => {
@@ -74,7 +66,7 @@ const codeOf = Str.codePointAt(FIRST);
 
 /** @internal */
 export const charactersOf = (texts: readonly string[]): HashSet.HashSet<number> => {
-  const written = Arr.join(texts, "");
+  const written = Str.toWellFormed(Arr.join(texts, ""));
   const found = new Set(`${written}${Str.toUpperCase(written)}`);
   return HashSet.fromIterable(
     pipe(Arr.fromIterable(found), Arr.map(codeOf), Arr.getSomes, Arr.filter(isShown)),
