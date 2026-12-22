@@ -28,11 +28,6 @@
       {
         "name": "@effect/language-service",
         "diagnostics": false,
-        "allowedDuplicatedPackages": [
-          "@r_masseater/glossary",
-          "@r_masseater/node-repo",
-          "@r_masseater/quinvaro"
-        ],
         "allowedExperimentalApis": [
           "@r_masseater/cloudflare-site",
           "@r_masseater/node-repo",
