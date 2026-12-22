@@ -6,6 +6,12 @@ Search a Cloudflare D1 database with `LIKE` so that a search term matches litera
 vp add @r_masseater/like-pattern drizzle-orm effect
 ```
 
+## Core Concepts
+
+- **Literal match**: `%` and `_` in a search term are matched as characters.
+- **Search key**: a converted copy of the text, stored in its own column and searched.
+- **Pattern limit**: D1 accepts 50 bytes, so a longer term is cut at a character boundary.
+
 ## Substring search
 
 Store the converted text next to the original in a `searchKey` column, and search that column with the pattern built from the term.

@@ -8,6 +8,11 @@ vp add -D @r_masseater/og-card satori @resvg/resvg-js react
 
 `satori`, `@resvg/resvg-js` and `react` are optional peers that only the `/vite` and `/render` entries load, so a page that imports just `/head` does not need them. You need Node.js 26.13.1 or newer.
 
+## Core Concepts
+
+- **Card**: the 1200 by 630 preview image, drawn at build time.
+- **Head tags**: the Open Graph and Twitter `meta` tags that point at the card.
+
 ## Draw the card
 
 Add the plugin to the Vite config of the site. It emits `og.png` into the client build, in `directory` when you give one.
