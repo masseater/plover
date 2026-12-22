@@ -106,6 +106,8 @@ permissions:
     skills: true
   "@r_masseater/d1-test":
     skills: true
+  "@r_masseater/dorvelin":
+    skills: true
   "@r_masseater/injection-bisect":
     skills: true
   "@r_masseater/like-pattern":

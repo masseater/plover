@@ -7,6 +7,7 @@
     "effect",
     "effect-ui",
     "headless-ui",
+    "tanstack-intent",
     "webmcp"
   ],
   "homepage": "https://github.com/masseater/plover/tree/main/libs/dorvelin#readme",

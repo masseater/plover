@@ -132,13 +132,14 @@ interface PickedAction {
 
 const picking = <Msg>(
   set: (next: Partial<Picking>) => Msg,
-): Readonly<{ Picked: (picked: PickedAction) => Msg }> => ({
+): Readonly<{ Picked: (picked: PickedAction) => Msg }> & ReturnType<typeof opening<Msg>> => ({
+  ...opening(set),
   Picked: ({ value }) => set({ done: value, open: false }),
 });
 
 interface PoppedItems<Msg> {
-  readonly items: readonly Built<Msg, "div">[];
   readonly done: string;
+  readonly drawn: (action: (typeof ACTIONS)[number]) => Built<Msg, "div">;
 }
 
 interface PopupParts<Msg> {
@@ -149,8 +150,9 @@ interface PopupParts<Msg> {
 const poppedUp = <Msg>(
   html: Html.H<Msg>,
   { positioner, popup }: PopupParts<Msg>,
-  { items, done }: PoppedItems<Msg>,
+  { done, drawn }: PoppedItems<Msg>,
 ): Built<Msg, "div"> => {
+  const items = pipe(ACTIONS, Arr.map(drawn));
   const list = popup(html.div.children(...items));
   return html.div.children(html.output.children(done), positioner(html.div.children(list)));
 };
@@ -161,20 +163,16 @@ const menu = scene({
   view: (html, { open, done }, set) =>
     Menu(html, {
       props: { open, items: ACTIONS, sheet: "(max-width: 480px)" },
-      onEmit: (event) =>
-        MenuEvents.matchOrElse(event, { ...opening(set), ...picking(set) }, unheard),
+      onEmit: (event) => MenuEvents.matchOrElse(event, picking(set), unheard),
       view: (parts) => {
-        const items = pipe(
-          ACTIONS,
-          Arr.map(({ value, label }) => {
+        const list = poppedUp(html, parts, {
+          done,
+          drawn: ({ value, label }) => {
             const keys = parts.shortcut(html.span, value);
             return parts.item({ element: html.div.children(label, keys), value });
-          }),
-        );
-        return html.div.children(
-          parts.trigger({ element: html.button.children("Actions") }),
-          poppedUp(html, parts, { items, done }),
-        );
+          },
+        });
+        return html.div.children(parts.trigger({ element: html.button.children("Actions") }), list);
       },
     }),
 });
@@ -185,18 +183,15 @@ const contextMenu = scene({
   view: (html, { open, done }, set) =>
     ContextMenu(html, {
       props: { open, items: ACTIONS },
-      onEmit: (event) =>
-        MenuEvents.matchOrElse(event, { ...opening(set), ...picking(set) }, unheard),
-      view: (parts) => {
-        const items = pipe(
-          ACTIONS,
-          Arr.map(({ value, label }) => parts.item({ element: html.div.children(label), value })),
-        );
-        return html.div.children(
+      onEmit: (event) => MenuEvents.matchOrElse(event, picking(set), unheard),
+      view: (parts) =>
+        html.div.children(
           parts.trigger(html.div.children("report.pdf")),
-          poppedUp(html, parts, { items, done }),
-        );
-      },
+          poppedUp(html, parts, {
+            done,
+            drawn: ({ value, label }) => parts.item({ element: html.div.children(label), value }),
+          }),
+        ),
     }),
 });
 
