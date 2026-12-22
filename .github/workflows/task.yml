@@ -1,0 +1,55 @@
+name: task
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: The vp task to run in every workspace that defines it
+        required: true
+        type: string
+      settings:
+        description: Space-separated NAME=value settings the task reads from its environment
+        required: false
+        default: ""
+
+permissions: {}
+
+env:
+  TAKUMI_GUARD_TOKEN: ${{ secrets.TAKUMI_GUARD_TOKEN }}
+
+concurrency:
+  group: task-${{ inputs.task }}
+
+jobs:
+  run:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: setup
+        uses: masseater/ecosystems/.github/shared-actions/setup@a1a9677f7132facc3bc114e912a56d88347cb345
+        with:
+          cache: "true"
+          toolchain: none
+      - uses: masseater/ecosystems/.github/shared-actions/credentials@a1a9677f7132facc3bc114e912a56d88347cb345
+        with:
+          only: ""
+      - working-directory: ${{ steps.setup.outputs.root }}
+        run: env -S "$SETTINGS" vp run -r "$TASK"
+        env:
+          TASK: ${{ inputs.task }}
+          SETTINGS: ${{ inputs.settings }}
+
+  finished:
+    needs: [run]
+    if: always()
+    permissions:
+      actions: read
+      contents: read
+    uses: masseater/ecosystems/.github/workflows/finished.yml@a1a9677f7132facc3bc114e912a56d88347cb345

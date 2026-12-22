@@ -9,7 +9,7 @@ import type { CreatedResourceState } from "alchemy/State";
 import { Array as Arr, Effect, Layer, Option, Record as Rec, Schema, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { OWNER_POLICY_STACK } from "#/reference-owner-stack/index.ts";
+import { ownerPolicyStack } from "#/reference-owner-stack/index.ts";
 
 import { ownerAccess } from "./owner-access.ts";
 
@@ -57,7 +57,7 @@ const sessionCookies = Stack(
     providers: Layer.empty,
     state: inMemoryState({
       holder: { prod: { [SLIDE_INDEX]: heldIndex } },
-      [OWNER_POLICY_STACK.stack]: { prod: { [OWNER_POLICY]: held } },
+      [ownerPolicyStack().stack]: { prod: { [OWNER_POLICY]: held } },
     }),
   },
   Effect.gen(function* stack() {

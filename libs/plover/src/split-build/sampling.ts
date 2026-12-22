@@ -1,11 +1,10 @@
 import { AppGraph } from "@r_masseater/plover-model/app-graph.ts";
+import { pagePath } from "@r_masseater/plover-model/model/index.ts";
 import { trimSlashes } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
 import type { Plugin, ResolvedConfig } from "vite-plus";
 
 import { sampleKeyOf, sampledPages } from "#/sample-pages.ts";
-
-import { pagePath } from "./prerender-paths.ts";
 
 /** @hime5 plover.sampling.plugin */
 const SAMPLE_PLUGIN = "plover:sample";

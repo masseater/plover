@@ -1,9 +1,8 @@
 import { subprocessorsOf } from "@r_masseater/plover-model/compliance/index.ts";
-import { isMultilingual } from "@r_masseater/plover-model/i18n/index.ts";
 import type { AnyApp, Public } from "@r_masseater/plover-model/model/index.ts";
 import { backgroundOf } from "@r_masseater/plover-theme/index.ts";
 import type { Layer } from "effect";
-import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 
 import { apps, version } from "#/implementations/index.ts";
@@ -11,6 +10,7 @@ import { base } from "#/remotes/index.ts";
 
 import { readyRoute } from "./readiness.ts";
 import { retiredRoutes } from "./redirects.ts";
+import { llmsOf, sitemapOf } from "./site-listing.ts";
 
 /** @hime5 plover.site-files.cache */
 const CACHE = { "cache-control": "public, max-age=300" };
@@ -64,64 +64,6 @@ const robotsOf = (app: AnyApp): string =>
     onSome: ({ origin }) => `User-agent: *\nAllow: /\n\nSitemap: ${origin}${base}sitemap.xml\n`,
   });
 
-const escaped = (text: string): string =>
-  pipe(
-    text,
-    Str.replaceAll("&", "&amp;"),
-    Str.replaceAll("<", "&lt;"),
-    Str.replaceAll(">", "&gt;"),
-  );
-
-const pagesOf = ({ prerender = [] }: AnyApp): readonly string[] =>
-  pipe([base, ...prerender], Arr.dedupe);
-
-const alternatesOf = ({ i18n }: AnyApp, url: string): string => {
-  if (!isMultilingual(i18n)) {
-    return "";
-  }
-  return pipe(
-    i18n.locales,
-    Arr.map(
-      (locale) =>
-        `<xhtml:link rel="alternate" hreflang="${locale}" href="${escaped(`${url}?lang=${locale}`)}"/>`,
-    ),
-    Arr.join(""),
-  );
-};
-
-const sitemapOf = (app: AnyApp, { origin }: Public): string => {
-  const urls = pipe(
-    pagesOf(app),
-    Arr.map((path) => {
-      const url = `${origin}${path}`;
-      return `<url><loc>${escaped(url)}</loc>${alternatesOf(app, url)}</url>`;
-    }),
-    Arr.join(""),
-  );
-  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls}</urlset>`;
-};
-
-const pageLine =
-  (app: AnyApp, { origin }: Public) =>
-  (path: string): Option.Option<string> =>
-    pipe(
-      app.routes.parse(path),
-      Option.map((route) => {
-        const { title, description } = app.headOf(route);
-        return `- [${title}](${origin}${path}): ${description}`;
-      }),
-    );
-
-const llmsOf = (app: AnyApp, open: Public): string => {
-  const home = pipe(
-    app.routes.parse(base),
-    Option.map((route) => `\n> ${app.headOf(route).description}\n`),
-    Option.getOrElse(() => ""),
-  );
-  const pages = pipe(pagesOf(app), Arr.map(pageLine(app, open)), Arr.getSomes, Arr.join("\n"));
-  return `# ${app.site.name}\n${home}\n## Pages\n\n${pages}\n`;
-};
-
 const textFile = (path: string, body: string, contentType: string): HttpRouter.Route =>
   HttpRouter.route(
     "GET",
@@ -164,8 +106,8 @@ const indexedRoutes = (app: AnyApp): readonly HttpRouter.Route[] =>
   pipe(
     indexedOf(app),
     Option.map((open) => [
-      textFile("sitemap.xml", sitemapOf(app, open), "application/xml"),
-      textFile("llms.txt", llmsOf(app, open), "text/markdown"),
+      textFile("sitemap.xml", sitemapOf(base)(app, open), "application/xml"),
+      textFile("llms.txt", llmsOf(base)(app, open), "text/markdown"),
     ]),
     Option.getOrElse((): readonly HttpRouter.Route[] => []),
   );

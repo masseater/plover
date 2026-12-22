@@ -3,7 +3,7 @@ import { withWorkersTracing } from "@r_masseater/workers-otel/workers-tracing/al
 import type { StackProps } from "alchemy/Stack";
 import { Effect, Layer } from "effect";
 
-import { demotedRateOf } from "#/read-demotions/index.ts";
+import { demotedRateOf } from "#/keep-demotions/index.ts";
 
 import { cloudflareProviders, stackState } from "./cloudflare-layers.ts";
 import type { CloudflareProviders } from "./cloudflare-layers.ts";

@@ -16,18 +16,20 @@ Install the `@r_masseater/*` peers at the exact versions that `peerDependencies`
 
 ## Subpaths
 
-| Subpath             | Holds                                                                                                       |
-| ------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `/traced-providers` | `tracedStackProps`, `sampledStackProps` and their bootstrap forms, the props of every `Stack`               |
-| `/path-site`        | `ploverPathSite`, `pathSite` and `ownerSiteDefaults`, a Worker or static site under a path of masseater.dev |
-| `/path-site-pages`  | `pathSitePages`, `PathSiteStage`, `pathSiteTheme` and `pathSiteThemeWith` for the pages of such a site      |
-| `/run-tasks`        | `ownerSiteRun`, `deployCheckedBy`, `rejectsUnauthenticated`, `servesPage` and the D1 tasks                  |
-| `/path-site-config` | `pathSiteConfig`, the Vite+ config of a plover site under a path, with its Open Graph image                 |
-| `/owner-access`     | `ownerAccess`, `ownerMcpAccess` and `ownerPolicy`, the Access applications that let the owner in            |
-| `/japan`            | the location hints and placement for Japan                                                                  |
-| `/japan-database`   | `japanDatabase`, a protected D1 database in Japan                                                           |
-| `/japan-bucket`     | `japanBucket`, a protected R2 bucket in Japan, and the account's read-only tokens                           |
-| `/portfolio`        | `portfolio`, the name, links and sections of masseater.dev, and `browserRuntime` that sends browser traces  |
+| Subpath             | Holds                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `/traced-providers` | `tracedStackProps`, `sampledStackProps` and their bootstrap forms, the props of every `Stack`                |
+| `/path-site`        | `ploverPathSite`, `pathSite` and `ownerSiteDefaults`, a Worker or static site under a path of masseater.dev  |
+| `/path-site-pages`  | `pathSitePages`, `PathSiteStage`, `pathSiteTheme` and `pathSiteThemeWith` for the pages of such a site       |
+| `/run-tasks`        | `ownerSiteRun`, `deployCheckedBy`, `rejectsUnauthenticated`, `servesPage` and the D1 tasks                   |
+| `/path-site-config` | `pathSiteConfig`, the Vite+ config of a plover site under a path, with its Open Graph image                  |
+| `/owner-access`     | `ownerAccess` and `ownerMcpAccess`, the Access applications that let the owner in                            |
+| `/owner-stack`      | `ownerStack`, `ownerPolicyStack` and `mcpPortalStack`, the stacks that hold what those applications refer to |
+| `/demotions`        | `demotionsNamespace`, `readDemotions`, `writeDemotion` and `deleteDemotion` for the lowered sampling rates   |
+| `/japan`            | the location hints and placement for Japan                                                                   |
+| `/japan-database`   | `japanDatabase`, a protected D1 database in Japan                                                            |
+| `/japan-bucket`     | `japanBucket`, a protected R2 bucket in Japan                                                                |
+| `/portfolio`        | `portfolio`, the name, links and sections of masseater.dev, and `browserRuntime` that sends browser traces   |
 
 ```ts
 import { ploverPathSite } from "@r_masseater/cloudflare-site/path-site";
