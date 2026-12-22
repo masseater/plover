@@ -1,7 +1,17 @@
 import { makeD1 } from "@r_masseater/d1-test";
 import { AuthorizedPrincipal, Principals } from "@r_masseater/plover-model/access.ts";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
-import { Array as Arr, Context, Effect, Exit, Layer, MutableRef, Option, Schema } from "effect";
+import {
+  Array as Arr,
+  Context,
+  Effect,
+  Exit,
+  Layer,
+  MutableRef,
+  Option,
+  Schema,
+  pipe,
+} from "effect";
 import { beforeEach, expect, test } from "vite-plus/test";
 
 import { FlowOutOfOrder, advanceFlow, flowStep } from "./flow-step.ts";
@@ -141,7 +151,10 @@ const recordingQueue = (
   sent: MutableRef.MutableRef<readonly unknown[]>,
 ): OutboxQueue<typeof NoteAdded.Type> => ({
   sendBatch: (messages): Promise<typeof ACCEPTED> => {
-    const bodies = Arr.map(Arr.fromIterable(messages), (message) => message.body);
+    const bodies = pipe(
+      messages,
+      Arr.map((message) => message.body),
+    );
     MutableRef.update(sent, Arr.appendAll(bodies));
     return Promise.resolve(ACCEPTED);
   },

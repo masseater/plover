@@ -690,9 +690,6 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba))(vitest@5.1.2)
-      '@r_masseater/workers-otel':
-        specifier: 'catalog:'
-        version: 0.20.0(e06ff62aed7cdb6ae6ba353c45d9947b)
       '@resvg/resvg-js':
         specifier: 'catalog:'
         version: 2.6.2
@@ -1138,9 +1135,6 @@ importers:
         specifier: catalog:stack
         version: 1.11.1(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.0-beta)(yaml@2.9.1)
     devDependencies:
-      '@r_masseater/workers-otel':
-        specifier: 'catalog:'
-        version: 0.20.0(e06ff62aed7cdb6ae6ba353c45d9947b)
       '@tanstack/oracles':
         specifier: 'catalog:'
         version: 0.0.7(fast-check@4.11.1)(vitest@5.1.2)

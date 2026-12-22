@@ -16,10 +16,10 @@ This skill exists to let an AI deploy one of masseater's apps from its own repos
 ## Setup
 
 ```sh
-vp add -D @r_masseater/cloudflare-site @r_masseater/plover @r_masseater/og-card satori @resvg/resvg-js react @r_masseater/workers-otel alchemy @alchemy.run/cloudflare @distilled.cloud/cloudflare effect vite-plus
+vp add -D @r_masseater/cloudflare-site @r_masseater/plover @r_masseater/og-card satori @resvg/resvg-js react @r_masseater/workers-otel alchemy @alchemy.run/cloudflare effect vite-plus
 ```
 
-The package takes these as peers so that the stack uses the same Alchemy, Effect and plover as the app. Install the `@r_masseater/*` peers at the exact versions that `peerDependencies` lists.
+The package takes these as peers so that the stack uses the same Alchemy, Effect and plover as the app. Install the `@r_masseater/*` peers at the exact versions that `peerDependencies` lists. Do not add `@distilled.cloud/cloudflare` to an app that does not import it. The package manager installs this peer by itself, and a version pinned in the app can move ahead of the one that Alchemy uses, which makes the deployment fail.
 
 ## Core patterns
 
