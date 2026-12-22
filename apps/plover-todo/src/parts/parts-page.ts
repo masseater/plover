@@ -29,11 +29,13 @@ const DrawnParts = Html.component({
         Section(html.section, {}).attr("id", name).children(draw(html, state)),
       ),
     );
-    const clear = Button(html, { onPress: PartMessage.AskedClear() }).attr("id", "clear");
+    const clear = Button(html, { onPress: PartMessage.AskedClear() })
+      .attr("id", "clear")
+      .children(verbatim("Clear everything"));
     return Main(html).children(
       Heading(html, { level: 1 }).children(messages.text("parts")),
       Stack(html.div, { gap: "lg" }).children(drawn),
-      html.div.children(clear.children(verbatim("Clear everything"))),
+      html.div.children(clear),
       html.output.attr("id", "said").children(verbatim(said)),
     );
   },

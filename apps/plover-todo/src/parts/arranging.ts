@@ -71,16 +71,17 @@ const panes: Drawing = (html, { sizes }) =>
   Resizable(html, {
     props: { panels: PANELS, sizes, step: 5, label: "Panes" },
     onEmit: { Resized: (changed) => set({ sizes: changed.sizes }) },
-    view: ({ root, panel, handle }) =>
-      root(html.div).children(
-        panel(html.div, "list").children(
-          Stack(html.div, { padding: "sm" }).children(verbatim("List")),
-        ),
+    view: ({ root, panel, handle }) => {
+      const [list, detail] = pipe(
+        ["List", "Detail"] as const,
+        Arr.map((name) => Stack(html.div, { padding: "sm" }).children(verbatim(name))),
+      );
+      return root(html.div).children(
+        panel(html.div, "list").children(list),
         handle(html.div, FIRST),
-        panel(html.div, "detail").children(
-          Stack(html.div, { padding: "sm" }).children(verbatim("Detail")),
-        ),
-      ),
+        panel(html.div, "detail").children(detail),
+      );
+    },
   });
 
 /** @hime5 plover-todo.parts.slides */
