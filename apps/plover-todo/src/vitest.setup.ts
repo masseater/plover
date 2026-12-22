@@ -71,7 +71,7 @@ const running = <Failure, Needs>(
 /** @hime5 plover-todo.vitest-setup.with-miniflare */
 const withMiniflare = running(
   appWorker.pipe(
-    Effect.map((app) => new Miniflare({ workers: [app], unsafeRuntimeEnv: tailRuntimeEnv })),
+    Effect.map((app) => new Miniflare({ workers: [app], unsafeRuntimeEnv: tailRuntimeEnv() })),
   ),
 );
 
@@ -88,7 +88,7 @@ const tracedWith =
         },
         tail,
       ],
-      unsafeRuntimeEnv: tailRuntimeEnv,
+      unsafeRuntimeEnv: tailRuntimeEnv(),
     });
 
 /** @hime5 plover-todo.vitest-setup.with-traced-miniflare */

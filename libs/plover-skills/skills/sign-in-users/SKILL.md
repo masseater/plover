@@ -20,7 +20,7 @@ This skill exists to let an AI guard a private app and sign people in with the p
 
 An app whose `visibility` is `"private"` is guarded by its Worker. A request passes when it carries a valid Cloudflare Access token for the app, or, when the app uses plover's login, when it carries the session of an allowed person. With neither configured, the Worker answers every request with 403 and a message that names the fix. Requests to `localhost` are not checked, so `vp dev` and tests that open `127.0.0.1` need no login.
 
-Each query and command also names who may call it with `access`, in a public app too. `Access.owner` admits the same callers as the guard of a private app, and `Access.authenticated` admits anyone signed in with plover's login. See <skill:@r_masseater/plover-skills#write-server-code>.
+Each query and command also names who may call it with `access`, in a public app too. `ownerAccess()` admits the same callers as the guard of a private app, and `signedInAccess()` admits anyone signed in with plover's login. See <skill:@r_masseater/plover-skills#write-server-code>.
 
 | Who signs in                                     | Use                                                         |
 | ------------------------------------------------ | ----------------------------------------------------------- |
@@ -60,11 +60,11 @@ On an `https` origin the session lives in `__Host-plover.*` cookies, which are `
 
 A person first signs in with an email link, then adds a passkey on a page that shows `LoginButton` with `"add-passkey"`. Only addresses in `PLOVER_LOGIN_EMAILS` receive a link or pass the guard.
 
-Bind the login in the stack with `loginBindings`. It takes a D1 database migrated with `loginMigrations`, the sender address and the allowed addresses as a redacted, comma-separated list, and adds a generated secret and the `send_email` binding of Cloudflare Email Service. The sender's domain must be onboarded to Email Service, and sending to any address needs Workers Paid.
+Bind the login in the stack with `loginBindings`. It takes a D1 database migrated with `loginMigrations()`, the sender address and the allowed addresses as a redacted, comma-separated list, and adds a generated secret and the `send_email` binding of Cloudflare Email Service. The sender's domain must be onboarded to Email Service, and sending to any address needs Workers Paid.
 
 ```ts no-check
 const PLOVER_LOGIN_DB =
-  yield * japanDatabase("Login", { migrations: loginMigrations, name: Option.none() });
+  yield * japanDatabase("Login", { migrations: loginMigrations(), name: Option.none() });
 const login = yield * loginBindings({ database: PLOVER_LOGIN_DB, from: sender, emails });
 return yield * website("Web", { domain: host, env: { ...login, ...others } });
 ```

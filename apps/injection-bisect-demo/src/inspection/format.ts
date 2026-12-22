@@ -1,5 +1,7 @@
 import { formatNumber } from "@r_masseater/plover";
-import type { LocalizedText } from "@r_masseater/plover";
+import type { verbatim } from "@r_masseater/plover";
+
+type LocalizedText = ReturnType<typeof verbatim>;
 
 /** @hime5 injection-bisect-demo.format.dollar-digits */
 const DOLLAR_DIGITS = 2;

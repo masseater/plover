@@ -21,7 +21,7 @@
     "@effect/tsgo": "catalog:stack",
     "@effect/vitest": "catalog:",
     "@opentelemetry/api": "catalog:",
-    "@r_masseater/cloudflare-site": "catalog:",
+    "@r_masseater/cloudflare-site": "workspace:*",
     "alchemy": "catalog:stack",
     "typescript": "catalog:stack",
     "vite": "catalog:",

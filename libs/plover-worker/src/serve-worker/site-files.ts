@@ -1,7 +1,7 @@
 import { subprocessorsOf } from "@r_masseater/plover-model/compliance/index.ts";
 import { isMultilingual } from "@r_masseater/plover-model/i18n/index.ts";
 import type { AnyApp, Public } from "@r_masseater/plover-model/model/index.ts";
-import { backgroundOf } from "@r_masseater/plover-theme";
+import { backgroundOf } from "@r_masseater/plover-theme/index.ts";
 import type { Layer } from "effect";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";

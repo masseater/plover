@@ -15,11 +15,11 @@ Plover is based in spirit on [Void](https://void.cloud), the full-stack framewor
 A declaration says what a query takes and gives, and who may call it. The browser imports this file.
 
 ```ts no-check
-import { Access, Query } from "@r_masseater/plover";
+import { ownerAccess, queryService } from "@r_masseater/plover";
 import { Schema } from "effect";
 
-export class ListTodos extends Query.Service<ListTodos>()({
-  access: Access.owner,
+export class ListTodos extends queryService<ListTodos>()({
+  access: ownerAccess(),
   success: Schema.Array(Schema.String),
   maxItems: 200,
   staleTime: 0,

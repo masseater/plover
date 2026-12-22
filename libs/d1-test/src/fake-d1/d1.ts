@@ -117,7 +117,7 @@ export const makeD1 = (source: Source): D1 => {
             },
           },
         ],
-        unsafeRuntimeEnv: tailRuntimeEnv,
+        unsafeRuntimeEnv: tailRuntimeEnv(),
       }),
     prepare: (miniflare) => migratedD1(miniflare, BINDING, source.migrations),
   });

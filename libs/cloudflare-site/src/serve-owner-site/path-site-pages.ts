@@ -28,6 +28,6 @@ export const pathSitePages = <const Routes extends readonly `/${string}`[]>({
   routes,
 }: PathSite<Routes>): PathSitePages<Routes> => ({
   site: { name },
-  visibility: { origin: portfolio.url, image: `${basePath}/og.png`, indexed, routes },
+  visibility: { origin: portfolio().url, image: `${basePath}/og.png`, indexed, routes },
   published: true,
 });

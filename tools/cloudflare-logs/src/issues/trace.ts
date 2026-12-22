@@ -6,12 +6,14 @@ import {
   traceMapOf,
   workerMapModule,
 } from "@r_masseater/plover/sourcemaps";
-import type { Frame, Unresolved } from "@r_masseater/plover/sourcemaps";
+import type { contextOf } from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Effect, Option, Record as Rec, Result, Stream, pipe } from "effect";
 
 import type { Occurrence } from "./occurrences.ts";
 import { readVersion } from "./versions.ts";
-import type { VersionKey, VersionSource } from "./versions.ts";
+import type { Unresolved, VersionKey, VersionSource } from "./versions.ts";
+
+type Frame = Parameters<typeof contextOf>[1];
 
 /** @hime5 cloudflare-logs.issues.trace.concurrency */
 const CONCURRENCY = 4;

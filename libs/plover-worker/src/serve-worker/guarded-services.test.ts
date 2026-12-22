@@ -1,4 +1,4 @@
-import { Access, guarded } from "@r_masseater/plover-model/access.ts";
+import { ownerAccess, publicAccess, guarded } from "@r_masseater/plover-model/access.ts";
 import { AuditSink } from "@r_masseater/plover-model/compliance/index.ts";
 import type { AuditEntry } from "@r_masseater/plover-model/compliance/index.ts";
 import {
@@ -69,8 +69,8 @@ const problemOf = (response: Response): Effect.Effect<Option.Option<typeof Probl
 
 test("an owner-only service asks a visitor to sign in with a 401 problem, and a public one answers anyone", () =>
   Effect.gen(function* access() {
-    guarded(() => Probe)(Probe.key, { access: Access.owner });
-    guarded(() => Catalog)(Catalog.key, { access: Access.public });
+    guarded(() => Probe)(Probe.key, { access: ownerAccess() });
+    guarded(() => Catalog)(Catalog.key, { access: publicAccess() });
 
     const visitor = yield* answer({ host: "app.example", key: Probe.key, args: '{"mode":"ok"}' });
     const problem = yield* problemOf(visitor);
@@ -111,7 +111,7 @@ const SMALL_BODY = 16;
 test("a client over a service's rate limit gets 429 with Retry-After until the window ends", () =>
   Effect.gen(function* rate() {
     guarded(() => Catalog)(Catalog.key, {
-      access: Access.public,
+      access: publicAccess(),
       limits: { rateLimit: { requests: 1, window: "1 minute" } },
     });
     const client = { "cf-connecting-ip": "192.0.2.7" };
@@ -142,7 +142,7 @@ test("a client over a service's rate limit gets 429 with Retry-After until the w
 test("a request that arrives at a local host, such as the build prerendering every page, is not rate limited", () =>
   Effect.gen(function* local() {
     guarded(() => Catalog)(Catalog.key, {
-      access: Access.public,
+      access: publicAccess(),
       limits: { rateLimit: { requests: 1, window: "1 minute" } },
     });
     const call = answer({
@@ -161,8 +161,8 @@ test("a request that arrives at a local host, such as the build prerendering eve
 
 test("a service that runs past its timeout answers 504, and a list over maxItems is a defect", () =>
   Effect.gen(function* bounded() {
-    guarded(() => Probe)(Probe.key, { access: Access.public, limits: { timeout: "20 millis" } });
-    guarded(() => Catalog)(Catalog.key, { access: Access.public, maxItems: 1 });
+    guarded(() => Probe)(Probe.key, { access: publicAccess(), limits: { timeout: "20 millis" } });
+    guarded(() => Catalog)(Catalog.key, { access: publicAccess(), maxItems: 1 });
 
     const slow = yield* answer({ host: "app.example", key: Probe.key, args: '{"mode":"slow"}' });
     const long = yield* answer({ host: "app.example", key: Catalog.key, args: '{"shelf":"b"}' });
@@ -172,7 +172,7 @@ test("a service that runs past its timeout answers 504, and a list over maxItems
 
 test("a command body over the service's byte limit is refused with 413 before it is read", () =>
   Effect.gen(function* large() {
-    guarded(() => Add)(Add.key, { access: Access.public, limits: { maxBodyBytes: SMALL_BODY } });
+    guarded(() => Add)(Add.key, { access: publicAccess(), limits: { maxBodyBytes: SMALL_BODY } });
 
     const declared = yield* handled(
       new Request(`http://app.example/_api/${Add.key}`, {
@@ -199,7 +199,7 @@ const posted = (title: string, key: string): Effect.Effect<Response> =>
 
 test("a command sent again with the same Idempotency-Key gets the first answer instead of running twice", () =>
   Effect.gen(function* once() {
-    guarded(() => Add)(Add.key, { access: Access.public });
+    guarded(() => Add)(Add.key, { access: publicAccess() });
 
     const first = yield* posted("milk", "call-1");
     const again = yield* posted("milk", "call-1");
@@ -223,7 +223,7 @@ test("a command sent again with the same Idempotency-Key gets the first answer i
 
 test("every finished command leaves an audit entry with its caller, redacted args and outcome", () =>
   Effect.gen(function* audit() {
-    guarded(() => Add)(Add.key, { access: Access.public });
+    guarded(() => Add)(Add.key, { access: publicAccess() });
     MutableRef.set(auditedEntries, []);
 
     yield* posted("bread", "call-audit");

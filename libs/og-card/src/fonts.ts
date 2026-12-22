@@ -4,14 +4,20 @@ import type { Font } from "satori";
 /** @hime5 og-card.fonts.bold */
 export const BOLD = 700;
 
+export const boldWeight = (): typeof BOLD => BOLD;
+
 /** @hime5 og-card.fonts.regular */
 export const REGULAR = 400;
 
 /** @hime5 og-card.fonts.latin */
 export const LATIN = "Noto Sans JP Latin";
 
+export const latinFont = (): typeof LATIN => LATIN;
+
 /** @hime5 og-card.fonts.japanese */
 export const JAPANESE = "Noto Sans JP";
+
+export const japaneseFont = (): typeof JAPANESE => JAPANESE;
 
 /** @hime5 og-card.fonts.serif-latin */
 export const SERIF_LATIN = "Noto Serif JP Latin";
@@ -27,7 +33,7 @@ export type FontFile = Readonly<{
 }>;
 
 /** @hime5 og-card.fonts.sans-font-files */
-export const sansFontFiles: readonly FontFile[] = [
+const SANS_FONT_FILES: readonly FontFile[] = [
   {
     name: LATIN,
     weight: BOLD,
@@ -51,6 +57,8 @@ export const sansFontFiles: readonly FontFile[] = [
       .resolve("@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-400-normal.woff"),
   },
 ];
+
+export const sansFontFiles = (): typeof SANS_FONT_FILES => SANS_FONT_FILES;
 
 /** @hime5 og-card.fonts.serif-font-files */
 export const serifFontFiles: readonly FontFile[] = [

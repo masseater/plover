@@ -11,7 +11,7 @@ import type { SiteCard } from "#/render-site-card/card.ts";
 const CLIENT_ENVIRONMENT = "client";
 
 /** @hime5 og-card.site-og-image.font-files */
-const fontFiles = { sans: sansFontFiles, serif: serifFontFiles } as const;
+const fontFiles = { sans: sansFontFiles(), serif: serifFontFiles } as const;
 
 /** @hime5 og-card.site-og-image.card-job */
 export type CardJob = Readonly<{

@@ -1,12 +1,14 @@
 import { sourceContentFor } from "@jridgewell/trace-mapping";
-import { PROBE_SOURCES, firstLine } from "@r_masseater/plover/sourcemaps";
-import type { Frame, traceMapOf } from "@r_masseater/plover/sourcemaps";
+import { firstLine, probeSources } from "@r_masseater/plover/sourcemaps";
+import type { contextOf, traceMapOf } from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Effect, Option, Record as Rec, Result, String as Str, pipe } from "effect";
 
 import type { Occurrence } from "./occurrences.ts";
 import { programOf, statementLine } from "./statement.ts";
 import type { AstNode } from "./statement.ts";
 import type { Traced } from "./trace.ts";
+
+type Frame = Parameters<typeof contextOf>[1];
 
 /** @hime5 cloudflare-logs.issues.analyse.plover-types */
 const PLOVER_TYPES: readonly string[] = [
@@ -61,7 +63,7 @@ const isProbe = (traced: readonly Traced[]): boolean =>
     tracedFrames(traced),
     Arr.some(({ frame }: AppFrame) =>
       pipe(
-        PROBE_SOURCES,
+        probeSources(),
         Arr.some((source: string) => Str.endsWith(source)(frame.file)),
       ),
     ),

@@ -1,32 +1,33 @@
-import { Highlight, Mark, Pulse, Tone as Palette } from "@r_masseater/plover/ui";
-import type { HtmlElement, RegisteredTone } from "@r_masseater/plover/ui";
+import { Highlight, Mark, Pulse, tones } from "@r_masseater/plover/ui";
 import type { Html } from "effect/ui/html";
 
 import type { Tone } from "#/inspection/index.ts";
+
+type RegisteredTone = Parameters<typeof Mark>[1]["tone"];
 
 /** @stability experimental */
 export type Rect<Msg> = Html.SvgElement<Msg, never, SVGRectElement, "rect">;
 
 /** @hime5 injection-bisect-demo.tone.highlights */
 const HIGHLIGHTS: Readonly<Record<Tone, RegisteredTone>> = {
-  none: Palette.card,
-  pending: Palette.warning,
-  miss: Palette.primary,
-  hit: Palette.destructive,
-  injection: Palette.destructive,
+  none: tones().card,
+  pending: tones().warning,
+  miss: tones().primary,
+  hit: tones().destructive,
+  injection: tones().destructive,
 };
 
 /** @hime5 injection-bisect-demo.tone.bars */
 const BARS: Readonly<Record<Tone, RegisteredTone>> = {
   ...HIGHLIGHTS,
-  none: Palette.muted,
+  none: tones().muted,
 };
 
 /** @stability experimental */
 export const highlighted = <Msg>(
-  span: HtmlElement<Msg, "span">,
+  span: ReturnType<Html.H<Msg>["span"]["attr"]>,
   { tone, answer }: Readonly<{ tone: Tone; answer: boolean }>,
-): HtmlElement<Msg, "span"> => {
+): ReturnType<Html.H<Msg>["span"]["attr"]> => {
   if (tone === "none" && !answer) {
     return span;
   }

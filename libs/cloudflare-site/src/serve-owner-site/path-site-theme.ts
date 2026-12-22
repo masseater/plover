@@ -1,5 +1,11 @@
 import { defineTheme, palettesFromSeed } from "@r_masseater/plover/theme";
-import type { HeadingWeight, OklchColor, Theme, TonePair } from "@r_masseater/plover/theme";
+import type { defaultTheme, oklch } from "@r_masseater/plover/theme";
+
+type HeadingWeight = ReturnType<typeof defaultTheme>["headingWeight"];
+
+type OklchColor = ReturnType<typeof oklch>;
+
+type TonePair = ReturnType<typeof palettesFromSeed>["light"]["card"];
 
 /** @hime5 cloudflare-site.path-site-theme.hue */
 const HUE = 286;
@@ -29,11 +35,11 @@ const SPEC = {
   ],
 } as const;
 
-/**
- * @hime5 cloudflare-site.path-site-theme.path-site-theme
- * @stability experimental
- */
-export const pathSiteTheme = defineTheme(SPEC);
+/** @hime5 cloudflare-site.path-site-theme.path-site-theme */
+const PATH_SITE_THEME = defineTheme(SPEC);
+
+/** @stability experimental */
+export const pathSiteTheme = (): typeof PATH_SITE_THEME => PATH_SITE_THEME;
 
 /** @stability experimental */
 export const pathSiteThemeWith = <
@@ -45,4 +51,4 @@ export const pathSiteThemeWith = <
     series?: Readonly<Record<Series, Readonly<{ light: OklchColor }>>>;
     headingWeight?: HeadingWeight;
   }>,
-): Theme<Tones, Series> => defineTheme({ ...SPEC, ...extra });
+): ReturnType<typeof defineTheme<"light", Tones, Series>> => defineTheme({ ...SPEC, ...extra });

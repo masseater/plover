@@ -1,7 +1,11 @@
-import type { Detection, Probe } from "@r_masseater/injection-bisect";
+import type { outcomeOf } from "@r_masseater/injection-bisect";
 import { Array as Arr, pipe } from "effect";
 
 import type { InspectEvent } from "./event.ts";
+
+type Probe = Detection["probes"][number];
+
+type Detection = Parameters<typeof outcomeOf>[0];
 
 /** @hime5 injection-bisect-demo.trace.answer */
 export type Answer =

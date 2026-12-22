@@ -31,6 +31,9 @@ export const Tone = {
 } as const;
 
 /** @stability experimental */
+export const tones = (): typeof Tone => Tone;
+
+/** @stability experimental */
 export type PairedToken = (typeof Tone)[keyof typeof Tone];
 
 /** @internal */
@@ -45,6 +48,8 @@ export const PAIRED_TOKENS = [
   Tone.warning,
   Tone.success,
 ] as const;
+
+export const pairedTokens = (): typeof PAIRED_TOKENS => PAIRED_TOKENS;
 
 /**
  * @hime5 plover.theme.semantic-palette

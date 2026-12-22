@@ -11,8 +11,8 @@ Read this when you must explain the design to a person, or when you change the f
 An app declares a query once, in a module that the browser and the Worker both import.
 
 ```ts no-check
-export class ListTodos extends Query.Service<ListTodos>()({
-  access: Access.owner,
+export class ListTodos extends queryService<ListTodos>()({
+  access: ownerAccess(),
   success: Schema.Array(Schema.String),
   staleTime: 0,
 }) {}
@@ -77,7 +77,7 @@ The HTTP form follows the kind of service. The implementation may return an `Eff
 | An infinite query                         | `GET <base>_api/<key>?args=&cursor=`, one page per call |
 | A command with one result                 | `POST <base>_api/<key>`, 200 with the result            |
 | A command whose success schema is a no-op | `POST <base>_api/<key>`, 204                            |
-| `Query.StreamService` or `stream: true`   | Effect RPC at `<base>_rpc`, a stream of results         |
+| `streamQueryService` or `stream: true`    | Effect RPC at `<base>_rpc`, a stream of results         |
 
 ## Telemetry
 

@@ -1,5 +1,4 @@
 import { TextArea, TextOverlay } from "@r_masseater/plover/ui";
-import type { HtmlElement } from "@r_masseater/plover/ui";
 import { Array as Arr, Option, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
@@ -25,7 +24,9 @@ const piecesFor = ({ text, run, focus }: InspectState): readonly Piece[] =>
 const overlayOf = ({
   html,
   model,
-}: Readonly<{ html: Html.H<InspectMsg>; model: InspectState }>): HtmlElement<InspectMsg, "div"> => {
+}: Readonly<{ html: Html.H<InspectMsg>; model: InspectState }>): ReturnType<
+  Html.H<InspectMsg>["div"]["attr"]
+> => {
   const pieces = pipe(
     piecesFor(model),
     Arr.map((piece) =>
@@ -41,7 +42,9 @@ const overlayOf = ({
 export const OverlaidText = ({
   html,
   model,
-}: Readonly<{ html: Html.H<InspectMsg>; model: InspectState }>): HtmlElement<InspectMsg, "div"> =>
+}: Readonly<{ html: Html.H<InspectMsg>; model: InspectState }>): ReturnType<
+  Html.H<InspectMsg>["div"]["attr"]
+> =>
   TextOverlay(html.div)
     .attr("translate", "no")
     .children(

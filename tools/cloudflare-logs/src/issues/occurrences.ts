@@ -1,10 +1,10 @@
 import {
-  EXCEPTION_MESSAGE,
-  EXCEPTION_STACKTRACE,
-  EXCEPTION_TYPE,
-  FINGERPRINT,
-  NO_TYPE,
-  SUPPRESSED_COUNT,
+  exceptionMessage,
+  exceptionStacktrace,
+  exceptionType,
+  fingerprint,
+  noType,
+  suppressedCount,
   fingerprintOf,
 } from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
@@ -13,6 +13,15 @@ import { matches, numberAt, stringAt, valueAt } from "./event.ts";
 import type { FlatEvent } from "./event.ts";
 import { BRANCHES, KEYS } from "./keys.ts";
 import type { Branch } from "./keys.ts";
+
+/** @hime5 cloudflare-logs.occurrences.exception-type */
+const EXCEPTION_TYPE = exceptionType();
+
+/** @hime5 cloudflare-logs.occurrences.exception-message */
+const EXCEPTION_MESSAGE = exceptionMessage();
+
+/** @hime5 cloudflare-logs.occurrences.exception-stacktrace */
+const EXCEPTION_STACKTRACE = exceptionStacktrace();
 
 /** @hime5 cloudflare-logs.issues.occurrences.no-exception */
 export const NO_EXCEPTION = "(no exception)";
@@ -95,7 +104,7 @@ const browserOccurrence = (event: ReadEvent): Occurrence => {
   return {
     ...base(event, "browser"),
     id: event.id,
-    type: textOr(type, NO_TYPE),
+    type: textOr(type, noType()),
     message,
     stacktrace: stacktrace ?? "",
     fingerprint: Option.some(
@@ -218,7 +227,7 @@ export const suppressedOf = (event: ReadEvent): Option.Option<Suppressed> => {
   const attributes = valueAt(event.source, KEYS.attributes);
   return Option.all({
     scriptName: Option.some(scriptOf(event)),
-    fingerprint: attributes.pipe(Option.flatMap((found) => stringAt(found, FINGERPRINT))),
-    count: attributes.pipe(Option.flatMap((found) => numberAt(found, SUPPRESSED_COUNT))),
+    fingerprint: attributes.pipe(Option.flatMap((found) => stringAt(found, fingerprint()))),
+    count: attributes.pipe(Option.flatMap((found) => numberAt(found, suppressedCount()))),
   });
 };

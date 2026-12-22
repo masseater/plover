@@ -5,7 +5,7 @@ import { defineMessages } from "./catalog.ts";
 import type { Checked } from "./catalog.ts";
 import { PSEUDO_LOCALE, setBrowserLocale } from "./locale.ts";
 import type { Bcp47Locale, OrdinalCategories, PluralCategories, ShownLocale } from "./locale.ts";
-import { msg } from "./message.ts";
+import { ordinalMessage, pluralMessage, selectMessage } from "./message.ts";
 import type { Arg } from "./message.ts";
 import { PSEUDO_OPEN } from "./pseudo.ts";
 
@@ -16,9 +16,9 @@ const messages = defineMessages({
   messages: {
     greeting: { en: "Hello, {$name}", ja: "こんにちは、{$name}さん", ar: "مرحبا {$name}" },
     items: {
-      en: msg.plural("count", { one: "{$count} item", other: "{$count} items" }),
-      ja: msg.plural("count", { other: "{$count} 件" }),
-      ar: msg.plural("count", {
+      en: pluralMessage("count", { one: "{$count} item", other: "{$count} items" }),
+      ja: pluralMessage("count", { other: "{$count} 件" }),
+      ar: pluralMessage("count", {
         zero: "لا شيء",
         one: "عنصر",
         two: "عنصران",
@@ -28,19 +28,19 @@ const messages = defineMessages({
       }),
     },
     place: {
-      en: msg.ordinal("rank", {
+      en: ordinalMessage("rank", {
         one: "{$rank}st",
         two: "{$rank}nd",
         few: "{$rank}rd",
         other: "{$rank}th",
       }),
-      ja: msg.ordinal("rank", { other: "{$rank} 位" }),
-      ar: msg.ordinal("rank", { other: "{$rank}" }),
+      ja: ordinalMessage("rank", { other: "{$rank} 位" }),
+      ar: ordinalMessage("rank", { other: "{$rank}" }),
     },
     pronoun: {
-      en: msg.select("kind", { person: "they", other: "it" }),
-      ja: msg.select("kind", { person: "その人", other: "それ" }),
-      ar: msg.select("kind", { person: "هم", other: "هو" }),
+      en: selectMessage("kind", { person: "they", other: "it" }),
+      ja: selectMessage("kind", { person: "その人", other: "それ" }),
+      ar: selectMessage("kind", { person: "هم", other: "هو" }),
     },
     terms: {
       en: "By reading on you accept the {#terms}terms of {$site}{/terms}.",
@@ -163,7 +163,11 @@ test("a catalog that leaves out a locale, a placeholder or a plural category doe
   type Plural = Checked<
     "en",
     "en",
-    { readonly count: { readonly en: ReturnType<typeof msg.plural<"n", { readonly other: "x" }>> } }
+    {
+      readonly count: {
+        readonly en: ReturnType<typeof pluralMessage<"n", { readonly other: "x" }>>;
+      };
+    }
   >;
 
   expectTypeOf<Plural["count"]["en"]>().toEqualTypeOf<

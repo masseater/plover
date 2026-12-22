@@ -1,6 +1,5 @@
 import { verbatim } from "@r_masseater/plover";
 import { NativeSelect, SelectOption, Text } from "@r_masseater/plover/ui";
-import type { HtmlElement } from "@r_masseater/plover/ui";
 import { Array as Arr, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
@@ -16,7 +15,7 @@ export const ModelField = <Msg>({
   html: Html.H<Msg>;
   model: string;
   onChange: (model: string) => Msg;
-}>): HtmlElement<Msg, "select"> =>
+}>): ReturnType<Html.H<Msg>["select"]["attr"]> =>
   Text(NativeSelect(html, { label: messages.text("model") }), { mono: true })
     .value(model)
     .on("change", ({ value }) => onChange(value))

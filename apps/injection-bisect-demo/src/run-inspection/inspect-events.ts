@@ -1,14 +1,17 @@
 import { ProbeListener, detect, sentencesOf } from "@r_masseater/injection-bisect";
 import type {
   InjectionJudge,
-  ProbeEvent,
-  Unreadable,
   openRouterPerRequest,
   withApiKey,
 } from "@r_masseater/injection-bisect";
 import { Cause, Clock, Effect, Queue, Stream } from "effect";
+import type { Context } from "effect";
 
 import type { InspectEvent } from "#/inspection/index.ts";
+
+type ProbeEvent = Parameters<Context.Service.Shape<typeof ProbeListener>>[0];
+
+type Unreadable = NonNullable<Parameters<typeof detect>[1]["unreadable"]>[number];
 
 /** @hime5 injection-bisect-demo.inspect-events.finished */
 type Finished =

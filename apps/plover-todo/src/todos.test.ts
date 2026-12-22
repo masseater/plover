@@ -1,7 +1,7 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { serverPageHeaders } from "@r_masseater/workers-otel/security-headers";
 import { clearTelemetry, waitForLogs, waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
-import type { ReceivedSpan } from "@r_masseater/workers-otel/vitest-otlp";
+import type { receivedSpans } from "@r_masseater/workers-otel/vitest-otlp";
 import {
   Array as Arr,
   Duration,
@@ -21,6 +21,8 @@ import type { Page, Browser } from "playwright-core";
 import { expect, test } from "vite-plus/test";
 
 import { TodoStore } from "./todo-store.ts";
+
+type ReceivedSpan = Effect.Success<typeof receivedSpans>[number];
 
 const { appRoot, built, withMiniflare, withTracedMiniflare, withBrowser } = ploverTodo;
 

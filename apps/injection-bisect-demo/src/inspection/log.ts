@@ -1,6 +1,4 @@
-import type { Detection, Region } from "@r_masseater/injection-bisect";
 import { cutoffFor, outcomeOf } from "@r_masseater/injection-bisect";
-import type { LocalizedText } from "@r_masseater/plover";
 import { verbatim } from "@r_masseater/plover";
 import { Array as Arr, String as Str, pipe } from "effect";
 
@@ -8,6 +6,15 @@ import { messages } from "#/config/index.ts";
 
 import type { InspectEvent } from "./event.ts";
 import { count, dollars, millis, percent } from "./format.ts";
+
+type Region = Extract<
+  Parameters<typeof outcomeOf>[0],
+  { readonly status: "injected" }
+>["regions"][number];
+
+type Detection = Parameters<typeof outcomeOf>[0];
+
+type LocalizedText = ReturnType<typeof verbatim>;
 
 /**
  * @hime5 injection-bisect-demo.log.log-line

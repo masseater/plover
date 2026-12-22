@@ -162,5 +162,8 @@ const DEFAULT_HUE = 260;
 export const themeFromSeed = (seed: Seed): Theme<never, never> =>
   defineTheme({ colorScheme: "light dark", ...palettesFromSeed(seed) });
 
+/** @hime5 plover.seed.default-theme */
+const DEFAULT_THEME: Theme<never, never> = themeFromSeed({ primaryHue: DEFAULT_HUE });
+
 /** @stability experimental */
-export const defaultTheme: Theme<never, never> = themeFromSeed({ primaryHue: DEFAULT_HUE });
+export const defaultTheme = (): typeof DEFAULT_THEME => DEFAULT_THEME;

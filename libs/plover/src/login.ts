@@ -1,6 +1,6 @@
 /** @stability experimental */
 export {
-  ButtonAction,
+  buttonActionSchema,
   LoginButton,
   MagicLinkLogin,
 } from "@r_masseater/plover-worker/sign-in/index.ts";

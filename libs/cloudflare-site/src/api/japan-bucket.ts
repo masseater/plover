@@ -3,7 +3,7 @@ import { Bucket as R2Bucket } from "@alchemy.run/cloudflare/R2";
 import { RemovalPolicy } from "alchemy";
 import { Effect, Option } from "effect";
 
-import { JAPAN_BUCKET_HINT } from "#/config/index.ts";
+import { japanBucketHint } from "#/config/index.ts";
 
 /** @hime5 cloudflare-site.japan-bucket.props */
 export interface JapanBucketProps {
@@ -27,7 +27,7 @@ export const japanBucket = Effect.fn(function* japanBucket(
 ) {
   return yield* R2Bucket(`${id}Japan`, {
     name: japanBucketName(name),
-    locationHint: JAPAN_BUCKET_HINT,
+    locationHint: japanBucketHint(),
     ...rulesOf(lifecycleRules),
   }).pipe(RemovalPolicy.protect());
 });

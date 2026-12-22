@@ -18,6 +18,9 @@ export type DiagramBox = Readonly<{ x: number; y: number; width: number; height:
 export const DiagramStates = { ok: "ok", failed: "failed" } as const;
 
 /** @stability experimental */
+export const diagramStates = (): typeof DiagramStates => DiagramStates;
+
+/** @stability experimental */
 export type DiagramState = (typeof DiagramStates)[keyof typeof DiagramStates];
 
 const placed = (box: DiagramBox): string =>

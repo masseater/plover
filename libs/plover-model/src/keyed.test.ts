@@ -1,9 +1,9 @@
 import { Schema } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { Access } from "./access.ts";
-import { Command } from "./command.ts";
-import { Query } from "./query.ts";
+import { publicAccess } from "./access.ts";
+import { commandService } from "./command.ts";
+import { queryService } from "./query.ts";
 
 /** @hime5 plover.keyed.test.unkeyed */
 interface Unkeyed {
@@ -11,22 +11,22 @@ interface Unkeyed {
 }
 
 test("a query made outside a class declaration has no key to derive and says how to declare it", () => {
-  const make = Query.Service<Unkeyed>();
+  const make = queryService<Unkeyed>();
 
-  expect(() => make({ access: Access.public, success: Schema.String, staleTime: 0 })).toThrow(
-    /Query\.Service has no key[\s\S]*plover's Vite plugin/u,
+  expect(() => make({ access: publicAccess(), success: Schema.String, staleTime: 0 })).toThrow(
+    /queryService has no key[\s\S]*plover's Vite plugin/u,
   );
 });
 
 test("a command made outside a class declaration says the same", () => {
-  const make = Command.Service<Unkeyed>();
+  const make = commandService<Unkeyed>();
 
   expect(() =>
     make({
       impact: "reversible",
       invalidates: () => [],
-      access: Access.public,
+      access: publicAccess(),
       success: Schema.String,
     }),
-  ).toThrow("Command.Service has no key");
+  ).toThrow("commandService has no key");
 });

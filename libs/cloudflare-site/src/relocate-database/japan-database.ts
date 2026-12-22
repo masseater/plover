@@ -2,7 +2,7 @@ import { Database as D1DatabaseResource } from "@alchemy.run/cloudflare/D1";
 import { RemovalPolicy } from "alchemy";
 import { Effect, Option } from "effect";
 
-import { JAPAN_DATABASE_HINT } from "#/config/index.ts";
+import { japanDatabaseHint } from "#/config/index.ts";
 
 /** @hime5 cloudflare-site.japan-database.props */
 export interface JapanDatabaseProps {
@@ -19,7 +19,7 @@ export const japanDatabase = Effect.fn(function* japanDatabase(
 ) {
   return yield* D1DatabaseResource(`${id}Japan`, {
     ...named(name, "-japan"),
-    primaryLocationHint: JAPAN_DATABASE_HINT,
+    primaryLocationHint: japanDatabaseHint(),
     migrations,
   }).pipe(RemovalPolicy.protect());
 });

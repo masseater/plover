@@ -1,11 +1,13 @@
-import type { AnalyticsEngineDataPoint } from "@r_masseater/workers-otel/analytics-engine";
-import { TRACE_VERIFY_HEADER } from "@r_masseater/workers-otel/workers-tracing/effect";
-import type { WideEvent } from "@r_masseater/workers-otel/workers-tracing/effect";
+import type { toAnalyticsDataPoint } from "@r_masseater/workers-otel/analytics-engine";
+import type { formatWideEvent } from "@r_masseater/workers-otel/workers-tracing/effect";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { expect, test } from "vite-plus/test";
 
 import { sampledFetch } from "./request-metrics.ts";
+
+type AnalyticsEngineDataPoint = ReturnType<typeof toAnalyticsDataPoint>;
+type WideEvent = ReturnType<typeof formatWideEvent>;
 
 /** @hime5 plover.request-metrics.test.http-ok */
 const HTTP_OK = 200;
@@ -121,7 +123,7 @@ const runForcedRequests = (
       runWith(
         tracedOk,
         new Request("https://masseater.dev/_speculation-rules", {
-          headers: { [TRACE_VERIFY_HEADER]: "verify-123" },
+          headers: { "x-trace-verify": "verify-123" },
         }),
       ),
     );

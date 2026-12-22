@@ -1,4 +1,4 @@
-import type { ColorScheme } from "@r_masseater/plover-theme";
+import type { ColorScheme } from "@r_masseater/plover-theme/index.ts";
 import { Array as Arr, Option, Predicate, Record as Rec, Result, Schema, pipe } from "effect";
 import type { Route } from "effect/ui";
 

@@ -2,7 +2,7 @@ import { confirmed } from "@r_masseater/plover-model/confirmation.ts";
 import type { Confirmed } from "@r_masseater/plover-model/confirmation.ts";
 import { defineMessages } from "@r_masseater/plover-model/i18n/index.ts";
 import type { LocalizedText } from "@r_masseater/plover-model/i18n/index.ts";
-import { Tone } from "@r_masseater/plover-theme";
+import { tones } from "@r_masseater/plover-theme/index.ts";
 import { Option, Predicate } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -47,7 +47,7 @@ export const ConfirmDialog = <Msg>(
     view: (dialog) => {
       const cancel = dialog.close(Button(html, { variant: "outline" }));
       const confirm = Button(html, {
-        tone: Tone.destructive,
+        tone: tones().destructive,
         onPress: options.onConfirm(confirmed),
       });
       const actions = Cluster(html.div, { gap: "sm", justify: "end" }).children(

@@ -51,12 +51,14 @@ The database goes into the `env` of the website, as the stack skill shows.
 ```ts no-check
 import type { D1Database } from "@cloudflare/workers-types";
 import { drizzleD1Layer } from "@r_masseater/plover/d1";
-import type { D1Drizzle } from "@r_masseater/plover/d1";
+import type { d1Outbox } from "@r_masseater/plover/d1";
 import { Context, Effect, Layer } from "effect";
 
 import { env } from "#/env/index.server.ts";
 
-export class NotesDb extends Context.Service<NotesDb, D1Drizzle>()("notes/NotesDb") {}
+export class NotesDb extends Context.Service<NotesDb, Parameters<typeof d1Outbox>[0]>()(
+  "notes/NotesDb",
+) {}
 
 export const NotesDbLive = Layer.unwrap(Effect.sync(() => drizzleD1Layer(NotesDb, env.DB, {})));
 ```
@@ -96,7 +98,7 @@ export const publish = (id: number, title: string) =>
 
 ## Keep each person's rows apart
 
-A table whose rows belong to a person is reached through `scopedD1Layer` instead of `drizzleD1Layer`. Its `within(run)` hands `run` the database together with `subject`, the email of the person the service's access policy admitted or `owner`. Outside a service behind `Access.authenticated`, `Access.owner` or `Access.policy`, `within` is a defect, so a public query cannot read those rows. Filter and stamp every row with `subject`.
+A table whose rows belong to a person is reached through `scopedD1Layer` instead of `drizzleD1Layer`. Its `within(run)` hands `run` the database together with `subject`, the email of the person the service's access policy admitted or `owner`. Outside a service behind `signedInAccess()`, `ownerAccess()` or `accessPolicy`, `within` is a defect, so a public query cannot read those rows. Filter and stamp every row with `subject`.
 
 `scopedD1Layer` takes `lifecycle`, and the type check fails without it. `exportData` returns everything the app keeps about the subject, `eraseData` deletes it, and `purgeAfterDays` is how long a request to be forgotten waits before the purge. The service then gives `exportUserData`, `requestErasure`, which refuses every later `within` of that subject, and `purgeDue`, which erases each subject whose wait is over and writes a receipt that holds only a digest of the subject. Call `purgeDue` from a cron task.
 
@@ -118,15 +120,15 @@ const mine = (yield * NotesDb).within(({ db, subject }) =>
 );
 ```
 
-The same layer writes the audit entry of every command to `plover_audit_log`, which triggers keep append-only. Re-export `ploverAuditLog`, `ploverErasures` and `ploverDeletionReceipts` from a `*.table.ts` file, add the two triggers of plover's own migration to the migration drizzle-kit writes, and read the entries with SQL; nothing in the app updates or deletes them.
+The same layer writes the audit entry of every command to `plover_audit_log`, which triggers keep append-only. Export them from a `*.table.ts` file with `export const { ploverAuditLog, ploverErasures, ploverDeletionReceipts } = ploverTables();`, add the two triggers of plover's own migration to the migration drizzle-kit writes, and read the entries with SQL; nothing in the app updates or deletes them.
 
 ## Keep a multi-step flow in order
 
-`advanceFlow(scope)({ flow, from, to })` moves the subject from one step to the next in one statement and fails with `FlowOutOfOrder` when the subject is not at `from`, so a request cannot skip or repeat a step. Step 0 is a flow not started, and `flowStep(scope)(flow)` reads the current step. Re-export `ploverFlowSteps` from a `*.table.ts` file so that drizzle-kit writes its table.
+`advanceFlow(scope)({ flow, from, to })` moves the subject from one step to the next in one statement and fails with `FlowOutOfOrder` when the subject is not at `from`, so a request cannot skip or repeat a step. Step 0 is a flow not started, and `flowStep(scope)(flow)` reads the current step. Export `ploverFlowSteps` of `ploverTables()` from a `*.table.ts` file so that drizzle-kit writes its table.
 
 ## Send queue messages with the writes that cause them
 
-`d1Outbox(drizzle, topic, schema)` gives `put(messages)`, an insert to pass to `atomically` with the writes, so the messages exist exactly when the writes do, and `drain(queue)`, which sends the oldest hundred to the queue and deletes them. Call `drain` through `waitUntil` after the request and again from a cron task, so a failed send is retried. Re-export `ploverOutbox` from a `*.table.ts` file so that drizzle-kit writes its table.
+`d1Outbox(drizzle, topic, schema)` gives `put(messages)`, an insert to pass to `atomically` with the writes, so the messages exist exactly when the writes do, and `drain(queue)`, which sends the oldest hundred to the queue and deletes them. Call `drain` through `waitUntil` after the request and again from a cron task, so a failed send is retried. Export `ploverOutbox` of `ploverTables()` from a `*.table.ts` file so that drizzle-kit writes its table.
 
 ## Test it
 

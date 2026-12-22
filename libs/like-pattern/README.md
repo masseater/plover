@@ -25,7 +25,7 @@ import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 export const notes = sqliteTable("notes", {
   id: text("id").primaryKey(),
   body: text("body").notNull(),
-  ...searchKeyColumns,
+  ...searchKeyColumns(),
 });
 
 const row = (id: string, body: string) => ({ id, body, searchKey: searchKeyOf(body) });

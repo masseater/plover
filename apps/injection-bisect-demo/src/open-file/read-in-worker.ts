@@ -1,9 +1,12 @@
-import type { Document, ReadInput } from "@r_masseater/injection-bisect";
+import type { readDocument } from "@r_masseater/injection-bisect";
 import { Array as Arr, Effect, Record as Rec, Schema, pipe } from "effect";
 
 import type { Read } from "./open-document.ts";
 import { ReadReplySchema } from "./read-message.ts";
 import type { ReadReply } from "./read-message.ts";
+
+type Document = Effect.Success<ReturnType<typeof readDocument>>;
+type ReadInput = Parameters<typeof readDocument>[0];
 
 /** @hime5 injection-bisect-demo.read-in-worker.workers */
 const workers = import.meta.glob<string>("./read-worker.ts", {

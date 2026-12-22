@@ -1,4 +1,3 @@
-import type { HtmlElement } from "@r_masseater/plover/ui";
 import { Stack } from "@r_masseater/plover/ui";
 import { Option, pipe } from "effect";
 import type { Html } from "effect/ui/html";
@@ -13,7 +12,9 @@ import { TraceView } from "./trace-view.ts";
 const runSection = ({
   html,
   run,
-}: Readonly<{ html: Html.H<InspectMsg>; run: RunState }>): HtmlElement<InspectMsg, "section"> => {
+}: Readonly<{ html: Html.H<InspectMsg>; run: RunState }>): ReturnType<
+  Html.H<InspectMsg>["section"]["attr"]
+> => {
   const trace = traceOf(run.events);
   return Stack(html.section, { gap: "xl" }).children(
     RunSummary({ html, text: run.text, model: run.model, trace }),
@@ -29,7 +30,7 @@ export const RunView = ({
 }: Readonly<{
   html: Html.H<InspectMsg>;
   run: Option.Option<RunState>;
-}>): readonly HtmlElement<InspectMsg, "section">[] =>
+}>): readonly ReturnType<Html.H<InspectMsg>["section"]["attr"]>[] =>
   pipe(
     run,
     Option.map((started) => runSection({ html, run: started })),
