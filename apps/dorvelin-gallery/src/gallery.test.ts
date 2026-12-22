@@ -341,10 +341,15 @@ const confirmsAnywhere = Effect.gen(function* confirmsAnywhere() {
   const page = yield* staged("notices");
   yield* Effect.promise(() => page.locator("button", { hasText: "Remove" }).first().click());
   yield* Effect.promise(() => page.getByRole("alertdialog").waitFor());
+  const alone = yield* acted(page, [{ part: "Remove the note?", value: true }]);
+  yield* told(page, "answers", [true]);
   const answered = yield* acted(page, [{ part: "Remove the note?", value: true }]);
   yield* Effect.promise(() => page.getByText("remove true").waitFor());
 
-  expect(answered.ok).toBe(true);
+  expect([alone.steps, answered.ok]).toMatchObject([
+    [{ outcome: "needs-person", reason: "Remove the note?" }],
+    true,
+  ]);
 });
 
 /** @hime5 dorvelin-gallery.agent.follows-toasts */
@@ -371,7 +376,7 @@ const LAWS = {
   "checks values between steps": checksMidway,
   "searches options and rejects closed ones": searchesOptions,
   "tells a person from an agent in the records": tellsWho,
-  "answers a question asked from anywhere": confirmsAnywhere,
+  "answers a destructive question only with a person": confirmsAnywhere,
   "follows a toast through its promise": followsToasts,
 } as const;
 

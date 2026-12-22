@@ -5,7 +5,7 @@ import { Dialog as KitDialog } from "effect/ui/kit";
 
 import { clicked } from "#/describe-choices/index.ts";
 import { describePart, performs } from "#/describe-part/index.ts";
-import { flag } from "#/flag.ts";
+import { flag, only } from "#/flag.ts";
 
 import { AnswerQuestion } from "./answer-question.ts";
 import { AskedQuestion, Confirmer } from "./confirmer.ts";
@@ -32,6 +32,11 @@ const questions = pipe(
 
 /** @hime5 dorvelin.confirm.listening */
 const LISTENING = [Subscription.make("DorvelinQuestions", questions)];
+
+const askedOfPerson = ({
+  destructive = false,
+  title,
+}: typeof AskedQuestion.Type): string | undefined => only(destructive, title);
 
 /** @hime5 dorvelin.confirm.headless */
 const Headless = Html.component({
@@ -66,7 +71,9 @@ const Headless = Html.component({
       parts: (dialog) => ({
         ...dialog,
         question,
-        popup: part.part(dialog.popup, (element) => element.attr("role", "alertdialog")),
+        popup: part.part(dialog.popup, (element) =>
+          element.attrs({ role: "alertdialog", "data-agent-confirm": askedOfPerson(question) }),
+        ),
         confirm: part.part("button", (element) =>
           element
             .attrs({
