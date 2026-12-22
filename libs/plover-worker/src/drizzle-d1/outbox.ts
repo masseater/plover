@@ -3,7 +3,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import { Array as Arr, Effect, Schema, pipe } from "effect";
 
-import type { Batched, D1Drizzle } from "./drizzle-d1.ts";
+import type { Batched, D1Drizzle } from "./connection.ts";
 import { ploverOutbox } from "./plover.table.ts";
 
 /** @hime5 plover.drizzle-d1.nothing */

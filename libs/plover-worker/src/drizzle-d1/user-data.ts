@@ -6,7 +6,7 @@ import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import { Array as Arr, Clock, Duration, Effect, Schema } from "effect";
 import { Hex } from "effect/encoding";
 
-import type { D1Drizzle } from "./drizzle-d1.ts";
+import type { D1Drizzle } from "./connection.ts";
 import { ploverAuditLog, ploverDeletionReceipts, ploverErasures } from "./plover.table.ts";
 import { AuthorizedSubject } from "./subject.ts";
 import type { Authorized, Within } from "./subject.ts";

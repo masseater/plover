@@ -103,15 +103,13 @@ allowBuilds:
 permissions:
   "@r_masseater/cloudflare-site":
     skills: true
-  "@r_masseater/d1-test":
-    skills: true
   "@r_masseater/dorvelin":
     skills: true
   "@r_masseater/glossary":
     skills: true
   "@r_masseater/injection-bisect":
     skills: true
-  "@r_masseater/like-pattern":
+  "@r_masseater/kelvorin":
     skills: true
   "@r_masseater/og-card":
     skills: true
@@ -122,6 +120,8 @@ permissions:
   "@r_masseater/plover":
     skills: true
   "@r_masseater/quinvaro":
+    skills: true
+  "@r_masseater/tarnivel":
     skills: true
   "@r_masseater/vite-plus-adopt":
     skills: true

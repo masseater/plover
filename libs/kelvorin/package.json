@@ -1,0 +1,81 @@
+{
+  "name": "@r_masseater/kelvorin",
+  "version": "0.1.0",
+  "description": "Real Cloudflare D1 and R2 from Miniflare, and the startup of bundled Workers, for tests.",
+  "keywords": [
+    "alchemy",
+    "cloudflare",
+    "d1",
+    "miniflare",
+    "r2",
+    "tanstack-intent",
+    "testing",
+    "vitest",
+    "workers"
+  ],
+  "homepage": "https://github.com/masseater/plover/tree/main/libs/kelvorin#readme",
+  "bugs": {
+    "url": "https://github.com/masseater/plover/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/masseater/plover.git",
+    "directory": "libs/kelvorin"
+  },
+  "files": [
+    "LICENSE",
+    "dist",
+    "skills"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./startup": "./src/start-worker/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.mjs",
+      "./startup": "./dist/startup.mjs"
+    },
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@r_masseater/workers-otel": "catalog:"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:stack",
+    "@cloudflare/workers-types": "catalog:",
+    "@effect/platform-node-shared": "catalog:",
+    "@effect/vitest": "catalog:",
+    "effect": "catalog:stack",
+    "miniflare": "catalog:",
+    "publint": "catalog:",
+    "typescript": "catalog:stack",
+    "vite-plus": "catalog:stack"
+  },
+  "peerDependencies": {
+    "@alchemy.run/cloudflare": "^2.0.0-beta.88",
+    "@cloudflare/workers-types": ">=5.20261214.1",
+    "@effect/platform-node-shared": "^4.2.1",
+    "effect": "^4.2.1",
+    "miniflare": ">=5.20261210.1",
+    "vite-plus": "^1.11.1"
+  },
+  "peerDependenciesMeta": {
+    "@alchemy.run/cloudflare": {
+      "optional": true
+    },
+    "@cloudflare/workers-types": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=26.13.1"
+  }
+}

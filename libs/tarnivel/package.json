@@ -1,0 +1,78 @@
+{
+  "name": "@r_masseater/tarnivel",
+  "version": "0.1.0",
+  "description": "Drizzle on Cloudflare D1 as Effects, with atomic writes and LIKE searches that match literally.",
+  "keywords": [
+    "cloudflare",
+    "d1",
+    "drizzle",
+    "effect",
+    "like",
+    "search",
+    "sqlite",
+    "tanstack-intent"
+  ],
+  "homepage": "https://github.com/masseater/plover/tree/main/libs/tarnivel#readme",
+  "bugs": {
+    "url": "https://github.com/masseater/plover/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/masseater/plover.git",
+    "directory": "libs/tarnivel"
+  },
+  "files": [
+    "LICENSE",
+    "dist",
+    "skills"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/connect-drizzle/index.ts",
+    "./column": "./src/search-key/index.ts",
+    "./like": "./src/build-pattern/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.mjs",
+      "./column": "./dist/column.mjs",
+      "./like": "./dist/like.mjs"
+    },
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "@effect/sql-d1": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@r_masseater/kelvorin": "workspace:*",
+    "drizzle-orm": "catalog:stack",
+    "effect": "catalog:stack",
+    "publint": "catalog:",
+    "typescript": "catalog:stack",
+    "vite-plus": "catalog:stack"
+  },
+  "peerDependencies": {
+    "@cloudflare/workers-types": ">=5.20261214.1",
+    "@effect/sql-d1": "^4.2.1",
+    "drizzle-orm": ">=1.0.0-rc.5-ab785fc",
+    "effect": "^4.2.1"
+  },
+  "peerDependenciesMeta": {
+    "@cloudflare/workers-types": {
+      "optional": true
+    },
+    "@effect/sql-d1": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=26.13.1"
+  }
+}

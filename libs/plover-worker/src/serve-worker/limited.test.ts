@@ -1,4 +1,4 @@
-import { makeD1 } from "@r_masseater/d1-test";
+import { makeD1 } from "@r_masseater/kelvorin";
 import { publicAccess, AuthorizedPrincipal, Principals } from "@r_masseater/plover-model/access.ts";
 import { LimitExceeded } from "@r_masseater/plover-model/limit-errors.ts";
 import { Array as Arr, Context, Effect, Exit, Layer, Option } from "effect";

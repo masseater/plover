@@ -6,6 +6,34 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## The D1 connection and the Worker startup test have their own packages
+
+`drizzleD1Layer` and `withDrizzleD1` moved from `@r_masseater/plover/d1` to `@r_masseater/tarnivel`, and the entry `@r_masseater/plover/worker-startup` moved to `@r_masseater/kelvorin/startup`. Neither package needs plover, so a workspace that used plover only for them drops it. `@r_masseater/like-pattern` is now `@r_masseater/tarnivel/like` and `@r_masseater/tarnivel/column`, and `@r_masseater/d1-test` is now `@r_masseater/kelvorin`. `scopedD1Layer`, `d1Outbox`, `advanceFlow`, `flowStep` and `ploverTables` stay in `@r_masseater/plover/d1`.
+
+Old form:
+
+```ts no-check
+import { makeD1 } from "@r_masseater/d1-test";
+import { containingPattern } from "@r_masseater/like-pattern";
+import { drizzleD1Layer, scopedD1Layer } from "@r_masseater/plover/d1";
+import { workerStarts } from "@r_masseater/plover/worker-startup";
+```
+
+New form:
+
+```ts no-check
+import { makeD1 } from "@r_masseater/kelvorin";
+import { workerStarts } from "@r_masseater/kelvorin/startup";
+import { scopedD1Layer } from "@r_masseater/plover/d1";
+import { drizzleD1Layer } from "@r_masseater/tarnivel";
+import { containingPattern } from "@r_masseater/tarnivel/like";
+```
+
+1. Add `@r_masseater/tarnivel` with `@effect/sql-d1` where code connects to D1 or searches with `LIKE`, and `@r_masseater/kelvorin` with `miniflare` to the dev dependencies where tests use D1, R2 or `workerStarts`. A startup test also needs `@alchemy.run/cloudflare`.
+2. Remove `@r_masseater/like-pattern` and `@r_masseater/d1-test`, and replace their names under `permissions` in `pnpm-workspace.yaml`.
+
+Find the old form with `grep -rnE "drizzleD1Layer|withDrizzleD1|worker-startup|d1-test|like-pattern"`.
+
 ## The entries export only functions, Effects and Layers
 
 `@r_masseater/plover`, `@r_masseater/cloudflare-site`, `@r_masseater/og-card`, `@r_masseater/d1-test` and `@r_masseater/like-pattern` no longer export types, constants, Schemas or error classes. A function returns each value that apps need, and an app derives a type from the function that takes or returns it.

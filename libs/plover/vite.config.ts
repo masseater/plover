@@ -17,6 +17,7 @@ export default defineConfig({
         "@fontsource/shippori-mincho-b1",
         "@fontsource/zen-kaku-gothic-new",
         "@r_masseater/dorvelin",
+        "@r_masseater/tarnivel",
       ],
     },
     dependencies: {

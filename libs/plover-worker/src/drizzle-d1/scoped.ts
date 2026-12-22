@@ -1,13 +1,12 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { AuditSink } from "@r_masseater/plover-model/compliance/index.ts";
+import { drizzleD1Layer } from "@r_masseater/tarnivel";
 import type { AnyRelations, EmptyRelations } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import type { EffectDrizzleSQLiteD1Config } from "drizzle-orm/effect-d1";
-import { Effect, Layer } from "effect";
-import type { Context } from "effect";
+import { Context, Effect, Layer } from "effect";
 
-import { d1LayerOf } from "./drizzle-d1.ts";
-import type { D1Drizzle } from "./drizzle-d1.ts";
+import type { D1Drizzle } from "./connection.ts";
 import { currentSubject } from "./subject.ts";
 import type { Within } from "./subject.ts";
 import { d1AuditSink, erasurePending, erasureRequested, purgedDue } from "./user-data.ts";
@@ -55,6 +54,11 @@ export const scopedD1Layer = <Identifier, Relations extends AnyRelations = Empty
   service: Context.Key<Identifier, ScopedD1<Relations>>,
   { binding, config, lifecycle }: ScopedD1Options<Relations>,
 ): Layer.Layer<Identifier> => {
-  const layerOf = d1LayerOf(binding, config);
-  return Layer.mergeAll(layerOf(service, scopedOf(lifecycle)), layerOf(AuditSink, d1AuditSink));
+  class Connection extends Context.Service<Connection, D1Drizzle<Relations>>()(
+    "@r_masseater/plover-worker/drizzle-d1/scoped/Connection",
+  ) {}
+  const scoped = Connection.pipe(Effect.map(scopedOf(lifecycle)));
+  const auditSink = Connection.pipe(Effect.map((drizzle) => d1AuditSink(drizzle)));
+  const layers = Layer.mergeAll(Layer.effect(service, scoped), Layer.effect(AuditSink, auditSink));
+  return layers.pipe(Layer.provide(drizzleD1Layer(Connection, binding, config)));
 };

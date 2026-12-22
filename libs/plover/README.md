@@ -10,7 +10,7 @@ plover is based in spirit on [Void](https://void.cloud), the full-stack framewor
 vp add @r_masseater/plover effect alchemy @alchemy.run/cloudflare @effect/platform-node
 ```
 
-Add `drizzle-orm` when the app stores data in D1, and `miniflare` and `playwright-core` for the tests of the testing skill.
+Add `@r_masseater/tarnivel`, `@effect/sql-d1` and `drizzle-orm` when the app stores data in D1, and `@r_masseater/kelvorin`, `miniflare` and `playwright-core` for the tests of the testing skill.
 
 ## Core Concepts
 
