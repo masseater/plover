@@ -17,13 +17,13 @@ import type { BrowserContext, Locator, Page } from "playwright-core";
 import { build } from "vite-plus";
 import { expect } from "vite-plus/test";
 
-import { ASKS, OPENED, TYPED, UNASKED } from "#/asks.test.fixture.ts";
-import type { AskedStep } from "#/asks.test.fixture.ts";
-import { BEHAVIORS } from "#/gallery/behaviors.ts";
-import { PRESSES, PULLS } from "#/gestures.test.fixture.ts";
-import type { Pull } from "#/gestures.test.fixture.ts";
-import { SCENES } from "#/scenes.ts";
-import { WALKS } from "#/walks.test.fixture.ts";
+import { ASKS, OPENED, TYPED, UNASKED } from "./asks.test.fixture.ts";
+import type { AskedStep } from "./asks.test.fixture.ts";
+import { BEHAVIORS } from "./gallery/behaviors.ts";
+import { PRESSES, PULLS } from "./gestures.test.fixture.ts";
+import type { Pull } from "./gestures.test.fixture.ts";
+import { SCENES } from "./scenes.ts";
+import { WALKS } from "./walks.test.fixture.ts";
 
 /** @hime5 dorvelin-gallery.root */
 const ROOT = new URL("../", import.meta.url).pathname;
@@ -390,7 +390,7 @@ const Corners = Schema.Struct({
 /** @hime5 dorvelin-gallery.decode-corners */
 const decodeCorners = Schema.decodeUnknownEffect(Corners);
 
-/** @hime5 dorvelin-gallery.half */
+/** @hime5 dorvelin-gallery.halfway */
 const HALF = 0.5;
 
 const centreOf = (held: Locator): Effect.Effect<{ readonly x: number; readonly y: number }> =>

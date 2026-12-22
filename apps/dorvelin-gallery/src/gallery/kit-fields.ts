@@ -7,11 +7,11 @@ import {
   Progress,
   TimeField,
 } from "@r_masseater/dorvelin";
-import { Array as Arr, DateTime, pipe } from "effect";
+import { DateTime } from "effect";
 import type { TimeOfDay } from "effect/ui/kit";
 
 import { stateless } from "#/flag.ts";
-import { drawnMonth } from "#/gallery/month.ts";
+import { drawnMonths } from "#/gallery/month.ts";
 import { scene, unheard } from "#/scene.ts";
 
 const noDay = (): DateTime.Utc | null => stateless();
@@ -75,11 +75,8 @@ const datePicker = scene({
         RequestedMonth: ({ month }) => set({ month }),
       },
       view: (parts) => {
-        const months = pipe(
-          parts.months,
-          Arr.map((month) => drawnMonth(html, month)),
-        );
-        const root = parts.root(html.div.children(...months));
+        const months = drawnMonths(html, parts.months);
+        const root = parts.root(html.div.children(months));
         const popup = parts.popup(html.div.attr("aria-label", "Departure").children(root));
         return html.div.children(
           parts.input(html.input.attr("aria-label", "Departure")),

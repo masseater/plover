@@ -16,8 +16,28 @@ import { scene } from "#/scene.ts";
 /** @hime5 dorvelin-gallery.row-count */
 const ROWS = 1000;
 
-const gripOf = <Msg>(html: Html.H<Msg>, id: string): Built<Msg, "button"> =>
-  html.button.attr("aria-label", `Move ${id}`);
+interface Sorted<Element> {
+  readonly element: Element;
+  readonly id: string;
+}
+
+interface SortableParts<Msg> {
+  readonly item: (row: Sorted<Built<Msg, "li">>) => Built<Msg, "li">;
+  readonly handle: (grip: Sorted<Built<Msg, "button">>) => Built<Msg, "button">;
+}
+
+const sortableRows = <Msg>(
+  html: Html.H<Msg>,
+  { item, handle }: SortableParts<Msg>,
+  ids: readonly string[],
+): readonly Built<Msg, "li">[] =>
+  pipe(
+    ids,
+    Arr.map((id) => {
+      const grip = handle({ element: html.button.attr("aria-label", `Move ${id}`), id });
+      return item({ element: html.li.children(grip, id), id });
+    }),
+  );
 
 /** @hime5 dorvelin-gallery.sortable-list */
 const sortableList = scene({
@@ -32,13 +52,7 @@ const sortableList = scene({
         return set({ items: [...Arr.take(rest, to), ...Arr.fromOption(held), ...after] });
       },
       view: ({ list, item, handle, status }) => {
-        const rows = pipe(
-          items,
-          Arr.map((id) => {
-            const grip = handle({ element: gripOf(html, id), id });
-            return item({ element: html.li.children(grip, id), id });
-          }),
-        );
+        const rows = sortableRows(html, { item, handle }, items);
         return html.div.children(list(html.ul.children(...rows)), status(html.div));
       },
     }),
@@ -57,13 +71,7 @@ const sortableGroup = scene({
       },
       onEmit: ({ id, to }) => set({ moved: `${id} ${to.list} ${to.index}` }),
       view: ({ root, list, item, handle }) => {
-        const drawn = pipe(
-          ["a", "b"],
-          Arr.map((id) => {
-            const grip = handle({ element: gripOf(html, id), id });
-            return item({ element: html.li.children(grip, id), id });
-          }),
-        );
+        const drawn = sortableRows(html, { item, handle }, ["a", "b"]);
         const todo = html.ul.attr("aria-label", "To do").children(...drawn);
         const board = html.div.children(list({ element: todo, id: "todo" }));
         return html.div.children(root(board), html.output.children(moved));

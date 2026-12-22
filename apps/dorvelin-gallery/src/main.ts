@@ -55,7 +55,6 @@ const OFFER = {
   },
 };
 
-/** @hime5 dorvelin-gallery.scene-name */
 type SceneName = keyof typeof SCENES;
 
 const opened = (name: SceneName): Effect.Effect<void> => {

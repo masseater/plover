@@ -50,8 +50,6 @@
   "devDependencies": {
     "@effect/vitest": "catalog:",
     "effect": "catalog:stack",
-    "fast-check": "catalog:",
-    "happy-dom": "catalog:",
     "publint": "catalog:",
     "typescript": "catalog:stack",
     "vite-plus": "catalog:stack"

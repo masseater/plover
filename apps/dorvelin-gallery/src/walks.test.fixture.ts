@@ -1,5 +1,3 @@
-import { Record as Rec } from "effect";
-
 /** @hime5 dorvelin-gallery.walks.walk */
 export interface Walk {
   readonly focus: string;
@@ -8,8 +6,11 @@ export interface Walk {
   readonly expect: unknown;
 }
 
-/** @hime5 dorvelin-gallery.walks.panes */
-const PANES = { left: 35, right: 65 };
+/** @hime5 dorvelin-gallery.walks.left */
+const LEFT = 35;
+
+/** @hime5 dorvelin-gallery.walks.right */
+const RIGHT = 65;
 
 /** @hime5 dorvelin-gallery.walks.walks */
 export const WALKS: Readonly<Record<string, Walk>> = {
@@ -85,7 +86,7 @@ export const WALKS: Readonly<Record<string, Walk>> = {
     focus: "[role=separator]",
     keys: ["ArrowLeft"],
     part: "Panes",
-    expect: Rec.values(PANES),
+    expect: [LEFT, RIGHT],
   },
   searchSelect: {
     focus: "button",

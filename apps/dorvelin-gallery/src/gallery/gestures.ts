@@ -21,6 +21,7 @@ import {
 import type {
   Box,
   CellRange,
+  Drag,
   Link,
   Phase,
   SwipeSide,
@@ -67,17 +68,20 @@ const boxAfter = (box: typeof Box.Type, phase: typeof Phase.Type): Partial<Movin
   return { box };
 };
 
+const trackedBox = <Msg>(
+  after: (drag: typeof Drag.Type) => typeof Box.Type,
+  set: (patch: Partial<Moving>) => Msg,
+): Mount.Issued<Msg, never, HTMLElement, typeof Drag.Type> =>
+  pipe(
+    TrackMove({ step: 10 }),
+    Mount.map((drag) => set(boxAfter(after(drag), drag.phase))),
+  );
+
 /** @hime5 dorvelin-gallery.movable */
 const movable = scene({
   init: { box: placedBox(), from: placedBox() },
   view: (html, { box, from }, set) => {
-    const tracked = pipe(
-      TrackMove({ step: 10 }),
-      Mount.map((drag) => {
-        const next = movedBox(from, drag, BOARD);
-        return set(boxAfter(next, drag.phase));
-      }),
-    );
+    const tracked = trackedBox((drag) => movedBox(from, drag, BOARD), set);
     const card = html.button.attr("aria-label", "Card").style(placedAt(box)).onMount(tracked);
     return html.div.style(CANVAS).children(card);
   },
@@ -87,13 +91,9 @@ const movable = scene({
 const resizableBox = scene({
   init: { box: placedBox(), from: placedBox() },
   view: (html, { box, from }, set) => {
-    const tracked = pipe(
-      TrackMove({ step: 10 }),
-      Mount.map((drag) => {
-        const pull = { edge: "bottom-right", dx: drag.dx, dy: drag.dy } as const;
-        const next = resizedBox(from, pull, BOARD);
-        return set(boxAfter(next, drag.phase));
-      }),
+    const tracked = trackedBox(
+      ({ dx, dy }) => resizedBox(from, { edge: "bottom-right", dx, dy }, BOARD),
+      set,
     );
     const grip = html.button
       .attr("aria-label", "Resize from the bottom right")

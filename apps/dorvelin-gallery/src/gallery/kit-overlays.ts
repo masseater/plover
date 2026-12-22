@@ -9,6 +9,7 @@ import {
   Tooltip,
 } from "@r_masseater/dorvelin";
 import { Array as Arr, pipe } from "effect";
+import type { Html } from "effect/ui/html";
 import {
   DialogEvents,
   DrawerEvents,
@@ -17,6 +18,7 @@ import {
   PreviewCardEvents,
 } from "effect/ui/kit";
 
+import type { Built } from "#/gallery/built.ts";
 import { opening, scene, unheard } from "#/scene.ts";
 
 /** @hime5 dorvelin-gallery.dialog */
@@ -134,6 +136,20 @@ const picking = <Msg>(
   Picked: ({ value }) => set({ done: value, open: false }),
 });
 
+interface PopupParts<Msg> {
+  readonly positioner: (element: Built<Msg, "div">) => Built<Msg, "div">;
+  readonly popup: (element: Built<Msg, "div">) => Built<Msg, "div">;
+}
+
+const poppedUp = <Msg>(
+  html: Html.H<Msg>,
+  { positioner, popup }: PopupParts<Msg>,
+  items: readonly Built<Msg, "div">[],
+): Built<Msg, "div"> => {
+  const list = popup(html.div.children(...items));
+  return positioner(html.div.children(list));
+};
+
 /** @hime5 dorvelin-gallery.menu */
 const menu = scene({
   init: { open: false, done: "" },
@@ -150,11 +166,10 @@ const menu = scene({
             return parts.item({ element: html.div.children(label, keys), value });
           }),
         );
-        const popup = parts.popup(html.div.children(...items));
         return html.div.children(
           parts.trigger({ element: html.button.children("Actions") }),
           html.output.children(done),
-          parts.positioner(html.div.children(popup)),
+          poppedUp(html, parts, items),
         );
       },
     }),
@@ -173,11 +188,10 @@ const contextMenu = scene({
           ACTIONS,
           Arr.map(({ value, label }) => parts.item({ element: html.div.children(label), value })),
         );
-        const popup = parts.popup(html.div.children(...items));
         return html.div.children(
           parts.trigger(html.div.children("report.pdf")),
           html.output.children(done),
-          parts.positioner(html.div.children(popup)),
+          poppedUp(html, parts, items),
         );
       },
     }),

@@ -723,12 +723,6 @@ importers:
       effect:
         specifier: catalog:stack
         version: 4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba)
-      fast-check:
-        specifier: 'catalog:'
-        version: 4.11.1
-      happy-dom:
-        specifier: 'catalog:'
-        version: 21.0.4
       publint:
         specifier: 'catalog:'
         version: 0.3.25

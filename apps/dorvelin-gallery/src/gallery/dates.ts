@@ -1,8 +1,8 @@
 import { Calendar, DateRangePicker, RangeCalendar } from "@r_masseater/dorvelin";
-import { Array as Arr, DateTime, pipe } from "effect";
+import { DateTime } from "effect";
 
 import { stateless } from "#/flag.ts";
-import { drawnMonth } from "#/gallery/month.ts";
+import { drawnMonths } from "#/gallery/month.ts";
 import { ZERO } from "#/numbers.ts";
 import { scene } from "#/scene.ts";
 
@@ -41,13 +41,10 @@ const calendar = scene({
         RequestedMonth: ({ month }) => set({ month }),
       },
       view: (parts) => {
-        const months = pipe(
-          parts.months,
-          Arr.map((month) => drawnMonth(html, month)),
-        );
+        const months = drawnMonths(html, parts.months);
         const previous = parts.previous(html.button.children("Earlier"));
         const next = parts.next(html.button.children("Later"));
-        return parts.root(html.div.children(previous, next, ...months));
+        return parts.root(html.div.children(previous, next, months));
       },
     }),
 });
@@ -63,11 +60,8 @@ const rangeCalendar = scene({
         RequestedMonth: ({ month }) => set({ month }),
       },
       view: (parts) => {
-        const months = pipe(
-          parts.months,
-          Arr.map((month) => drawnMonth(html, month)),
-        );
-        return parts.root(html.div.children(...months));
+        const months = drawnMonths(html, parts.months);
+        return parts.root(html.div.children(months));
       },
     }),
 });
@@ -86,11 +80,8 @@ const dateRangePicker = scene({
         RequestedClose: () => set({ open: false }),
       },
       view: (parts) => {
-        const months = pipe(
-          parts.months,
-          Arr.map((month) => drawnMonth(html, month)),
-        );
-        const root = parts.root(html.div.children(...months));
+        const months = drawnMonths(html, parts.months);
+        const root = parts.root(html.div.children(months));
         const popup = parts.popup(html.div.attr("aria-label", "Stay").children(root));
         const fields = [parts.field(html.input, "start"), parts.field(html.input, "end")];
         const trigger = parts.trigger(html.button.children("Stay", parts.text));

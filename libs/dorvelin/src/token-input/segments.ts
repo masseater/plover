@@ -116,17 +116,25 @@ const ENDLESS = Number.POSITIVE_INFINITY;
 /** @hime5 dorvelin.token-input.text-end */
 const TEXT_END: Stretch = { start: ENDLESS, end: ENDLESS };
 
+const gapBefore = (after: string): string => {
+  if (/^\s/u.test(after)) {
+    return "";
+  }
+  return " ";
+};
+
 const segmentPut = (
   segments: readonly Segment[],
   at: Stretch | null,
   put: Segment,
 ): readonly Segment[] => {
   const { start, end } = at ?? TEXT_END;
+  const after = between(segments, { start: end, end: ENDLESS });
   return tidied([
     ...between(segments, { start: ZERO, end: start }),
     put,
-    TextSegment.Words({ text: " " }),
-    ...between(segments, { start: end, end: ENDLESS }),
+    TextSegment.Words({ text: gapBefore(plainText(after)) }),
+    ...after,
   ]);
 };
 
@@ -147,5 +155,6 @@ export const wordsPut = (
 /** @stability experimental */
 export const textPut = (text: string, at: Stretch | null, put: string): string => {
   const { start, end } = at ?? TEXT_END;
-  return `${pipe(text, Str.slice(ZERO, start))}${put} ${pipe(text, Str.slice(end))}`;
+  const after = pipe(text, Str.slice(end));
+  return `${pipe(text, Str.slice(ZERO, start))}${put}${gapBefore(after)}${after}`;
 };

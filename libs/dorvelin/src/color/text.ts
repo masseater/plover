@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
 import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
 
@@ -21,6 +21,9 @@ const LONG_HEX = /^#?(?:[\da-f]{6}|[\da-f]{8})$/iu;
 /** @hime5 dorvelin.color.function-text */
 const FUNCTION =
   /^(?<name>rgb|hsl|oklch|color(?=\(\s*display-p3\s))a?\((?:\s*display-p3\s)?(?<body>[^)]*)\)$/iu;
+
+/** @hime5 dorvelin.color.part-counts */
+const PARTS = Rec.values({ solid: 3, clear: 4 });
 
 /** @hime5 dorvelin.color.separators */
 const SEPARATORS = /[\s,/]+/u;
@@ -127,10 +130,12 @@ const isWhole = ({ red, green, blue, alpha }: Rgb): boolean =>
 const fromFunction = (text: string): Option.Option<Rgb> =>
   pipe(
     Option.fromNullishOr(FUNCTION.exec(text)),
-    Option.map(([, name = "", body = ""]) => {
-      const parts = pipe(Str.split(Str.trim(body), SEPARATORS), Arr.filter(Str.isNonEmpty));
-      return made(Str.toLowerCase(name), parts);
-    }),
+    Option.map(([, name = "", body = ""]) => ({
+      name: Str.toLowerCase(name),
+      parts: pipe(Str.split(Str.trim(body), SEPARATORS), Arr.filter(Str.isNonEmpty)),
+    })),
+    Option.filter(({ parts }) => PARTS.includes(Arr.length(parts))),
+    Option.map(({ name, parts }) => made(name, parts)),
     Option.filter(isWhole),
   );
 

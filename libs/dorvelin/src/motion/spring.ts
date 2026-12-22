@@ -1,4 +1,4 @@
-import { Array as Arr, Schema, pipe } from "effect";
+import { Array as Arr, Option, Schema, pipe } from "effect";
 
 import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
 
@@ -124,11 +124,29 @@ export const springAt = (spring: SpringConfig, travel: Travel, seconds: number):
   return { value: travel.to + value, velocity };
 };
 
+/** @hime5 dorvelin.motion.settle-tries */
+const TRIES = 12;
+
+/** @hime5 dorvelin.motion.settle-stretch */
+const STRETCH = 0.25;
+
+const isStill = (spring: SpringConfig, seconds: number): boolean => {
+  const { value, velocity } = springAt(spring, { from: ONE, to: ZERO }, seconds);
+  return Math.hypot(value, velocity / rates(spring).natural) <= SETTLED;
+};
+
 /** @stability experimental */
 export const settleSeconds = (spring: SpringConfig): number => {
   const { natural, ratio } = rates(spring);
   const slowest = ratio * natural - natural * Math.sqrt(Math.max(ZERO, ratio * ratio - ONE));
-  return held(-Math.log(SETTLED) / slowest, ONE / HUNDRED, LONGEST);
+  const envelope = -Math.log(SETTLED) / slowest;
+  const seconds = pipe(
+    Arr.range(ZERO, TRIES),
+    Arr.map((tried) => envelope * (ONE + tried * STRETCH)),
+    Arr.findFirst((tried) => isStill(spring, tried)),
+    Option.getOrElse(() => LONGEST),
+  );
+  return held(seconds, ONE / HUNDRED, LONGEST);
 };
 
 /** @stability experimental */

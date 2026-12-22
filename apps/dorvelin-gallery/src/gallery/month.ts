@@ -19,8 +19,7 @@ export interface MonthParts<Msg> {
   readonly day: (cell: DateCell<Built<Msg, "button">>) => Built<Msg, "button">;
 }
 
-/** @internal */
-export const drawnMonth = <Msg>(html: Html.H<Msg>, month: MonthParts<Msg>): Built<Msg, "div"> => {
+const drawnMonth = <Msg>(html: Html.H<Msg>, month: MonthParts<Msg>): Built<Msg, "div"> => {
   const cellOf = (date: DateTime.Utc): Built<Msg, "td"> => {
     const text = String(DateTime.getPartUtc(date, "day"));
     const day = month.day({ element: html.button.children(text), date });
@@ -33,4 +32,16 @@ export const drawnMonth = <Msg>(html: Html.H<Msg>, month: MonthParts<Msg>): Buil
   const title = month.heading(html.h2.children(month.title));
   const body = html.tbody.children(...rows);
   return html.div.children(title, month.grid(html.table.children(body)));
+};
+
+/** @internal */
+export const drawnMonths = <Msg>(
+  html: Html.H<Msg>,
+  months: readonly MonthParts<Msg>[],
+): Built<Msg, "div"> => {
+  const drawn = pipe(
+    months,
+    Arr.map((month) => drawnMonth(html, month)),
+  );
+  return html.div.children(...drawn);
 };
