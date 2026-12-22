@@ -50,7 +50,6 @@
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
-    "@r_masseater/workers-otel": "catalog:",
     "@resvg/resvg-js": "catalog:",
     "@types/react": "catalog:",
     "effect": "catalog:stack",

@@ -1,4 +1,3 @@
-import type { D1Database } from "@cloudflare/workers-types";
 import { D1Client } from "@effect/sql-d1";
 import type { AnyRelations, EmptyRelations } from "drizzle-orm";
 import { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
@@ -69,7 +68,7 @@ const drizzleOf = <Relations extends AnyRelations>(
 /** @internal */
 export const d1LayerOf =
   <Relations extends AnyRelations = EmptyRelations>(
-    binding: D1Database,
+    binding: D1Client.D1ClientConfig["db"],
     config: EffectDrizzleSQLiteD1Config<Relations>,
   ) =>
   <Identifier, Shape>(
@@ -85,14 +84,14 @@ export const d1LayerOf =
 
 export const drizzleD1Layer = <Identifier, Relations extends AnyRelations = EmptyRelations>(
   service: Context.Key<Identifier, D1Drizzle<Relations>>,
-  binding: D1Database,
+  binding: D1Client.D1ClientConfig["db"],
   config: EffectDrizzleSQLiteD1Config<Relations>,
 ): Layer.Layer<Identifier> => d1LayerOf(binding, config)(service, Function.identity);
 
 export const withDrizzleD1 =
   <Identifier, Relations extends AnyRelations = EmptyRelations>(
     service: Context.Key<Identifier, D1Drizzle<Relations>>,
-    binding: D1Database,
+    binding: D1Client.D1ClientConfig["db"],
     config: EffectDrizzleSQLiteD1Config<Relations>,
   ) =>
   <Success, Failure, Requirements>(

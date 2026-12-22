@@ -1,4 +1,4 @@
-import type { D1Database } from "@cloudflare/workers-types";
+import type { D1Client } from "@effect/sql-d1";
 import { AuditSink } from "@r_masseater/plover-model/compliance/index.ts";
 import type { AnyRelations, EmptyRelations } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
@@ -27,7 +27,7 @@ export interface ScopedD1<Relations extends AnyRelations = EmptyRelations> {
  * @stability experimental
  */
 export interface ScopedD1Options<Relations extends AnyRelations = EmptyRelations> {
-  readonly binding: D1Database;
+  readonly binding: D1Client.D1ClientConfig["db"];
   readonly config: EffectDrizzleSQLiteD1Config<Relations>;
   readonly lifecycle: UserDataLifecycle<Relations>;
 }

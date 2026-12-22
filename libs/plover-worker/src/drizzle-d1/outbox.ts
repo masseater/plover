@@ -1,4 +1,3 @@
-import type { Queue } from "@cloudflare/workers-types";
 import { asc, eq, inArray } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import { Array as Arr, Effect, Schema, pipe } from "effect";
@@ -13,7 +12,9 @@ const NOTHING = 0;
 const DRAIN_SIZE = 100;
 
 /** @stability experimental */
-export type OutboxQueue<Message> = Pick<Queue<Message>, "sendBatch">;
+export type OutboxQueue<Message> = Readonly<{
+  sendBatch: (messages: readonly Readonly<{ body: Message }>[]) => Promise<unknown>;
+}>;
 
 /** @stability experimental */
 export interface D1Outbox<Message> {
