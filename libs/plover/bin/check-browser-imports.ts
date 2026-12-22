@@ -1,8 +1,8 @@
-import { enableCompileCache } from "node:module";
+#!/usr/bin/env node
+import { start } from "@r_masseater/node-repo/command";
 
-enableCompileCache();
+import manifest from "#package.json" with { type: "json" };
 
-const { fileURLToPath } = await import("node:url");
-const { runBrowserImportsCheck } = await import("#/split-build/index.ts");
+const { checkBrowserImports: command } = await import("#/split-build/index.ts");
 
-await runBrowserImportsCheck(fileURLToPath(new URL("../../..", import.meta.url)));
+start(manifest, { command });

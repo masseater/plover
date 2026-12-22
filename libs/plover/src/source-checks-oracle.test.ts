@@ -1,4 +1,4 @@
-import { captured } from "@r_masseater/node-repo/process";
+import { run } from "@r_masseater/node-repo/process";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import {
@@ -287,12 +287,9 @@ const linted = (
     yield* fs.writeFileString(path.join(root, ".oxlintrc.json"), config);
     const manifest = yield* path.fromFileUrl(VITE_PLUS_MANIFEST);
     const oxlint = path.join(path.dirname(manifest), "..", "oxlint", "bin", "oxlint");
-    const { output } = yield* captured({
-      command: oxlint,
-      args: ["-c", ".oxlintrc.json", "--format", "json", "src"],
+    const output = yield* run(oxlint, ["-c", ".oxlintrc.json", "--format", "json", "src"], {
       cwd: root,
-      output: "stdout",
-    });
+    }).pipe(Effect.catchTag("CommandFailed", (failure) => Effect.succeed(failure.output)));
     const report = yield* decodeReport(output);
     return pipe(report.diagnostics, Arr.flatMap(placedOfLint), sortedPlaces);
   });
@@ -386,13 +383,13 @@ const reachOf = (plan: Plan): readonly string[] =>
 const observed = (
   observe: (checkpoint: string, value: unknown) => void,
   checkpoint: string,
-  run: Effect.Effect<
+  placing: Effect.Effect<
     readonly (typeof Placed.Type)[],
     PlatformError.PlatformError | PlatformError.BadArgument | Schema.SchemaError,
     FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Scope.Scope
   >,
 ): Promise<void> =>
-  run.pipe(
+  placing.pipe(
     Effect.match({
       onSuccess: (placed): readonly unknown[] => placed,
       onFailure: ({ message }) => [`${checkpoint} failed: ${message}`],

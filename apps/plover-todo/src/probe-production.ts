@@ -1,6 +1,7 @@
 import { probeHeader, probeMeta as probeMetaOf } from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Config, Effect, Redacted, Schema, String as Str, pipe } from "effect";
 import type { Scope } from "effect";
+import { Command } from "effect/cli";
 import { chromium, devices, webkit } from "playwright-core";
 import type { Browser, BrowserContextOptions, BrowserType, LaunchOptions } from "playwright-core";
 
@@ -86,8 +87,14 @@ const probed =
       (context) => Effect.promise(() => context.close()),
     );
 
-export const probeProduction: Effect.Effect<void, Config.ConfigError | NotProbe> = Effect.gen(
-  function* probe() {
+/**
+ * @hime5 plover-todo.probe-production.command
+ * @internal
+ */
+export const command = Command.make(
+  "probe-production",
+  {},
+  Effect.fn(function* probe() {
     const secret = yield* Config.Redacted("PLOVER_PROBE_SECRET");
     const inEngine = (engine: Engine): Effect.Effect<void, NotProbe> =>
       launched(engine).pipe(
@@ -100,5 +107,5 @@ export const probeProduction: Effect.Effect<void, Config.ConfigError | NotProbe>
         Effect.scoped,
       );
     yield* pipe(ENGINES, Arr.map(inEngine), Effect.all, Effect.asVoid);
-  },
+  }),
 );

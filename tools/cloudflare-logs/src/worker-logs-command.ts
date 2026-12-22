@@ -1,6 +1,5 @@
 import { CredentialsFromEnv } from "@distilled.cloud/cloudflare/Credentials";
 import { queryObservabilityTelemetry } from "@distilled.cloud/cloudflare/workers";
-import { runMain } from "@r_masseater/node-repo/node-main";
 import {
   Array as Arr,
   Config,
@@ -13,6 +12,7 @@ import {
   String as Str,
   pipe,
 } from "effect";
+import { Command } from "effect/cli";
 import { FetchHttpClient } from "effect/http";
 
 import { mergeLogEvents, readArchiveEvents } from "#/archive/index.ts";
@@ -253,11 +253,10 @@ const workerLogs = Effect.gen(function* workerLogs() {
 /** @hime5 cloudflare-logs.worker-logs-command.services */
 const services = CredentialsFromEnv.pipe(Layer.provideMerge(FetchHttpClient.layer));
 
-export const runWorkerLogs = (): void => {
-  services.pipe(
-    Layer.build,
-    Effect.flatMap((context) => Effect.provideContext(workerLogs, context)),
-    Effect.scoped,
-    runMain("worker-logs"),
-  );
-};
+/**
+ * @hime5 cloudflare-logs.worker-logs-command.command
+ * @internal
+ */
+export const command = Command.make("worker-logs", {}, () => workerLogs).pipe(
+  Command.provide(services),
+);
