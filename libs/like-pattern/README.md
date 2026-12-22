@@ -3,7 +3,7 @@
 Search a Cloudflare D1 database with `LIKE` so that a search term matches literally: `%` and `_` in the term are searched for as characters, and a pattern never exceeds the 50 bytes that D1 accepts.
 
 ```sh
-vp add @r_masseater/like-pattern drizzle-orm effect
+vp add @r_masseater/like-pattern drizzle-orm@rc effect
 ```
 
 ## Core Concepts

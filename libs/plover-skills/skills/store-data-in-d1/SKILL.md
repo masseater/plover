@@ -19,6 +19,13 @@ The schema is drizzle, drizzle-kit writes the migrations, and queries run throug
 
 ## Declare the schema and its migrations
 
+```sh
+vp add drizzle-orm@rc
+vp add -D drizzle-kit@rc
+```
+
+Without `@rc`, npm installs drizzle 0.45, which has no Effect adapter.
+
 Write the tables in `*.table.ts` files and point drizzle-kit at them.
 
 ```ts no-check

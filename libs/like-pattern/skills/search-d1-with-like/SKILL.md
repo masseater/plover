@@ -16,7 +16,7 @@ LIKE has no escape in Drizzle's `like`, so a term such as `100%` written into th
 ## Setup
 
 ```sh
-vp add @r_masseater/like-pattern drizzle-orm effect
+vp add @r_masseater/like-pattern drizzle-orm@rc effect
 ```
 
 ## Core patterns
