@@ -538,6 +538,9 @@ importers:
 
   apps/plover-todo:
     dependencies:
+      '@r_masseater/dorvelin':
+        specifier: workspace:*
+        version: link:../../libs/dorvelin
       '@r_masseater/plover':
         specifier: workspace:*
         version: link:../../libs/plover
@@ -569,6 +572,9 @@ importers:
       alchemy:
         specifier: catalog:stack
         version: 2.0.0-beta.88(patch_hash=a7c97c1f844ca9d976d6f7f1eeeffd8b6578c8d0cd4aa46d6edb933842e92e97)(@effect/platform-node@4.2.1(effect@4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba))(redis@6.4.0(@opentelemetry/api@1.10.0)))(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.0-beta)(yaml@2.9.1))(effect@4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba))(ws@8.23.4)
+      axe-core:
+        specifier: 'catalog:'
+        version: 4.14.1
       cloudflare-logs:
         specifier: workspace:*
         version: link:../../tools/cloudflare-logs
@@ -844,6 +850,9 @@ importers:
       '@paper-design/shaders':
         specifier: 'catalog:'
         version: 0.0.84
+      '@r_masseater/dorvelin':
+        specifier: workspace:*
+        version: link:../dorvelin
       '@r_masseater/glossary':
         specifier: 'catalog:'
         version: 0.2.0
@@ -968,6 +977,9 @@ importers:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
         version: 5.20261214.1
+      '@r_masseater/dorvelin':
+        specifier: workspace:*
+        version: link:../dorvelin
       '@r_masseater/plover-theme':
         specifier: workspace:*
         version: link:../plover-theme
@@ -1072,6 +1084,9 @@ importers:
       '@paper-design/shaders':
         specifier: 'catalog:'
         version: 0.0.84
+      '@r_masseater/dorvelin':
+        specifier: workspace:*
+        version: link:../dorvelin
       '@r_masseater/plover-model':
         specifier: workspace:*
         version: link:../plover-model

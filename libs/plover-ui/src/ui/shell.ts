@@ -3,6 +3,7 @@ import type { Localization } from "@r_masseater/plover-model/i18n/index.ts";
 import type {
   AppServices,
   Held,
+  PageServices,
   ShellMsg,
   TransitionTypes,
 } from "@r_masseater/plover-model/model/index.ts";
@@ -11,9 +12,8 @@ import { Schema, Stream } from "effect";
 import { Router, Subscription, UiSchema, Component } from "effect/ui";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { Toaster } from "effect/ui/kit";
 
-import { AppFrame, FailedPage } from "#/design-system/index.ts";
+import { AppFrame, FailedPage, frameServices } from "#/design-system/index.ts";
 
 import type { Content } from "./root.ts";
 import { shellHead, shownLocale } from "./shell-head.ts";
@@ -57,8 +57,8 @@ const connection = <Msg>(toMessage: (online: boolean) => Msg): Subscription.Subs
 const frameOf = <Msg>(
   html: Html.H<Msg>,
   { i18n, online }: Readonly<{ i18n: Localization; online: boolean }>,
-  shown: () => View.Content<Msg, AppServices>,
-): View.Content<Msg, AppServices | Toaster> =>
+  shown: () => View.Content<Msg, PageServices>,
+): View.Content<Msg, PageServices> =>
   AppFrame(html, { direction: directionOf(shownLocale(i18n)), online, content: shown() });
 
 /** @internal */
@@ -109,5 +109,5 @@ export const shellOf = <Route extends Readonly<{ _tag: string }>>({
           }),
         ),
     })
-    .pipe(Component.provide(Toaster.layer));
+    .pipe(Component.provide(frameServices));
 };

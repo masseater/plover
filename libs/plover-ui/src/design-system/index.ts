@@ -57,8 +57,37 @@ export {
 } from "./kit.ts";
 /** @stability experimental */
 export type { Align, Attributed, Edge, Justify, Placement, Size, Space } from "./attributed.ts";
+/** @stability experimental */
+export {
+  AccordionItem,
+  Carousel,
+  ColorPicker,
+  CommandPalette,
+  DateRangePicker,
+  DateTimeField,
+  EventTimeline,
+  ImageCropper,
+  Listbox,
+  LoadMore,
+  Pagination,
+  PasswordInput,
+  Rating,
+  Resizable,
+  SearchSelect,
+  SegmentedControl,
+  Stepper,
+  TextInput,
+  TokenInput,
+  Tree,
+  TriggerMenu,
+  Waterfall,
+} from "./added-parts.ts";
+/** @stability experimental */
+export { CalendarMonths } from "./calendar-months.ts";
+/** @stability experimental */
+export type { DrawnMonth, MonthsParts, OnDate } from "./calendar-months.ts";
 /** @internal */
-export { AppFrame } from "./app-frame.ts";
+export { AppFrame, frameServices } from "./app-frame.ts";
 /** @stability experimental */
 export type { HtmlElement, SvgIconElement, VoidHtmlElement } from "./element.ts";
 /** @stability experimental */
@@ -118,7 +147,9 @@ export { ConfirmDialog } from "./confirm.ts";
 /** @stability experimental */
 export { UndoEvents, UndoNotice, undoEvents } from "./undo.ts";
 /** @stability experimental */
-export { Field, HiddenInput, Input, NativeSelect, TextArea } from "./field.ts";
+export { Field, HiddenInput, Input } from "./field.ts";
+/** @stability experimental */
+export { NativeSelect, TextArea } from "./native-controls.ts";
 /** @stability experimental */
 export type { AutofillToken, FieldControl, InputKind, Labelled } from "./field.ts";
 /** @internal */

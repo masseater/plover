@@ -23,9 +23,9 @@ export const hydrate = <Shown extends Readonly<{ _tag: string }>>(
   definition: App<Shown>,
   options: BrowserOptions,
 ): Effect.Effect<never, StartFailure> => {
-  const { routes, published = false } = definition;
+  const { routes, published = false, agent = Effect.void } = definition;
   return pipe(
-    Layer.mergeAll(hydrated(definition), prefetchHits, agentTools),
+    Layer.mergeAll(hydrated(definition), prefetchHits, agentTools, Layer.effectDiscard(agent)),
     Layer.provide(registryLayer),
     Layer.provide(remoteLayer),
     Layer.provide(routerOf(routes, published)),

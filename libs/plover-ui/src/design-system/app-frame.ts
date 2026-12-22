@@ -1,10 +1,14 @@
+import { ToastProvider, confirmerLayer } from "@r_masseater/dorvelin";
 import { defineMessages } from "@r_masseater/plover-model/i18n/index.ts";
 import type { Direction } from "@r_masseater/plover-model/i18n/index.ts";
-import { Array as Arr, pipe } from "effect";
+import type { FrameServices } from "@r_masseater/plover-model/model/index.ts";
+import { Array as Arr, Layer } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
-import { DirectionProvider, ToastProvider, ToasterRelay } from "effect/ui/kit";
-import type { Toaster } from "effect/ui/kit";
+import { DirectionProvider, Toaster, ToasterRelay } from "effect/ui/kit";
+
+import { AskedQuestion } from "./asked-question.ts";
+import { toastCards } from "./toast-cards.ts";
 
 /**
  * @hime5 plover.app-frame.frame-messages
@@ -36,6 +40,15 @@ const frameNotices = <Msg>(html: Html.H<Msg>, online: boolean): readonly View.Co
   ),
 ];
 
+/**
+ * @hime5 plover.app-frame.frame-services
+ * @internal
+ */
+export const frameServices: Layer.Layer<FrameServices> = Layer.mergeAll(
+  Toaster.layer,
+  confirmerLayer,
+);
+
 /** @internal */
 export const AppFrame = <Msg, Requirements>(
   html: Html.H<Msg>,
@@ -44,39 +57,20 @@ export const AppFrame = <Msg, Requirements>(
     online: boolean;
     content: View.Content<Msg, Requirements>;
   }>,
-): View.Content<Msg, Requirements | Toaster> => {
+): View.Content<Msg, Requirements | FrameServices> => {
   const { direction, online, content } = options;
   return DirectionProvider(html, {
     props: { direction },
     view: () =>
       ToastProvider(html, {
         view: (toast) => {
-          const items = pipe(
-            toast.toasts,
-            Arr.map((item) => {
-              const close = frameMessages.text("close");
-              return toast
-                .root({ element: html.div.key(item.id), toast: item })
-                .attrs({ "data-slot": "toast" })
-                .children(
-                  toast
-                    .title({ element: html.p, toast: item })
-                    .attrs({ "data-slot": "toast-title" }),
-                  toast
-                    .description({ element: html.p, toast: item })
-                    .attrs({ "data-slot": "toast-description" }),
-                  toast
-                    .close({ element: html.button, toast: item })
-                    .attrs({ "data-slot": "toast-close" })
-                    .children(close),
-                );
-            }),
-          );
+          const items = toastCards(html, toast, frameMessages.text("close"));
           const region = frameMessages.text("notifications");
           return html.div.attrs({ "data-slot": "app-frame", dir: direction }).children(
             ...frameNotices(html, online),
             content,
             ToasterRelay(html, {}),
+            AskedQuestion(html),
             toast
               .viewport(html.div)
               .attrs({ "data-slot": "toast-viewport", role: "region", "aria-label": region })

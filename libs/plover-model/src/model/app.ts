@@ -1,22 +1,16 @@
 import type { Theme } from "@r_masseater/plover-theme/index.ts";
 import type { serverPageHeaders } from "@r_masseater/workers-otel/security-headers";
-import type { Effect, Schema, Types } from "effect";
+import type { Effect, Schema, Scope, Types } from "effect";
 import type { AsyncResult } from "effect/reactivity";
 import type { Component, Route, Router, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import type { ReactiveServices } from "#/atom/index.ts";
 import type { Localization, LocalizedText } from "#/i18n/index.ts";
 
-import type { AppTheme, Remote } from "./register.ts";
+import type { AppServices, PageServices } from "./app-services.ts";
+import type { AppTheme } from "./register.ts";
 
 type PageSources = Parameters<typeof serverPageHeaders>[0];
-
-/**
- * @hime5 plover.app.app-services
- * @stability experimental
- */
-export type AppServices = Html.Host | Router.Services | Remote | ReactiveServices;
 
 /**
  * @hime5 plover.app.site
@@ -175,7 +169,7 @@ export interface Page<Shown> {
     html: Html.H<Msg>,
     route: unknown,
     failing: Failing<Msg>,
-  ) => View.Content<Msg, AppServices>;
+  ) => View.Content<Msg, PageServices>;
   readonly head: (route: unknown) => PageHead;
   readonly found: (route: unknown) => boolean;
   readonly prefetched: (route: unknown) => readonly Router.Page<AppServices>[];
@@ -213,7 +207,7 @@ export interface NotFound {
 export type Shell<Shown> = Component.Mountable<
   { readonly route: Shown },
   never,
-  AppServices,
+  PageServices,
   "page"
 >;
 
@@ -245,6 +239,7 @@ export interface Definition<Routes extends PageRoutes> {
   readonly published?: boolean;
   readonly csp?: PageSources;
   readonly preload?: (route: Routes["Type"]) => Effect.Effect<void>;
+  readonly agent?: Effect.Effect<void, never, Scope.Scope>;
 }
 
 /** @internal */
@@ -280,6 +275,7 @@ export interface App<Shown extends Readonly<{ _tag: string }> = Readonly<{ _tag:
   readonly published?: boolean;
   readonly csp?: PageSources;
   readonly preload?: (route: Shown) => Effect.Effect<void>;
+  readonly agent?: Effect.Effect<void, never, Scope.Scope>;
 }
 
 /**

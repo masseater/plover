@@ -119,19 +119,32 @@ Every text that a view or a head shows is a `LocalizedText`. The build fails on 
 
 A view draws only with the parts of `@r_masseater/plover/ui`.
 
-| Group    | Parts                                                          |
-| -------- | -------------------------------------------------------------- |
-| Layout   | `Page`, `Stack`, `Cluster`, `Grid`, `Split`, `Surface`         |
-| Text     | `Heading`, `Text`, `Link`, `ButtonLink`                        |
-| Controls | `Button`, `Dialog`, `Tabs` and the others of the kit           |
-| Fields   | `Field`, `Input`, `HiddenInput`, `TextArea`, `NativeSelect`    |
-| Forms    | `CommandForm`, `FilterForm`, `ConfirmDialog`, `UndoNotice`     |
-| Sidebar  | `SidebarFrame`, `SidebarPanel`, `SidebarItem` and the others   |
-| Charts   | `Series`, `PlotCanvas`, `PlotLabel`, `PlotRule`, `PlotColumns` |
+| Group    | Parts                                                                |
+| -------- | -------------------------------------------------------------------- |
+| Layout   | `Page`, `Stack`, `Cluster`, `Grid`, `Split`, `Surface`               |
+| Text     | `Heading`, `Text`, `Link`, `ButtonLink`                              |
+| Controls | `Button`, `Dialog`, `Tabs` and the others of the kit                 |
+| Choosing | `SearchSelect`, `Listbox`, `Tree`, `CommandPalette`, `Rating`        |
+| Writing  | `TextInput`, `TokenInput`, `TriggerMenu`, `PasswordInput`            |
+| Dates    | `Calendar` with `CalendarMonths`, `DateRangePicker`, `DateTimeField` |
+| Moving   | `Resizable`, `Carousel`, `Stepper`, `Pagination`                     |
+| Showing  | `EventTimeline`, `Waterfall`, `ColorPicker`, `ImageCropper`          |
+| Fields   | `Field`, `Input`, `HiddenInput`, `TextArea`, `NativeSelect`          |
+| Forms    | `CommandForm`, `FilterForm`, `ConfirmDialog`, `UndoNotice`           |
+| Sidebar  | `SidebarFrame`, `SidebarPanel`, `SidebarItem` and the others         |
+| Charts   | `Series`, `PlotCanvas`, `PlotLabel`, `PlotRule`, `PlotColumns`       |
 
 - Every page draws its content inside one `Main(html)`.
 - A part with a look of its own, such as `Surface`, `Text`, `Link`, `SidebarItem`, `Sticky` or `Visible`, can be laid over a layout part, as in `Stack(Surface(html.section, { padding: "lg" }), { gap: "md" })`. Of two layout parts on one element the outer one wins, so nest elements instead.
-- The build fails on an import of `effect/ui/kit`, a bare `html.button`, `html.a`, `html.input`, heading or table element, `.class()`, `.style()`, any style sheet of the app, and a click or key handler on an element such as `div` or `li`.
+- The build fails on an import of a part from `effect/ui/kit` or `@r_masseater/dorvelin`, a bare `html.button`, `html.a`, `html.input`, heading or table element, `.class()`, `.style()`, any style sheet of the app, and a click or key handler on an element such as `div` or `li`.
+
+- The events of the added parts, the behaviors such as drag and resize, `Confirmer` and `trackedByToast` come from `@r_masseater/dorvelin`, which the app then lists in its own dependencies.
+
+### Questions, toasts and an AI on the page
+
+- A command asks the person with `Confirmer` from `@r_masseater/dorvelin` and shows its progress with `trackedByToast`. Every page of plover already provides `Confirmer` and the `Toaster` of `effect/ui/kit` and draws both.
+- `agent` in `pages()` runs once the page is live. `agent: registerWebMcp(makeAgent())`, both from `@r_masseater/dorvelin/agent`, lets the AI of the browser read and operate every part next to the tools of the server. An app without `agent` exposes no part. The skill `let-agent-operate-screen` of `@r_masseater/dorvelin` covers permissions, hidden and secret parts.
+- A question with `destructive: true` and a `ConfirmDialog` are answered by a person only.
 
 ### Forms and commands
 

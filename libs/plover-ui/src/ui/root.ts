@@ -4,6 +4,7 @@ import type {
   NotFound,
   Page,
   PageHead,
+  PageServices,
   PageTable,
   Shell,
   Tagged,
@@ -26,7 +27,7 @@ export type Content<Route> = <Msg>(
   html: Html.H<Msg>,
   route: Route,
   failing: Failing<Msg>,
-) => View.Content<Msg, AppServices>;
+) => View.Content<Msg, PageServices>;
 
 /** @hime5 plover.root.nothing */
 const NOTHING: readonly Router.Page<AppServices>[] = [];

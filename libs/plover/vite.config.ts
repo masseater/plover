@@ -16,6 +16,7 @@ export default defineConfig({
         "@fontsource/m-plus-rounded-1c",
         "@fontsource/shippori-mincho-b1",
         "@fontsource/zen-kaku-gothic-new",
+        "@r_masseater/dorvelin",
       ],
     },
     dependencies: {
