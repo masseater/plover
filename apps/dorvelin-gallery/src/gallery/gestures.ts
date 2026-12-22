@@ -1,5 +1,6 @@
 import {
   CellsTold,
+  Edge,
   TrackArea,
   TrackCells,
   TrackConnect,
@@ -92,7 +93,7 @@ const resizableBox = scene({
   init: { box: placedBox(), from: placedBox() },
   view: (html, { box, from }, set) => {
     const tracked = trackedBox(
-      ({ dx, dy }) => resizedBox(from, { edge: "bottom-right", dx, dy }, BOARD),
+      ({ dx, dy }) => resizedBox(from, { edge: Edge.enums["bottom-right"], dx, dy }, BOARD),
       set,
     );
     const grip = html.button

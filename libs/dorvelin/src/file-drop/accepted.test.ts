@@ -1,5 +1,6 @@
 import { layer } from "@effect/vitest";
-import { Array as Arr, Effect, Layer, pipe } from "effect";
+import { Array as Arr, ByteSize, Effect, Layer, pipe } from "effect";
+import type { FileDropProps } from "effect/ui/kit";
 import { expect } from "vite-plus/test";
 
 import { checkedFiles } from "./accepted.ts";
@@ -19,9 +20,12 @@ const namesOf = (files: readonly File[]): string =>
     Arr.join(" "),
   );
 
+/** @hime5 dorvelin.file-drop.test.small */
+const SMALL = { bytes: 3 };
+
 /** @hime5 dorvelin.file-drop.test.row */
 interface Row {
-  readonly props: Parameters<typeof checkedFiles>[1];
+  readonly props: FileDropProps;
   readonly taken: string;
   readonly turned: string;
 }
@@ -31,7 +35,11 @@ const ROWS: readonly Row[] = [
   { props: { multiple: true }, taken: "a.png b.png c.txt d.md", turned: "" },
   { props: { multiple: true, accept: ["image/*"] }, taken: "a.png b.png", turned: "invalid-type" },
   { props: { multiple: true, accept: [".MD"] }, taken: "d.md", turned: "invalid-type" },
-  { props: { multiple: true, maxSize: 3 }, taken: "a.png c.txt d.md", turned: "file-too-large" },
+  {
+    props: { multiple: true, maxSize: ByteSize.bytes(SMALL.bytes) },
+    taken: "a.png c.txt d.md",
+    turned: "file-too-large",
+  },
   { props: {}, taken: "", turned: "too-many-files" },
 ];
 

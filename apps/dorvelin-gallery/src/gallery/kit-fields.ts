@@ -12,7 +12,7 @@ import type { TimeOfDay } from "effect/ui/kit";
 
 import { stateless } from "#/flag.ts";
 import { drawnMonths } from "#/gallery/month.ts";
-import { scene, unheard } from "#/scene.ts";
+import { opening, scene, unheard } from "#/scene.ts";
 
 const noDay = (): DateTime.Utc | null => stateless();
 
@@ -70,13 +70,11 @@ const datePicker = scene({
       props: { ...state, today: TODAY, locale: "en-GB" },
       onEmit: {
         Picked: ({ date }) => set({ value: date }),
-        RequestedOpen: () => set({ open: true }),
-        RequestedClose: () => set({ open: false }),
+        ...opening(set),
         RequestedMonth: ({ month }) => set({ month }),
       },
       view: (parts) => {
-        const months = drawnMonths(html, parts.months);
-        const root = parts.root(html.div.children(months));
+        const root = parts.root(drawnMonths(html, parts.months));
         const popup = parts.popup(html.div.attr("aria-label", "Departure").children(root));
         return html.div.children(
           parts.input(html.input.attr("aria-label", "Departure")),

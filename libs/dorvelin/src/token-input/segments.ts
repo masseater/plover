@@ -130,10 +130,11 @@ const segmentPut = (
 ): readonly Segment[] => {
   const { start, end } = at ?? TEXT_END;
   const after = between(segments, { start: end, end: ENDLESS });
+  const gap = pipe(after, plainText, gapBefore);
   return tidied([
     ...between(segments, { start: ZERO, end: start }),
     put,
-    TextSegment.Words({ text: gapBefore(plainText(after)) }),
+    TextSegment.Words({ text: gap }),
     ...after,
   ]);
 };

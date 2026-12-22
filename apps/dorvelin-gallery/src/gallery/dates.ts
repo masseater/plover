@@ -4,7 +4,7 @@ import { DateTime } from "effect";
 import { stateless } from "#/flag.ts";
 import { drawnMonths } from "#/gallery/month.ts";
 import { ZERO } from "#/numbers.ts";
-import { scene } from "#/scene.ts";
+import { opening, scene } from "#/scene.ts";
 
 /** @hime5 dorvelin-gallery.now */
 const NOW = DateTime.makeUnsafe("2026-11-26T00:00:00Z");
@@ -59,10 +59,7 @@ const rangeCalendar = scene({
         Picked: ({ start, end }) => set({ value: { start, end } }),
         RequestedMonth: ({ month }) => set({ month }),
       },
-      view: (parts) => {
-        const months = drawnMonths(html, parts.months);
-        return parts.root(html.div.children(months));
-      },
+      view: (parts) => parts.root(drawnMonths(html, parts.months)),
     }),
 });
 
@@ -76,12 +73,10 @@ const dateRangePicker = scene({
         Picked: ({ start, end }) => set({ value: { start, end }, open: false }),
         Cleared: () => set({ value: noStay() }),
         RequestedMonth: ({ month }) => set({ month }),
-        RequestedOpen: () => set({ open: true }),
-        RequestedClose: () => set({ open: false }),
+        ...opening(set),
       },
       view: (parts) => {
-        const months = drawnMonths(html, parts.months);
-        const root = parts.root(html.div.children(months));
+        const root = parts.root(drawnMonths(html, parts.months));
         const popup = parts.popup(html.div.attr("aria-label", "Stay").children(root));
         const fields = [parts.field(html.input, "start"), parts.field(html.input, "end")];
         const trigger = parts.trigger(html.button.children("Stay", parts.text));

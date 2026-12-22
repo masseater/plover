@@ -136,6 +136,11 @@ const picking = <Msg>(
   Picked: ({ value }) => set({ done: value, open: false }),
 });
 
+interface PoppedItems<Msg> {
+  readonly items: readonly Built<Msg, "div">[];
+  readonly done: string;
+}
+
 interface PopupParts<Msg> {
   readonly positioner: (element: Built<Msg, "div">) => Built<Msg, "div">;
   readonly popup: (element: Built<Msg, "div">) => Built<Msg, "div">;
@@ -144,10 +149,10 @@ interface PopupParts<Msg> {
 const poppedUp = <Msg>(
   html: Html.H<Msg>,
   { positioner, popup }: PopupParts<Msg>,
-  items: readonly Built<Msg, "div">[],
+  { items, done }: PoppedItems<Msg>,
 ): Built<Msg, "div"> => {
   const list = popup(html.div.children(...items));
-  return positioner(html.div.children(list));
+  return html.div.children(html.output.children(done), positioner(html.div.children(list)));
 };
 
 /** @hime5 dorvelin-gallery.menu */
@@ -168,8 +173,7 @@ const menu = scene({
         );
         return html.div.children(
           parts.trigger({ element: html.button.children("Actions") }),
-          html.output.children(done),
-          poppedUp(html, parts, items),
+          poppedUp(html, parts, { items, done }),
         );
       },
     }),
@@ -190,8 +194,7 @@ const contextMenu = scene({
         );
         return html.div.children(
           parts.trigger(html.div.children("report.pdf")),
-          html.output.children(done),
-          poppedUp(html, parts, items),
+          poppedUp(html, parts, { items, done }),
         );
       },
     }),
