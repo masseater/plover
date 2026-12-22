@@ -4,6 +4,7 @@ export interface Pull {
   readonly dx: number;
   readonly dy: number;
   readonly turned?: boolean;
+  readonly rests?: number;
   readonly shows: string;
 }
 
@@ -17,8 +18,10 @@ export const PULLS: Readonly<Record<string, Pull>> = {
     shows: "[data-cell='1,1'][aria-selected]",
   },
   connect: { from: "[data-port=a]", dx: 60, dy: 0, shows: "output:text-is('a b')" },
+  hold: { from: "button", dx: 0, dy: 0, rests: 400, shows: "output:has-text('held')" },
   lasso: { from: "[role=group]", dx: -190, dy: -90, shows: "[data-picked~=a]" },
   movable: { from: "button", dx: 50, dy: 30, shows: "[style*='left: 70px; top: 50px']" },
+  repeat: { from: "button", dx: 0, dy: 0, rests: 400, shows: "output:text-matches('^[4-9]$')" },
   resizableBox: { from: "button", dx: 20, dy: 10, shows: "[style*='width:100px;height:50px']" },
   spans: { from: "[data-span-grip=end]", dx: 80, dy: 0, shows: "[data-value='20% 70%']" },
   swipe: { from: "text=Message", dx: -90, dy: 0, shows: "[data-opened=trailing]" },

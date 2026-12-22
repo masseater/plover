@@ -1,3 +1,4 @@
+import { Option, Predicate, Result, pipe } from "effect";
 import { Button as KitButton } from "effect/ui/kit";
 import type {
   ButtonElement as KitButtonElement,
@@ -47,6 +48,24 @@ const makeButton = <Msg, Needs = never>(
     .onMount(Announce({ text: only(pending, pendingText) ?? "" }));
 };
 
+/** @hime5 dorvelin.button.wired */
+interface Wired extends ButtonProps {
+  readonly wired: boolean;
+}
+
+/** @hime5 dorvelin.button.press */
+const PRESS = does("Press it.", () => ({ _tag: "Pressed" as const }));
+
+const clickedOn = (element: Element): ReturnType<typeof PRESS.request> =>
+  pipe(
+    Option.liftPredicate(element, (button) => button instanceof HTMLElement),
+    Result.fromOption(() => "this button cannot be pressed"),
+    Result.map((button) => {
+      button.click();
+      return { tag: "performed" as const };
+    }),
+  );
+
 /** @stability experimental */
 export const Button = describeElement(
   makeButton,
@@ -54,8 +73,21 @@ export const Button = describeElement(
     kind: "button",
     anchors: [],
     handler: "onPress",
-    face: ({ disabled, pending }: ButtonProps) => ({ disabled, busy: pending }),
-    actions: { press: does("Press it.", () => ({ _tag: "Pressed" as const })) },
+    face: ({ disabled, pending }: Wired) => ({ disabled, busy: pending }),
+    actions: {
+      press: {
+        ...PRESS,
+        request: (props, value, element) => {
+          if (props.wired) {
+            return PRESS.request(props, value, element);
+          }
+          return clickedOn(element);
+        },
+      },
+    },
   },
-  ({ props }) => props ?? {},
+  (options) => ({
+    ...options.props,
+    wired: Predicate.hasProperty(options, "onPress") && Predicate.isNotUndefined(options.onPress),
+  }),
 );

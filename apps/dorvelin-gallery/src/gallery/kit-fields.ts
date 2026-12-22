@@ -1,4 +1,5 @@
 import {
+  Button,
   DateField,
   DatePicker,
   Form,
@@ -92,7 +93,7 @@ const form = scene({
     Form(html, {
       onEmit: { Submitted: () => set({ sent: "sent" }) },
       view: ({ root }) => {
-        const button = html.button.attr("type", "submit").children("Send");
+        const button = Button(html).attr("type", "submit").children("Send");
         const named = html.form.attr("aria-label", "Contact");
         return root(named.children(button, html.output.children(sent)));
       },

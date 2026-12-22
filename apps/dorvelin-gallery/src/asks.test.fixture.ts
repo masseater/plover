@@ -59,7 +59,7 @@ export const ASKS: Readonly<Record<string, readonly AskedStep[]>> = {
       expect: ["b.txt"],
     },
   ],
-  form: [{ part: "Contact", action: "submit" }],
+  form: [{ part: "Contact", action: "submit" }, { part: "Send" }],
   imageCropper: [{ part: "Portrait", value: { zoom: 2 } }],
   inlineEdit: [{ part: "Title", value: "Plan", expect: "Plan" }],
   listbox: [{ part: "Colours", value: ["green", "cyan"], expect: ["green", "cyan"] }],

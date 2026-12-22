@@ -405,7 +405,13 @@ const centreOf = (held: Locator): Effect.Effect<{ readonly x: number; readonly y
     Effect.orDie,
   );
 
-const pulled = (page: Page, { from, dx, dy, turned = false }: Pull): Effect.Effect<void> =>
+/** @hime5 dorvelin-gallery.no-rest */
+const NO_REST = 0;
+
+const pulled = (
+  page: Page,
+  { from, dx, dy, turned = false, rests = NO_REST }: Pull,
+): Effect.Effect<void> =>
   Effect.gen(function* pulling() {
     const { mouse } = page;
     const held = page.locator(from).first();
@@ -417,7 +423,7 @@ const pulled = (page: Page, { from, dx, dy, turned = false }: Pull): Effect.Effe
     }
     yield* Effect.promise(() => mouse.down());
     yield* Effect.promise(() => mouse.move(x + dx, y + dy, { steps: 4 }));
-    yield* Effect.promise(() => mouse.up());
+    yield* Effect.promise(() => mouse.up()).pipe(Effect.delay(rests));
   });
 
 const passes = (
