@@ -353,4 +353,10 @@ export {
   VirtualGrid,
   VirtualList,
 } from "./kit-parts/index.ts";
-export { LoadMore, LoadMoreEvents, LoadMoreProps, SELECT_ALL } from "./listbox-extras/index.ts";
+export {
+  LoadMore,
+  LoadMoreEvents,
+  LoadMoreProps,
+  SELECT_ALL,
+  valuesIn,
+} from "./listbox-extras/index.ts";

@@ -49,6 +49,7 @@ export {
   inViewport,
   insidePolygon,
   isInRange,
+  isSettled,
   movedBox,
   movedInTree,
   nearestIn,

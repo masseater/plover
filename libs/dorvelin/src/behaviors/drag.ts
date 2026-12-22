@@ -16,7 +16,7 @@ export const Phase = Schema.Enum({
 /** @internal */
 export type AnyPhase = typeof Phase.Type;
 
-/** @internal */
+/** @stability experimental */
 export const isSettled = (phase: AnyPhase): boolean =>
   phase === Phase.enums.end || phase === Phase.enums.cancel;
 

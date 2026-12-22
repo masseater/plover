@@ -16,7 +16,7 @@ export interface Item {
  */
 export const SELECT_ALL = "dorvelin:all";
 
-/** @internal */
+/** @stability experimental */
 export const valuesIn = (
   value: string | readonly string[] | null | undefined,
 ): readonly string[] => {

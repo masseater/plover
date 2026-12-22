@@ -459,6 +459,31 @@ importers:
         specifier: catalog:stack
         version: 1.11.1(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.0-beta)(yaml@2.9.1)
 
+  apps/dorvelin-gallery:
+    dependencies:
+      '@r_masseater/dorvelin':
+        specifier: workspace:*
+        version: link:../../libs/dorvelin
+      axe-core:
+        specifier: 'catalog:'
+        version: 4.14.1
+      effect:
+        specifier: catalog:stack
+        version: 4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba)
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba))(vitest@5.1.2)
+      playwright-core:
+        specifier: 'catalog:'
+        version: 1.66.0
+      typescript:
+        specifier: catalog:stack
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: catalog:stack
+        version: 1.11.1(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.0-beta)(yaml@2.9.1)
+
   apps/injection-bisect-demo:
     dependencies:
       '@r_masseater/injection-bisect':
@@ -695,9 +720,6 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba))(vitest@5.1.2)
-      axe-core:
-        specifier: 'catalog:'
-        version: 4.14.1
       effect:
         specifier: catalog:stack
         version: 4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba)
@@ -707,9 +729,6 @@ importers:
       happy-dom:
         specifier: 'catalog:'
         version: 21.0.4
-      playwright-core:
-        specifier: 'catalog:'
-        version: 1.66.0
       publint:
         specifier: 'catalog:'
         version: 0.3.25

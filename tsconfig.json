@@ -33,8 +33,10 @@
           "@r_masseater/node-repo",
           "@r_masseater/cloudflare-site",
           "@r_masseater/node-repo/sqlite-store",
+          "@r_masseater/dorvelin",
           "@r_masseater/plover",
           "@r_masseater/workers-otel/security-headers",
+          "dorvelin-gallery",
           "effect/ui",
           "injection-bisect-demo",
           "plover-todo"
@@ -67,6 +69,7 @@
           "effect/rpc",
           "effect/socket",
           "effect/sql",
+          "dorvelin-gallery",
           "effect/ui",
           "injection-bisect-demo",
           "plover-todo"
