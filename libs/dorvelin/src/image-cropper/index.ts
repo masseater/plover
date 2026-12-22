@@ -7,10 +7,9 @@ import type { Props } from "./crop-view.ts";
 import { Crop, UNCROPPED, isCrop } from "./geometry.ts";
 import { HeadlessImageCropper } from "./headless.ts";
 
-export { UnreadableImage, croppedImage } from "./export-crop.ts";
-export type { CropOptions } from "./export-crop.ts";
-export { Crop, UNCROPPED } from "./geometry.ts";
-export { ImageCropperEvents, ImageCropperLabels, ImageCropperProps } from "./crop-view.ts";
+export { croppedImage } from "./export-crop.ts";
+export { cropSchema, uncropped } from "./geometry.ts";
+export { imageCropperEvents } from "./crop-view.ts";
 
 /** @hime5 dorvelin.image-cropper.partial-crop */
 const PartialCrop = Schema.Struct(Crop.fields).mapFields(Struct.map(Schema.optionalKey));

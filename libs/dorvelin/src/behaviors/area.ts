@@ -13,11 +13,17 @@ import type { Pull } from "./drag.ts";
  */
 export const Point = Schema.Struct({ x: Schema.Finite, y: Schema.Finite });
 
+/** @stability experimental */
+export const pointSchema = (): typeof Point => Point;
+
 /**
  * @hime5 dorvelin.behaviors.area-point
  * @stability experimental
  */
 export const AreaPoint = Schema.Struct({ ...Point.fields, phase: Phase });
+
+/** @stability experimental */
+export const areaPointSchema = (): typeof AreaPoint => AreaPoint;
 
 /** @internal */
 export type AnyPoint = typeof Point.Type;

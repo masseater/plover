@@ -15,6 +15,9 @@ export const EDGE_INSTANTS = [
   "2038-01-19T03:14:07.000Z",
 ] as const;
 
+/** @stability experimental */
+export const edgeInstants = (): typeof EDGE_INSTANTS => EDGE_INSTANTS;
+
 /**
  * @hime5 plover.harness.time-zones
  * @stability experimental
@@ -28,11 +31,17 @@ export const TIME_ZONES = [
   "Asia/Kathmandu",
 ] as const;
 
+/** @stability experimental */
+export const timeZones = (): typeof TIME_ZONES => TIME_ZONES;
+
 /**
  * @hime5 plover.harness.faults
  * @stability experimental
  */
 export const FAULTS = ["pass", "slow", "limited", "unavailable", "disconnected"] as const;
+
+/** @stability experimental */
+export const faults = (): typeof FAULTS => FAULTS;
 
 /** @stability experimental */
 export type Fault = (typeof FAULTS)[number];

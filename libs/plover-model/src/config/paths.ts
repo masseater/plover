@@ -1,5 +1,3 @@
-import { SPECULATION_RULES_FILE } from "@r_masseater/workers-otel/security-headers";
-
 /**
  * @hime5 plover.paths.path
  * @internal
@@ -25,7 +23,7 @@ export const apiPath = (base: Path): Path => `${base}_api/`;
 export const reportsPath = (base: Path): Path => `${base}_reports`;
 
 /** @internal */
-export const speculationRulesPath = (base: Path): Path => `${base}${SPECULATION_RULES_FILE}`;
+export { speculationRulesPath } from "@r_masseater/workers-otel/security-headers";
 
 /** @internal */
 export const authPath = (base: Path): Path => `${base}_auth`;

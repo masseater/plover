@@ -7,7 +7,7 @@ import { CarouselEvents, HeadlessCarousel, slideAt, trackOf } from "./headless.t
 import type { Props } from "./headless.ts";
 import { reachedIndex } from "./places.ts";
 
-export { CarouselEvents, CarouselProps, CarouselSlide } from "./headless.ts";
+export { carouselEvents } from "./headless.ts";
 
 /** @stability experimental */
 export const Carousel = describePart(HeadlessCarousel, {

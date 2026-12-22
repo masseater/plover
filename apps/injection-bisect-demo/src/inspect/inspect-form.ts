@@ -1,4 +1,3 @@
-import type { HtmlElement } from "@r_masseater/plover/ui";
 import { Cluster, Stack } from "@r_masseater/plover/ui";
 import type { Html } from "effect/ui/html";
 import { LockKeyhole } from "lucide";
@@ -19,7 +18,7 @@ import { OverlaidText } from "./overlaid-text.ts";
  */
 export type Part = Readonly<{ html: Html.H<InspectMsg>; model: InspectState }>;
 
-const sourceBar = ({ html, model }: Part): HtmlElement<InspectMsg, "div"> =>
+const sourceBar = ({ html, model }: Part): ReturnType<Html.H<InspectMsg>["div"]["attr"]> =>
   Cluster(html.div, { gap: "sm" }).children(
     ExampleList({
       html,
@@ -38,7 +37,7 @@ const sourceBar = ({ html, model }: Part): HtmlElement<InspectMsg, "div"> =>
     }),
   );
 
-const runBar = ({ html, model }: Part): HtmlElement<InspectMsg, "div"> =>
+const runBar = ({ html, model }: Part): ReturnType<Html.H<InspectMsg>["div"]["attr"]> =>
   Cluster(html.div, { gap: "sm" }).children(
     ModelField({
       html,
@@ -53,7 +52,7 @@ const runBar = ({ html, model }: Part): HtmlElement<InspectMsg, "div"> =>
   );
 
 /** @stability experimental */
-export const InspectForm = (part: Part): HtmlElement<InspectMsg, "section"> =>
+export const InspectForm = (part: Part): ReturnType<Html.H<InspectMsg>["section"]["attr"]> =>
   Stack(part.html.section, { gap: "sm" }).children(
     sourceBar(part),
     OverlaidText(part),

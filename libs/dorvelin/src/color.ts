@@ -1,6 +1,4 @@
 export {
-  ColorFormat,
-  Gamut,
   colorText,
   contrastBetween,
   fittedIn,
@@ -19,4 +17,3 @@ export {
   rgbToOklch,
   rgbToP3,
 } from "#/color/index.ts";
-export type { Hsl, Hsv, Oklch, Rgb } from "#/color/index.ts";

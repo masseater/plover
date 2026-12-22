@@ -23,6 +23,9 @@ export const Lasso = Schema.Struct({
 });
 
 /** @stability experimental */
+export const lassoSchema = (): typeof Lasso => Lasso;
+
+/** @stability experimental */
 export const insidePolygon = (points: readonly AnyPoint[], { x, y }: AnyPoint): boolean => {
   const crossings = pipe(
     points,

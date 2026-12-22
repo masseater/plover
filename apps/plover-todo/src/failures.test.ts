@@ -1,10 +1,8 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { plover } from "@r_masseater/plover/vite";
 import { clearTelemetry, receivedLogs } from "@r_masseater/workers-otel/vitest-otlp";
-import type { ReceivedLogRecord } from "@r_masseater/workers-otel/vitest-otlp";
 import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import { localIssues, readEventOf } from "cloudflare-logs/issues";
-import type { LocalWorker, RawEvent } from "cloudflare-logs/issues";
 import {
   Array as Arr,
   Duration,
@@ -24,6 +22,12 @@ import type { PlatformError, Scope } from "effect";
 import { Miniflare } from "miniflare";
 import { createBuilder } from "vite-plus";
 import { expect, test } from "vite-plus/test";
+
+type ReceivedLogRecord = Effect.Success<typeof receivedLogs>[number];
+
+type LocalWorker = Parameters<typeof localIssues>[0];
+
+type RawEvent = Parameters<typeof readEventOf>[0];
 
 const { appRoot, appWorker, walk } = ploverTodo;
 const {
@@ -224,7 +228,7 @@ const miniflareOf =
         },
         tail,
       ],
-      unsafeRuntimeEnv: tailRuntimeEnv,
+      unsafeRuntimeEnv: tailRuntimeEnv(),
     });
 
 const withProbeSecret = (miniflare: Miniflare): Effect.Effect<void> =>

@@ -18,10 +18,11 @@ import { FetchHttpClient } from "effect/http";
 import { mergeLogEvents, readArchiveEvents } from "#/archive/index.ts";
 import type { LogEvent } from "#/archive/index.ts";
 import { needleOf, printIssues, readIssues, withFailures } from "#/issues/index.ts";
-import type { IssuesReport } from "#/issues/index.ts";
 import { redactValue } from "#/redact/index.ts";
 import { splitTimeWindow } from "#/window/index.ts";
 import type { TimeRange } from "#/window/index.ts";
+
+type IssuesReport = Parameters<typeof printIssues>[0];
 
 /** @hime5 cloudflare-logs.worker-logs-command.default-limit */
 const DEFAULT_LIMIT = 500;

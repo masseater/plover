@@ -61,6 +61,9 @@ export const ImageCropperEvents = UiSchema.TaggedEnum({
   Changed: { value: Crop, settled: Schema.Boolean },
 });
 
+/** @stability experimental */
+export const imageCropperEvents = (): typeof ImageCropperEvents => ImageCropperEvents;
+
 /** @hime5 dorvelin.image-cropper.message */
 const CropperMessage = UiSchema.TaggedEnum({
   Measured: { size: Size },

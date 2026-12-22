@@ -14,6 +14,9 @@ export const InputToken = Schema.Struct({
 });
 
 /** @stability experimental */
+export const inputTokenSchema = (): typeof InputToken => InputToken;
+
+/** @stability experimental */
 export type Token = typeof InputToken.Type;
 
 /**
@@ -24,6 +27,9 @@ export const TextSegment = UiSchema.TaggedEnum({
   Words: { text: Schema.String },
   Token: { token: InputToken },
 });
+
+/** @stability experimental */
+export const textSegmentSchema = (): typeof TextSegment => TextSegment;
 
 /** @internal */
 export type Segment = typeof TextSegment.Type;

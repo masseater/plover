@@ -1,10 +1,17 @@
 import { Array as Arr, Schema, pipe } from "effect";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 
-import { Access, Principals, guarded } from "./access.ts";
-import { Command } from "./command.ts";
+import {
+  accessPolicy,
+  ownerAccess,
+  publicAccess,
+  signedInAccess,
+  Principals,
+  guarded,
+} from "./access.ts";
+import { commandService } from "./command.ts";
 import { SecretString } from "./data-class.ts";
-import { Query } from "./query.ts";
+import { queryService } from "./query.ts";
 import type { ItemsBound } from "./query.ts";
 
 /** @hime5 plover.access.test.unkeyed */
@@ -22,7 +29,7 @@ const person = Principals.cases.Person.make({ email: "someone@example.com" });
 const owner = Principals.cases.Owner.make({ via: "access" });
 
 /** @hime5 plover.access.test.own-notes */
-const ownNotes = Access.policy(
+const ownNotes = accessPolicy(
   Schema.Struct({ email: Schema.String }),
   (principal, { email }) =>
     Principals.guards.Owner(principal) ||
@@ -33,10 +40,10 @@ const ownNotes = Access.policy(
 const NO_STALE = 0;
 
 /** @hime5 plover.access.test.query */
-const query = Query.Service<Unkeyed>();
+const query = queryService<Unkeyed>();
 
 /** @hime5 plover.access.test.command */
-const command = Command.Service<Unkeyed>();
+const command = commandService<Unkeyed>();
 
 type QueryOptions = Parameters<typeof query>[typeof FIRST];
 
@@ -58,9 +65,9 @@ test("each policy admits, asks to sign in, or refuses", () => {
   const verdicts = pipe(
     [anonymous, person, owner],
     Arr.map((principal) => ({
-      public: Access.public.verdict(principal, {}),
-      authenticated: Access.authenticated.verdict(principal, {}),
-      owner: Access.owner.verdict(principal, {}),
+      public: publicAccess().verdict(principal, {}),
+      authenticated: signedInAccess().verdict(principal, {}),
+      owner: ownerAccess().verdict(principal, {}),
       ownNotes: ownNotes.verdict(principal, { email: "else@example.com" }),
     })),
   );
@@ -86,6 +93,6 @@ test("a list query must bound its items, and a declaration that sends a secret t
   expectTypeOf<ItemsBound<typeof Schema.String>>().toEqualTypeOf<{ readonly maxItems?: never }>();
 
   expect(() =>
-    declared("Leaky", { access: Access.owner, success: Schema.Struct({ token: SecretString }) }),
+    declared("Leaky", { access: ownerAccess(), success: Schema.Struct({ token: SecretString }) }),
   ).toThrow("sends a secret field in its success to the browser");
 });

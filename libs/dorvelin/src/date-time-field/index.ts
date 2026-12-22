@@ -37,9 +37,6 @@ import {
 } from "./segments.ts";
 import { TrackSegments } from "./track-segments.ts";
 
-export { Granularity } from "./segments.ts";
-export type { DateTimeSegment } from "./segments.ts";
-
 /**
  * @hime5 dorvelin.date-time-field.props
  * @stability experimental
@@ -62,6 +59,9 @@ type Props = typeof DateTimeFieldProps.Type;
 export const DateTimeFieldEvents = UiSchema.TaggedEnum({
   Committed: { value: Schema.NullOr(Schema.DateTimeUtc) },
 });
+
+/** @stability experimental */
+export const dateTimeFieldEvents = (): typeof DateTimeFieldEvents => DateTimeFieldEvents;
 
 /** @hime5 dorvelin.date-time-field.message */
 const FieldMessage = UiSchema.TaggedEnum({

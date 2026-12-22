@@ -46,6 +46,9 @@ export const RangeCalendarEvents = UiSchema.TaggedEnum({
   RequestedMonth: { month: Schema.DateTimeUtc },
 });
 
+/** @stability experimental */
+export const rangeCalendarEvents = (): typeof RangeCalendarEvents => RangeCalendarEvents;
+
 type Event = typeof RangeCalendarEvents.Type;
 
 /**

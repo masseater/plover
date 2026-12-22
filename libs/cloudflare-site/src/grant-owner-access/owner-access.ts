@@ -7,7 +7,7 @@ import {
 import { CloudflareEnvironment } from "@alchemy.run/cloudflare/CloudflareEnvironment";
 import { Effect, Option } from "effect";
 
-import { MCP_PORTAL_STACK } from "#/api/index.ts";
+import { mcpPortalStack } from "#/api/index.ts";
 import { OWNER_POLICY_STACK, ownerStack } from "#/reference-owner-stack/index.ts";
 
 /** @hime5 cloudflare-site.owner-access.props */
@@ -80,7 +80,7 @@ const ownerApplication = Effect.fn(function* ownerApplication({
   const holder = yield* ownerStack;
   const owner = yield* AccessPolicy.ref("OwnerPolicy", OWNER_POLICY_STACK);
   const agents = yield* Effect.when(
-    AccessPolicy.ref("McpPortalServiceTokenPolicy", MCP_PORTAL_STACK),
+    AccessPolicy.ref("McpPortalServiceTokenPolicy", mcpPortalStack()),
     Effect.succeed(serviceToken),
   );
   const google = yield* AccessIdentityProvider.ref("Google", holder);

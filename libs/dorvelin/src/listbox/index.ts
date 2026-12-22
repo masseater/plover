@@ -24,8 +24,6 @@ import { describePart, does, sets } from "#/describe-part/index.ts";
 import { flag, only, said, truth } from "#/flag.ts";
 import { allState, chosenIn, pickedFrom, valuesIn, withinLimit } from "#/listbox-extras/index.ts";
 
-export { SelectItem as ListboxItem } from "effect/ui/kit";
-
 /**
  * @hime5 dorvelin.listbox.props
  * @stability experimental
@@ -52,6 +50,9 @@ type Props = typeof ListboxProps.Type;
 export const ListboxEvents = UiSchema.TaggedEnum({
   Picked: { value: Schema.NullOr(OneOrMany) },
 });
+
+/** @stability experimental */
+export const listboxEvents = (): typeof ListboxEvents => ListboxEvents;
 
 type Event = typeof ListboxEvents.Type;
 

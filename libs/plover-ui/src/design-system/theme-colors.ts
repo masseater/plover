@@ -1,4 +1,4 @@
-import type { Mode } from "@r_masseater/plover-theme";
+import type { Mode } from "@r_masseater/plover-theme/index.ts";
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 
 /**

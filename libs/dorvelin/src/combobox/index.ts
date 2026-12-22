@@ -5,11 +5,13 @@ import {
   Combobox as KitCombobox,
   ComboboxEvents as KitComboboxEvents,
   ComboboxProps as KitComboboxProps,
+  makeCombobox as KitmakeCombobox,
 } from "effect/ui/kit";
 import type { ComboboxItem as KitComboboxItem } from "effect/ui/kit";
 
 import { OneOrMany, faceOfPicker, opens } from "#/describe-choices/index.ts";
-import { describePart, sets, takes } from "#/describe-part/index.ts";
+import { describeAs, describePart, sets, takes } from "#/describe-part/index.ts";
+import type { PartDescriptor } from "#/describe-part/index.ts";
 import { flag, said, stateless } from "#/flag.ts";
 import type { Keyed, PickedItem } from "#/keyed-item.ts";
 import {
@@ -49,6 +51,9 @@ const CreateEvents = UiSchema.TaggedEnum({ Created: { text: Schema.String } });
  * @stability experimental
  */
 export const ComboboxEvents = Schema.Union([KitComboboxEvents, CreateEvents]);
+
+/** @stability experimental */
+export const comboboxEvents = (): typeof ComboboxEvents => ComboboxEvents;
 
 type Props = typeof ComboboxProps.Type;
 
@@ -150,8 +155,8 @@ const Headless = Html.component({
 const pressed = (value: string | readonly string[] | null): Event =>
   KitComboboxEvents.Picked({ value, reason: "item-press" });
 
-/** @stability experimental */
-export const Combobox = describePart(Headless, {
+/** @hime5 dorvelin.combobox.descriptor */
+const COMBOBOX: PartDescriptor<Props, Event> = {
   kind: "combobox",
   anchors: ["input", "trigger", "popup"],
   items: ["item"],
@@ -180,4 +185,11 @@ export const Combobox = describePart(Headless, {
       () => KitComboboxEvents.RequestedClose({ reason: "escape-key" }),
     ),
   },
-});
+};
+
+/** @stability experimental */
+export const Combobox = describePart(Headless, COMBOBOX);
+
+/** @stability experimental */
+export const makeCombobox: typeof KitmakeCombobox = (options) =>
+  describeAs(KitmakeCombobox(options), COMBOBOX);

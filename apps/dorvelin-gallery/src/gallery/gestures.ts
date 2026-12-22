@@ -1,6 +1,4 @@
 import {
-  CellsTold,
-  Edge,
   TrackArea,
   TrackCells,
   TrackConnect,
@@ -11,6 +9,8 @@ import {
   TrackTreeDrag,
   TrackViewport,
   cellMark,
+  cellsEvents,
+  edgeSchema,
   editedSpan,
   inViewport,
   isInRange,
@@ -20,13 +20,12 @@ import {
   resizedBox,
 } from "@r_masseater/dorvelin/behaviors";
 import type {
-  Box,
-  CellRange,
-  Drag,
-  Link,
-  Phase,
-  SwipeSide,
-  TreeNode,
+  boxSchema,
+  cellRangeSchema,
+  dragSchema,
+  linkSchema,
+  phaseSchema,
+  swipeSideSchema,
 } from "@r_masseater/dorvelin/behaviors";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import { Mount } from "effect/ui";
@@ -41,7 +40,7 @@ const CANVAS = { position: "relative", width: "400px", height: "200px" } as cons
 /** @hime5 dorvelin-gallery.start-box */
 const START = { x: 20, y: 20, width: 80, height: 40 };
 
-const placedBox = (): typeof Box.Type => START;
+const placedBox = (): ReturnType<typeof boxSchema>["Type"] => START;
 
 /** @hime5 dorvelin-gallery.board */
 const BOARD = { within: { x: 0, y: 0, width: 400, height: 200 } } as const;
@@ -50,11 +49,11 @@ const pixels = (value: number): string => `${value}px`;
 
 /** @hime5 dorvelin-gallery.moving */
 interface Moving {
-  readonly box: typeof Box.Type;
-  readonly from: typeof Box.Type;
+  readonly box: ReturnType<typeof boxSchema>["Type"];
+  readonly from: ReturnType<typeof boxSchema>["Type"];
 }
 
-const placedAt = (box: typeof Box.Type): Readonly<Record<string, string>> => ({
+const placedAt = (box: ReturnType<typeof boxSchema>["Type"]): Readonly<Record<string, string>> => ({
   position: "absolute",
   left: pixels(box.x),
   top: pixels(box.y),
@@ -62,7 +61,10 @@ const placedAt = (box: typeof Box.Type): Readonly<Record<string, string>> => ({
   height: pixels(box.height),
 });
 
-const boxAfter = (box: typeof Box.Type, phase: typeof Phase.Type): Partial<Moving> => {
+const boxAfter = (
+  box: ReturnType<typeof boxSchema>["Type"],
+  phase: ReturnType<typeof phaseSchema>["Type"],
+): Partial<Moving> => {
   if (isSettled(phase)) {
     return { box, from: box };
   }
@@ -70,9 +72,9 @@ const boxAfter = (box: typeof Box.Type, phase: typeof Phase.Type): Partial<Movin
 };
 
 const trackedBox = <Msg>(
-  after: (drag: typeof Drag.Type) => typeof Box.Type,
+  after: (drag: ReturnType<typeof dragSchema>["Type"]) => ReturnType<typeof boxSchema>["Type"],
   set: (patch: Partial<Moving>) => Msg,
-): Mount.Issued<Msg, never, HTMLElement, typeof Drag.Type> =>
+): Mount.Issued<Msg, never, HTMLElement, ReturnType<typeof dragSchema>["Type"]> =>
   pipe(
     TrackMove({ step: 10 }),
     Mount.map((drag) => set(boxAfter(after(drag), drag.phase))),
@@ -93,7 +95,7 @@ const resizableBox = scene({
   init: { box: placedBox(), from: placedBox() },
   view: (html, { box, from }, set) => {
     const tracked = trackedBox(
-      ({ dx, dy }) => resizedBox(from, { edge: Edge.enums["bottom-right"], dx, dy }, BOARD),
+      ({ dx, dy }) => resizedBox(from, { edge: edgeSchema().enums["bottom-right"], dx, dy }, BOARD),
       set,
     );
     const grip = html.button
@@ -142,7 +144,7 @@ const viewport = scene({
   },
 });
 
-const noLink = (): typeof Link.Type | null => stateless();
+const noLink = (): ReturnType<typeof linkSchema>["Type"] | null => stateless();
 
 /** @hime5 dorvelin-gallery.connect */
 const connect = scene({
@@ -229,7 +231,7 @@ const lasso = scene({
   },
 });
 
-const noRange = (): typeof CellRange.Type | null => stateless();
+const noRange = (): ReturnType<typeof cellRangeSchema>["Type"] | null => stateless();
 
 /** @hime5 dorvelin-gallery.cells */
 const cells = scene({
@@ -256,7 +258,7 @@ const cells = scene({
     const tracked = pipe(
       TrackCells({ rows: 3, columns: 3, range }),
       Mount.map((told) =>
-        CellsTold.match(told, {
+        cellsEvents().match(told, {
           Selected: (selected) => set({ range: selected.range }),
           Copied: ({ text }) => set({ copied: text }),
         }),
@@ -271,8 +273,9 @@ const cells = scene({
 });
 
 /** @hime5 dorvelin-gallery.page */
-interface Page extends TreeNode<Page> {
+interface Page {
   readonly value: string;
+  readonly children?: readonly Page[] | undefined;
 }
 
 const pages = (): readonly Page[] => [
@@ -325,7 +328,7 @@ const treeDrag = scene({
   },
 });
 
-const noSide = (): typeof SwipeSide.Type | null => stateless();
+const noSide = (): ReturnType<typeof swipeSideSchema>["Type"] | null => stateless();
 
 /** @hime5 dorvelin-gallery.swipe */
 const swipe = scene({

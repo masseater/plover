@@ -1,5 +1,5 @@
-import type { LocalizedText } from "@r_masseater/plover";
 import { shownList } from "@r_masseater/plover";
+import type { verbatim } from "@r_masseater/plover";
 import {
   Button,
   CommandForm,
@@ -15,6 +15,8 @@ import type { Html } from "effect/ui/html";
 
 import { messages } from "#/messages.ts";
 import { AddTodo, TodoMessage } from "#/todo/index.ts";
+
+type LocalizedText = ReturnType<typeof verbatim>;
 
 export type Message = typeof TodoMessage.Type;
 

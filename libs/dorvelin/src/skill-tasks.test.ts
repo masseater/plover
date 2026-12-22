@@ -12,10 +12,11 @@ import {
   Schema,
   pipe,
 } from "effect";
+import { SelectEvents } from "effect/ui/kit";
 import { expect } from "vite-plus/test";
 
 import { agentMarks } from "./agent.ts";
-import { SelectEvents, valuesIn } from "./index.ts";
+import { valuesIn } from "./index.ts";
 import {
   ASKS_NOBODY,
   GUARDS_ALL,
@@ -73,7 +74,7 @@ const Basket = Schema.Struct({ open: Schema.Boolean, fruits: Schema.Array(Schema
 type State = typeof Basket.Type;
 
 /** @hime5 dorvelin.test.skill-tasks.stored */
-type Stored = (state: State, event: typeof SelectEvents.Type) => unknown;
+type Stored = (state: State, event: SelectEvents) => unknown;
 
 const storedBy =
   ({ storesOpen }: StoreSolution): Stored =>

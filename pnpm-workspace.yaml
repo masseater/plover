@@ -20,6 +20,7 @@ catalog:
   "@effect/opentelemetry": 4.2.1
   "@effect/platform-node": 4.2.1
   "@effect/platform-node-shared": 4.2.1
+  "@effect/sql-d1": 4.2.1
   "@effect/sql-sqlite-node": 4.2.1
   "@effect/vitest": 4.2.1
   "@fontsource-variable/noto-sans-jp": 5.3.2
@@ -44,12 +45,12 @@ catalog:
   "@opentelemetry/sdk-logs": 3.2.0
   "@opentelemetry/sdk-trace": 3.2.0
   "@paper-design/shaders": 0.0.84
-  "@r_masseater/cloudflare-site": 0.1.2
-  "@r_masseater/injection-bisect": 0.16.1
-  "@r_masseater/msch": 0.195.3
-  "@r_masseater/node-repo": 0.17.1
-  "@r_masseater/quinvaro": 0.2.1
-  "@r_masseater/workers-otel": 0.18.0
+  "@r_masseater/glossary": 0.2.0
+  "@r_masseater/injection-bisect": 0.18.0
+  "@r_masseater/msch": 0.198.1
+  "@r_masseater/node-repo": 0.19.0
+  "@r_masseater/quinvaro": 0.4.0
+  "@r_masseater/workers-otel": 0.19.0
   "@resvg/resvg-js": 2.6.2
   "@rolldown/pluginutils": 1.1.2
   "@sentry/browser": 11.27.0
@@ -57,6 +58,7 @@ catalog:
   "@types/node": 26.6.12
   "@types/react": 19.3.4
   axe-core: 4.14.1
+  better-auth: 1.7.30
   fast-check: 4.11.1
   fontaine: 1.1.1
   happy-dom: 21.0.4
@@ -78,10 +80,8 @@ catalogs:
     "@alchemy.run/cloudflare": 2.0.0-beta.88
     "@alchemy.run/cloudflare-runtime": 2.0.0-beta.88
     "@distilled.cloud/cloudflare": 1.0.0-rc.23
-    "@effect/sql-d1": 4.2.1
     "@effect/tsgo": 0.79.0
     alchemy: 2.0.0-beta.88
-    better-auth: 1.7.30
     drizzle-kit: 1.0.0-rc.5-ab785fc
     drizzle-orm: 1.0.0-rc.5-ab785fc
     effect: 4.2.1
@@ -107,6 +107,8 @@ permissions:
   "@r_masseater/d1-test":
     skills: true
   "@r_masseater/dorvelin":
+    skills: true
+  "@r_masseater/glossary":
     skills: true
   "@r_masseater/injection-bisect":
     skills: true

@@ -1,6 +1,6 @@
 # @r_masseater/dorvelin
 
-Unstyled UI parts for [Effect UI](https://effect.website) apps that a person and an AI agent operate in the same way. It holds every part of `effect/ui/kit` with more features, parts that the kit lacks, the behaviors behind them, and a bridge through which an agent reads and operates the live page. The features follow those of the kit and of [Vercel's UI SDK](https://github.com/vercel-labs/ui). No code of the UI SDK is copied.
+Unstyled UI parts for [Effect UI](https://effect.website) apps that a person and an AI agent operate in the same way. It holds the interactive parts of `effect/ui/kit` with more features, parts that the kit lacks, the behaviors behind them, and a bridge through which an agent reads and operates the live page. The features follow those of the kit and of [Vercel's UI SDK](https://github.com/vercel-labs/ui). No code of the UI SDK is copied.
 
 ```sh
 vp add @r_masseater/dorvelin
@@ -13,10 +13,11 @@ vp add @r_masseater/dorvelin
 The parts work like those of `effect/ui/kit`. Your component keeps the state, passes it in as props and decides what to do with the event that a part emits. A part returns no look of its own, so each element is yours to style.
 
 ```ts
-import { Select, SelectEvents, valuesIn } from "@r_masseater/dorvelin";
+import { Select, valuesIn } from "@r_masseater/dorvelin";
 import { Array as Arr, Effect, Layer, Schema, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
+import { SelectEvents } from "effect/ui/kit";
 
 const FRUITS = [
   { value: "apple", label: "Apple" },
@@ -75,7 +76,7 @@ Effect.runFork(Layer.launch(BrowserHost.mount(Basket, {}, document.body)));
 | Dates               | `Calendar` for several days, `RangeCalendar`, `DateRangePicker`                                  |
 | Talking to the user | confirm dialogs from anywhere, toasts that follow a promise, `Button` with a pending state       |
 
-The kit parts keep their names, props and events and take more: `selectAll` and `max` on `Select` and `Combobox`, `create` and `busy` on `Combobox`, `sheet` for small screens, `pending` on `Dialog` and on menu items, `shortcut` on `Menu` and `Tooltip`, `stickToEnd` on `ScrollArea` and so on. `LoadMore` adds more options at the end of any list.
+The kit parts keep their names, props and events, so import `SelectEvents`, `DialogEvents` and the others from `effect/ui/kit`. The events and schemas that this package adds come from functions, such as `treeEvents()` and `cropSchema()`. The kit parts take more: `selectAll` and `max` on `Select` and `Combobox`, `create` and `busy` on `Combobox`, `sheet` for small screens, `pending` on `Dialog` and on menu items, `shortcut` on `Menu` and `Tooltip`, `stickToEnd` on `ScrollArea` and so on. `LoadMore` adds more options at the end of any list. What the kit already does without a change, such as `Avatar`, `Field`, `Fieldset`, `Separator` and `Menubar`, stays in `effect/ui/kit`.
 
 ## Entries
 

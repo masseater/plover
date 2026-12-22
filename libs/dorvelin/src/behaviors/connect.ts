@@ -22,6 +22,9 @@ export const Link = Schema.Struct({
   y: Schema.Finite,
 });
 
+/** @stability experimental */
+export const linkSchema = (): typeof Link => Link;
+
 type AnyLink = typeof Link.Type;
 
 /** @internal */

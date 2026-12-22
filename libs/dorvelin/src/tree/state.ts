@@ -51,6 +51,9 @@ export const TreeEvents = UiSchema.TaggedEnum({
   Moved: { id: Schema.String, target: Schema.String, place: DropPlace },
 });
 
+/** @stability experimental */
+export const treeEvents = (): typeof TreeEvents => TreeEvents;
+
 /** @internal */
 export type Event = typeof TreeEvents.Type;
 

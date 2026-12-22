@@ -39,6 +39,9 @@ type Props = typeof PaginationProps.Type;
  */
 export const PaginationEvents = UiSchema.TaggedEnum({ Requested: { page: Schema.Finite } });
 
+/** @stability experimental */
+export const paginationEvents = (): typeof PaginationEvents => PaginationEvents;
+
 /**
  * @hime5 dorvelin.pagination.page-item
  * @stability experimental

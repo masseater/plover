@@ -30,6 +30,9 @@ export const PasswordInputProps = Schema.Struct({
  */
 export const PasswordInputEvents = UiSchema.TaggedEnum({ Updated: { value: SecretText } });
 
+/** @stability experimental */
+export const passwordInputEvents = (): typeof PasswordInputEvents => PasswordInputEvents;
+
 /** @hime5 dorvelin.password-input.message */
 const PasswordMessage = UiSchema.TaggedEnum({
   Typed: { value: SecretText },

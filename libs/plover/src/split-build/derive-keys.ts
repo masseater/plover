@@ -1,5 +1,9 @@
-import { Command } from "@r_masseater/plover-model/command.ts";
-import { Query } from "@r_masseater/plover-model/query.ts";
+import { commandService } from "@r_masseater/plover-model/command.ts";
+import {
+  infiniteQueryService,
+  queryService,
+  streamQueryService,
+} from "@r_masseater/plover-model/query.ts";
 import { Array as Arr, Effect, Option, Record, pipe } from "effect";
 import { RolldownMagicString } from "vite/rolldown";
 import { Visitor } from "vite/rolldown/utils";
@@ -10,11 +14,10 @@ import { parseSource } from "./parse-source.ts";
 /** @hime5 plover.derive-keys.plover */
 const PLOVER = "@r_masseater/plover";
 
-/** @hime5 plover.derive-keys.keyed */
-const KEYED: ReadonlySet<string> = new Set(Record.keys({ Query, Command }));
-
 /** @hime5 plover.derive-keys.makers */
-const MAKERS: ReadonlySet<string> = new Set([...Record.keys(Query), ...Record.keys(Command)]);
+const MAKERS: ReadonlySet<string> = new Set(
+  Record.keys({ commandService, infiniteQueryService, queryService, streamQueryService }),
+);
 
 /** @hime5 plover.derive-keys.insertion */
 interface Insertion {
@@ -31,7 +34,7 @@ export interface DerivedKeys {
   readonly map: string;
 }
 
-const ploverNamespaces = (program: ESTree.Program): ReadonlySet<string> =>
+const ploverMakers = (program: ESTree.Program): ReadonlySet<string> =>
   new Set(
     pipe(
       program.body,
@@ -45,7 +48,7 @@ const ploverNamespaces = (program: ESTree.Program): ReadonlySet<string> =>
             if (
               specifier.type === "ImportSpecifier" &&
               specifier.imported.type === "Identifier" &&
-              KEYED.has(specifier.imported.name)
+              MAKERS.has(specifier.imported.name)
             ) {
               return [specifier.local.name];
             }
@@ -57,20 +60,12 @@ const ploverNamespaces = (program: ESTree.Program): ReadonlySet<string> =>
   );
 
 const isMaker =
-  (namespaces: ReadonlySet<string>) =>
+  (makers: ReadonlySet<string>) =>
   (callee: ESTree.Expression | ESTree.Super): boolean => {
     if (callee.type !== "CallExpression" || Arr.isReadonlyArrayNonEmpty(callee.arguments)) {
       return false;
     }
-    const member = callee.callee;
-    return (
-      member.type === "MemberExpression" &&
-      !member.computed &&
-      member.object.type === "Identifier" &&
-      member.property.type === "Identifier" &&
-      namespaces.has(member.object.name) &&
-      MAKERS.has(member.property.name)
-    );
+    return callee.callee.type === "Identifier" && makers.has(callee.callee.name);
   };
 
 /** @hime5 plover.derive-keys.slot */
@@ -98,17 +93,17 @@ const slotOf = (call: ESTree.CallExpression): Option.Option<Slot> =>
   });
 
 const keylessSlot =
-  (namespaces: ReadonlySet<string>) =>
+  (makers: ReadonlySet<string>) =>
   (superClass: ESTree.Expression | null): Option.Option<Slot> =>
     pipe(
       Option.fromNullOr(superClass),
       Option.filter((node): node is ESTree.CallExpression => node.type === "CallExpression"),
-      Option.filter(({ callee }) => isMaker(namespaces)(callee)),
+      Option.filter(({ callee }) => isMaker(makers)(callee)),
       Option.flatMap(slotOf),
     );
 
 const insertionsOf = (program: ESTree.Program): readonly Insertion[] => {
-  const slot = keylessSlot(ploverNamespaces(program));
+  const slot = keylessSlot(ploverMakers(program));
   const found: Insertion[] = [];
   const visit = (node: ESTree.Class): void => {
     for (const { at, after } of Option.toArray(slot(node.superClass))) {

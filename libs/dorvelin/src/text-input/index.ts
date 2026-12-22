@@ -52,6 +52,9 @@ export const TextInputEvents = UiSchema.TaggedEnum({
   Submitted: { value: Schema.String },
 });
 
+/** @stability experimental */
+export const textInputEvents = (): typeof TextInputEvents => TextInputEvents;
+
 /** @hime5 dorvelin.text-input.message */
 const TextInputMessage = UiSchema.TaggedEnum({
   Typed: { value: Schema.String },

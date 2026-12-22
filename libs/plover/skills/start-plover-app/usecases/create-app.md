@@ -18,12 +18,14 @@ This takes an app from an empty directory to a built Worker. Compare each file w
 }
 ```
 
-Add the packages. plover takes `effect`, `alchemy`, the Alchemy Cloudflare packages and every package that one of its entries imports as peers, so the app installs them itself. The README of `@r_masseater/plover` lists the commands; the three `@r_masseater/*` packages in it go in at the exact versions that the `peerDependencies` of plover list.
+Add the packages.
 
 ```sh
-vp add @r_masseater/plover effect alchemy @alchemy.run/cloudflare @alchemy.run/cloudflare-runtime @distilled.cloud/cloudflare @effect/platform-node
+vp add @r_masseater/plover effect alchemy @alchemy.run/cloudflare @effect/platform-node
 vp add -D vite-plus typescript @cloudflare/workers-types @types/node
 ```
+
+plover takes `effect`, the Alchemy packages and `vite-plus` as peers, because the types of the app and of plover must come from one copy of them. Every other package comes with plover. An app that stores data in D1 also adds `drizzle-orm`, and the tests of the testing skill need `miniflare` and `playwright-core`.
 
 ## Create vite.config.ts
 
@@ -90,9 +92,9 @@ export const app = pages(AppRoute, {
 });
 ```
 
-A page is an `Html.component`. `page(Component, { props: ({ params }) => ..., head })` builds its props from the route, so a page reads `html.props` and never subscribes to the router. A layout shared by every page is a `shell`: a component with `slots: ["page"]` that places `html.slots.page` and gets the current route as its `route` prop. `layout(AppRoute, { name, head, view: (html, page, route) => ... })` writes a shell that has no state, and `plain(name, Schema.Struct({ ... }), (html, props) => ...)` a page that has none. `transitionTypes`, given the route before and after a navigation, names the view transition types the navigation starts.
+The keys of `pages()`, and how a page gets its props, its shell and its texts, are in the rules of <skill:@r_masseater/plover#start-plover-app>.
 
-Every text a page shows comes from the app's catalog, `defineMessages({ locales: ["ja"], defaultLocale: "ja", messages: { key: { ja: "..." } } })` in `src/messages.ts`, shown with `messages.text("key", args)` while a view or a head runs. Numbers, money, dates and lists go through `formatNumber`, `formatMoney`, `formatDateTime` and `formatList`, and data such as a title from the database through `verbatim`, inside an element with `translate="no"` when it is user content. A string literal as a child fails the build.
+Write the catalog as `src/messages.ts` with `defineMessages({ locales: ["ja"], defaultLocale: "ja", messages: { key: { ja: "..." } } })`.
 
 Draw the icon as `src/icon.svg`. plover makes the favicon, the touch icon and the manifest icons from it.
 

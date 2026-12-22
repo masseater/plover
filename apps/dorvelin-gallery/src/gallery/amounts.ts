@@ -1,5 +1,5 @@
 import { DateTimeField, Rating, SegmentedControl, Slider } from "@r_masseater/dorvelin";
-import { InlineEdit, InlineEditEvents } from "@r_masseater/dorvelin/behaviors";
+import { InlineEdit, inlineEditEvents } from "@r_masseater/dorvelin/behaviors";
 import { Array as Arr, pipe } from "effect";
 import type { DateTime } from "effect";
 import { SliderEvents } from "effect/ui/kit";
@@ -113,7 +113,7 @@ const inlineEdit = scene({
     InlineEdit(html, {
       props: { value, editing },
       onEmit: (event) =>
-        InlineEditEvents.match(event, {
+        inlineEditEvents().match(event, {
           RequestedEdit: () => set({ editing: true }),
           Committed: (kept) => set({ value: kept.value, editing: false }),
           Cancelled: () => set({ editing: false }),

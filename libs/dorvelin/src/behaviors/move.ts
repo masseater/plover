@@ -20,6 +20,9 @@ export const Drag = Schema.Struct({
 });
 
 /** @stability experimental */
+export const dragSchema = (): typeof Drag => Drag;
+
+/** @stability experimental */
 export type AnyDrag = typeof Drag.Type;
 
 /** @internal */

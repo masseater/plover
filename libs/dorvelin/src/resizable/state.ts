@@ -39,6 +39,9 @@ export const ResizableEvents = UiSchema.TaggedEnum({
   Resized: { sizes: SizesSchema, settled: Schema.Boolean },
 });
 
+/** @stability experimental */
+export const resizableEvents = (): typeof ResizableEvents => ResizableEvents;
+
 /**
  * @hime5 dorvelin.resizable.message
  * @internal

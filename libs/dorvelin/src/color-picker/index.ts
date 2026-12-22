@@ -7,7 +7,7 @@ import { HeadlessColorPicker } from "./headless.ts";
 import { ColorPickerEvents, rewritten } from "./state.ts";
 import type { Props } from "./state.ts";
 
-export { ColorPickerEvents, ColorPickerLabels, ColorPickerProps, ColorSwatch } from "./state.ts";
+export { colorPickerEvents } from "./state.ts";
 
 /** @stability experimental */
 export const ColorPicker = describePart(HeadlessColorPicker, {

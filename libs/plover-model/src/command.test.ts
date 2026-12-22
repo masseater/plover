@@ -1,8 +1,8 @@
 import { Schema } from "effect";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 
-import { Access } from "./access.ts";
-import { Command } from "./command.ts";
+import { ownerAccess } from "./access.ts";
+import { commandService } from "./command.ts";
 import type { DestructiveArgs } from "./command.ts";
 import { Confirmation } from "./confirmation.ts";
 
@@ -15,7 +15,7 @@ interface Unkeyed {
 const fields = { id: Schema.String };
 
 /** @hime5 plover.command.test.make */
-const make = Command.Service<Unkeyed>();
+const make = commandService<Unkeyed>();
 
 test("a command states whether it can be undone, and a destructive one takes a confirmation", () => {
   expectTypeOf<typeof fields>().not.toExtend<DestructiveArgs>();
@@ -24,8 +24,8 @@ test("a command states whether it can be undone, and a destructive one takes a c
     make({
       impact: "destructive",
       invalidates: () => [],
-      access: Access.owner,
+      access: ownerAccess(),
       args: { ...fields, confirmation: Confirmation },
     }),
-  ).toThrow("Command.Service has no key");
+  ).toThrow("commandService has no key");
 });

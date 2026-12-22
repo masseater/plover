@@ -9,6 +9,9 @@ export {
   Tabs,
   ToggleGroup,
   Toolbar,
+  makeRadioGroup,
+  makeTabs,
+  makeToggleGroup,
 } from "./selection.ts";
 export { Switch, Toggle } from "./buttons.ts";
 export { Collapsible, ContextMenu, NavigationMenu, Popover, PreviewCard } from "./popups.ts";

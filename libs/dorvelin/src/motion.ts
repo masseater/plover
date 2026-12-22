@@ -1,5 +1,4 @@
 export {
-  Spring,
   bandedWithin,
   boundedInertiaAt,
   fractionIn,
@@ -16,5 +15,5 @@ export {
   snapped,
   springAt,
   springEasing,
+  springSchema,
 } from "#/motion/index.ts";
-export type { Moment, Motion, Throw, Travel, Walls } from "#/motion/index.ts";

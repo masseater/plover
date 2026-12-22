@@ -45,6 +45,9 @@ export const CarouselEvents = UiSchema.TaggedEnum({
   RequestedPlay: { playing: Schema.Boolean },
 });
 
+/** @stability experimental */
+export const carouselEvents = (): typeof CarouselEvents => CarouselEvents;
+
 /** @hime5 dorvelin.carousel.message */
 const CarouselMessage = UiSchema.TaggedEnum({
   Went: { index: Schema.Finite },

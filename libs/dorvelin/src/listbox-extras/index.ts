@@ -1,6 +1,5 @@
-export { LoadMore, LoadMoreEvents, LoadMoreProps } from "./load-more.ts";
+export { LoadMore, loadMoreEvents } from "./load-more.ts";
 export {
-  SELECT_ALL,
   allMarks,
   allState,
   chosenIn,
@@ -9,6 +8,7 @@ export {
   selectAllItem,
   valuesIn,
   withinLimit,
+  selectAllValue,
 } from "./pick-many.ts";
 export type { HowMany } from "./pick-many.ts";
 export { SheetBelow, SheetFields } from "./sheet.ts";

@@ -1,11 +1,11 @@
 import {
   Button,
   FileDrop,
-  FileDropEvents,
   Pagination,
   ScrollArea,
   Stepper,
   Timeline,
+  fileDropEvents,
 } from "@r_masseater/dorvelin";
 import { Array as Arr, pipe } from "effect";
 
@@ -144,7 +144,7 @@ const fileDrop = scene({
     FileDrop(html, {
       props: { files, multiple: true, accept: ["text/plain"], name: "notes" },
       onEmit: (event) =>
-        FileDropEvents.match(event, {
+        fileDropEvents().match(event, {
           Picked: (picked) => set({ files: [...files, ...picked.files] }),
           Rejected: (rejected) => set({ reason: rejected.reason }),
           Removed: ({ index }) => set({ files: pipe(files, Arr.remove(index)) }),

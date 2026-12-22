@@ -2,7 +2,7 @@ import { layer } from "@effect/vitest";
 import { Array as Arr, Effect, Layer, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { SELECT_ALL, allState, chosenIn, pickedFrom, withinLimit } from "./index.ts";
+import { selectAllValue, allState, chosenIn, pickedFrom, withinLimit } from "./index.ts";
 
 /** @hime5 dorvelin.listbox-extras.test.items */
 const ITEMS = [
@@ -23,7 +23,7 @@ layer(Layer.empty)("picking many", (it) => {
     Effect.sync(() => {
       const pool = { items: ITEMS, value, multiple: true };
 
-      expect([allState(pool), pickedFrom(pool, [SELECT_ALL])]).toStrictEqual([state, next]);
+      expect([allState(pool), pickedFrom(pool, [selectAllValue()])]).toStrictEqual([state, next]);
     }),
   );
 

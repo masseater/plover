@@ -35,7 +35,8 @@ export type GuardedOptions<
   readonly invalidates: Invalidates<In, Success, Error, Group>;
 };
 
-function Service<Self>(): {
+/** @stability experimental */
+export function commandService<Self>(): {
   <
     const In extends EffectCommand.ArgsInput = NoArgs,
     Success extends Schema.Top = Component.NoopSchema,
@@ -72,12 +73,6 @@ function Service<Self>(): {
     },
   ): EffectCommand.Service<Self, string, EffectCommand.ArgsOf<In>, Success, true, Error, Group>;
 };
-function Service<Self>(): (...given: readonly never[]) => unknown {
-  return guarded(keyed("Command.Service", EffectCommand.Service<Self>()));
+export function commandService<Self>(): (...given: readonly never[]) => unknown {
+  return guarded(keyed("commandService", EffectCommand.Service<Self>()));
 }
-
-/**
- * @hime5 plover.command.command
- * @stability experimental
- */
-export const Command = { Service } as const;

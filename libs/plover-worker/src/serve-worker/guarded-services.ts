@@ -19,7 +19,7 @@ import { limited, rateLimited } from "./limited.ts";
 
 /** @hime5 plover.guarded-services.no-policy */
 const NO_POLICY =
-  "This service has no access policy. Declare it with access: Access.public, Access.authenticated, Access.owner or Access.policy(...).";
+  "This service has no access policy. Declare it with access: publicAccess(), signedInAccess(), ownerAccess() or accessPolicy(...).";
 
 const guardFor = <Value, Failure>(
   service: RemoteService<Remote, Value, Failure>,

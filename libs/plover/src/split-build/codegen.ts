@@ -220,11 +220,16 @@ export const serverModule = ({ layers, apps, template, version }: ServerModule):
     ),
   );
 
+/** @hime5 plover.codegen.server-type */
+const SERVER_TYPE = 'import type { server } from "@r_masseater/plover/worker";';
+
 /** @hime5 plover.codegen.entry-check */
 const ENTRY_CHECK = [
   "",
+  "type ServerOptions = Parameters<typeof server>[0];",
+  "",
   "/** @internal */",
-  "export type NeedsServerEntry<Needed extends true = [Needs] extends [never] ? true : false> = Needed;",
+  "export type NeedsServerEntry<Needed extends true = Readonly<Record<never, never>> extends ServerOptions ? true : false> = Needed;",
 ];
 
 const onlyWhen = (present: boolean, parts: readonly string[]): readonly string[] => {
@@ -262,7 +267,7 @@ export const typesModule = ({ services, layers, register, entry, app }: TypesMod
       lines([
         ...Arr.match(imports, { onEmpty: () => [], onNonEmpty: (found) => [...found, ""] }),
         ...onlyWhen(app, [APP_TYPE, THEME_TYPE, ""]),
-        ...unlessEntry(entry, [`import type { Needs } from ${target};`, ""]),
+        ...unlessEntry(entry, [SERVER_TYPE, ""]),
         "/** @stability experimental */",
         `export type { Register } from ${target};`,
         "",

@@ -61,6 +61,9 @@ export const ColorPickerEvents = UiSchema.TaggedEnum({
   Changed: { value: Schema.String, settled: Schema.Boolean },
 });
 
+/** @stability experimental */
+export const colorPickerEvents = (): typeof ColorPickerEvents => ColorPickerEvents;
+
 /** @hime5 dorvelin.color-picker.hsv */
 const HsvValue = Schema.Struct({
   hue: Schema.Finite,

@@ -1,7 +1,7 @@
 import {
-  EXCEPTION_MESSAGE,
-  EXCEPTION_STACKTRACE,
-  SUPPRESSED_COUNT,
+  exceptionMessage,
+  exceptionStacktrace,
+  suppressedCount,
 } from "@r_masseater/plover/sourcemaps";
 
 /** @hime5 cloudflare-logs.issues.keys */
@@ -22,9 +22,9 @@ export const KEYS = {
   severity: "annotations.severityNumber",
   body: "annotations.body",
   attributes: "annotations.attributes",
-  browserMessage: `annotations.attributes.${EXCEPTION_MESSAGE}`,
-  runnerStack: `annotations.${EXCEPTION_STACKTRACE}`,
-  suppressed: `annotations.attributes.${SUPPRESSED_COUNT}`,
+  browserMessage: `annotations.attributes.${exceptionMessage()}`,
+  runnerStack: `annotations.${exceptionStacktrace()}`,
+  suppressed: `annotations.attributes.${suppressedCount()}`,
 } as const;
 
 /** @hime5 cloudflare-logs.issues.values */

@@ -18,6 +18,9 @@ export const PreviewTold = UiSchema.TaggedEnum({
 });
 
 /** @stability experimental */
+export const previewEvents = (): typeof PreviewTold => PreviewTold;
+
+/** @stability experimental */
 export const TrackPreview = behavior<typeof PreviewTold.Type>()(
   "DorvelinTrackPreview",
   {},

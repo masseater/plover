@@ -3,7 +3,7 @@ export { oklch } from "./color.ts";
 /** @stability experimental */
 export type { OklchColor } from "./color.ts";
 /** @stability experimental */
-export { Tone, defineTheme } from "./define-theme.ts";
+export { tones, defineTheme } from "./define-theme.ts";
 /** @stability experimental */
 export type {
   ColorScheme,
@@ -31,7 +31,7 @@ export { contrastOf, cssOf, hexOf, luminanceOf } from "./color.ts";
 /** @internal */
 export { contrastProblems } from "./contrast.ts";
 /** @internal */
-export { PAIRED_TOKENS } from "./define-theme.ts";
+export { pairedTokens } from "./define-theme.ts";
 /** @internal */
 export { backgroundOf } from "./define-theme.ts";
 /** @stability experimental */

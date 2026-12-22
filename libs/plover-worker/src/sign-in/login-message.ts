@@ -56,6 +56,9 @@ export const ButtonAction = Schema.Literals([
   Action.enums.signOut,
 ]);
 
+/** @stability experimental */
+export const buttonActionSchema = (): typeof ButtonAction => ButtonAction;
+
 /**
  * @hime5 plover.login-message.settled
  * @internal

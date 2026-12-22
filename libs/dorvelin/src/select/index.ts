@@ -5,10 +5,12 @@ import {
   Select as KitSelect,
   SelectEvents as KitSelectEvents,
   SelectProps as KitSelectProps,
+  makeSelect as KitmakeSelect,
 } from "effect/ui/kit";
 
 import { OneOrMany, locksOf, opens } from "#/describe-choices/index.ts";
-import { describePart, sets } from "#/describe-part/index.ts";
+import { describeAs, describePart, sets } from "#/describe-part/index.ts";
+import type { PartDescriptor } from "#/describe-part/index.ts";
 import { stateless } from "#/flag.ts";
 import type { Keyed, PickedItem } from "#/keyed-item.ts";
 import {
@@ -82,8 +84,8 @@ const Headless = Html.component({
   },
 });
 
-/** @stability experimental */
-export const Select = describePart(Headless, {
+/** @hime5 dorvelin.select.descriptor */
+const SELECT: PartDescriptor<typeof SelectProps.Type, Event> = {
   kind: "select",
   anchors: ["trigger", "popup"],
   items: ["item"],
@@ -104,4 +106,11 @@ export const Select = describePart(Headless, {
       () => KitSelectEvents.RequestedClose({ reason: "escape-key" }),
     ),
   },
-});
+};
+
+/** @stability experimental */
+export const Select = describePart(Headless, SELECT);
+
+/** @stability experimental */
+export const makeSelect: typeof KitmakeSelect = (options) =>
+  describeAs(KitmakeSelect(options), SELECT);

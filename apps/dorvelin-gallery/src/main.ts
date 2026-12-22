@@ -1,5 +1,4 @@
 import { makeAgent, registerWebMcp } from "@r_masseater/dorvelin/agent";
-import type { AgentTool } from "@r_masseater/dorvelin/agent";
 import axe from "axe-core";
 import {
   Array as Arr,
@@ -22,9 +21,11 @@ const ANSWERS = MutableRef.make(false);
 const HEARD = MutableRef.make<readonly string[]>([]);
 
 /** @hime5 dorvelin-gallery.offered-tool */
-type Offered = Omit<AgentTool, "run"> & {
+interface Offered {
+  readonly annotations: Readonly<{ readOnlyHint: boolean }>;
+  readonly name: string;
   readonly execute: (input: unknown) => Promise<unknown>;
-};
+}
 
 /** @hime5 dorvelin-gallery.offered */
 const OFFERED = MutableRef.make<readonly Offered[]>([]);

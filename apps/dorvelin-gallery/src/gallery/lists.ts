@@ -1,12 +1,11 @@
 import {
   Listbox,
-  ListboxEvents,
   Tree,
-  TreeEvents,
+  listboxEvents,
+  treeEvents,
   treeFromPaths,
   valuesIn,
 } from "@r_masseater/dorvelin";
-import type { TreeItem } from "@r_masseater/dorvelin";
 import { movedInTree } from "@r_masseater/dorvelin/behaviors";
 import { Array as Arr, Boolean as Bool, pipe } from "effect";
 
@@ -28,7 +27,9 @@ const listbox = scene({
     Listbox(html, {
       props: { items: COLORS, value, multiple: true, label: "Colours", max: 3 },
       onEmit: (event) =>
-        ListboxEvents.match(event, { Picked: (picked) => set({ value: valuesIn(picked.value) }) }),
+        listboxEvents().match(event, {
+          Picked: (picked) => set({ value: valuesIn(picked.value) }),
+        }),
       view: ({ root, option, items }) => {
         const options = pipe(
           items,
@@ -42,11 +43,18 @@ const listbox = scene({
 /** @hime5 dorvelin-gallery.paths */
 const PATHS = ["src/index.ts", "src/tree/rows.ts", "src/tree/state.ts", "README.md"] as const;
 
-const lazily = (items: readonly TreeItem[], loaded: boolean): readonly TreeItem[] => [
+const lazily = (
+  items: readonly ReturnType<typeof treeFromPaths>[number][],
+  loaded: boolean,
+): readonly ReturnType<typeof treeFromPaths>[number][] => [
   ...items,
   Bool.match(loaded, {
-    onFalse: (): TreeItem => ({ value: "far", label: "far", lazy: true }),
-    onTrue: (): TreeItem => ({
+    onFalse: (): ReturnType<typeof treeFromPaths>[number] => ({
+      value: "far",
+      label: "far",
+      lazy: true,
+    }),
+    onTrue: (): ReturnType<typeof treeFromPaths>[number] => ({
       value: "far",
       label: "far",
       children: [{ value: "near", label: "near" }],
@@ -73,7 +81,7 @@ const mark = (branch: boolean, open: boolean): string => {
 
 /** @hime5 dorvelin-gallery.tree-state */
 interface TreeState {
-  readonly items: readonly TreeItem[];
+  readonly items: readonly ReturnType<typeof treeFromPaths>[number][];
   readonly expanded: readonly string[];
   readonly checked: readonly string[];
 }
@@ -92,7 +100,7 @@ const tree = scene({
     Tree(html, {
       props: { ...state, label: "Files", movable: true },
       onEmit: (event) =>
-        TreeEvents.match(event, {
+        treeEvents().match(event, {
           Toggled: ({ value, open }) => set({ expanded: branched(state.expanded, value, open) }),
           RequestedChildren: () => set({ items: lazily(treeFromPaths(PATHS), true) }),
           Picked: () => set({}),

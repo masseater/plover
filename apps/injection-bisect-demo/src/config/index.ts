@@ -1,4 +1,5 @@
-export { PRODUCT_NAME as TITLE } from "@r_masseater/injection-bisect";
+/** @stability experimental */
+export { TITLE } from "./title.ts";
 /** @stability experimental */
 export { AppRoute } from "./routes.ts";
 /** @stability experimental */

@@ -26,6 +26,9 @@ export type TimedSpan = typeof WaterfallSpan.Type;
 export const TimeWindow = Schema.Struct({ start: Schema.Finite, end: Schema.Finite });
 
 /** @stability experimental */
+export const timeWindowSchema = (): typeof TimeWindow => TimeWindow;
+
+/** @stability experimental */
 export type Shown = typeof TimeWindow.Type;
 
 /** @hime5 dorvelin.waterfall.root */

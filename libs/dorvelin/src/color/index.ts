@@ -11,5 +11,5 @@ export {
   rgbToHsv,
   rgbToOklch,
 } from "./spaces.ts";
-export type { Hsl, Hsv, Oklch, Rgb } from "./spaces.ts";
+export type { Hsv, Rgb } from "./spaces.ts";
 export { ColorFormat, colorText, hexOf, parseColor } from "./text.ts";

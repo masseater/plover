@@ -14,12 +14,6 @@ const FIRST_LINE = 1;
 const COLUMN_BASE = 1;
 
 /**
- * @hime5 plover.source-maps.unresolved
- * @internal
- */
-export type Unresolved = "no-map" | "expired" | "no-position" | "forbidden";
-
-/**
  * @hime5 plover.source-maps.context
  * @internal
  */

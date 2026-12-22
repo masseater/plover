@@ -26,11 +26,17 @@ const CELL = "data-cell";
  */
 export const Cell = Schema.Struct({ row: Schema.Finite, column: Schema.Finite });
 
+/** @stability experimental */
+export const cellSchema = (): typeof Cell => Cell;
+
 /**
  * @hime5 dorvelin.behaviors.cell-range
  * @stability experimental
  */
 export const CellRange = Schema.Struct({ anchor: Cell, focus: Cell });
+
+/** @stability experimental */
+export const cellRangeSchema = (): typeof CellRange => CellRange;
 
 /** @stability experimental */
 export type AnyCell = typeof Cell.Type;
@@ -46,6 +52,9 @@ export const CellsTold = UiSchema.TaggedEnum({
   Selected: { range: Schema.NullOr(CellRange) },
   Copied: { text: Schema.String },
 });
+
+/** @stability experimental */
+export const cellsEvents = (): typeof CellsTold => CellsTold;
 
 /** @hime5 dorvelin.behaviors.cells-args */
 const CellsArgs = {

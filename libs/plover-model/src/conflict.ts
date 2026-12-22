@@ -15,6 +15,9 @@ export class VersionConflict extends taggedError<
 ) {}
 
 /** @stability experimental */
+export const versionConflictSchema = (): typeof VersionConflict => VersionConflict;
+
+/** @stability experimental */
 export const expectVersion = (
   expected: number,
   current: number,

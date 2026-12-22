@@ -1,4 +1,3 @@
-import type { HtmlElement } from "@r_masseater/plover/ui";
 import { Main } from "@r_masseater/plover/ui";
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
@@ -7,7 +6,7 @@ import { Intro } from "./intro.ts";
 import { Results } from "./results-view.ts";
 import { Usage } from "./usage.ts";
 
-const whyView = <Msg>(html: Html.H<Msg>): HtmlElement<Msg, "main"> =>
+const whyView = <Msg>(html: Html.H<Msg>): ReturnType<Html.H<Msg>["main"]["attr"]> =>
   Main(html, { width: "sm", gap: "xl", padding: "xl" }).children(
     Intro(html),
     Results(html),

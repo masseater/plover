@@ -22,6 +22,9 @@ const DRIFT = 10;
  */
 export const Hold = Schema.Literals(["start", "held", "cancel"]);
 
+/** @stability experimental */
+export const holdSchema = (): typeof Hold => Hold;
+
 /** @hime5 dorvelin.behaviors.press-ends */
 const PRESS_ENDS = ["pointerup", "pointercancel", "pointerleave", "keyup", "blur"] as const;
 

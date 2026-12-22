@@ -30,11 +30,17 @@ export const SpanPull = Schema.Struct({
   by: Schema.Finite,
 });
 
+/** @stability experimental */
+export const spanPullSchema = (): typeof SpanPull => SpanPull;
+
 /**
  * @hime5 dorvelin.behaviors.span
  * @stability experimental
  */
 export const Span = Schema.Struct({ start: Schema.Finite, end: Schema.Finite });
+
+/** @stability experimental */
+export const spanSchema = (): typeof Span => Span;
 
 /** @stability experimental */
 export type AnySpan = typeof Span.Type;

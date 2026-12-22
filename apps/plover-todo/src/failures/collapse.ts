@@ -1,11 +1,11 @@
-import { Access, Command } from "@r_masseater/plover";
+import { ownerAccess, commandService } from "@r_masseater/plover";
 
 import { FailureMessage } from "./failure-message.ts";
 import { Fragile } from "./fragile.ts";
 
 /** @stability experimental */
-export class Collapse extends Command.Service<Collapse>()({
-  access: Access.owner,
+export class Collapse extends commandService<Collapse>()({
+  access: ownerAccess(),
   impact: "reversible",
   args: {},
   success: FailureMessage,

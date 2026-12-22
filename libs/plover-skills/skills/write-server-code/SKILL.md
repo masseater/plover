@@ -16,19 +16,19 @@ A query reads data and a command changes it. Both are Effect UI services. The br
 
 Split the work into two files.
 
-| File                             | Holds                                                | Seen by            |
-| -------------------------------- | ---------------------------------------------------- | ------------------ |
-| A module such as `list-todos.ts` | The `Query.Service` or `Command.Service` declaration | Browser and Worker |
-| A file ending in `.server.ts`    | The `toLayer` call that implements it                | Worker only        |
+| File                             | Holds                                              | Seen by            |
+| -------------------------------- | -------------------------------------------------- | ------------------ |
+| A module such as `list-todos.ts` | The `queryService` or `commandService` declaration | Browser and Worker |
+| A file ending in `.server.ts`    | The `toLayer` call that implements it              | Worker only        |
 
 ## Declare it
 
 ```ts no-check
-import { Access, Query } from "@r_masseater/plover";
+import { ownerAccess, queryService } from "@r_masseater/plover";
 import { Schema } from "effect";
 
-export class ListTodos extends Query.Service<ListTodos>()({
-  access: Access.owner,
+export class ListTodos extends queryService<ListTodos>()({
+  access: ownerAccess(),
   success: Schema.Array(Schema.String),
   staleTime: 0,
 }) {}
@@ -36,37 +36,37 @@ export class ListTodos extends Query.Service<ListTodos>()({
 
 Every query and command names who may call it with `access`, and the type check fails on one without it. The Worker checks it before the implementation runs, on every path: REST, RPC and server rendering.
 
-| `access`                        | Admits                                                                                            |
-| ------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `Access.public`                 | Everyone                                                                                          |
-| `Access.authenticated`          | A signed-in person or the owner                                                                   |
-| `Access.owner`                  | The owner: a valid Cloudflare Access token, an allowed login, or a request to `localhost`         |
-| `Access.policy(schema, allows)` | A signed-in principal and arguments that fit `schema` for which `allows(principal, args)` is true |
+| `access`                       | Admits                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `publicAccess()`               | Everyone                                                                                          |
+| `signedInAccess()`             | A signed-in person or the owner                                                                   |
+| `ownerAccess()`                | The owner: a valid Cloudflare Access token, an allowed login, or a request to `localhost`         |
+| `accessPolicy(schema, allows)` | A signed-in principal and arguments that fit `schema` for which `allows(principal, args)` is true |
 
 A refused call answers 401 when nobody is signed in and 403 otherwise. The implementation reads the admitted principal with `yield* authorized`.
 
-A query whose `success` is an array names `maxItems`, and the type check fails without it. An answer with more items is a defect, so a list that can grow past a known bound is a `Query.InfiniteService` instead.
+A query whose `success` is an array names `maxItems`, and the type check fails without it. An answer with more items is a defect, so a list that can grow past a known bound is a `infiniteQueryService` instead.
 
 Every service runs under limits that `limits` can change: `timeout` (10 seconds, then 504), `rateLimit` (`{ requests: 120, window: "1 minute" }` for each client address and service, then 429 with `Retry-After`), `maxBodyBytes` (256 KiB of arguments, then 413) and `maxQueries` (50 D1 statements in one call, then a defect). A call that reads a row per item of a list reaches `maxQueries`; read the list in one statement instead of raising it. Raise `timeout` for a command that waits on a model or another slow service, as in `limits: { timeout: "2 minutes" }`.
 
 A command takes `args`, says whether its change can be undone with `impact`, and lists the queries it invalidates in `invalidates`, and the type check fails without it. A command that changes nothing a query reads says so with `invalidates: () => []`. When it finishes, plover records who called it, its arguments with personal and secret fields redacted, its trace id and whether it succeeded as a `plover.audit` log, and in the audit table of a D1 app. A `"destructive"` command, such as one that deletes, takes a `confirmation: Confirmation` argument, which only `ConfirmDialog` and `UndoNotice` give.
 
 ```ts no-check
-import { Access, Command, Confirmation } from "@r_masseater/plover";
+import { commandService, confirmationSchema, ownerAccess } from "@r_masseater/plover";
 import { Schema } from "effect";
 
-export class AddTodo extends Command.Service<AddTodo>()({
-  access: Access.owner,
+export class AddTodo extends commandService<AddTodo>()({
+  access: ownerAccess(),
   impact: "reversible",
   args: { title: Schema.String },
   success: TodoMessage,
   invalidates: () => [ListTodos],
 }) {}
 
-export class RemoveTodo extends Command.Service<RemoveTodo>()({
-  access: Access.owner,
+export class RemoveTodo extends commandService<RemoveTodo>()({
+  access: ownerAccess(),
   impact: "destructive",
-  args: { title: Schema.String, confirmation: Confirmation },
+  args: { title: Schema.String, confirmation: confirmationSchema() },
   success: TodoMessage,
   invalidates: () => [ListTodos],
 }) {}
@@ -145,8 +145,8 @@ export class TitleTaken extends Schema.TaggedError<TitleTaken>()("TitleTaken", {
   title: Schema.String,
 }) {}
 
-export class AddTodo extends Command.Service<AddTodo>()({
-  access: Access.owner,
+export class AddTodo extends commandService<AddTodo>()({
+  access: ownerAccess(),
   impact: "reversible",
   args: { title: Schema.String },
   success: TodoMessage,
@@ -156,29 +156,29 @@ export class AddTodo extends Command.Service<AddTodo>()({
 
 Fail with it in the implementation as with any Effect failure. Anything the implementation throws or dies with that is not in the declared error is logged on the Worker, and the browser only receives `Internal server error`. Do not put secrets or stack traces in a typed error, because it crosses the network.
 
-A command that saves an edit made on an older copy fails with `expectVersion(expected, current)`, a `VersionConflict` that the Worker answers with 409 and the browser receives as the typed error. Declare it in `error` next to the others.
+A command that saves an edit made on an older copy fails with `expectVersion(expected, current)`, a `VersionConflict` error that the Worker answers with 409 and the browser receives as the typed error. Declare it in `error` next to the others as `versionConflictSchema()`.
 
 ## Mark personal and secret fields
 
-Give a field that holds personal data `PiiString` and one that holds a credential `SecretString`, or wrap another schema in `classified("pii")` or `classified("secret")`. A pii field reaches the browser but reads `[REDACTED]` in the problem the Worker answers and wherever `redactBySchema(schema)` is applied before logging. A declaration whose `success`, `error` or `page` holds a secret field throws when its module loads, so keep secrets in the server code that uses them.
+Give a field that holds personal data `piiStringSchema()` and one that holds a credential `secretStringSchema()`, or wrap another schema in `classified("pii")` or `classified("secret")`. A pii field reaches the browser but reads `[REDACTED]` in the problem the Worker answers and wherever `redactBySchema(schema)` is applied before logging. A declaration whose `success`, `error` or `page` holds a secret field throws when its module loads, so keep secrets in the server code that uses them.
 
 ## Pick the call shape
 
 The shape follows the declaration. You do not choose it anywhere else.
 
-| Declaration                                | Implementation returns   | HTTP form                                                                                                                         |
-| ------------------------------------------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `Query.Service`                            | An `Effect` of the value | `GET <base>_api/<key>?args=<json>`, revalidated with an ETag; `POST` with the arguments in the body when the URL would pass 8 KiB |
-| `Query.InfiniteService`                    | An `Effect` of one page  | `GET <base>_api/<key>?args=<json>&cursor=<json>`                                                                                  |
-| `Command.Service` with a result            | An `Effect` of the value | `POST <base>_api/<key>` with the arguments as the JSON body                                                                       |
-| `Command.Service` whose success is a no-op | An `Effect` of nothing   | `POST <base>_api/<key>`, answered with 204                                                                                        |
-| `Query.StreamService` or a stream command  | A `Stream`               | Effect RPC at `<base>_rpc`, one element at a time                                                                                 |
+| Declaration                               | Implementation returns   | HTTP form                                                                                                                         |
+| ----------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `queryService`                            | An `Effect` of the value | `GET <base>_api/<key>?args=<json>`, revalidated with an ETag; `POST` with the arguments in the body when the URL would pass 8 KiB |
+| `infiniteQueryService`                    | An `Effect` of one page  | `GET <base>_api/<key>?args=<json>&cursor=<json>`                                                                                  |
+| `commandService` with a result            | An `Effect` of the value | `POST <base>_api/<key>` with the arguments as the JSON body                                                                       |
+| `commandService` whose success is a no-op | An `Effect` of nothing   | `POST <base>_api/<key>`, answered with 204                                                                                        |
+| `streamQueryService` or a stream command  | A `Stream`               | Effect RPC at `<base>_rpc`, one element at a time                                                                                 |
 
 The implementation of an infinite query takes the arguments and the cursor, as Effect UI declares it.
 
 ```ts no-check
-export class Feed extends Query.InfiniteService<Feed>()({
-  access: Access.public,
+export class Feed extends infiniteQueryService<Feed>()({
+  access: publicAccess(),
   args: { room: Schema.String },
   page: FeedPage,
   items: (page) => page.items,

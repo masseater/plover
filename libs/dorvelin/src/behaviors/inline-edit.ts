@@ -26,6 +26,9 @@ export const InlineEditEvents = UiSchema.TaggedEnum({
   Cancelled: {},
 });
 
+/** @stability experimental */
+export const inlineEditEvents = (): typeof InlineEditEvents => InlineEditEvents;
+
 /** @hime5 dorvelin.behaviors.inline-edit-message */
 const InlineEditMessage = UiSchema.TaggedEnum({
   Pressed: {},

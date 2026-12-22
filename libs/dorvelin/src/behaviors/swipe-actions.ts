@@ -24,6 +24,9 @@ const ROOM = 60;
 export const SwipeSide = Schema.Enum({ leading: "leading", trailing: "trailing" } as const);
 
 /** @stability experimental */
+export const swipeSideSchema = (): typeof SwipeSide => SwipeSide;
+
+/** @stability experimental */
 export type Side = typeof SwipeSide.Type;
 
 /**
@@ -35,6 +38,9 @@ export const RowSwipe = Schema.Struct({
   offset: Schema.Finite,
   opened: Schema.NullOr(SwipeSide),
 });
+
+/** @stability experimental */
+export const rowSwipeSchema = (): typeof RowSwipe => RowSwipe;
 
 /**
  * @hime5 dorvelin.behaviors.swipe-sizes

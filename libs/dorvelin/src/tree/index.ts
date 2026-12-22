@@ -12,8 +12,8 @@ import type { Props } from "./state.ts";
 
 export { HeadlessTree } from "./headless.ts";
 export { treeFromPaths } from "./rows.ts";
-export type { TreeCheck, TreeItem, TreeRow } from "./rows.ts";
-export { TreeEvents, TreeProps } from "./state.ts";
+export type { TreeItem, TreeRow } from "./rows.ts";
+export { TreeEvents, treeEvents } from "./state.ts";
 
 /** @hime5 dorvelin.tree.names */
 const Names = Schema.Array(Schema.String);

@@ -9,6 +9,8 @@ import type { Frame } from "./frames.ts";
  */
 export const NO_TYPE = "(no type)";
 
+export const noType = (): typeof NO_TYPE => NO_TYPE;
+
 /** @hime5 plover.source-maps.hex */
 const HEX = 16;
 

@@ -6,9 +6,8 @@ import {
   Stack,
   Surface,
   Text,
-  Tone,
+  tones,
 } from "@r_masseater/plover/ui";
-import type { HtmlElement } from "@r_masseater/plover/ui";
 import { Array as Arr, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 import { ArrowDownLeft, ArrowUpRight, CircleCheck, CircleX } from "lucide";
@@ -26,11 +25,11 @@ const LINE_ICON: Readonly<Record<LogLine["tone"], IconNode>> = {
   failed: CircleX,
 };
 
-const lineOf = <Msg>(html: Html.H<Msg>, line: LogLine): HtmlElement<Msg, "li"> =>
+const lineOf = <Msg>(html: Html.H<Msg>, line: LogLine): ReturnType<Html.H<Msg>["li"]["attr"]> =>
   Text(Cluster(html.li, { gap: "xs", nowrap: true }), {
     quiet: line.tone === "asked",
     bold: line.tone === "done",
-    ...(line.tone === "failed" && { tone: Tone.destructive }),
+    ...(line.tone === "failed" && { tone: tones().destructive }),
   })
     .key(line.key)
     .children(
@@ -42,7 +41,9 @@ const lineOf = <Msg>(html: Html.H<Msg>, line: LogLine): HtmlElement<Msg, "li"> =
 export const EventLog = <Msg>({
   html,
   events,
-}: Readonly<{ html: Html.H<Msg>; events: readonly InspectEvent[] }>): HtmlElement<Msg, "div"> => {
+}: Readonly<{ html: Html.H<Msg>; events: readonly InspectEvent[] }>): ReturnType<
+  Html.H<Msg>["div"]["attr"]
+> => {
   const lines = pipe(
     logOf(events),
     Arr.map((line) => lineOf(html, line)),
@@ -50,7 +51,7 @@ export const EventLog = <Msg>({
   const list = Text(Stack(html.ol, { gap: "none" }), { size: "xs", mono: true, preserve: true })
     .attr("role", "list")
     .children(lines);
-  const frame = Surface(html.div, { tone: Tone.muted, padding: "sm" });
+  const frame = Surface(html.div, { tone: tones().muted, padding: "sm" });
   return Stack(html.div, { gap: "sm" }).children(
     Heading(html, { level: 2 }).children(messages.text("log")),
     Scroller(frame, { maxHeight: "lg" }).children(list),

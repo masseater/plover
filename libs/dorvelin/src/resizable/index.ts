@@ -24,8 +24,7 @@ import {
 } from "./state.ts";
 import type { Props } from "./state.ts";
 
-export { ResizablePanel } from "./layout.ts";
-export { ResizableEvents, ResizableProps } from "./state.ts";
+export { resizableEvents } from "./state.ts";
 
 /** @hime5 dorvelin.resizable.headless */
 const Headless = Html.component({

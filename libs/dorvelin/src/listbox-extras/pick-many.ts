@@ -17,6 +17,9 @@ export interface Item {
 export const SELECT_ALL = "dorvelin:all";
 
 /** @stability experimental */
+export const selectAllValue = (): typeof SELECT_ALL => SELECT_ALL;
+
+/** @stability experimental */
 export const valuesIn = (
   value: string | readonly string[] | null | undefined,
 ): readonly string[] => {

@@ -1,9 +1,9 @@
-import { Access, Query } from "@r_masseater/plover";
+import { ownerAccess, queryService } from "@r_masseater/plover";
 import { Schema } from "effect";
 
 /** @stability experimental */
-export class Fragile extends Query.Service<Fragile>()({
-  access: Access.owner,
+export class Fragile extends queryService<Fragile>()({
+  access: ownerAccess(),
   success: Schema.String,
   staleTime: 0,
 }) {}

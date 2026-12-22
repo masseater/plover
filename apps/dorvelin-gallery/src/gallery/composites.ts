@@ -1,14 +1,14 @@
 import {
   Carousel,
-  CarouselEvents,
   ColorPicker,
   CommandPalette,
-  CommandPaletteEvents,
   ImageCropper,
   Resizable,
-  UNCROPPED,
   Waterfall,
-  WaterfallEvents,
+  carouselEvents,
+  commandPaletteEvents,
+  uncropped,
+  waterfallEvents,
 } from "@r_masseater/dorvelin";
 import { Array as Arr, Option, pipe } from "effect";
 
@@ -31,7 +31,7 @@ const commandPalette = scene({
     CommandPalette(html, {
       props: { items: COMMANDS, path, label: "Commands" },
       onEmit: (event) =>
-        CommandPaletteEvents.match(event, {
+        commandPaletteEvents().match(event, {
           Picked: ({ value }) => set({ done: value }),
           RequestedPath: (asked) => set({ path: [...asked.path] }),
           Searched: () => set({}),
@@ -68,7 +68,7 @@ const carousel = scene({
     Carousel(html, {
       props: { slides: SLIDES, ...state, loop: true, every: 400, label: "Pictures" },
       onEmit: (event) =>
-        CarouselEvents.match(event, {
+        carouselEvents().match(event, {
           Requested: ({ index }) => set({ index }),
           RequestedPlay: ({ playing }) => set({ playing }),
         }),
@@ -123,7 +123,7 @@ const QUARTER = 90;
 
 /** @hime5 dorvelin-gallery.image-cropper */
 const imageCropper = scene({
-  init: { value: UNCROPPED },
+  init: { value: uncropped() },
   view: (html, { value }, set) =>
     ImageCropper(html, {
       props: { source: PICTURE, alt: "A red half", value, label: "Portrait" },
@@ -193,7 +193,7 @@ const waterfall = scene({
     Waterfall(html, {
       props: { spans: SPANS, expanded, value, label: "Trace" },
       onEmit: (event) =>
-        WaterfallEvents.match(event, {
+        waterfallEvents().match(event, {
           Toggled: (branch) =>
             set({
               expanded: pipe(

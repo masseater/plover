@@ -50,6 +50,9 @@ export const CalendarEvents = UiSchema.TaggedEnum({
   RequestedMonth: { month: Schema.DateTimeUtc },
 });
 
+/** @stability experimental */
+export const calendarEvents = (): typeof CalendarEvents => CalendarEvents;
+
 type Event = typeof CalendarEvents.Type;
 
 /** @hime5 dorvelin.calendar.message */

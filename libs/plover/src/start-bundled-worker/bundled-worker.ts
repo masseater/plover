@@ -143,7 +143,7 @@ const started = (
               },
             },
           ],
-          unsafeRuntimeEnv: tailRuntimeEnv,
+          unsafeRuntimeEnv: tailRuntimeEnv(),
         }),
     ),
     (miniflare) => Effect.promise(() => miniflare.dispose()),

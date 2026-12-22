@@ -18,7 +18,6 @@ import {
   tsvOf,
   zoomedAt,
 } from "./index.ts";
-import type { TreeNode } from "./index.ts";
 
 const within = (minimum: number, maximum: number): Schema.Codec<number> =>
   Schema.Finite.check(Schema.isBetween({ minimum, maximum }));
@@ -80,8 +79,9 @@ const FRACTIONS = [
 ];
 
 /** @hime5 dorvelin.behaviors.test.page */
-interface Page extends TreeNode<Page> {
+interface Page {
   readonly value: string;
+  readonly children?: readonly Page[] | undefined;
 }
 
 /** @hime5 dorvelin.behaviors.test.pages */

@@ -19,6 +19,9 @@ export const DropPlace = Schema.Enum({
 } as const);
 
 /** @stability experimental */
+export const dropPlaceSchema = (): typeof DropPlace => DropPlace;
+
+/** @stability experimental */
 export type Place = typeof DropPlace.Type;
 
 /**
@@ -31,6 +34,9 @@ export const RowMove = Schema.Struct({
   target: Schema.NullOr(Schema.String),
   place: DropPlace,
 });
+
+/** @stability experimental */
+export const rowMoveSchema = (): typeof RowMove => RowMove;
 
 /** @stability experimental */
 export type AnyMove = typeof RowMove.Type;

@@ -18,6 +18,9 @@ export const Crop = Schema.Struct({
   flipY: Schema.Boolean,
 });
 
+/** @stability experimental */
+export const cropSchema = (): typeof Crop => Crop;
+
 /** @internal */
 export type AnyCrop = typeof Crop.Type;
 
@@ -58,6 +61,9 @@ export const UNCROPPED: AnyCrop = {
   flipX: false,
   flipY: false,
 };
+
+/** @stability experimental */
+export const uncropped = (): typeof UNCROPPED => UNCROPPED;
 
 /** @hime5 dorvelin.image-cropper.least-side */
 const LEAST = 0.05;

@@ -7,7 +7,7 @@ import { HeadlessTriggerMenu } from "./headless.ts";
 import { TriggerMenuEvents } from "./state.ts";
 import type { Props } from "./state.ts";
 
-export { TriggerMenuEvents, TriggerMenuProps, TriggerSource } from "./state.ts";
+export { triggerMenuEvents } from "./state.ts";
 
 /** @stability experimental */
 export const TriggerMenu = describePart(HeadlessTriggerMenu, {

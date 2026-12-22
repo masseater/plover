@@ -15,6 +15,9 @@ export const Spring = Schema.Struct({
 });
 
 /** @stability experimental */
+export const springSchema = (): typeof Spring => Spring;
+
+/** @stability experimental */
 export type SpringConfig = typeof Spring.Type;
 
 /**

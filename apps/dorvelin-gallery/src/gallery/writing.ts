@@ -1,13 +1,13 @@
 import {
   SearchSelect,
-  SearchSelectEvents,
-  TextSegment,
   TokenInput,
-  TokenInputEvents,
   TriggerMenu,
-  TriggerMenuEvents,
   plainText,
+  searchSelectEvents,
+  textSegmentSchema,
+  tokenInputEvents,
   tokenPut,
+  triggerMenuEvents,
   valuesIn,
   wordsPut,
 } from "@r_masseater/dorvelin";
@@ -23,12 +23,12 @@ const PEOPLE = [
 
 /** @hime5 dorvelin-gallery.written */
 const WRITTEN = [
-  TextSegment.Words({ text: "Hi " }),
-  TextSegment.Token({ token: { value: "ada", label: "Ada", kind: "person" } }),
-  TextSegment.Words({ text: " there" }),
+  textSegmentSchema().Words({ text: "Hi " }),
+  textSegmentSchema().Token({ token: { value: "ada", label: "Ada", kind: "person" } }),
+  textSegmentSchema().Words({ text: " there" }),
 ];
 
-const written = (): readonly (typeof TextSegment.Type)[] => WRITTEN;
+const written = (): readonly ReturnType<typeof textSegmentSchema>["Type"][] => WRITTEN;
 
 /** @hime5 dorvelin-gallery.token-input */
 const tokenInput = scene({
@@ -39,10 +39,10 @@ const tokenInput = scene({
         value,
         label: "Message",
         name: "message",
-        history: [[TextSegment.Words({ text: "Old" })]],
+        history: [[textSegmentSchema().Words({ text: "Old" })]],
       },
       onEmit: (event) =>
-        TokenInputEvents.match(event, {
+        tokenInputEvents().match(event, {
           Changed: (changed) => set({ value: changed.value }),
           Submitted: (kept) => set({ sent: plainText(kept.value), value: [] }),
         }),
@@ -51,7 +51,7 @@ const tokenInput = scene({
     }),
 });
 
-const nothing = (): readonly (typeof TextSegment.Type)[] => [];
+const nothing = (): readonly ReturnType<typeof textSegmentSchema>["Type"][] => [];
 
 /** @hime5 dorvelin-gallery.trigger-menu */
 const triggerMenu = scene({
@@ -60,7 +60,7 @@ const triggerMenu = scene({
     TokenInput(html, {
       props: { value, label: "Reply", submitOn: "mod-enter" },
       onEmit: (event) =>
-        TokenInputEvents.match(event, {
+        tokenInputEvents().match(event, {
           Changed: (changed) => set({ value: changed.value }),
           Submitted: () => set({}),
         }),
@@ -74,7 +74,7 @@ const triggerMenu = scene({
             label: "Suggestions",
           },
           onEmit: (event) =>
-            TriggerMenuEvents.match(event, {
+            triggerMenuEvents().match(event, {
               Searched: () => set({}),
               Picked: ({ mark, value: picked, at }) => {
                 if (mark === "/") {
@@ -105,7 +105,7 @@ const searchSelect = scene({
     SearchSelect(html, {
       props: { items: PEOPLE, open, value },
       onEmit: (event) =>
-        SearchSelectEvents.matchOrElse(
+        searchSelectEvents().matchOrElse(
           event,
           {
             ...opening(set),

@@ -4,14 +4,14 @@ import {
   Checkbox,
   CheckboxGroup,
   Collapsible,
-  RadioGroup,
   Switch,
   Tabs,
   Toggle,
   ToggleGroup,
   valuesIn,
+  makeRadioGroup,
 } from "@r_masseater/dorvelin";
-import { Array as Arr, pipe } from "effect";
+import { Array as Arr, Schema, pipe } from "effect";
 
 import { scene, unheard } from "#/scene.ts";
 
@@ -56,11 +56,16 @@ const checkboxGroup = scene({
     }),
 });
 
+const firstDay = (): (typeof DAYS)[number]["value"] => "mon";
+
+/** @hime5 dorvelin-gallery.day-radio-group */
+const DayRadioGroup = makeRadioGroup({ value: Schema.Literals(["mon", "tue"]) });
+
 /** @hime5 dorvelin-gallery.radio-group */
 const radioGroup = scene({
-  init: { value: "mon" },
+  init: { value: firstDay() },
   view: (html, { value }, set) =>
-    RadioGroup(html, {
+    DayRadioGroup(html, {
       props: { value, items: DAYS },
       onEmit: { Picked: (event) => set({ value: event.value }) },
       view: ({ root, radio }) => {

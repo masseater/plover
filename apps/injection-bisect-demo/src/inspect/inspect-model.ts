@@ -1,4 +1,4 @@
-import { AUTO, DEFAULT_MODEL } from "@r_masseater/injection-bisect";
+import { defaultModel } from "@r_masseater/injection-bisect";
 import { Option, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 
@@ -63,8 +63,8 @@ export type InspectMsg = typeof InspectMessage.Type;
  */
 export const INITIAL: InspectState = {
   text: FIRST_EXAMPLE.text,
-  model: DEFAULT_MODEL,
-  format: AUTO,
+  model: defaultModel(),
+  format: "auto",
   opening: Opening.Idle(),
   run: Option.none(),
   focus: Option.none(),

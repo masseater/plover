@@ -10,7 +10,7 @@ import { flag } from "#/flag.ts";
 import { AnswerQuestion } from "./answer-question.ts";
 import { AskedQuestion, Confirmer } from "./confirmer.ts";
 
-export { Confirmer, Question, confirmerLayer } from "./confirmer.ts";
+export { Confirmer, confirmerLayer } from "./confirmer.ts";
 
 /** @hime5 dorvelin.confirm.no-question */
 const NO_QUESTION: typeof AskedQuestion.Type = { id: "", title: "" };

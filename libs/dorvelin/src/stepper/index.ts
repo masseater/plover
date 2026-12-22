@@ -41,6 +41,9 @@ type Props = typeof StepperProps.Type;
  */
 export const StepperEvents = UiSchema.TaggedEnum({ Requested: { value: Schema.String } });
 
+/** @stability experimental */
+export const stepperEvents = (): typeof StepperEvents => StepperEvents;
+
 /**
  * @hime5 dorvelin.stepper.status
  * @stability experimental

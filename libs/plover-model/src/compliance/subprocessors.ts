@@ -1,4 +1,4 @@
-import type { PageSources } from "@r_masseater/workers-otel/security-headers";
+import type { serverPageHeaders } from "@r_masseater/workers-otel/security-headers";
 import {
   Array as Arr,
   MutableHashSet,
@@ -8,6 +8,8 @@ import {
   String as Str,
   pipe,
 } from "effect";
+
+type PageSources = Parameters<typeof serverPageHeaders>[0];
 
 /** @hime5 plover.subprocessors.destinations */
 const destinations = MutableHashSet.empty<string>();

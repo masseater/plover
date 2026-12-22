@@ -1,5 +1,5 @@
-import type { Theme } from "@r_masseater/plover-theme";
-import type { PageSources } from "@r_masseater/workers-otel/security-headers";
+import type { Theme } from "@r_masseater/plover-theme/index.ts";
+import type { serverPageHeaders } from "@r_masseater/workers-otel/security-headers";
 import type { Effect, Schema, Types } from "effect";
 import type { AsyncResult } from "effect/reactivity";
 import type { Component, Route, Router, View } from "effect/ui";
@@ -9,6 +9,8 @@ import type { ReactiveServices } from "#/atom/index.ts";
 import type { Localization, LocalizedText } from "#/i18n/index.ts";
 
 import type { AppTheme, Remote } from "./register.ts";
+
+type PageSources = Parameters<typeof serverPageHeaders>[0];
 
 /**
  * @hime5 plover.app.app-services

@@ -13,6 +13,9 @@ export const Phase = Schema.Enum({
   cancel: "cancel",
 } as const);
 
+/** @stability experimental */
+export const phaseSchema = (): typeof Phase => Phase;
+
 /** @internal */
 export type AnyPhase = typeof Phase.Type;
 

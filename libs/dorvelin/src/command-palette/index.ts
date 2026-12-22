@@ -8,8 +8,7 @@ import { eventFor } from "./state.ts";
 import type { Props } from "./state.ts";
 
 export { CommandItem, matchedCommands } from "./entries.ts";
-export type { CommandGroup } from "./entries.ts";
-export { CommandPaletteEvents, CommandPaletteProps } from "./state.ts";
+export { commandPaletteEvents } from "./state.ts";
 
 /** @stability experimental */
 export const CommandPalette = describePart(HeadlessPalette, {

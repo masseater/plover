@@ -16,6 +16,9 @@ import { onArrows } from "./drag.ts";
 export const Camera = Schema.Struct({ x: Schema.Finite, y: Schema.Finite, zoom: Schema.Finite });
 
 /** @stability experimental */
+export const cameraSchema = (): typeof Camera => Camera;
+
+/** @stability experimental */
 export type AnyCamera = typeof Camera.Type;
 
 /** @hime5 dorvelin.behaviors.viewport-args */

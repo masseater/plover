@@ -14,6 +14,9 @@ export const Principals = Schema.TaggedUnion({
 });
 
 /** @stability experimental */
+export const principalSchema = (): typeof Principals => Principals;
+
+/** @stability experimental */
 export type Principal = typeof Principals.Type;
 
 /** @stability experimental */
@@ -58,21 +61,31 @@ const whenSignedIn =
   };
 
 /** @hime5 plover.access.public */
-const publicAccess: AccessPolicy = { name: "public", verdict: () => "allowed" };
+const PUBLIC: AccessPolicy = { name: "public", verdict: () => "allowed" };
 
 /** @hime5 plover.access.authenticated */
-const authenticated: AccessPolicy = {
+const AUTHENTICATED: AccessPolicy = {
   name: "authenticated",
   verdict: whenSignedIn(() => true),
 };
 
 /** @hime5 plover.access.owner */
-const owner: AccessPolicy = {
+const OWNER: AccessPolicy = {
   name: "owner",
   verdict: whenSignedIn(Principals.guards.Owner),
 };
 
-const policy = <Args>(
+/** @stability experimental */
+export const publicAccess = (): AccessPolicy => PUBLIC;
+
+/** @stability experimental */
+export const signedInAccess = (): AccessPolicy => AUTHENTICATED;
+
+/** @stability experimental */
+export const ownerAccess = (): AccessPolicy => OWNER;
+
+/** @stability experimental */
+export const accessPolicy = <Args>(
   reads: Schema.Codec<Args, unknown>,
   allows: (principal: SignedIn, args: Args) => boolean,
 ): AccessPolicy => ({
@@ -80,12 +93,6 @@ const policy = <Args>(
   verdict: (principal, args) =>
     whenSignedIn((shown) => Schema.is(reads)(args) && allows(shown, args))(principal),
 });
-
-/**
- * @hime5 plover.access.access
- * @stability experimental
- */
-export const Access = { public: publicAccess, authenticated, owner, policy } as const;
 
 /**
  * @internal
@@ -130,7 +137,7 @@ export const CurrentClient = Context.Reference<string>("plover/CurrentClient", {
 
 /** @hime5 plover.access.unauthorized */
 const UNAUTHORIZED =
-  "This server code reads the signed-in person, but its service is not behind an access policy that admits only signed-in people. Give the service Access.authenticated, Access.owner or Access.policy.";
+  "This server code reads the signed-in person, but its service is not behind an access policy that admits only signed-in people. Give the service signedInAccess(), ownerAccess() or accessPolicy(...).";
 
 /**
  * @hime5 plover.access.authorized

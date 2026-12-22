@@ -1,13 +1,13 @@
-import { Access, Command } from "@r_masseater/plover";
+import { publicAccess, commandService } from "@r_masseater/plover";
 import { Effect, Redacted, Schema, Stream } from "effect";
 
 import { InspectEventSchema, UnreadableSchema } from "#/inspection/index.ts";
 
 /** @stability experimental */
-export class RunInspection extends Command.Service<RunInspection>()({
+export class RunInspection extends commandService<RunInspection>()({
   impact: "reversible",
   invalidates: () => [],
-  access: Access.public,
+  access: publicAccess(),
   args: {
     text: Schema.String,
     apiKey: Schema.Redacted(Schema.String),

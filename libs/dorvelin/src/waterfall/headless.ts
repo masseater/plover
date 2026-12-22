@@ -45,6 +45,9 @@ export const WaterfallEvents = UiSchema.TaggedEnum({
   Picked: { value: Schema.String },
 });
 
+/** @stability experimental */
+export const waterfallEvents = (): typeof WaterfallEvents => WaterfallEvents;
+
 /** @hime5 dorvelin.waterfall.message */
 const WaterfallMessage = UiSchema.TaggedEnum({
   Told: { event: WaterfallEvents },

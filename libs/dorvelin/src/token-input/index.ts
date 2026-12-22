@@ -23,7 +23,14 @@ import type { TokenTold } from "./edit-tokens.ts";
 import { TextSegment, plainText, tidied } from "./segments.ts";
 import type { Segment } from "./segments.ts";
 
-export { InputToken, TextSegment, plainText, textPut, tokenPut, wordsPut } from "./segments.ts";
+export {
+  plainText,
+  textPut,
+  tokenPut,
+  wordsPut,
+  inputTokenSchema,
+  textSegmentSchema,
+} from "./segments.ts";
 
 /** @hime5 dorvelin.token-input.value */
 const Written = Schema.Array(TextSegment);
@@ -55,6 +62,9 @@ export const TokenInputEvents = UiSchema.TaggedEnum({
   Changed: { value: Written },
   Submitted: { value: Written },
 });
+
+/** @stability experimental */
+export const tokenInputEvents = (): typeof TokenInputEvents => TokenInputEvents;
 
 /** @hime5 dorvelin.token-input.message */
 const TokenMessage = UiSchema.TaggedEnum({

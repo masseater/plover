@@ -26,6 +26,9 @@ export const SearchSelectEvents = UiSchema.TaggedEnum({
   Created: { text: Schema.String },
 });
 
+/** @stability experimental */
+export const searchSelectEvents = (): typeof SearchSelectEvents => SearchSelectEvents;
+
 type Event = typeof SearchSelectEvents.Type;
 
 /** @hime5 dorvelin.search-select.message */

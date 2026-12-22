@@ -7,6 +7,9 @@ import { Schema } from "effect";
 export const Confirmation = Schema.String.pipe(Schema.brand("plover/Confirmation"));
 
 /** @stability experimental */
+export const confirmationSchema = (): typeof Confirmation => Confirmation;
+
+/** @stability experimental */
 export type Confirmed = typeof Confirmation.Type;
 
 /** @internal */

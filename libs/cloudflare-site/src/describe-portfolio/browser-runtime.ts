@@ -18,7 +18,7 @@ const BROWSER_TELEMETRY = Layer.unwrap(
   Effect.sync(() =>
     OtlpTracer.layer({
       url: tracesUrl(globalThis.location.href),
-      resource: { serviceName: portfolio.traces.service },
+      resource: { serviceName: portfolio().traces.service },
       exportInterval: EXPORT_INTERVAL,
       maxBatchSize: MAX_BATCH,
     }),
@@ -29,8 +29,8 @@ const BROWSER_TELEMETRY = Layer.unwrap(
   Layer.provide(KEEP_ALIVE),
 );
 
-/**
- * @hime5 cloudflare-site.browser-runtime.browser-runtime
- * @stability experimental
- */
-export const browserRuntime = ManagedRuntime.make(BROWSER_TELEMETRY);
+/** @hime5 cloudflare-site.browser-runtime.browser-runtime */
+const BROWSER_RUNTIME = ManagedRuntime.make(BROWSER_TELEMETRY);
+
+/** @stability experimental */
+export const browserRuntime = (): typeof BROWSER_RUNTIME => BROWSER_RUNTIME;

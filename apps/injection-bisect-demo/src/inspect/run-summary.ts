@@ -1,8 +1,6 @@
 import { asksTogether, branchesFor, outcomeOf } from "@r_masseater/injection-bisect";
-import type { Outcome } from "@r_masseater/injection-bisect";
-import type { LocalizedText } from "@r_masseater/plover";
-import { Grid, Heading, Stack, Text, Tone } from "@r_masseater/plover/ui";
-import type { HtmlElement } from "@r_masseater/plover/ui";
+import type { verbatim } from "@r_masseater/plover";
+import { Grid, Heading, Stack, Text, tones } from "@r_masseater/plover/ui";
 import { Array as Arr, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
@@ -11,6 +9,10 @@ import { count, dollars, millis } from "#/inspection/index.ts";
 import type { Answer, Phase, Row, Trace } from "#/inspection/index.ts";
 
 import { PhaseNotes } from "./phase-notes.ts";
+
+type Outcome = ReturnType<typeof outcomeOf>;
+
+type LocalizedText = ReturnType<typeof verbatim>;
 
 type Answered = Extract<Answer, Readonly<{ status: "answered" }>>;
 
@@ -84,7 +86,10 @@ const statsOf = ({ model, trace }: Readonly<{ model: string; trace: Trace }>): r
   ];
 };
 
-const statList = <Msg>(html: Html.H<Msg>, stats: readonly Stat[]): HtmlElement<Msg, "dl"> => {
+const statList = <Msg>(
+  html: Html.H<Msg>,
+  stats: readonly Stat[],
+): ReturnType<Html.H<Msg>["dl"]["attr"]> => {
   const items = pipe(
     stats,
     Arr.map(([label, value]) =>
@@ -108,9 +113,9 @@ export const RunSummary = <Msg>({
   text: string;
   model: string;
   trace: Trace;
-}>): HtmlElement<Msg, "div"> => {
+}>): ReturnType<Html.H<Msg>["div"]["attr"]> => {
   const { phase } = run.trace;
-  const label = Text(html.span, { ...(isAlarm(phase) && { tone: Tone.destructive }) }).children(
+  const label = Text(html.span, { ...(isAlarm(phase) && { tone: tones().destructive }) }).children(
     labelOf(phase),
   );
   return Stack(html.div, { gap: "sm" }).children(

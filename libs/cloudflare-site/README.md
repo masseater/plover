@@ -8,6 +8,12 @@ vp add -D @r_masseater/cloudflare-site @r_masseater/plover @r_masseater/og-card 
 
 Install the `@r_masseater/*` peers at the exact versions that `peerDependencies` lists. Only `/path-site-config` needs `@r_masseater/plover`, `@r_masseater/og-card`, `satori`, `@resvg/resvg-js` and `react`. You need Node.js 26.13.1 or newer.
 
+## Core Concepts
+
+- **Stack part**: Alchemy props and resources shared by the owner's apps, imported by subpath.
+- **Path site**: a Worker or static site served under a path of masseater.dev.
+- **Checked deploy**: `deploy:production` fails when the deployed site does not answer as expected.
+
 ## Subpaths
 
 | Subpath             | Holds                                                                                                       |
@@ -31,7 +37,7 @@ import { Effect } from "effect";
 
 export default Stack(
   "notes",
-  tracedStackProps,
+  tracedStackProps(),
   Effect.gen(function* stack() {
     const { url } = yield* ploverPathSite("/notes");
     return { url };

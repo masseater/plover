@@ -43,6 +43,9 @@ export const DateRangePickerEvents = UiSchema.TaggedEnum({
   RequestedClose: {},
 });
 
+/** @stability experimental */
+export const dateRangePickerEvents = (): typeof DateRangePickerEvents => DateRangePickerEvents;
+
 type Event = typeof DateRangePickerEvents.Type;
 
 /** @hime5 dorvelin.calendar.picker-message */

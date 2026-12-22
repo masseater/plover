@@ -1,13 +1,13 @@
 import { verbatim } from "@r_masseater/plover";
-import type { LocalizedText } from "@r_masseater/plover";
 import { NativeSelect, SelectOption } from "@r_masseater/plover/ui";
-import type { HtmlElement } from "@r_masseater/plover/ui";
 import { Array as Arr, Option, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { messages } from "#/config/index.ts";
 import { EXAMPLES } from "#/inspection/index.ts";
 import type { Example } from "#/inspection/index.ts";
+
+type LocalizedText = ReturnType<typeof verbatim>;
 
 const groups = (): readonly Readonly<{ kind: Example["kind"]; label: LocalizedText }>[] => [
   { kind: "injected", label: messages.text("injected") },
@@ -27,9 +27,8 @@ const groupOf = <Msg>({
   html,
   kind,
   label,
-}: Readonly<{ html: Html.H<Msg>; kind: Example["kind"]; label: LocalizedText }>): HtmlElement<
-  Msg,
-  "optgroup"
+}: Readonly<{ html: Html.H<Msg>; kind: Example["kind"]; label: LocalizedText }>): ReturnType<
+  Html.H<Msg>["optgroup"]["attr"]
 > =>
   html.optgroup
     .key(kind)
@@ -53,7 +52,7 @@ export const ExampleList = <Msg>({
   html: Html.H<Msg>;
   text: string;
   onPick: (name: string) => Msg;
-}>): HtmlElement<Msg, "select"> =>
+}>): ReturnType<Html.H<Msg>["select"]["attr"]> =>
   NativeSelect(html, { label: messages.text("examples") })
     .value(pickedOf(text))
     .on("change", ({ value }) => onPick(value))

@@ -25,7 +25,7 @@ The package takes these as peers so that the stack uses the same Alchemy, Effect
 
 ### Trace the Workers of the stack
 
-Pass `tracedStackProps` to `Stack`. It traces every Worker into Workers Observability, keeps a sampling rate that the governor lowered, and adds the providers plover needs.
+Pass `tracedStackProps()` to `Stack`. It traces every Worker into Workers Observability, keeps a sampling rate that the governor lowered, and adds the providers plover needs.
 
 ```ts
 import { ploverPathSite } from "@r_masseater/cloudflare-site/path-site";
@@ -35,7 +35,7 @@ import { Effect } from "effect";
 
 export default Stack(
   "notes",
-  tracedStackProps,
+  tracedStackProps(),
   Effect.gen(function* stack() {
     const { url } = yield* ploverPathSite("/notes");
     return { url };
@@ -47,7 +47,7 @@ export default Stack(
 
 ### Serve a site under a path of masseater.dev
 
-`ploverPathSite(basePath)` deploys a plover Worker on `masseater.dev<basePath>*`, and `pathSite({ basePath, ...ownerSiteDefaults })` deploys a static site there. In `vite.config.ts`, `pathSiteConfig({ basePath, card })` sets the base, the plover plugin, the link preview image and the deploy tasks. The pages declare their visibility with `pathSitePages({ basePath, name, indexed, routes })` and draw the shared header with `PathSiteStage` and `pathSiteTheme` from `@r_masseater/cloudflare-site/path-site-pages`.
+`ploverPathSite(basePath)` deploys a plover Worker on `masseater.dev<basePath>*`, and `pathSite({ basePath, ...ownerSiteDefaults() })` deploys a static site there. In `vite.config.ts`, `pathSiteConfig({ basePath, card })` sets the base, the plover plugin, the link preview image and the deploy tasks. The pages declare their visibility with `pathSitePages({ basePath, name, indexed, routes })` and draw the shared header with `PathSiteStage` and `pathSiteTheme` from `@r_masseater/cloudflare-site/path-site-pages`.
 
 `basePath` starts with `/` and has no trailing slash: `/notes`, not `/notes/`.
 
@@ -98,4 +98,4 @@ A deploy that leaves the MCP server open to everyone, or a page that no longer r
 
 ### MEDIUM: Writing a stack without traced props
 
-A `Stack` with `providers()` of `@alchemy.run/cloudflare` alone deploys Workers with no traces and raises a rate the governor lowered. Use `tracedStackProps` or `sampledStackProps`.
+A `Stack` with `providers()` of `@alchemy.run/cloudflare` alone deploys Workers with no traces and raises a rate the governor lowered. Use `tracedStackProps()` or `sampledStackProps`.

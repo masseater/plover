@@ -8,11 +8,11 @@ import { PACKAGE_URL } from "#/package-url.ts";
 
 import { SendEmail } from "./alchemy-resources.ts";
 
-/**
- * @hime5 plover.login-bindings.login-migrations
- * @stability experimental
- */
-export const loginMigrations: string = fileURLToPath(new URL("./migrations/login", PACKAGE_URL));
+/** @hime5 plover.login-bindings.login-migrations */
+const LOGIN_MIGRATIONS: string = fileURLToPath(new URL("./migrations/login", PACKAGE_URL));
+
+/** @stability experimental */
+export const loginMigrations = (): typeof LOGIN_MIGRATIONS => LOGIN_MIGRATIONS;
 
 /** @stability experimental */
 export interface LoginBindingsProps<Database> {

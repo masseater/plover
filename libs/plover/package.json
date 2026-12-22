@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/plover",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Full-stack Effect UI apps on Cloudflare Workers: server implementations of queries and commands in .server.ts files, called from the browser as REST-style URLs, with prerendering and Cloudflare limits checked at build.",
   "keywords": [
     "tanstack-intent"
@@ -85,6 +85,12 @@
     "provenance": true
   },
   "dependencies": {
+    "@better-auth/passkey": "catalog:",
+    "@capsizecss/core": "catalog:",
+    "@capsizecss/metrics": "catalog:",
+    "@effect/opentelemetry": "catalog:",
+    "@effect/platform-node-shared": "catalog:",
+    "@effect/sql-d1": "catalog:",
     "@effect/sql-sqlite-node": "catalog:",
     "@fontsource-variable/noto-sans-jp": "catalog:",
     "@fontsource-variable/roboto-flex": "catalog:",
@@ -95,21 +101,6 @@
     "@fontsource/m-plus-rounded-1c": "catalog:",
     "@fontsource/shippori-mincho-b1": "catalog:",
     "@fontsource/zen-kaku-gothic-new": "catalog:",
-    "minimatch": "catalog:"
-  },
-  "devDependencies": {
-    "@alchemy.run/cloudflare": "catalog:stack",
-    "@alchemy.run/cloudflare-runtime": "catalog:stack",
-    "@better-auth/passkey": "catalog:",
-    "@capsizecss/core": "catalog:",
-    "@capsizecss/metrics": "catalog:",
-    "@cloudflare/workers-types": "catalog:",
-    "@distilled.cloud/cloudflare": "catalog:stack",
-    "@effect/opentelemetry": "catalog:",
-    "@effect/platform-node": "catalog:",
-    "@effect/platform-node-shared": "catalog:",
-    "@effect/sql-d1": "catalog:stack",
-    "@effect/vitest": "catalog:",
     "@jridgewell/trace-mapping": "catalog:",
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/browser-instrumentation": "catalog:",
@@ -121,33 +112,43 @@
     "@opentelemetry/sdk-logs": "catalog:",
     "@opentelemetry/sdk-trace": "catalog:",
     "@paper-design/shaders": "catalog:",
+    "@r_masseater/glossary": "catalog:",
     "@r_masseater/node-repo": "catalog:",
-    "@r_masseater/plover-model": "workspace:*",
-    "@r_masseater/plover-render": "workspace:*",
-    "@r_masseater/plover-theme": "workspace:*",
-    "@r_masseater/plover-ui": "workspace:*",
-    "@r_masseater/plover-worker": "workspace:*",
     "@r_masseater/quinvaro": "catalog:",
     "@r_masseater/workers-otel": "catalog:",
     "@resvg/resvg-js": "catalog:",
     "@rolldown/pluginutils": "catalog:",
     "@sentry/browser": "catalog:",
-    "@tanstack/oracles": "catalog:",
-    "@types/node": "catalog:",
-    "alchemy": "catalog:stack",
     "axe-core": "catalog:",
-    "better-auth": "catalog:stack",
-    "drizzle-orm": "catalog:stack",
-    "effect": "catalog:stack",
-    "fast-check": "catalog:",
+    "better-auth": "catalog:",
     "fontaine": "catalog:",
     "happy-dom": "catalog:",
     "jose": "catalog:",
     "lightningcss": "catalog:",
     "lucide": "catalog:",
-    "miniflare": "catalog:",
+    "minimatch": "catalog:",
     "oxfmt": "catalog:",
-    "parse5": "catalog:",
+    "parse5": "catalog:"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:stack",
+    "@alchemy.run/cloudflare-runtime": "catalog:stack",
+    "@cloudflare/workers-types": "catalog:",
+    "@distilled.cloud/cloudflare": "catalog:stack",
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@r_masseater/plover-model": "workspace:*",
+    "@r_masseater/plover-render": "workspace:*",
+    "@r_masseater/plover-theme": "workspace:*",
+    "@r_masseater/plover-ui": "workspace:*",
+    "@r_masseater/plover-worker": "workspace:*",
+    "@tanstack/oracles": "catalog:",
+    "@types/node": "catalog:",
+    "alchemy": "catalog:stack",
+    "drizzle-orm": "catalog:stack",
+    "effect": "catalog:stack",
+    "fast-check": "catalog:",
+    "miniflare": "catalog:",
     "playwright-core": "catalog:",
     "typescript": "catalog:stack",
     "vite": "catalog:",
@@ -156,148 +157,20 @@
   "peerDependencies": {
     "@alchemy.run/cloudflare": "^2.0.0-beta.88",
     "@alchemy.run/cloudflare-runtime": "^2.0.0-beta.88",
-    "@better-auth/passkey": "^1.7.30",
-    "@capsizecss/core": "^4.1.3",
-    "@capsizecss/metrics": "^4.5.0",
     "@distilled.cloud/cloudflare": ">=1.0.0-rc.23 <1.0.0-rc.24",
-    "@effect/opentelemetry": "^4.2.1",
-    "@effect/platform-node-shared": "^4.2.1",
-    "@effect/sql-d1": "^4.2.1",
-    "@jridgewell/trace-mapping": "^0.3.31",
-    "@opentelemetry/api": "^1.10.0",
-    "@opentelemetry/browser-instrumentation": "^0.15.0",
-    "@opentelemetry/browser-sdk": "^0.11.0",
-    "@opentelemetry/core": "^3.2.0",
-    "@opentelemetry/exporter-logs-otlp-http": "^0.303.0",
-    "@opentelemetry/exporter-trace-otlp-http": "^0.303.0",
-    "@opentelemetry/otlp-transformer": "^0.303.0",
-    "@opentelemetry/sdk-logs": "^3.2.0",
-    "@opentelemetry/sdk-trace": "^3.2.0",
-    "@paper-design/shaders": "^0.0.84",
-    "@r_masseater/node-repo": "0.17.1",
-    "@r_masseater/quinvaro": "0.2.1",
-    "@r_masseater/workers-otel": "0.18.0",
-    "@resvg/resvg-js": "^2.6.2",
-    "@rolldown/pluginutils": "^1.1.2",
-    "@sentry/browser": "^11.27.0",
     "alchemy": "^2.0.0-beta.88",
-    "axe-core": "^4.14.1",
-    "better-auth": "^1.7.30",
     "drizzle-orm": ">=1.0.0-rc.5-ab785fc",
     "effect": "^4.2.1",
-    "fontaine": "^1.1.1",
-    "happy-dom": "^21.0.4",
-    "jose": "^6.3.1",
-    "lightningcss": "^1.33.0",
-    "lucide": "^1.93.0",
     "miniflare": "^5.20261210.1",
-    "oxfmt": "^0.83.0",
-    "parse5": "^8.1.1",
     "playwright-core": "^1.66.0",
     "vite": ">=8.4.0",
     "vite-plus": "^1.11.1"
   },
   "peerDependenciesMeta": {
-    "@better-auth/passkey": {
-      "optional": true
-    },
-    "@capsizecss/core": {
-      "optional": true
-    },
-    "@capsizecss/metrics": {
-      "optional": true
-    },
-    "@effect/opentelemetry": {
-      "optional": true
-    },
-    "@effect/platform-node-shared": {
-      "optional": true
-    },
-    "@effect/sql-d1": {
-      "optional": true
-    },
-    "@jridgewell/trace-mapping": {
-      "optional": true
-    },
-    "@opentelemetry/api": {
-      "optional": true
-    },
-    "@opentelemetry/browser-instrumentation": {
-      "optional": true
-    },
-    "@opentelemetry/browser-sdk": {
-      "optional": true
-    },
-    "@opentelemetry/core": {
-      "optional": true
-    },
-    "@opentelemetry/exporter-logs-otlp-http": {
-      "optional": true
-    },
-    "@opentelemetry/exporter-trace-otlp-http": {
-      "optional": true
-    },
-    "@opentelemetry/otlp-transformer": {
-      "optional": true
-    },
-    "@opentelemetry/sdk-logs": {
-      "optional": true
-    },
-    "@opentelemetry/sdk-trace": {
-      "optional": true
-    },
-    "@paper-design/shaders": {
-      "optional": true
-    },
-    "@r_masseater/node-repo": {
-      "optional": true
-    },
-    "@r_masseater/quinvaro": {
-      "optional": true
-    },
-    "@r_masseater/workers-otel": {
-      "optional": true
-    },
-    "@resvg/resvg-js": {
-      "optional": true
-    },
-    "@rolldown/pluginutils": {
-      "optional": true
-    },
-    "@sentry/browser": {
-      "optional": true
-    },
-    "axe-core": {
-      "optional": true
-    },
-    "better-auth": {
-      "optional": true
-    },
     "drizzle-orm": {
       "optional": true
     },
-    "fontaine": {
-      "optional": true
-    },
-    "happy-dom": {
-      "optional": true
-    },
-    "jose": {
-      "optional": true
-    },
-    "lightningcss": {
-      "optional": true
-    },
-    "lucide": {
-      "optional": true
-    },
     "miniflare": {
-      "optional": true
-    },
-    "oxfmt": {
-      "optional": true
-    },
-    "parse5": {
       "optional": true
     },
     "playwright-core": {

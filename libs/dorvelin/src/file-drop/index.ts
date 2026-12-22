@@ -37,6 +37,9 @@ export const FileDropEvents = UiSchema.TaggedEnum({
   Removed: { index: Schema.Finite },
 });
 
+/** @stability experimental */
+export const fileDropEvents = (): typeof FileDropEvents => FileDropEvents;
+
 /** @hime5 dorvelin.file-drop.message */
 const FileDropMessage = UiSchema.TaggedEnum({
   Asked: { event: KitFileDropEvents },

@@ -6,7 +6,7 @@ export interface Attributed<Out> {
 }
 
 /** @stability experimental */
-export type { Size, Space } from "@r_masseater/plover-theme";
+export type { Size, Space } from "@r_masseater/plover-theme/index.ts";
 
 /**
  * @hime5 plover.design-system.placement

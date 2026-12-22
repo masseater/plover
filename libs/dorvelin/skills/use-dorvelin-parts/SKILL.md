@@ -24,17 +24,17 @@ vp add @r_masseater/dorvelin
 
 ### Keep the state in the parent
 
-A part draws the props it is given and asks for changes with events. Store what you accept and pass it back.
+A part draws the props it is given and asks for changes with events. Store what you accept and pass it back. The events of a part that `effect/ui/kit` also has, such as `SelectEvents`, come from `effect/ui/kit`; those of the added parts come from functions such as `treeEvents()`.
 
 ```ts
-import { Tree, TreeEvents, treeFromPaths } from "@r_masseater/dorvelin";
+import { Tree, treeEvents, treeFromPaths } from "@r_masseater/dorvelin";
 import { Array as Arr, Schema, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 const ITEMS = treeFromPaths(["src/index.ts", "src/tree.ts", "README.md"]);
 
-const Message = UiSchema.TaggedEnum({ Told: { event: TreeEvents } });
+const Message = UiSchema.TaggedEnum({ Told: { event: treeEvents() } });
 
 export const Files = Html.component({
   name: "Files",
@@ -47,7 +47,7 @@ export const Files = Html.component({
   init: () => ({ expanded: ["src"], selected: [] }),
   update: {
     Told: ({ model }, { event }) =>
-      TreeEvents.matchOrElse(
+      treeEvents().matchOrElse(
         event,
         {
           Toggled: ({ value, open }) => {

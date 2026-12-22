@@ -47,6 +47,9 @@ export const TriggerMenuEvents = UiSchema.TaggedEnum({
   Searched: { mark: Schema.String, query: Schema.String },
 });
 
+/** @stability experimental */
+export const triggerMenuEvents = (): typeof TriggerMenuEvents => TriggerMenuEvents;
+
 /**
  * @hime5 dorvelin.trigger-menu.model
  * @internal

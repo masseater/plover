@@ -1,4 +1,3 @@
-import type { HtmlElement } from "@r_masseater/plover/ui";
 import { Heading, Rows, Stack, Text } from "@r_masseater/plover/ui";
 import { Array as Arr, String as Str, pipe } from "effect";
 import type { Html } from "effect/ui/html";
@@ -17,9 +16,8 @@ const rowsOf = ({
   html,
   text,
   trace,
-}: Readonly<{ html: Html.H<InspectMsg>; text: string; trace: Trace }>): readonly HtmlElement<
-  InspectMsg,
-  "li"
+}: Readonly<{ html: Html.H<InspectMsg>; text: string; trace: Trace }>): readonly ReturnType<
+  Html.H<InspectMsg>["li"]["attr"]
 >[] =>
   pipe(
     trace.rows,
@@ -38,9 +36,8 @@ export const TraceView = ({
   html,
   text,
   trace,
-}: Readonly<{ html: Html.H<InspectMsg>; text: string; trace: Trace }>): HtmlElement<
-  InspectMsg,
-  "div"
+}: Readonly<{ html: Html.H<InspectMsg>; text: string; trace: Trace }>): ReturnType<
+  Html.H<InspectMsg>["div"]["attr"]
 > =>
   Stack(html.div, { gap: "sm" }).children(
     Heading(html, { level: 2 }).children(messages.text("trace")),

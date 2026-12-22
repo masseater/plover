@@ -6,8 +6,8 @@ import { describePart, sets, takes } from "#/describe-part/index.ts";
 import { HeadlessWaterfall, WaterfallEvents } from "./headless.ts";
 import type { WaterfallProps } from "./headless.ts";
 
-export { WaterfallEvents, WaterfallProps } from "./headless.ts";
-export { TimeWindow, WaterfallSpan, ticksIn } from "./layout.ts";
+export { waterfallEvents } from "./headless.ts";
+export { ticksIn, timeWindowSchema } from "./layout.ts";
 
 type Props = typeof WaterfallProps.Type;
 

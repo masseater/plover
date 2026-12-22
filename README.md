@@ -6,16 +6,20 @@ Plover builds full-stack apps on [Cloudflare Workers](https://developers.cloudfl
 
 It is for people who write Effect UI apps and want the Worker, the browser entry and the HTML page generated from file conventions, with the app deployed as an [Alchemy](https://alchemy.run) stack.
 
+Plover is based in spirit on [Void](https://void.cloud), the full-stack framework for Cloudflare Workers from [VoidZero](https://voidzero.dev), and adds many features of its own on top of that idea. It depends deeply on Effect: pages, queries, commands, server code and the deploy stack are all written with it, so an app that does not use Effect cannot use Plover.
+
+> Plover is a personal project of [masseater](https://github.com/masseater). It is not made, endorsed or supported by VoidZero, and has no relation to the official Void or [Vite+](https://viteplus.dev) projects.
+
 ## What you write
 
 A declaration says what a query takes and gives, and who may call it. The browser imports this file.
 
 ```ts no-check
-import { Access, Query } from "@r_masseater/plover";
+import { ownerAccess, queryService } from "@r_masseater/plover";
 import { Schema } from "effect";
 
-export class ListTodos extends Query.Service<ListTodos>()({
-  access: Access.owner,
+export class ListTodos extends queryService<ListTodos>()({
+  access: ownerAccess(),
   success: Schema.Array(Schema.String),
   maxItems: 200,
   staleTime: 0,
@@ -40,7 +44,13 @@ Pages are Effect UI components that name the queries they show. Plover writes th
 
 ## Quick start
 
-You need Node.js 26.13.1 or newer, [Vite+](https://viteplus.dev) and a Cloudflare account to deploy. Install the framework and its peers as the [package README](https://www.npmjs.com/package/@r_masseater/plover) lists them, then add the plugin to `vite.config.ts`.
+You need Node.js 26.13.1 or newer, [Vite+](https://viteplus.dev) and a Cloudflare account to deploy.
+
+```sh
+vp add @r_masseater/plover effect alchemy @alchemy.run/cloudflare @effect/platform-node
+```
+
+Add the plugin to `vite.config.ts`.
 
 ```ts
 import { plover } from "@r_masseater/plover/vite";

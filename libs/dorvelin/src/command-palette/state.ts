@@ -43,6 +43,9 @@ export const CommandPaletteEvents = UiSchema.TaggedEnum({
   Searched: { query: Schema.String },
 });
 
+/** @stability experimental */
+export const commandPaletteEvents = (): typeof CommandPaletteEvents => CommandPaletteEvents;
+
 /** @internal */
 export type Event = typeof CommandPaletteEvents.Type;
 

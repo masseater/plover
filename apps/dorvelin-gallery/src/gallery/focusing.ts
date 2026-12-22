@@ -2,12 +2,12 @@ import {
   KeepFocus,
   MoveGridFocus,
   MoveSpatialFocus,
-  PreviewTold,
   RecallInput,
   TrackHold,
   TrackPreview,
   TrackRepeat,
   TrackWheelPicker,
+  previewEvents,
 } from "@r_masseater/dorvelin/behaviors";
 import { Array as Arr, pipe } from "effect";
 import { Mount } from "effect/ui";
@@ -109,7 +109,7 @@ const preview = scene({
     const tracked = pipe(
       TrackPreview(),
       Mount.map((told) =>
-        PreviewTold.match(told, {
+        previewEvents().match(told, {
           Shown: (given) => set({ shown: given.value }),
           Cleared: () => set({ shown: "" }),
           Picked: (given) => set({ value: given.value }),

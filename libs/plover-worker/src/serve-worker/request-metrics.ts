@@ -1,10 +1,6 @@
 import { writeRequestMetric } from "@r_masseater/workers-otel/analytics-engine";
-import type { AnalyticsEngineDatasetLike } from "@r_masseater/workers-otel/analytics-engine";
-import {
-  TRACE_VERIFY_HEADER,
-  withTailSampling,
-} from "@r_masseater/workers-otel/workers-tracing/effect";
-import type { WideEvent } from "@r_masseater/workers-otel/workers-tracing/effect";
+import { verifyMarkerIn, withTailSampling } from "@r_masseater/workers-otel/workers-tracing/effect";
+import type { formatWideEvent } from "@r_masseater/workers-otel/workers-tracing/effect";
 import { Clock, Effect, Exit, Option, Predicate, Schema } from "effect";
 import type { Scope } from "effect";
 import { HttpServerRequest } from "effect/http";
@@ -12,6 +8,9 @@ import type { HttpServerError, HttpServerResponse } from "effect/http";
 
 import { service } from "#/remotes/index.ts";
 import { workerEnv } from "#/worker-env.ts";
+
+type AnalyticsEngineDatasetLike = Parameters<typeof writeRequestMetric>[0];
+type WideEvent = ReturnType<typeof formatWideEvent>;
 
 /** @hime5 plover.request-metrics.http-internal-error */
 const HTTP_INTERNAL_ERROR = 500;
@@ -148,7 +147,7 @@ export const sampledFetch = (
         service,
         route,
         method: request.method,
-        verifyMarker: request.headers[TRACE_VERIFY_HEADER],
+        verifyMarker: verifyMarkerIn((name) => request.headers[name]),
         ...optionalTailOptions(options),
       }),
     );

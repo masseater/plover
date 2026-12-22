@@ -17,6 +17,9 @@ export const Box = Schema.Struct({
 });
 
 /** @stability experimental */
+export const boxSchema = (): typeof Box => Box;
+
+/** @stability experimental */
 export type AnyBox = typeof Box.Type;
 
 /**
@@ -68,6 +71,9 @@ export const Edge = Schema.Enum({
   "bottom-left": "bottom-left",
   "bottom-right": "bottom-right",
 } as const);
+
+/** @stability experimental */
+export const edgeSchema = (): typeof Edge => Edge;
 
 /** @stability experimental */
 export type AnyEdge = typeof Edge.Type;

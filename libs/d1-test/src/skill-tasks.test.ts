@@ -7,13 +7,12 @@ import { Config, Effect, Layer, Option, Predicate, Schema } from "effect";
 import { expect } from "vite-plus/test";
 
 import { makeD1 } from "#/fake-d1/index.ts";
-import type { D1 } from "#/fake-d1/index.ts";
 
 import { MISNAMED_TABLE, REFERENCE, UNLISTED_TABLE } from "./skill-tasks.test.fixture.ts";
 import type { Solution } from "./skill-tasks.test.fixture.ts";
 
 /** @hime5 d1-test.test.skill-tasks.maker */
-type Maker = (migrations: string) => D1;
+type Maker = (migrations: string) => ReturnType<typeof makeD1>;
 
 const makerOf =
   ({ tables }: Solution): Maker =>

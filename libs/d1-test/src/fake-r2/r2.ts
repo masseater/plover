@@ -66,7 +66,7 @@ export const makeR2 = (): R2 => {
             },
           },
         ],
-        unsafeRuntimeEnv: tailRuntimeEnv,
+        unsafeRuntimeEnv: tailRuntimeEnv(),
       }),
     prepare: (miniflare) => Effect.promise(() => miniflare.getR2Bucket(BINDING)),
   });

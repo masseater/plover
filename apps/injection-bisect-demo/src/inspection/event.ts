@@ -1,5 +1,10 @@
-import type { Region } from "@r_masseater/injection-bisect";
+import type { outcomeOf } from "@r_masseater/injection-bisect";
 import { Schema } from "effect";
+
+type Region = Extract<
+  Parameters<typeof outcomeOf>[0],
+  { readonly status: "injected" }
+>["regions"][number];
 
 /** @hime5 injection-bisect-demo.event.span */
 const SPAN = { start: Schema.Finite, end: Schema.Finite };

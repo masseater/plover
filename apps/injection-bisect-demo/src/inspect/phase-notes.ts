@@ -1,7 +1,5 @@
-import type { Unreadable } from "@r_masseater/injection-bisect";
+import type { detect } from "@r_masseater/injection-bisect";
 import { verbatim } from "@r_masseater/plover";
-import type { LocalizedText } from "@r_masseater/plover";
-import type { HtmlElement } from "@r_masseater/plover/ui";
 import { Array as Arr, Match, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 import { CircleX, FileX, Target } from "lucide";
@@ -10,6 +8,10 @@ import { messages } from "#/config/index.ts";
 import { gradeOf } from "#/inspection/index.ts";
 import type { Grade, Phase } from "#/inspection/index.ts";
 import { Note } from "#/ui/index.ts";
+
+type Unreadable = NonNullable<Parameters<typeof detect>[1]["unreadable"]>[number];
+
+type LocalizedText = ReturnType<typeof verbatim>;
 
 const lineOf = ({ name, reason }: Unreadable): LocalizedText =>
   messages.text("unreadLine", { name, reason });
@@ -26,14 +28,20 @@ const gradeTextOf = (grade: Grade): LocalizedText =>
     }),
   );
 
-const failureOf = <Msg>(html: Html.H<Msg>, phase: Phase): readonly HtmlElement<Msg, "p">[] => {
+const failureOf = <Msg>(
+  html: Html.H<Msg>,
+  phase: Phase,
+): readonly ReturnType<Html.H<Msg>["p"]["attr"]>[] => {
   if (phase.status !== "failed") {
     return [];
   }
   return [Note({ html, icon: CircleX, text: phase.reason })];
 };
 
-const unreadableOf = <Msg>(html: Html.H<Msg>, phase: Phase): readonly HtmlElement<Msg, "p">[] => {
+const unreadableOf = <Msg>(
+  html: Html.H<Msg>,
+  phase: Phase,
+): readonly ReturnType<Html.H<Msg>["p"]["attr"]>[] => {
   if (phase.status !== "done") {
     return [];
   }
@@ -49,9 +57,8 @@ const gradeLineOf = <Msg>({
   html,
   text,
   phase,
-}: Readonly<{ html: Html.H<Msg>; text: string; phase: Phase }>): readonly HtmlElement<
-  Msg,
-  "p"
+}: Readonly<{ html: Html.H<Msg>; text: string; phase: Phase }>): readonly ReturnType<
+  Html.H<Msg>["p"]["attr"]
 >[] => {
   const grade = gradeOf({ text, phase });
   if (grade.status === "unknown" || grade.status === "pending") {
@@ -65,7 +72,7 @@ const gradeLineOf = <Msg>({
 /** @stability experimental */
 export const PhaseNotes = <Msg>(
   options: Readonly<{ html: Html.H<Msg>; text: string; phase: Phase }>,
-): readonly HtmlElement<Msg, "p">[] => [
+): readonly ReturnType<Html.H<Msg>["p"]["attr"]>[] => [
   ...failureOf(options.html, options.phase),
   ...unreadableOf(options.html, options.phase),
   ...gradeLineOf(options),

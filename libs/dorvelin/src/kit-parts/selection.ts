@@ -18,6 +18,9 @@ import {
   ToggleGroup as KitToggleGroup,
   ToggleGroupEvents as KitToggleGroupEvents,
   Toolbar as KitToolbar,
+  makeRadioGroup as KitmakeRadioGroup,
+  makeTabs as KitmakeTabs,
+  makeToggleGroup as KitmakeToggleGroup,
 } from "effect/ui/kit";
 import type {
   AccordionProps as KitAccordionProps,
@@ -27,7 +30,7 @@ import type {
 } from "effect/ui/kit";
 
 import { choiceIn, choicesIn, clicked, doorsBetween, shownIn } from "#/describe-choices/index.ts";
-import { describePart, performs, sets, takes } from "#/describe-part/index.ts";
+import { describeAs, describePart, performs, sets, takes } from "#/describe-part/index.ts";
 import type { AgentDoor, PartDescriptor } from "#/describe-part/index.ts";
 
 /** @hime5 dorvelin.kit-parts.strings */
@@ -183,6 +186,10 @@ const RADIO: PartDescriptor<KitRadioGroupProps, KitRadioGroupEvents> = {
 /** @stability experimental */
 export const RadioGroup = describePart(KitRadioGroup, RADIO);
 
+/** @stability experimental */
+export const makeRadioGroup: typeof KitmakeRadioGroup = (options) =>
+  describeAs(KitmakeRadioGroup(options), RADIO);
+
 /** @hime5 dorvelin.kit-parts.toggle-group-descriptor */
 const TOGGLE_GROUP: PartDescriptor<KitToggleGroupProps, KitToggleGroupEvents> = {
   kind: "toggle-group",
@@ -198,6 +205,10 @@ const TOGGLE_GROUP: PartDescriptor<KitToggleGroupProps, KitToggleGroupEvents> = 
 
 /** @stability experimental */
 export const ToggleGroup = describePart(KitToggleGroup, TOGGLE_GROUP);
+
+/** @stability experimental */
+export const makeToggleGroup: typeof KitmakeToggleGroup = (options) =>
+  describeAs(KitmakeToggleGroup(options), TOGGLE_GROUP);
 
 /** @hime5 dorvelin.kit-parts.tabs-descriptor */
 const TABS: PartDescriptor<KitTabsProps, KitTabsEvents> = {
@@ -225,6 +236,9 @@ const TABS: PartDescriptor<KitTabsProps, KitTabsEvents> = {
 
 /** @stability experimental */
 export const Tabs = describePart(KitTabs, TABS);
+
+/** @stability experimental */
+export const makeTabs: typeof KitmakeTabs = (options) => describeAs(KitmakeTabs(options), TABS);
 
 /** @stability experimental */
 export const SortableList = describePart(KitSortableList, {

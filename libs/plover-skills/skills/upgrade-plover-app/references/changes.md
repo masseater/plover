@@ -6,6 +6,38 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## The entries export only functions, Effects and Layers
+
+`@r_masseater/plover`, `@r_masseater/cloudflare-site`, `@r_masseater/og-card`, `@r_masseater/d1-test` and `@r_masseater/like-pattern` no longer export types, constants, Schemas or error classes. A function returns each value that apps need, and an app derives a type from the function that takes or returns it.
+
+Old form:
+
+```ts no-check
+class AddTodo extends Command.Service<AddTodo>()({ access: Access.owner, ... }) {}
+class ListTodos extends Query.Service<ListTodos>()({ access: Access.public, ... }) {}
+const link = <Msg>(html: Html.H<Msg>, text: LocalizedText): HtmlElement<Msg, "a"> =>
+  Link(html, { href: "/", tone: Tone.primary }).children(text);
+```
+
+New form:
+
+```ts no-check
+type LocalizedText = ReturnType<typeof verbatim>;
+
+class AddTodo extends commandService<AddTodo>()({ access: ownerAccess(), ... }) {}
+class ListTodos extends queryService<ListTodos>()({ access: publicAccess(), ... }) {}
+const link = <Msg>(html: Html.H<Msg>, text: LocalizedText): ReturnType<Html.H<Msg>["a"]["attr"]> =>
+  Link(html, { href: "/", tone: tones().primary }).children(text);
+```
+
+1. Replace `Query.InfiniteService` and `Query.StreamService` with `infiniteQueryService` and `streamQueryService`, `Access.authenticated` with `signedInAccess()`, `Access.policy(...)` with `accessPolicy(...)`, and `msg.plural`, `msg.ordinal` and `msg.select` with `pluralMessage`, `ordinalMessage` and `selectMessage`.
+2. Call each value that was a constant, such as `defaultTheme()`, `loginMigrations()`, `compatibility()`, `tracedStackProps()` and `japanPlacement()`. A Schema is returned by a function whose name ends in `Schema`, such as `confirmationSchema()`, `piiStringSchema()` and `versionConflictSchema()`.
+3. Export the tables of plover from `ploverTables()`, as in `export const { ploverAuditLog, ploverErasures } = ploverTables();`.
+4. Catch an error by its tag with `Effect.catchTag` instead of its class.
+5. Derive the remaining types: `HtmlElement<Msg, "div">` is `ReturnType<Html.H<Msg>["div"]["attr"]>`, `VoidHtmlElement<Msg, "img">` is `Html.H<Msg>["img"]`, and `PageMap<typeof AppRoute>` is `Parameters<typeof pages<typeof AppRoute, "private">>[1]["pages"]`.
+
+Find the old form with the type check, which names every import that is gone.
+
 ## A public app lists its route paths in `visibility.routes`, and `routes.published.json` is gone
 
 The list of every route path a public app has published moves from the file `routes.published.json`, which the build wrote and checked, into `visibility.routes`, which the type check reads. `pages()` fails to type-check when the app serves a path that `routes` leaves out, and when `routes` holds a path the app no longer serves that is not in `visibility.redirects` or `visibility.gone`. `visibility` must keep its literal types, so declare it with `as const satisfies Visibility` instead of annotating it as `Visibility`. A query whose arguments would make the URL longer than 8 KiB is sent as a `POST` with the arguments in the body; the app does not change for it.

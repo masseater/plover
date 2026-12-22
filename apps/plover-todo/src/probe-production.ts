@@ -1,4 +1,4 @@
-import { PROBE_HEADER, PROBE_META } from "@r_masseater/plover/sourcemaps";
+import { probeHeader, probeMeta as probeMetaOf } from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Config, Effect, Redacted, Schema, String as Str, pipe } from "effect";
 import type { Scope } from "effect";
 import { chromium, devices, webkit } from "playwright-core";
@@ -52,7 +52,7 @@ export class NotProbe extends taggedError<NotProbe, { readonly brand: unique sym
 ) {}
 
 /** @hime5 plover-todo.probe-production.probe-meta */
-const probeMeta = `meta[name="${PROBE_META}"]`;
+const probeMeta = `meta[name="${probeMetaOf()}"]`;
 
 /** @hime5 plover-todo.probe-production.none */
 const NONE = 0;
@@ -64,7 +64,7 @@ const probed =
   (url: string): Effect.Effect<void, NotProbe> =>
     Effect.acquireUseRelease(
       Effect.promise(() =>
-        browser.newContext({ ...device, extraHTTPHeaders: { [PROBE_HEADER]: secret } }),
+        browser.newContext({ ...device, extraHTTPHeaders: { [probeHeader()]: secret } }),
       ),
       (context) =>
         Effect.gen(function* page() {

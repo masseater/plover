@@ -23,6 +23,9 @@ export const LoadMoreProps = Schema.Struct({
  */
 export const LoadMoreEvents = UiSchema.TaggedEnum({ RequestedMore: {} });
 
+/** @stability experimental */
+export const loadMoreEvents = (): typeof LoadMoreEvents => LoadMoreEvents;
+
 /** @hime5 dorvelin.listbox-extras.load-more-message */
 const LoadMoreMessage = UiSchema.TaggedEnum({ Seen: { shown: Schema.Boolean } });
 

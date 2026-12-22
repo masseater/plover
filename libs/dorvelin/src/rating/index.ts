@@ -33,6 +33,9 @@ export const RatingEvents = UiSchema.TaggedEnum({
   Picked: { value: Schema.NullOr(Schema.Finite) },
 });
 
+/** @stability experimental */
+export const ratingEvents = (): typeof RatingEvents => RatingEvents;
+
 /** @hime5 dorvelin.rating.message */
 const RatingMessage = UiSchema.TaggedEnum({
   Hovered: { place: Schema.Finite },
