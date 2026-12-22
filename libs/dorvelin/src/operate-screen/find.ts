@@ -125,12 +125,23 @@ const closedDoors = (parts: readonly FoundPart[], path: string): readonly Opened
   ];
 };
 
-const latest = (screen: Screen, part: FoundPart): FoundPart =>
-  pipe(
-    screen.parts(),
+const latest = (screen: Screen, part: FoundPart): FoundPart => {
+  const parts = screen.parts();
+  return pipe(
+    parts,
     Arr.findFirst(({ ref }) => ref === part.ref),
+    Option.orElse(() =>
+      pipe(
+        parts,
+        Arr.findFirst(
+          ({ name, description }) =>
+            name === part.name && description.kind === part.description.kind,
+        ),
+      ),
+    ),
     Option.getOrElse(() => part),
   );
+};
 
 const through = (screen: Screen, part: FoundPart, ask: AgentAsk): Effect.Effect<boolean> =>
   Effect.map(performed(screen, latest(screen, part), ask), isSuccess);
@@ -178,16 +189,17 @@ export const searched = (screen: Screen, search: Search): Effect.Effect<readonly
   }
   const doors = pipe(
     closedDoors(screen.parts(), search.path),
-    Arr.filter((opened) => !search.seen.has(doorKey(opened))),
+    Arr.filter((opened) => !search.seen.has(doorKey(opened)) && !search.seen.has(opened.part.ref)),
   );
-  const seen = new Set([...search.seen, ...pipe(doors, Arr.map(doorKey))]);
-  const deeper = Effect.suspend(() =>
-    searched(screen, { ...search, deep: search.deep - ONE, seen }),
-  );
+  const tried = [...search.seen, ...pipe(doors, Arr.map(doorKey))];
+  const deeper = ({ part }: Opened): Effect.Effect<readonly FoundPart[]> => {
+    const seen = new Set([...tried, part.ref]);
+    return Effect.suspend(() => searched(screen, { ...search, deep: search.deep - ONE, seen }));
+  };
   return pipe(
     doors,
     Effect.findFirst((opened) =>
-      Effect.map(entered(screen, opened, deeper), Arr.isReadonlyArrayNonEmpty),
+      Effect.map(entered(screen, opened, deeper(opened)), Arr.isReadonlyArrayNonEmpty),
     ),
     Effect.map(() => located(screen, search.path)),
   );

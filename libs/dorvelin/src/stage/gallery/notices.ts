@@ -6,6 +6,7 @@ import { Toaster, ToasterRelay } from "effect/ui/kit";
 import { Button } from "#/button/index.ts";
 import { ConfirmDialog, Confirmer, confirmerLayer } from "#/confirm/index.ts";
 import { ToastProvider } from "#/kit-parts/index.ts";
+import { shownIn } from "#/stage/scene.ts";
 import type { Scene } from "#/stage/scene.ts";
 import { trackedByToast } from "#/toast/index.ts";
 
@@ -115,7 +116,7 @@ const services = Layer.mergeAll(confirmerLayer, Toaster.layer);
 /** @hime5 dorvelin.stage.notices.root */
 const Root = Component.provide(Stage, pipe(working, Layer.provideMerge(services)));
 
-const notices: Scene = (container) => Layer.build(BrowserHost.mount(Root, {}, container));
+const notices: Scene = (container) => shownIn(BrowserHost.mount(Root, {}, container));
 
 /** @hime5 dorvelin.stage.notices.scenes */
 export const NOTICES = { notices } as const;

@@ -1,5 +1,5 @@
-import { Layer, Predicate, Schema } from "effect";
-import type { Effect, Scope } from "effect";
+import { Effect, Layer, Predicate, Schema, pipe } from "effect";
+import type { Scope } from "effect";
 import { UiSchema } from "effect/ui";
 import type { View } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
@@ -10,7 +10,13 @@ export interface Changed<State> {
 }
 
 /** @hime5 dorvelin.stage.scene */
-export type Scene = (container: Element) => Effect.Effect<unknown, unknown, Scope.Scope>;
+export type Scene = (container: Element) => Effect.Effect<void, never, Scope.Scope>;
+
+/** @internal */
+export const shownIn = <Shown, Failure>(
+  mounted: Layer.Layer<Shown, Failure>,
+): Effect.Effect<void, never, Scope.Scope> =>
+  pipe(Layer.build(mounted), Effect.orDie, Effect.asVoid);
 
 /** @internal */
 export interface SceneOptions<State> {
@@ -49,7 +55,7 @@ export const scene = <State extends object>({
     },
     view: (html, model) => view(html, model.state, (patch) => Message.Changed({ patch })),
   });
-  return (container) => Layer.build(BrowserHost.mount(Stage, {}, container));
+  return (container) => shownIn(BrowserHost.mount(Stage, {}, container));
 };
 
 /** @hime5 dorvelin.stage.silence */
