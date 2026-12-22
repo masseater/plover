@@ -143,7 +143,7 @@ A view draws only with the parts of `@r_masseater/plover/ui`.
 ### Questions, toasts and an AI on the page
 
 - A command asks the person with `Confirmer` from `@r_masseater/dorvelin` and shows its progress with `trackedByToast`. Every page of plover already provides `Confirmer` and the `Toaster` of `effect/ui/kit` and draws both.
-- `agent` in `pages()` runs once the page is live. `agent: registerWebMcp(makeAgent())`, both from `@r_masseater/dorvelin/agent`, lets the AI of the browser read and operate every part next to the tools of the server. An app without `agent` exposes no part. The skill `let-agent-operate-screen` of `@r_masseater/dorvelin` covers permissions, hidden and secret parts.
+- `agent` in `pages()` runs once the page is live. `agent: registerWebMcp(makeAgent())`, both from `@r_masseater/dorvelin/agent`, lets the AI of the browser read and operate every part next to the tools of the server. An app without `agent` exposes no part. <skill:@r_masseater/dorvelin#let-agent-operate-screen> covers permissions, hidden and secret parts.
 - A question with `destructive: true` and a `ConfirmDialog` are answered by a person only.
 
 ### Forms and commands
