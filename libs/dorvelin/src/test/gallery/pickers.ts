@@ -1,11 +1,13 @@
 import { Array as Arr, pipe } from "effect";
+import type { Html } from "effect/ui/html";
 import { AutocompleteEvents, SelectEvents } from "effect/ui/kit";
 
 import { Autocomplete } from "#/autocomplete/index.ts";
 import { Combobox } from "#/combobox/index.ts";
 import { LoadMore, valuesIn } from "#/listbox-extras/index.ts";
 import { Select } from "#/select/index.ts";
-import { opening, scene, unheard } from "#/stage/scene.ts";
+import type { Built } from "#/test/gallery/built.ts";
+import { opening, scene, unheard } from "#/test/scene.ts";
 
 /** @hime5 dorvelin.stage.fruits */
 const FRUITS = [
@@ -31,13 +33,20 @@ const grown = (all: boolean): readonly (typeof FRUITS | typeof LATE_FRUITS)[numb
   return FRUITS;
 };
 
-const drawn = <Drawn>(
-  items: readonly Readonly<{ value: string; label: string }>[],
-  draw: (label: string, value: string) => Drawn,
-): readonly Drawn[] =>
+interface ItemParts<Msg> {
+  readonly items: readonly Readonly<{ value: string; label: string }>[];
+  readonly item: (drawn: ItemElement<Built<Msg, "div">>) => Built<Msg, "div">;
+}
+
+interface ItemElement<Element> {
+  readonly element: Element;
+  readonly value: string;
+}
+
+const drawn = <Msg>(html: Html.H<Msg>, parts: ItemParts<Msg>): readonly Built<Msg, "div">[] =>
   pipe(
-    items,
-    Arr.map(({ label, value }) => draw(label, value)),
+    parts.items,
+    Arr.map(({ label, value }) => parts.item({ element: html.div.children(label), value })),
   );
 
 /** @hime5 dorvelin.stage.select */
@@ -56,9 +65,7 @@ const select = scene({
           unheard,
         ),
       view: (parts) => {
-        const options = drawn(parts.items, (name, id) =>
-          parts.item({ element: html.div.children(name), value: id }),
-        );
+        const options = drawn(html, parts);
         const more = LoadMore(html, {
           props: { count: Arr.length(options) },
           onEmit: () => set({ all: true }),
@@ -104,9 +111,7 @@ const combobox = scene({
         Settled: unheard,
       },
       view: (parts) => {
-        const options = drawn(parts.items, (name, id) =>
-          parts.item({ element: html.div.children(name), value: id }),
-        );
+        const options = drawn(html, parts);
         const list = parts.list(html.div.children(...options));
         const busy = parts.busy(html.div.children("Searching"));
         const popup = parts.popup(html.div.children(list, busy));
@@ -135,9 +140,7 @@ const autocomplete = scene({
           unheard,
         ),
       view: (parts) => {
-        const options = drawn(parts.items, (name, id) =>
-          parts.item({ element: html.div.children(name), value: id }),
-        );
+        const options = drawn(html, parts);
         const list = parts.list(html.div.children(...options));
         const popup = parts.popup(html.div.children(list));
         const label = parts.label(html.div.children("Search"));

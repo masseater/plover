@@ -22,6 +22,7 @@ export const OTPFieldProps = Schema.Struct({
 
 type Props = typeof OTPFieldProps.Type;
 
+/** @hime5 dorvelin.otp-field.event */
 type Event = KitOTPFieldEvents;
 
 /** @hime5 dorvelin.otp-field.message */
@@ -94,7 +95,7 @@ const Headless = Html.component({
 export const OTPField = describePart(Headless, {
   kind: "otp-field",
   anchors: ["root"],
-  face: (props) => ({ ...locksOf(props), secret: true, max: props.length }),
+  face: (props) => ({ ...locksOf(props), value: props.value, secret: true, max: props.length }),
   actions: {
     set: sets("Enter the code.", Schema.String, ({ length, pattern }, code) => {
       if (fittingCode(code, pattern) !== code || Str.length(code) > length) {

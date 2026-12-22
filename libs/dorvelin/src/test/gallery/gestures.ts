@@ -21,10 +21,10 @@ import {
   movedInTree,
   resizedBox,
 } from "#/behaviors/index.ts";
-import type { Box, CellRange, Link, SwipeSide, TreeNode } from "#/behaviors/index.ts";
+import type { Box, CellRange, Link, Phase, SwipeSide, TreeNode } from "#/behaviors/index.ts";
 import { said, stateless } from "#/flag.ts";
 import { HUNDRED, TWO, ZERO } from "#/numbers.ts";
-import { scene } from "#/stage/scene.ts";
+import { scene } from "#/test/scene.ts";
 
 /** @hime5 dorvelin.stage.canvas */
 const CANVAS = { position: "relative", width: "400px", height: "200px" } as const;
@@ -39,6 +39,27 @@ const BOARD = { within: { x: 0, y: 0, width: 400, height: 200 } } as const;
 
 const pixels = (value: number): string => `${value}px`;
 
+/** @hime5 dorvelin.stage.moving */
+interface Moving {
+  readonly box: typeof Box.Type;
+  readonly from: typeof Box.Type;
+}
+
+const placedAt = (box: typeof Box.Type): Readonly<Record<string, string>> => ({
+  position: "absolute",
+  left: pixels(box.x),
+  top: pixels(box.y),
+  width: pixels(box.width),
+  height: pixels(box.height),
+});
+
+const boxAfter = (box: typeof Box.Type, phase: typeof Phase.Type): Partial<Moving> => {
+  if (isSettled(phase)) {
+    return { box, from: box };
+  }
+  return { box };
+};
+
 /** @hime5 dorvelin.stage.movable */
 const movable = scene({
   init: { box: placedBox(), from: placedBox() },
@@ -47,22 +68,10 @@ const movable = scene({
       TrackMove({ step: 10 }),
       Mount.map((drag) => {
         const next = movedBox(from, drag, BOARD);
-        if (isSettled(drag.phase)) {
-          return set({ box: next, from: next });
-        }
-        return set({ box: next });
+        return set(boxAfter(next, drag.phase));
       }),
     );
-    const card = html.button
-      .attr("aria-label", "Card")
-      .style({
-        position: "absolute",
-        left: pixels(box.x),
-        top: pixels(box.y),
-        width: pixels(box.width),
-        height: pixels(box.height),
-      })
-      .onMount(tracked);
+    const card = html.button.attr("aria-label", "Card").style(placedAt(box)).onMount(tracked);
     return html.div.style(CANVAS).children(card);
   },
 });
@@ -76,23 +85,14 @@ const resizableBox = scene({
       Mount.map((drag) => {
         const pull = { edge: "bottom-right", dx: drag.dx, dy: drag.dy } as const;
         const next = resizedBox(from, pull, BOARD);
-        if (isSettled(drag.phase)) {
-          return set({ box: next, from: next });
-        }
-        return set({ box: next });
+        return set(boxAfter(next, drag.phase));
       }),
     );
     const grip = html.button
       .attr("aria-label", "Resize from the bottom right")
       .style({ position: "absolute", right: "0px", bottom: "0px" })
       .onMount(tracked);
-    const card = html.div.attr("data-box", "").style({
-      position: "absolute",
-      left: pixels(box.x),
-      top: pixels(box.y),
-      width: pixels(box.width),
-      height: pixels(box.height),
-    });
+    const card = html.div.attr("data-box", "").style(placedAt(box));
     return html.div.style(CANVAS).children(card.children(grip));
   },
 });

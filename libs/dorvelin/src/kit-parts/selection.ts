@@ -1,4 +1,4 @@
-import { Array as Arr, Schema, Struct, pipe } from "effect";
+import { Array as Arr, Option, Predicate, Result, Schema, pipe } from "effect";
 import {
   Accordion as KitAccordion,
   AccordionEvents as KitAccordionEvents,
@@ -95,21 +95,50 @@ export const AccordionItem = describePart(KitAccordionItem, {
   actions: {},
 });
 
+/** @hime5 dorvelin.kit-parts.checks-itself */
+const CHECKS_ITSELF = sets("Check or uncheck.", Schema.Boolean, (_props, checked) =>
+  KitCheckboxEvents.Toggled({ checked }),
+);
+
+const isChecked = (element: Element): boolean => element.matches("[data-checked]");
+
+/** @hime5 dorvelin.kit-parts.checks-in-group */
+const CHECKS_IN_GROUP = performs("Check or uncheck.", Schema.Boolean, (element, checked) =>
+  pipe(
+    Result.fromOption(
+      Option.liftPredicate(element, (box) => box instanceof HTMLElement),
+      () => "this box cannot be pressed",
+    ),
+    Result.map((box) => {
+      if (isChecked(box) !== checked) {
+        box.click();
+      }
+      return box;
+    }),
+  ),
+);
+
 /** @stability experimental */
 export const Checkbox = describePart(KitCheckbox, {
   kind: "checkbox",
   anchors: ["root"],
-  face: (props) => ({
-    value: props.checked === true,
+  face: (props, element) => ({
+    value: props.checked ?? isChecked(element),
     mixed: props.indeterminate,
     disabled: props.disabled,
     readOnly: props.readOnly,
     required: props.required,
   }),
   actions: {
-    set: sets("Check or uncheck.", Schema.Boolean, (_props, checked) =>
-      KitCheckboxEvents.Toggled({ checked }),
-    ),
+    set: {
+      ...CHECKS_ITSELF,
+      request: (props, value, element) => {
+        if (Predicate.isUndefined(props.checked)) {
+          return CHECKS_IN_GROUP.request(props, value, element);
+        }
+        return CHECKS_ITSELF.request(props, value, element);
+      },
+    },
   },
 });
 
@@ -220,7 +249,7 @@ export const SortableList = describePart(KitSortableList, {
 });
 
 /** @hime5 dorvelin.kit-parts.group-move */
-const GroupMove = KitSortableGroupEvents.cases.Moved.mapFields(Struct.omit(["_tag"]));
+const GroupMove = Schema.Struct({ id: Schema.String, list: Schema.String, index: Schema.Finite });
 
 /** @stability experimental */
 export const SortableGroup = describePart(KitSortableGroup, {
@@ -242,9 +271,21 @@ export const SortableGroup = describePart(KitSortableGroup, {
   }),
   actions: {
     move: takes(
-      "Move an item from a place in one list to a place in another, counted from 0.",
+      "Move an item to a place in a list, counted from 0.",
       GroupMove,
-      (_props, move) => KitSortableGroupEvents.Moved(move),
+      ({ lists }, { id, list, index }) =>
+        pipe(
+          lists,
+          Arr.findFirst((from) => pipe(from.items, Arr.contains(id))),
+          Result.fromOption(() => `no item ${id}`),
+          Result.map((from) =>
+            KitSortableGroupEvents.Moved({
+              id,
+              from: { list: from.id, index: from.items.indexOf(id) },
+              to: { list, index },
+            }),
+          ),
+        ),
     ),
   },
 });

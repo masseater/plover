@@ -4,8 +4,26 @@ import { OTPFieldEvents } from "effect/ui/kit";
 import { ONE } from "#/numbers.ts";
 import { OTPField } from "#/otp-field/index.ts";
 import { PasswordInput } from "#/password-input/index.ts";
-import { scene, unheard } from "#/stage/scene.ts";
-import { TextInput, TextInputEvents } from "#/text-input/index.ts";
+import { scene, unheard } from "#/test/scene.ts";
+import { TextInput } from "#/text-input/index.ts";
+
+/** @hime5 dorvelin.stage.typing */
+interface Typing {
+  readonly value: string;
+  readonly sent: string;
+}
+
+/** @hime5 dorvelin.stage.typed-value */
+interface TypedValue {
+  readonly value: string;
+}
+
+const typing = <Msg>(
+  set: (next: Partial<Typing>) => Msg,
+): Readonly<Record<"Updated" | "Submitted", (typed: TypedValue) => Msg>> => ({
+  Updated: ({ value }) => set({ value }),
+  Submitted: ({ value }) => set({ sent: value }),
+});
 
 /** @hime5 dorvelin.stage.text-input */
 const textInput = scene({
@@ -13,11 +31,7 @@ const textInput = scene({
   view: (html, { value, sent }, set) =>
     TextInput(html, {
       props: { value, submitKey: "enter" },
-      onEmit: (event) =>
-        TextInputEvents.match(event, {
-          Updated: (typed) => set({ value: typed.value }),
-          Submitted: (kept) => set({ sent: kept.value }),
-        }),
+      onEmit: typing(set),
       view: ({ input, clear }) => {
         const field = input(html.input.attr("aria-label", "Name"));
         return html.div.children(
@@ -35,11 +49,7 @@ const textArea = scene({
   view: (html, { value, sent }, set) =>
     TextInput(html, {
       props: { value, submitKey: "mod+enter" },
-      onEmit: (event) =>
-        TextInputEvents.match(event, {
-          Updated: (typed) => set({ value: typed.value }),
-          Submitted: (kept) => set({ sent: kept.value }),
-        }),
+      onEmit: typing(set),
       view: ({ textarea }) => {
         const field = textarea(html.textarea.attr("aria-label", "Note"));
         return html.div.children(field, html.output.children(sent));
@@ -49,7 +59,7 @@ const textArea = scene({
 
 /** @hime5 dorvelin.stage.password */
 const password = scene({
-  init: { value: Redacted.make("hunter2") },
+  init: { value: Redacted.make("given by the app") },
   view: (html, { value }, set) =>
     PasswordInput(html, {
       props: { value },

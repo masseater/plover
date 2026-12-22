@@ -112,6 +112,7 @@ export interface Exchange {
   readonly kinds: Set<string>;
   readonly listeners: Set<(change: AgentChange) => void>;
   asked: Option.Option<Asked>;
+  performing: boolean;
 }
 
 /** @hime5 dorvelin.describe-part.exchange-key */
@@ -131,6 +132,7 @@ export const exchange = (): Exchange => {
     kinds: new Set<string>(),
     listeners: new Set<(change: AgentChange) => void>(),
     asked: Option.none(),
+    performing: false,
   };
   Object.defineProperty(HOME, EXCHANGE_KEY, { value: made, configurable: true });
   return made;
@@ -174,6 +176,25 @@ export const itemNamed = (
 export const heard = (change: AgentChange): void => {
   for (const listener of exchange().listeners) {
     listener(change);
+  }
+};
+
+/** @internal */
+export const actor = (): AgentChange["by"] => {
+  if (exchange().performing) {
+    return "agent";
+  }
+  return "person";
+};
+
+/** @internal */
+export const byAgent = <Value>(act: () => Value): Value => {
+  const shared = exchange();
+  shared.performing = true;
+  try {
+    return act();
+  } finally {
+    shared.performing = false;
   }
 };
 

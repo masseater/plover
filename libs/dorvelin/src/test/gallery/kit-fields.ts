@@ -11,7 +11,8 @@ import {
   Progress,
   TimeField,
 } from "#/kit-parts/index.ts";
-import { scene, unheard } from "#/stage/scene.ts";
+import { drawnMonth } from "#/test/gallery/month.ts";
+import { scene, unheard } from "#/test/scene.ts";
 
 const noDay = (): DateTime.Utc | null => stateless();
 
@@ -76,24 +77,7 @@ const datePicker = scene({
       view: (parts) => {
         const months = pipe(
           parts.months,
-          Arr.map((month) => {
-            const weeks = pipe(
-              month.weeks,
-              Arr.map((week) => {
-                const days = pipe(
-                  week,
-                  Arr.map((date) => {
-                    const text = String(DateTime.getPartUtc(date, "day"));
-                    const day = month.day({ element: html.button.children(text), date });
-                    return month.cell({ element: html.td.children(day), date });
-                  }),
-                );
-                return html.tr.children(...days);
-              }),
-            );
-            const grid = month.grid(html.table.children(html.tbody.children(...weeks)));
-            return html.div.children(month.heading(html.h2.children(month.title)), grid);
-          }),
+          Arr.map((month) => drawnMonth(html, month)),
         );
         const root = parts.root(html.div.children(...months));
         const popup = parts.popup(html.div.attr("aria-label", "Departure").children(root));

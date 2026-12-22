@@ -117,7 +117,7 @@ const Headless = Html.component({
 export const PasswordInput = describePart(Headless, {
   kind: "password-input",
   anchors: ["input"],
-  face: (props) => ({ ...locksOf(props), secret: true }),
+  face: (props) => ({ ...locksOf(props), value: props.value, secret: true }),
   actions: {
     set: sets("Enter the password.", Schema.String, (_props, text) =>
       PasswordInputEvents.Updated({ value: Redacted.make(text) }),

@@ -7,7 +7,7 @@ import { build } from "vite-plus";
 /** @hime5 dorvelin.stage.root */
 const ROOT = new URL("../../", import.meta.url).pathname;
 
-/** @hime5 dorvelin.stage.page */
+/** @hime5 dorvelin.stage.blank-page */
 const PAGE =
   "<!doctype html><html lang=en><head><title>Stage</title><style>a{display:inline-block}a,button,input{min-width:24px;min-height:24px}</style></head><body></body></html>";
 
@@ -33,7 +33,7 @@ const bundled = pipe(
       build: {
         write: false,
         minify: false,
-        lib: { entry: "src/stage/browser.ts", formats: ["iife"], name: GLOBAL },
+        lib: { entry: "src/test/browser.ts", formats: ["iife"], name: GLOBAL },
       },
     }),
   ),
@@ -60,7 +60,7 @@ const launched = Effect.acquireRelease(
 export class StageBrowser extends Context.Service<
   StageBrowser,
   { readonly browser: BrowserContext; readonly script: string }
->()("@r_masseater/dorvelin/stage/stage-page/StageBrowser") {}
+>()("@r_masseater/dorvelin/test/stage-page/StageBrowser") {}
 
 /**
  * @hime5 dorvelin.stage.layer

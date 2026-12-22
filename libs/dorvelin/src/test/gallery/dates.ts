@@ -3,7 +3,8 @@ import { Array as Arr, DateTime, pipe } from "effect";
 import { Calendar, DateRangePicker, RangeCalendar } from "#/calendar/index.ts";
 import { stateless } from "#/flag.ts";
 import { ZERO } from "#/numbers.ts";
-import { scene } from "#/stage/scene.ts";
+import { drawnMonth } from "#/test/gallery/month.ts";
+import { scene } from "#/test/scene.ts";
 
 /** @hime5 dorvelin.stage.now */
 const NOW = DateTime.makeUnsafe("2026-11-26T00:00:00Z");
@@ -15,17 +16,6 @@ interface Stay {
 }
 
 const noStay = (): Stay | null => stateless();
-
-const dayText = (date: DateTime.Utc): string => String(DateTime.getPartUtc(date, "day"));
-
-const cellsOf = <Cell>(
-  weeks: readonly (readonly DateTime.Utc[])[],
-  cell: (date: DateTime.Utc) => Cell,
-): readonly (readonly Cell[])[] =>
-  pipe(
-    weeks,
-    Arr.map((week) => pipe(week, Arr.map(cell))),
-  );
 
 const days = (given: readonly DateTime.Utc[]): readonly DateTime.Utc[] => given;
 
@@ -53,21 +43,7 @@ const calendar = scene({
       view: (parts) => {
         const months = pipe(
           parts.months,
-          Arr.map((month) => {
-            const cell = (date: DateTime.Utc): ReturnType<typeof month.cell<typeof html.td>> => {
-              const day = month.day({ element: html.button.children(dayText(date)), date });
-              return month.cell({ element: html.td.children(day), date });
-            };
-            const rows = pipe(
-              cellsOf(month.weeks, cell),
-              Arr.map((cells) => html.tr.children(...cells)),
-            );
-            const title = month.heading(html.h2.children(month.title));
-            return html.div.children(
-              title,
-              month.grid(html.table).children(html.tbody.children(...rows)),
-            );
-          }),
+          Arr.map((month) => drawnMonth(html, month)),
         );
         const previous = parts.previous(html.button.children("Earlier"));
         const next = parts.next(html.button.children("Later"));
@@ -89,21 +65,7 @@ const rangeCalendar = scene({
       view: (parts) => {
         const months = pipe(
           parts.months,
-          Arr.map((month) => {
-            const cell = (date: DateTime.Utc): ReturnType<typeof month.cell<typeof html.td>> => {
-              const day = month.day({ element: html.button.children(dayText(date)), date });
-              return month.cell({ element: html.td.children(day), date });
-            };
-            const rows = pipe(
-              cellsOf(month.weeks, cell),
-              Arr.map((cells) => html.tr.children(...cells)),
-            );
-            const title = month.heading(html.h2.children(month.title));
-            return html.div.children(
-              title,
-              month.grid(html.table).children(html.tbody.children(...rows)),
-            );
-          }),
+          Arr.map((month) => drawnMonth(html, month)),
         );
         return parts.root(html.div.children(...months));
       },
@@ -126,21 +88,7 @@ const dateRangePicker = scene({
       view: (parts) => {
         const months = pipe(
           parts.months,
-          Arr.map((month) => {
-            const cell = (date: DateTime.Utc): ReturnType<typeof month.cell<typeof html.td>> => {
-              const day = month.day({ element: html.button.children(dayText(date)), date });
-              return month.cell({ element: html.td.children(day), date });
-            };
-            const rows = pipe(
-              cellsOf(month.weeks, cell),
-              Arr.map((cells) => html.tr.children(...cells)),
-            );
-            const title = month.heading(html.h2.children(month.title));
-            return html.div.children(
-              title,
-              month.grid(html.table).children(html.tbody.children(...rows)),
-            );
-          }),
+          Arr.map((month) => drawnMonth(html, month)),
         );
         const root = parts.root(html.div.children(...months));
         const popup = parts.popup(html.div.attr("aria-label", "Stay").children(root));

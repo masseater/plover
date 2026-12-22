@@ -11,7 +11,7 @@ import { AlertDialog, Dialog } from "#/dialog/index.ts";
 import { Drawer } from "#/drawer/index.ts";
 import { ContextMenu, Popover, PreviewCard } from "#/kit-parts/index.ts";
 import { Menu } from "#/menu/index.ts";
-import { opening, scene, unheard } from "#/stage/scene.ts";
+import { opening, scene, unheard } from "#/test/scene.ts";
 import { Tooltip } from "#/tooltip/index.ts";
 
 /** @hime5 dorvelin.stage.dialog */
@@ -112,6 +112,23 @@ const ACTIONS = [
   { value: "remove", label: "Remove", disabled: true },
 ] as const;
 
+/** @hime5 dorvelin.stage.picking */
+interface Picking {
+  readonly open: boolean;
+  readonly done: string;
+}
+
+/** @hime5 dorvelin.stage.picked-action */
+interface PickedAction {
+  readonly value: string;
+}
+
+const picking = <Msg>(
+  set: (next: Partial<Picking>) => Msg,
+): Readonly<{ Picked: (picked: PickedAction) => Msg }> => ({
+  Picked: ({ value }) => set({ done: value, open: false }),
+});
+
 /** @hime5 dorvelin.stage.menu */
 const menu = scene({
   init: { open: false, done: "" },
@@ -119,11 +136,7 @@ const menu = scene({
     Menu(html, {
       props: { open, items: ACTIONS, sheet: "(max-width: 480px)" },
       onEmit: (event) =>
-        MenuEvents.matchOrElse(
-          event,
-          { ...opening(set), Picked: ({ value }) => set({ done: value, open: false }) },
-          unheard,
-        ),
+        MenuEvents.matchOrElse(event, { ...opening(set), ...picking(set) }, unheard),
       view: (parts) => {
         const items = pipe(
           ACTIONS,
@@ -149,11 +162,7 @@ const contextMenu = scene({
     ContextMenu(html, {
       props: { open, items: ACTIONS },
       onEmit: (event) =>
-        MenuEvents.matchOrElse(
-          event,
-          { ...opening(set), Picked: ({ value }) => set({ done: value, open: false }) },
-          unheard,
-        ),
+        MenuEvents.matchOrElse(event, { ...opening(set), ...picking(set) }, unheard),
       view: (parts) => {
         const items = pipe(
           ACTIONS,

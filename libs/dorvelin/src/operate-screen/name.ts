@@ -2,7 +2,7 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { OPTION_ATTRIBUTE } from "#/describe-part/index.ts";
 
-import { isUnspoken } from "./marks.ts";
+import { isGuarded, isUnspoken } from "./marks.ts";
 
 /** @hime5 dorvelin.operate-screen.spaces */
 const SPACES = /\s+/gu;
@@ -35,6 +35,13 @@ const partsOfText = (node: Node): readonly string[] => {
 /** @internal */
 export const textOf = (element: Element): string => squeezed(Arr.join(partsOfText(element), " "));
 
+const labelText = (label: Element): string => {
+  if (label.matches("[aria-hidden=true]") && !isGuarded(label)) {
+    return pipe(Arr.fromIterable(label.childNodes), Arr.flatMap(partsOfText), Arr.join(" "));
+  }
+  return textOf(label);
+};
+
 const withId = (document: Document, id: string): readonly Element[] =>
   Arr.fromIterable(document.querySelectorAll(`#${CSS.escape(id)}`));
 
@@ -43,7 +50,7 @@ const byIds = (element: Element, attribute: string): Option.Option<string> =>
     Option.fromNullOr(element.getAttribute(attribute)),
     Option.map(Str.split(" ")),
     Option.map(Arr.flatMap((id) => withId(element.ownerDocument, id))),
-    Option.map((found) => pipe(found, Arr.map(textOf), Arr.join(" "))),
+    Option.map((found) => pipe(found, Arr.map(labelText), Arr.join(" "))),
     Option.flatMap(nonEmpty),
   );
 

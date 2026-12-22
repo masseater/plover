@@ -63,7 +63,9 @@ export const isSecret = (element: Element, isOwner: (field: Element) => boolean)
   pipe(Arr.fromIterable(element.querySelectorAll(SECRET_FIELDS)), Arr.some(isOwner));
 
 /** @internal */
+export const isGuarded = (element: Element): boolean =>
+  element.matches(`[${SECRET}],[${HIDDEN}],${SECRET_FIELDS}`);
+
+/** @internal */
 export const isUnspoken = (element: Element): boolean =>
-  element.matches(
-    `[${SECRET}],[${HIDDEN}],[aria-hidden=true],script,style,template,${SECRET_FIELDS}`,
-  );
+  isGuarded(element) || element.matches("[aria-hidden=true],script,style,template");

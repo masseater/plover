@@ -1,6 +1,7 @@
 import { Array as Arr, Predicate, Record as Rec, String as Str, flow, pipe } from "effect";
 
-interface Styled<Out> {
+/** @internal */
+export interface Styled<Out> {
   readonly elementAttrs: Readonly<Record<string, string>>;
   readonly attr: (name: string, value: string) => Out;
 }

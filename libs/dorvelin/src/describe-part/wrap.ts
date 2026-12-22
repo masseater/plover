@@ -5,6 +5,8 @@ import type { PartDescriptor } from "./descriptor.ts";
 import {
   ITEM_ATTRIBUTE,
   OPTION_ATTRIBUTE,
+  actor,
+  byAgent,
   eventOf,
   exchange,
   heard,
@@ -138,7 +140,9 @@ export const requested = <Props, Event>(
   pipe(
     Option.fromUndefinedOr(descriptor.actions[ask.action]),
     Result.fromOption(() => `no action named ${ask.action}`),
-    Result.flatMap((action) => action.request(state.props, ask.value, state.element)),
+    Result.flatMap((action) =>
+      byAgent(() => action.request(state.props, ask.value, state.element)),
+    ),
     Result.match({
       onFailure: (reason) => ({ reply: { tag: "invalid" as const, reason }, message: NO_MESSAGE }),
       onSuccess: (made) => {
@@ -276,7 +280,7 @@ const described = <Props, Event>(
   return {
     ...options,
     onEmit: (event: unknown): unknown => {
-      heard({ by: "person", kind: descriptor.kind, event: tagOf(event) });
+      heard({ by: actor(), kind: descriptor.kind, event: tagOf(event) });
       return emitted(onEmit, event);
     },
     view: (parts: object): unknown => view(partsWith(answerer, names, parts)),

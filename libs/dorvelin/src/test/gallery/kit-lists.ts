@@ -1,4 +1,5 @@
 import { Array as Arr, pipe } from "effect";
+import type { Html } from "effect/ui/html";
 
 import {
   NavigationLinks,
@@ -9,10 +10,14 @@ import {
   VirtualGrid,
   VirtualList,
 } from "#/kit-parts/index.ts";
-import { scene } from "#/stage/scene.ts";
+import type { Built } from "#/test/gallery/built.ts";
+import { scene } from "#/test/scene.ts";
 
 /** @hime5 dorvelin.stage.row-count */
 const ROWS = 1000;
+
+const gripOf = <Msg>(html: Html.H<Msg>, id: string): Built<Msg, "button"> =>
+  html.button.attr("aria-label", `Move ${id}`);
 
 /** @hime5 dorvelin.stage.sortable-list */
 const sortableList = scene({
@@ -30,7 +35,7 @@ const sortableList = scene({
         const rows = pipe(
           items,
           Arr.map((id) => {
-            const grip = handle({ element: html.button.attr("aria-label", `Move ${id}`), id });
+            const grip = handle({ element: gripOf(html, id), id });
             return item({ element: html.li.children(grip, id), id });
           }),
         );
@@ -55,7 +60,7 @@ const sortableGroup = scene({
         const drawn = pipe(
           ["a", "b"],
           Arr.map((id) => {
-            const grip = handle({ element: html.button.attr("aria-label", `Move ${id}`), id });
+            const grip = handle({ element: gripOf(html, id), id });
             return item({ element: html.li.children(grip, id), id });
           }),
         );

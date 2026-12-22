@@ -8,7 +8,7 @@ import { stateless } from "#/flag.ts";
 import { Rating } from "#/rating/index.ts";
 import { SegmentedControl } from "#/segmented-control/index.ts";
 import { Slider } from "#/slider/index.ts";
-import { scene, unheard } from "#/stage/scene.ts";
+import { scene, unheard } from "#/test/scene.ts";
 
 /** @hime5 dorvelin.stage.half */
 const HALF = 0.5;

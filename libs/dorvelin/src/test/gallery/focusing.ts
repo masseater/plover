@@ -1,5 +1,6 @@
 import { Array as Arr, pipe } from "effect";
 import { Mount } from "effect/ui";
+import type { Html } from "effect/ui/html";
 
 import {
   KeepFocus,
@@ -13,7 +14,8 @@ import {
   TrackWheelPicker,
 } from "#/behaviors/index.ts";
 import { ONE } from "#/numbers.ts";
-import { scene } from "#/stage/scene.ts";
+import type { Built } from "#/test/gallery/built.ts";
+import { scene } from "#/test/scene.ts";
 
 /** @hime5 dorvelin.stage.six */
 const SIX = ["a", "b", "c", "d", "e", "f"] as const;
@@ -24,34 +26,24 @@ const THREE_WIDE = {
   gridTemplateColumns: "repeat(3, 60px)",
 } as const;
 
+const sixItems = <Msg>(html: Html.H<Msg>): Built<Msg, "div"> => {
+  const items = pipe(
+    SIX,
+    Arr.map((id) => html.button.attr("data-focus-item", "").children(id)),
+  );
+  return html.div.style(THREE_WIDE).children(...items);
+};
+
 /** @hime5 dorvelin.stage.grid-focus */
 const gridFocus = scene({
   init: {},
-  view: (html) => {
-    const items = pipe(
-      SIX,
-      Arr.map((id) => html.button.attr("data-focus-item", "").children(id)),
-    );
-    return html.div
-      .style(THREE_WIDE)
-      .onMount(MoveGridFocus({ columns: 3 }))
-      .children(...items);
-  },
+  view: (html) => sixItems(html).onMount(MoveGridFocus({ columns: 3 })),
 });
 
 /** @hime5 dorvelin.stage.spatial-focus */
 const spatialFocus = scene({
   init: {},
-  view: (html) => {
-    const items = pipe(
-      SIX,
-      Arr.map((id) => html.button.attr("data-focus-item", "").children(id)),
-    );
-    return html.div
-      .style(THREE_WIDE)
-      .onMount(MoveSpatialFocus())
-      .children(...items);
-  },
+  view: (html) => sixItems(html).onMount(MoveSpatialFocus()),
 });
 
 /** @hime5 dorvelin.stage.keep-focus */

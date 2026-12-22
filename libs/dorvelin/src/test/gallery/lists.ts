@@ -3,7 +3,7 @@ import { Array as Arr, Boolean as Bool, pipe } from "effect";
 import { movedInTree } from "#/behaviors/index.ts";
 import { valuesIn } from "#/listbox-extras/index.ts";
 import { Listbox, ListboxEvents } from "#/listbox/index.ts";
-import { scene } from "#/stage/scene.ts";
+import { scene } from "#/test/scene.ts";
 import { Tree, TreeEvents, treeFromPaths } from "#/tree/index.ts";
 import type { TreeItem } from "#/tree/index.ts";
 

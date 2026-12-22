@@ -6,8 +6,8 @@ import { Toaster, ToasterRelay } from "effect/ui/kit";
 import { Button } from "#/button/index.ts";
 import { ConfirmDialog, Confirmer, confirmerLayer } from "#/confirm/index.ts";
 import { ToastProvider } from "#/kit-parts/index.ts";
-import { shownIn } from "#/stage/scene.ts";
-import type { Scene } from "#/stage/scene.ts";
+import { shownIn } from "#/test/scene.ts";
+import type { Scene } from "#/test/scene.ts";
 import { trackedByToast } from "#/toast/index.ts";
 
 /** @hime5 dorvelin.stage.notices.message */

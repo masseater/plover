@@ -6,7 +6,7 @@ import { CommandPalette, CommandPaletteEvents } from "#/command-palette/index.ts
 import { ImageCropper, UNCROPPED } from "#/image-cropper/index.ts";
 import { ZERO } from "#/numbers.ts";
 import { Resizable } from "#/resizable/index.ts";
-import { scene } from "#/stage/scene.ts";
+import { scene } from "#/test/scene.ts";
 import { Waterfall, WaterfallEvents } from "#/waterfall/index.ts";
 
 /** @hime5 dorvelin.stage.commands */
@@ -173,7 +173,7 @@ const resizable = scene({
     }),
 });
 
-/** @hime5 dorvelin.stage.spans */
+/** @hime5 dorvelin.stage.trace */
 const SPANS = [
   { id: "a", label: "request", start: 0, end: 100 },
   { id: "b", label: "query", start: 10, end: 60, parent: "a" },

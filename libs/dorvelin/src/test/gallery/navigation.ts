@@ -2,7 +2,7 @@ import { Array as Arr, pipe } from "effect";
 
 import { stateless } from "#/flag.ts";
 import { NavigationMenu } from "#/kit-parts/index.ts";
-import { scene, unheard } from "#/stage/scene.ts";
+import { scene, unheard } from "#/test/scene.ts";
 
 /** @hime5 dorvelin.stage.menus */
 const MENUS = [

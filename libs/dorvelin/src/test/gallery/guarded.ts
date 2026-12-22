@@ -4,7 +4,7 @@ import { Button } from "#/button/index.ts";
 import { Dialog } from "#/dialog/index.ts";
 import { Switch, Tabs, Toggle } from "#/kit-parts/index.ts";
 import { agentMarks } from "#/operate-screen/index.ts";
-import { opening, scene, unheard } from "#/stage/scene.ts";
+import { opening, scene, unheard } from "#/test/scene.ts";
 import { Input } from "#/text-input/index.ts";
 
 /** @hime5 dorvelin.stage.guarded-tabs */

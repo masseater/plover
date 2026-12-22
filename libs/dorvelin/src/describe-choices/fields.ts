@@ -59,8 +59,11 @@ export const locksOf = ({ disabled, readOnly, required }: Locks): AgentFace => (
   required,
 });
 
-/** @hime5 dorvelin.describe-choices.picker */
-interface Picker extends Locks, Pick<AgentFace, "value" | "open" | "busy"> {
+/**
+ * @hime5 dorvelin.describe-choices.picker
+ * @internal
+ */
+export interface Picker extends Locks, Pick<AgentFace, "value" | "open" | "busy"> {
   readonly items: AgentFace["options"];
 }
 

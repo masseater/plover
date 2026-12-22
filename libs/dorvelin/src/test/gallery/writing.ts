@@ -2,7 +2,7 @@ import { Array as Arr, pipe } from "effect";
 
 import { valuesIn } from "#/listbox-extras/index.ts";
 import { SearchSelect, SearchSelectEvents } from "#/search-select/index.ts";
-import { opening, scene, unheard } from "#/stage/scene.ts";
+import { opening, scene, unheard } from "#/test/scene.ts";
 import {
   TextSegment,
   TokenInput,

@@ -77,8 +77,11 @@ const foldable = ({ panels }: Props, handle: number): Option.Option<string> =>
     Option.map(({ value }) => value),
   );
 
-/** @hime5 dorvelin.resizable.handle-key */
-interface HandleKey {
+/**
+ * @hime5 dorvelin.resizable.handle-key
+ * @internal
+ */
+export interface HandleKey {
   readonly handle: number;
   readonly key: string;
   readonly rtl: boolean;

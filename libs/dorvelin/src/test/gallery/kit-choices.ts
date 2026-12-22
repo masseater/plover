@@ -13,7 +13,7 @@ import {
   ToggleGroup,
 } from "#/kit-parts/index.ts";
 import { valuesIn } from "#/listbox-extras/index.ts";
-import { scene, unheard } from "#/stage/scene.ts";
+import { scene, unheard } from "#/test/scene.ts";
 
 /** @hime5 dorvelin.stage.days */
 const DAYS = [

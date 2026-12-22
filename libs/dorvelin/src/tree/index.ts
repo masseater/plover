@@ -25,6 +25,16 @@ const checksOf = ({ items }: Props): readonly { readonly value: string }[] =>
     Arr.map((value) => ({ value })),
   );
 
+const pickedIn = (
+  props: Props,
+  values: readonly string[],
+): Result.Result<typeof TreeEvents.Type, string> => {
+  if (props.multiple !== true && Arr.length(values) > ONE) {
+    return Result.fail("this tree takes one row");
+  }
+  return choicesIn(everyItem(props.items), values, (value) => TreeEvents.Picked({ value }));
+};
+
 /** @stability experimental */
 export const Tree = describePart(HeadlessTree, {
   kind: "tree",
@@ -36,18 +46,17 @@ export const Tree = describePart(HeadlessTree, {
     options: shownIn(element, "row"),
   }),
   actions: {
-    set: sets("Pick rows by value, shown or not.", Names, (props: Props, values) => {
-      if (props.multiple !== true && Arr.length(values) > ONE) {
-        return Result.fail("this tree takes one row");
-      }
-      return choicesIn(everyItem(props.items), values, (value) => TreeEvents.Picked({ value }));
-    }),
-    check: takes("Check exactly these leaves.", Names, (props: Props, values) => {
-      if (Predicate.isUndefined(props.checked)) {
-        return Result.fail("this tree has no checks");
-      }
-      return choicesIn(checksOf(props), values, (checked) => TreeEvents.Checked({ checked }));
-    }),
+    set: sets(
+      "Check exactly these leaves, or pick these rows where the tree has no checks.",
+      Names,
+      (props: Props, values) => {
+        if (Predicate.isUndefined(props.checked)) {
+          return pickedIn(props, values);
+        }
+        return choicesIn(checksOf(props), values, (checked) => TreeEvents.Checked({ checked }));
+      },
+    ),
+    pick: takes("Pick rows by value, shown or not.", Names, pickedIn),
     toggle: takes(
       "Open or close a branch.",
       Schema.Struct({ value: Schema.String, open: Schema.Boolean }),

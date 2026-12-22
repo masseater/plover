@@ -1,6 +1,6 @@
-import { Result, Schema } from "effect";
+import { Result, Schema, Struct } from "effect";
 
-import { describePart, does, sets } from "#/describe-part/index.ts";
+import { describePart, does, takes } from "#/describe-part/index.ts";
 
 import { ImageCropperEvents } from "./crop-view.ts";
 import type { Props } from "./crop-view.ts";
@@ -12,16 +12,20 @@ export type { CropOptions } from "./export-crop.ts";
 export { Crop, UNCROPPED } from "./geometry.ts";
 export { ImageCropperEvents, ImageCropperLabels, ImageCropperProps } from "./crop-view.ts";
 
+/** @hime5 dorvelin.image-cropper.partial-crop */
+const PartialCrop = Schema.Struct(Crop.fields).mapFields(Struct.map(Schema.optionalKey));
+
 /** @stability experimental */
 export const ImageCropper = describePart(HeadlessImageCropper, {
   kind: "image-cropper",
   anchors: ["root", "view"],
   face: ({ value, disabled }) => ({ value, disabled }),
   actions: {
-    set: sets(
-      "Set the crop: a box in shares of the picture, its position, zoom, turn and flips.",
-      Schema.Struct(Crop.fields),
-      (_props: Props, value) => {
+    set: takes(
+      "Change the crop: a box in shares of the picture, its position, zoom, turn and flips. Fields left out stay as they are.",
+      PartialCrop,
+      (props: Props, change) => {
+        const value = { ...props.value, ...change };
         if (!isCrop(value)) {
           return Result.fail("the box must lie inside the picture");
         }

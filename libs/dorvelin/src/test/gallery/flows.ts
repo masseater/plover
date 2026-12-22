@@ -4,8 +4,8 @@ import { Button } from "#/button/index.ts";
 import { FileDrop, FileDropEvents } from "#/file-drop/index.ts";
 import { Pagination } from "#/pagination/index.ts";
 import { ScrollArea } from "#/scroll-area/index.ts";
-import { scene } from "#/stage/scene.ts";
 import { Stepper } from "#/stepper/index.ts";
+import { scene } from "#/test/scene.ts";
 import { Timeline } from "#/timeline/index.ts";
 
 /** @hime5 dorvelin.stage.pages */
