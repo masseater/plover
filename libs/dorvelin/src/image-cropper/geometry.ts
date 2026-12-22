@@ -1,0 +1,158 @@
+import { Array as Arr, Number as Num, Schema, pipe } from "effect";
+
+import { Box, Edge, movedBox, resizedBox } from "#/behaviors/index.ts";
+import type { Way } from "#/behaviors/index.ts";
+import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
+
+/**
+ * @hime5 dorvelin.image-cropper.crop
+ * @stability experimental
+ */
+export const Crop = Schema.Struct({
+  box: Box,
+  x: Schema.Finite,
+  y: Schema.Finite,
+  zoom: Schema.Finite,
+  turn: Schema.Finite,
+  flipX: Schema.Boolean,
+  flipY: Schema.Boolean,
+});
+
+/** @internal */
+export type AnyCrop = typeof Crop.Type;
+
+/**
+ * @hime5 dorvelin.image-cropper.size
+ * @internal
+ */
+export const Size = Schema.Struct({ width: Schema.Finite, height: Schema.Finite });
+
+/** @internal */
+export type AnySize = typeof Size.Type;
+
+/**
+ * @hime5 dorvelin.image-cropper.grip
+ * @internal
+ */
+export const Grip = Schema.Union([Schema.Literal("box"), Edge]);
+
+/** @hime5 dorvelin.image-cropper.whole */
+const WHOLE = { x: 0, y: 0, width: 1, height: 1 } as const;
+
+/**
+ * @hime5 dorvelin.image-cropper.uncropped
+ * @stability experimental
+ */
+export const UNCROPPED: AnyCrop = {
+  box: WHOLE,
+  x: 0,
+  y: 0,
+  zoom: 1,
+  turn: 0,
+  flipX: false,
+  flipY: false,
+};
+
+/** @hime5 dorvelin.image-cropper.least-side */
+const LEAST = 0.05;
+
+/** @internal */
+export const ratioInView = (ratio: number, { width, height }: AnySize): number =>
+  (ratio * height) / width;
+
+/** @internal */
+export const gripped = (
+  crop: AnyCrop,
+  { grip, dx, dy }: Way & { readonly grip: typeof Grip.Type },
+  ratio?: number,
+): AnyCrop => {
+  if (grip === "box") {
+    return { ...crop, box: movedBox(crop.box, { dx, dy }, { within: WHOLE }) };
+  }
+  const limits = { within: WHOLE, minWidth: LEAST, minHeight: LEAST, ratio };
+  return { ...crop, box: resizedBox(crop.box, { edge: grip, dx, dy }, limits) };
+};
+
+/** @internal */
+export const withRatio = (crop: AnyCrop, ratio: number): AnyCrop => {
+  const { x, y, width: wide, height: high } = crop.box;
+  const width = Math.min(wide, high * ratio, ONE);
+  const height = width / ratio;
+  return {
+    ...crop,
+    box: { x: x + (wide - width) / TWO, y: y + (high - height) / TWO, width, height },
+  };
+};
+
+/** @internal */
+export const panned = (
+  crop: AnyCrop,
+  { x, y, zoom }: Readonly<{ x: number; y: number; zoom: number }>,
+): AnyCrop => {
+  const within = Num.clamp({ minimum: -zoom / TWO, maximum: zoom / TWO });
+  return { ...crop, x: within(x), y: within(y), zoom };
+};
+
+/** @hime5 dorvelin.image-cropper.full-turn */
+const FULL_TURN = 360;
+
+/** @hime5 dorvelin.image-cropper.half-turn */
+const HALF_TURN = 180;
+
+/** @internal */
+export const turnedTo = (degrees: number): number =>
+  ((((degrees + HALF_TURN) % FULL_TURN) + FULL_TURN) % FULL_TURN) - HALF_TURN;
+
+const side = (flips: boolean): number => ONE - TWO * Number(flips);
+
+/** @internal */
+export const imageTransform = ({ x, y, zoom, turn, flipX, flipY }: AnyCrop): string =>
+  pipe(
+    [
+      `translate(${x * HUNDRED}%, ${y * HUNDRED}%)`,
+      `rotate(${turn}deg)`,
+      `scale(${zoom * side(flipX)}, ${zoom * side(flipY)})`,
+    ],
+    Arr.join(" "),
+  );
+
+/** @internal */
+export const outputSize = (
+  { box, zoom }: AnyCrop,
+  { width, height }: AnySize,
+  most: number,
+): AnySize & { readonly scale: number } => {
+  const natural = { width: (box.width * width) / zoom, height: (box.height * height) / zoom };
+  const shrink = Math.min(ONE, most / Math.max(natural.width, natural.height));
+  return {
+    width: Math.max(ONE, Math.round(natural.width * shrink)),
+    height: Math.max(ONE, Math.round(natural.height * shrink)),
+    scale: shrink / zoom,
+  };
+};
+
+/** @internal */
+export const drawCrop = (
+  pen: OffscreenCanvasRenderingContext2D,
+  image: ImageBitmap,
+  { crop, scale }: Readonly<{ crop: AnyCrop; scale: number }>,
+): void => {
+  const { width, height } = image;
+  const { box, x, y, zoom, turn, flipX, flipY } = crop;
+  pen.scale(scale, scale);
+  pen.translate(-box.x * width, -box.y * height);
+  pen.translate(width / TWO + x * width, height / TWO + y * height);
+  pen.rotate((turn * Math.PI) / HALF_TURN);
+  pen.scale(zoom * side(flipX), zoom * side(flipY));
+  pen.drawImage(image, -width / TWO, -height / TWO);
+};
+
+/** @internal */
+export const isCrop = ({ box, zoom }: AnyCrop): boolean =>
+  box.x >= ZERO &&
+  box.y >= ZERO &&
+  box.width > ZERO &&
+  box.height > ZERO &&
+  box.x + box.width <= ONE &&
+  box.y + box.height <= ONE &&
+  zoom > ZERO;

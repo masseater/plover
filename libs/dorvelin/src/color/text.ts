@@ -2,7 +2,8 @@ import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 
 import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
 
-import { hslToRgb, oklchToRgb, rgbToHsl, rgbToOklch, unit } from "./spaces.ts";
+import { fittedIn, p3ToRgb, rgbToP3 } from "./gamut.ts";
+import { hslToRgb, oklchToWide, rgbToHsl, rgbToOklch, unit } from "./spaces.ts";
 import type { Rgb } from "./spaces.ts";
 
 /** @hime5 dorvelin.color.byte */
@@ -18,7 +19,8 @@ const SHORT_HEX = /^#?[\da-f]{3,4}$/iu;
 const LONG_HEX = /^#?(?:[\da-f]{6}|[\da-f]{8})$/iu;
 
 /** @hime5 dorvelin.color.function-text */
-const FUNCTION = /^(?<name>rgb|hsl|oklch)a?\((?<body>[^)]*)\)$/iu;
+const FUNCTION =
+  /^(?<name>rgb|hsl|oklch|color(?=\(\s*display-p3\s))a?\((?:\s*display-p3\s)?(?<body>[^)]*)\)$/iu;
 
 /** @hime5 dorvelin.color.separators */
 const SEPARATORS = /[\s,/]+/u;
@@ -99,12 +101,21 @@ const made = (name: string, parts: readonly string[]): Rgb => {
       alpha,
     });
   }
-  return oklchToRgb({
+  if (name === "color") {
+    return p3ToRgb({
+      red: unit(scaled(first, ONE)),
+      green: unit(scaled(second, ONE)),
+      blue: unit(scaled(third, ONE)),
+      alpha,
+    });
+  }
+  const wide = oklchToWide({
     lightness: unit(scaled(first, ONE)),
     chroma: chromaOf(second),
     hue: amountIn(third),
     alpha,
   });
+  return fittedIn(wide, "p3");
 };
 
 const isWhole = ({ red, green, blue, alpha }: Rgb): boolean =>
@@ -156,11 +167,11 @@ const percent = (value: number): string => `${short(value * HUNDRED, ONE)}%`;
  * @hime5 dorvelin.color.format
  * @stability experimental
  */
-export const ColorFormat = Schema.Literals(["hex", "rgb", "hsl", "oklch"]);
+export const ColorFormat = Schema.Literals(["hex", "rgb", "hsl", "oklch", "p3"]);
 
 type Format = typeof ColorFormat.Type;
 
-const called = (name: Format, parts: readonly string[], alpha: number): string => {
+const called = (name: string, parts: readonly string[], alpha: number): string => {
   const body = pipe(parts, Arr.join(" "));
   if (alpha >= ONE) {
     return `${name}(${body})`;
@@ -174,17 +185,25 @@ const WRITERS: Readonly<Record<Format, (color: Rgb) => string>> = {
   rgb: ({ red, green, blue, alpha }) => {
     const bytes = pipe(
       [red, green, blue],
-      Arr.map((value) => String(Math.round(value * BYTE))),
+      Arr.map((value) => String(Math.round(unit(value) * BYTE))),
     );
     return called("rgb", bytes, alpha);
   },
   hsl: (color) => {
-    const { hue, saturation, lightness, alpha } = rgbToHsl(color);
+    const { hue, saturation, lightness, alpha } = rgbToHsl(fittedIn(color, "srgb"));
     return called("hsl", [short(hue, ONE), percent(saturation), percent(lightness)], alpha);
   },
   oklch: (color) => {
     const { lightness, chroma, hue, alpha } = rgbToOklch(color);
     return called("oklch", [percent(lightness), short(chroma), short(hue, ONE)], alpha);
+  },
+  p3: (color) => {
+    const { red, green, blue, alpha } = rgbToP3(color);
+    const parts = pipe(
+      [red, green, blue],
+      Arr.map((value) => short(unit(value))),
+    );
+    return called("color", ["display-p3", ...parts], alpha);
   },
 };
 

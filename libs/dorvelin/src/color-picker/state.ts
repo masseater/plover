@@ -1,0 +1,218 @@
+import { Array as Arr, Option, Schema, pipe } from "effect";
+import { UiSchema } from "effect/ui";
+
+import { AreaPoint } from "#/behaviors/index.ts";
+import {
+  ColorFormat,
+  Gamut,
+  colorText,
+  fittedIn,
+  hsvToRgb,
+  p3ToRgb,
+  parseColor,
+  rgbToHsv,
+  rgbToP3,
+} from "#/color/index.ts";
+import type { Hsv, Rgb } from "#/color/index.ts";
+import { HUNDRED, ONE } from "#/numbers.ts";
+
+/**
+ * @hime5 dorvelin.color-picker.swatch
+ * @stability experimental
+ */
+export const ColorSwatch = Schema.Struct({ value: Schema.String, label: Schema.String });
+
+/**
+ * @hime5 dorvelin.color-picker.labels
+ * @stability experimental
+ */
+export const ColorPickerLabels = Schema.Struct({
+  area: Schema.String,
+  hue: Schema.String,
+  alpha: Schema.String,
+  text: Schema.String,
+});
+
+/**
+ * @hime5 dorvelin.color-picker.props
+ * @stability experimental
+ */
+export const ColorPickerProps = Schema.Struct({
+  value: Schema.NullOr(Schema.String),
+  format: Schema.optional(ColorFormat),
+  gamut: Schema.optional(Gamut),
+  alpha: Schema.optional(Schema.Boolean),
+  swatches: ColorSwatch.pipe(Schema.Array, Schema.optional),
+  label: Schema.optional(Schema.String),
+  labels: Schema.optional(ColorPickerLabels),
+  name: Schema.optional(Schema.String),
+  disabled: Schema.optional(Schema.Boolean),
+  readOnly: Schema.optional(Schema.Boolean),
+});
+
+/** @internal */
+export type Props = typeof ColorPickerProps.Type;
+
+/**
+ * @hime5 dorvelin.color-picker.events
+ * @stability experimental
+ */
+export const ColorPickerEvents = UiSchema.TaggedEnum({
+  Changed: { value: Schema.String, settled: Schema.Boolean },
+});
+
+/** @hime5 dorvelin.color-picker.hsv */
+const HsvValue = Schema.Struct({
+  hue: Schema.Finite,
+  saturation: Schema.Finite,
+  value: Schema.Finite,
+  alpha: Schema.Finite,
+});
+
+/**
+ * @hime5 dorvelin.color-picker.model
+ * @internal
+ */
+export const PickerModel = Schema.Struct({ held: HsvValue, typed: Schema.NullOr(Schema.String) });
+
+/** @internal */
+export type Model = typeof PickerModel.Type;
+
+/**
+ * @hime5 dorvelin.color-picker.message
+ * @internal
+ */
+export const PickerMessage = UiSchema.TaggedEnum({
+  Pulled: { point: AreaPoint },
+  Slid: {
+    channel: Schema.Literals(["hue", "alpha"]),
+    amount: Schema.String,
+    settled: Schema.Boolean,
+  },
+  Typed: { text: Schema.String },
+  Entered: {},
+  Chose: { value: Schema.String },
+});
+
+/**
+ * @hime5 dorvelin.color-picker.english
+ * @internal
+ */
+export const ENGLISH = {
+  area: "Saturation and brightness",
+  hue: "Hue",
+  alpha: "Opacity",
+  text: "Color",
+} as const;
+
+/** @hime5 dorvelin.color-picker.black */
+const BLACK: Hsv = { hue: 0, saturation: 0, value: 0, alpha: 1 };
+
+const asRgb = ({ gamut = "srgb" }: Props, color: Hsv): Rgb => {
+  const rgb = hsvToRgb(color);
+  if (gamut === "p3") {
+    return p3ToRgb(rgb);
+  }
+  return rgb;
+};
+
+const asHsv = ({ gamut = "srgb" }: Props, color: Rgb): Hsv => {
+  const fitted = fittedIn(color, gamut);
+  if (gamut === "p3") {
+    return rgbToHsv(rgbToP3(fitted));
+  }
+  return rgbToHsv(fitted);
+};
+
+/** @internal */
+export const written = (props: Props, color: Hsv): string => {
+  const { format = "hex", alpha = false } = props;
+  const rgb = asRgb(props, color);
+  return colorText({ ...rgb, alpha: [ONE, rgb.alpha][Number(alpha)] ?? ONE }, format);
+};
+
+/** @internal */
+export const shownColor = (props: Props, held: Hsv): Hsv =>
+  pipe(
+    Option.fromNullOr(props.value),
+    Option.flatMap(parseColor),
+    Option.match({
+      onNone: () => held,
+      onSome: (color) => {
+        const isHeld = colorText(color, "oklch") === colorText(asRgb(props, held), "oklch");
+        if (isHeld || written(props, held) === props.value) {
+          return held;
+        }
+        return asHsv(props, color);
+      },
+    }),
+  );
+
+/** @internal */
+export const startColor = (props: Props): Hsv => shownColor(props, BLACK);
+
+/** @internal */
+export const rewritten = (props: Props, text: string): Option.Option<string> =>
+  pipe(
+    parseColor(text),
+    Option.map((color) => written(props, asHsv(props, color))),
+  );
+
+/** @internal */
+export const pureHue = (props: Props, { hue }: Hsv): string => {
+  const color = asRgb(props, { hue, saturation: 1, value: 1, alpha: 1 });
+  return colorText(color, ({ srgb: "hex", p3: "p3" } as const)[props.gamut ?? "srgb"]);
+};
+
+const areaText = ({ saturation, value }: Hsv): string =>
+  pipe(
+    [saturation, value],
+    Arr.map((part) => `${Math.round(part * HUNDRED)}%`),
+    Arr.join(", "),
+  );
+
+/** @internal */
+export const isSameColor = (props: Props, first: string, second: string): boolean =>
+  pipe(
+    Option.all([rewritten(props, first), rewritten(props, second)]),
+    Option.exists(([one, other]) => one === other),
+  );
+
+/** @internal */
+export const slid = (color: Hsv, channel: "hue" | "alpha", amount: string): Hsv =>
+  ({
+    hue: { ...color, hue: Number(amount) },
+    alpha: { ...color, alpha: Number(amount) },
+  })[channel];
+
+/** @internal */
+export const thumbMarks = (
+  color: Hsv,
+  label: string,
+): Readonly<
+  Record<
+    "aria-label" | "aria-valuemin" | "aria-valuemax" | "aria-valuenow" | "aria-valuetext",
+    string
+  > & {
+    role: "slider";
+    tabindex: "0";
+  }
+> => ({
+  role: "slider",
+  tabindex: "0",
+  "aria-label": label,
+  "aria-valuemin": "0",
+  "aria-valuemax": "100",
+  "aria-valuenow": String(Math.round(color.saturation * HUNDRED)),
+  "aria-valuetext": areaText(color),
+});
+
+/** @internal */
+export const thumbPlace = ({
+  saturation,
+  value,
+}: Hsv): Readonly<{ position: "absolute"; left: string; top: string }> => ({
+  position: "absolute",
+  left: `${saturation * HUNDRED}%`,
+  top: `${(ONE - value) * HUNDRED}%`,
+});

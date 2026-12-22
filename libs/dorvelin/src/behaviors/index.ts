@@ -14,7 +14,7 @@ export {
   tsvOf,
 } from "./cells.ts";
 export { Link, TrackConnect, connectorPath } from "./connect.ts";
-export { Phase, trackPull } from "./drag.ts";
+export { Phase, onArrows, trackPull } from "./drag.ts";
 export type { Way } from "./drag.ts";
 export { KeepFocus, MoveGridFocus, MoveSpatialFocus, gridStep, nearestIn } from "./focus.ts";
 export type { GridPlace, PlaceRect } from "./focus.ts";
@@ -36,5 +36,5 @@ export {
 export type { SwipeSizes } from "./swipe-actions.ts";
 export { DropPlace, RowMove, TrackTreeDrag, dropPlace, movedInTree } from "./tree-drag.ts";
 export type { TreeNode } from "./tree-drag.ts";
-export { Camera, TrackViewport, inViewport, zoomedAt } from "./viewport.ts";
+export { Camera, TrackViewport, attachViewport, inViewport, zoomedAt } from "./viewport.ts";
 export { TrackWheelPicker } from "./wheel-picker.ts";

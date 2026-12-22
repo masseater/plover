@@ -148,28 +148,34 @@ const GAMMA = {
   linearKnee: 0.0031308,
 } as const;
 
-const linear = (channel: number): number => {
-  if (channel <= GAMMA.knee) {
+/** @internal */
+export const linear = (channel: number): number => {
+  const size = Math.abs(channel);
+  if (size <= GAMMA.knee) {
     return channel / GAMMA.slope;
   }
-  return ((channel + GAMMA.offset) / (ONE + GAMMA.offset)) ** GAMMA.power;
+  return Math.sign(channel) * ((size + GAMMA.offset) / (ONE + GAMMA.offset)) ** GAMMA.power;
 };
 
-const encoded = (channel: number): number => {
-  if (channel <= GAMMA.linearKnee) {
+/** @internal */
+export const encoded = (channel: number): number => {
+  const size = Math.abs(channel);
+  if (size <= GAMMA.linearKnee) {
     return channel * GAMMA.slope;
   }
-  return (ONE + GAMMA.offset) * channel ** (ONE / GAMMA.power) - GAMMA.offset;
+  const curved = (ONE + GAMMA.offset) * size ** (ONE / GAMMA.power) - GAMMA.offset;
+  return Math.sign(channel) * curved;
 };
 
-/** @hime5 dorvelin.color.row */
-interface Row {
+/** @internal */
+export interface Row {
   readonly first: number;
   readonly second: number;
   readonly third: number;
 }
 
-const dot = (row: Row, by: Row): number =>
+/** @internal */
+export const dot = (row: Row, by: Row): number =>
   row.first * by.first + row.second * by.second + row.third * by.third;
 
 /** @hime5 dorvelin.color.to-cone */
@@ -218,6 +224,13 @@ const rgbToOklab = ({ red, green, blue, alpha }: Rgb): Oklab => {
   };
 };
 
+const clipped = ({ red, green, blue, alpha }: Rgb): Rgb => ({
+  red: unit(red),
+  green: unit(green),
+  blue: unit(blue),
+  alpha,
+});
+
 const oklabToRgb = ({ lightness, greenRed, blueYellow, alpha }: Oklab): Rgb => {
   const lab = { first: lightness, second: greenRed, third: blueYellow };
   const cones = {
@@ -225,7 +238,7 @@ const oklabToRgb = ({ lightness, greenRed, blueYellow, alpha }: Oklab): Rgb => {
     second: dot(FROM_OKLAB.medium, lab) ** CUBE,
     third: dot(FROM_OKLAB.short, lab) ** CUBE,
   };
-  const channel = (row: Row): number => unit(encoded(dot(row, cones)));
+  const channel = (row: Row): number => encoded(dot(row, cones));
   return {
     red: channel(FROM_CONE.red),
     green: channel(FROM_CONE.green),
@@ -251,8 +264,8 @@ export const rgbToOklch = (color: Rgb): Oklch => {
   return { lightness, chroma, hue, alpha };
 };
 
-/** @stability experimental */
-export const oklchToRgb = ({ lightness, chroma, hue, alpha }: Oklch): Rgb => {
+/** @internal */
+export const oklchToWide = ({ lightness, chroma, hue, alpha }: Oklch): Rgb => {
   const angle = (hue * Math.PI) / HALF_TURN;
   return oklabToRgb({
     lightness,
@@ -263,16 +276,20 @@ export const oklchToRgb = ({ lightness, chroma, hue, alpha }: Oklch): Rgb => {
 };
 
 /** @stability experimental */
+export const oklchToRgb = (color: Oklch): Rgb => clipped(oklchToWide(color));
+
+/** @stability experimental */
 export const mixedColor = (from: Rgb, to: Rgb, amount: number): Rgb => {
   const start = rgbToOklab(from);
   const end = rgbToOklab(to);
   const between = (first: number, second: number): number => first + (second - first) * amount;
-  return oklabToRgb({
+  const mixed = oklabToRgb({
     lightness: between(start.lightness, end.lightness),
     greenRed: between(start.greenRed, end.greenRed),
     blueYellow: between(start.blueYellow, end.blueYellow),
     alpha: between(start.alpha, end.alpha),
   });
+  return clipped(mixed);
 };
 
 /** @hime5 dorvelin.color.luminance */

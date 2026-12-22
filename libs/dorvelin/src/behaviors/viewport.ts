@@ -63,8 +63,11 @@ export const inViewport = (camera: AnyCamera, point: AnyPoint): AnyPoint => ({
   y: (point.y - camera.y) / camera.zoom,
 });
 
-/** @hime5 dorvelin.behaviors.attached-viewport */
-type AttachedViewport = Attached<
+/**
+ * @hime5 dorvelin.behaviors.attached-viewport
+ * @internal
+ */
+export type AttachedViewport = Attached<
   AnyCamera & { readonly minZoom?: number | undefined; readonly maxZoom?: number | undefined },
   AnyCamera
 >;
@@ -185,29 +188,32 @@ const trackKeys = (attached: AttachedViewport): void => {
   );
 };
 
+/** @internal */
+export const attachViewport = (attached: AttachedViewport): void => {
+  const { node, signal, latest, tell } = attached;
+  const zoom = zooming(attached);
+  node.style.touchAction = "none";
+  trackFingers(attached);
+  trackKeys(attached);
+  node.addEventListener(
+    "wheel",
+    (event) => {
+      event.preventDefault();
+      if (event.ctrlKey || event.metaKey) {
+        const point = placeAt(node, { x: event.clientX, y: event.clientY });
+        zoom(Math.exp(-event.deltaY * WHEEL_RATE), point);
+        return;
+      }
+      const { x, y, zoom: kept } = latest();
+      tell({ x: x - event.deltaX, y: y - event.deltaY, zoom: kept });
+    },
+    { signal, passive: false },
+  );
+};
+
 /** @stability experimental */
 export const TrackViewport = behavior<AnyCamera>()(
   "DorvelinTrackViewport",
   ViewportArgs,
-  (attached) => {
-    const { node, signal, latest, tell } = attached;
-    const zoom = zooming(attached);
-    node.style.touchAction = "none";
-    trackFingers(attached);
-    trackKeys(attached);
-    node.addEventListener(
-      "wheel",
-      (event) => {
-        event.preventDefault();
-        if (event.ctrlKey || event.metaKey) {
-          const point = placeAt(node, { x: event.clientX, y: event.clientY });
-          zoom(Math.exp(-event.deltaY * WHEEL_RATE), point);
-          return;
-        }
-        const { x, y, zoom: kept } = latest();
-        tell({ x: x - event.deltaX, y: y - event.deltaY, zoom: kept });
-      },
-      { signal, passive: false },
-    );
-  },
+  attachViewport,
 );

@@ -1,0 +1,167 @@
+import {
+  Array as Arr,
+  Boolean as Bool,
+  Option,
+  Predicate,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
+
+import { behavior } from "#/behaviors/index.ts";
+import { isOnEdge, putCaret, readCaret } from "#/caret/index.ts";
+import type { Caret } from "#/caret/index.ts";
+import { ONE, ZERO } from "#/numbers.ts";
+
+import { TextSegment, isSameText, tidied } from "./segments.ts";
+import type { Segment } from "./segments.ts";
+
+/** @hime5 dorvelin.token-input.token-class */
+const TOKEN = "[data-token]";
+
+const tokenIn = (node: HTMLElement): readonly Segment[] => {
+  const { token: value = "", tokenKind } = node.dataset;
+  const kind = pipe(
+    Option.fromUndefinedOr(tokenKind),
+    Option.filter(Str.isNonEmpty),
+    Option.getOrUndefined,
+  );
+  return [TextSegment.Token({ token: { value, label: node.textContent, kind } })];
+};
+
+const segmentsAt = (node: Node): readonly Segment[] => {
+  if (node instanceof HTMLElement && node.matches(TOKEN)) {
+    return tokenIn(node);
+  }
+  if (node instanceof HTMLBRElement) {
+    const text = Str.repeat(Number(Predicate.isNotNull(node.nextSibling)))("\n");
+    return [TextSegment.Words({ text })];
+  }
+  if (node instanceof Text) {
+    return [TextSegment.Words({ text: node.data })];
+  }
+  return pipe(Arr.fromIterable(node.childNodes), Arr.flatMap(segmentsAt));
+};
+
+const written = (owner: Document, segment: Segment): Node =>
+  TextSegment.match(segment, {
+    Words: ({ text }): Node => owner.createTextNode(text),
+    Token: ({ token }): Node => {
+      const node = owner.createElement("span");
+      node.dataset["token"] = token.value;
+      node.dataset["tokenKind"] = token.kind ?? "";
+      node.contentEditable = "false";
+      node.textContent = token.label;
+      return node;
+    },
+  });
+
+const write = (node: HTMLElement, segments: readonly Segment[]): void => {
+  const before = pipe(
+    readCaret(node),
+    Option.filter(() => node.matches(":focus")),
+  );
+  node.replaceChildren(
+    ...pipe(
+      segments,
+      Arr.map((segment) => written(node.ownerDocument, segment)),
+    ),
+  );
+  pipe(
+    before,
+    Option.map(({ text, end }) => {
+      const after = Str.length(text) - end;
+      const all = pipe(
+        readCaret(node),
+        Option.map((caret) => Str.length(caret.text)),
+      );
+      putCaret(node, Option.getOrElse(all, () => ZERO) - after);
+      return after;
+    }),
+  );
+};
+
+/**
+ * @hime5 dorvelin.token-input.edited
+ * @internal
+ */
+export const Edited = Schema.Struct({
+  value: Schema.Array(TextSegment),
+  revision: Schema.Finite,
+});
+
+/** @internal */
+export type TokenTold =
+  | { readonly edited: typeof Edited.Type }
+  | { readonly recalled: number }
+  | { readonly submitted: true };
+
+const recallBy = (caret: Option.Option<Caret>, key: string): Option.Option<number> =>
+  pipe(
+    caret,
+    Option.filter((given) => isOnEdge(given, key)),
+    Option.map(() => Bool.match(key === "ArrowUp", { onTrue: () => ONE, onFalse: () => -ONE })),
+  );
+
+const submits = (
+  { key, isComposing, shiftKey, ctrlKey, metaKey }: KeyboardEvent,
+  submitOn: "enter" | "mod-enter" | "never",
+): boolean => {
+  if (key !== "Enter" || isComposing || submitOn === "never") {
+    return false;
+  }
+  return [!shiftKey, ctrlKey || metaKey][Number(submitOn === "mod-enter")] ?? false;
+};
+
+/**
+ * @hime5 dorvelin.token-input.edit-tokens
+ * @internal
+ */
+export const EditTokens = behavior<TokenTold>()(
+  "DorvelinEditTokens",
+  {
+    value: Schema.Array(TextSegment),
+    revision: Schema.Finite,
+    submitOn: Schema.Literals(["enter", "mod-enter", "never"]),
+    recalls: Schema.Boolean,
+  },
+  ({ node, signal, latest, tell, whenChanged }) => {
+    const state = { revision: latest().revision };
+    write(node, latest().value);
+    const edited = (): void => {
+      state.revision += ONE;
+      tell({ edited: { value: tidied(segmentsAt(node)), revision: state.revision } });
+    };
+    node.addEventListener(
+      "input",
+      (event) => {
+        if (!(event instanceof InputEvent && event.isComposing)) {
+          edited();
+        }
+      },
+      { signal },
+    );
+    node.addEventListener("compositionend", edited, { signal });
+    node.addEventListener(
+      "keydown",
+      (event) => {
+        if (submits(event, latest().submitOn)) {
+          event.preventDefault();
+          tell({ submitted: true });
+        }
+        const isPlain = !event.shiftKey && !event.ctrlKey && !event.metaKey;
+        const recalled = recallBy(readCaret(node), event.key);
+        if (latest().recalls && isPlain && Option.isSome(recalled)) {
+          event.preventDefault();
+          tell({ recalled: recalled.value });
+        }
+      },
+      { signal },
+    );
+    whenChanged(({ value, revision }) => {
+      if (revision >= state.revision && !isSameText(segmentsAt(node), value)) {
+        write(node, value);
+      }
+    });
+  },
+);

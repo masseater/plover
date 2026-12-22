@@ -1,0 +1,126 @@
+import { Schema } from "effect";
+import { UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+
+import { flag, said, stateless, truth } from "#/flag.ts";
+
+import {
+  CropView,
+  ENGLISH,
+  ImageCropperEvents,
+  ImageCropperProps,
+  LEAST,
+  MOST,
+  changed,
+} from "./crop-view.ts";
+import type { Props } from "./crop-view.ts";
+import { panned, turnedTo } from "./geometry.ts";
+import type { AnyCrop } from "./geometry.ts";
+
+/** @hime5 dorvelin.image-cropper.message */
+const DialMessage = UiSchema.TaggedEnum({ Told: { event: ImageCropperEvents } });
+
+type Message = typeof DialMessage.Type;
+
+/** @hime5 dorvelin.image-cropper.turns */
+const TURNS = { min: "-180", max: "180", step: "1" } as const;
+
+const set = (value: AnyCrop, settled: boolean): Message =>
+  DialMessage.Told({ event: changed(value, settled) });
+
+const setting =
+  (made: (amount: number) => AnyCrop, settled: boolean) =>
+  ({ value }: Html.ValuePayload): Message =>
+    set(made(Number(value)), settled);
+
+const rootMarks = ({
+  label,
+  disabled,
+}: Props): Readonly<{
+  role: "group";
+  "aria-label": string | undefined;
+  "aria-disabled": "true" | undefined;
+}> => ({ role: "group", "aria-label": label, "aria-disabled": said(disabled) });
+
+const zoomRange = ({
+  minZoom = LEAST,
+  maxZoom = MOST,
+  disabled,
+}: Props): Readonly<{
+  type: "range";
+  min: string;
+  max: string;
+  step: "0.01";
+  disabled: "" | undefined;
+}> => ({
+  type: "range",
+  min: String(minZoom),
+  max: String(maxZoom),
+  step: "0.01",
+  disabled: flag(disabled),
+});
+
+const isFlipped = ({ flipX, flipY }: AnyCrop, axis: "x" | "y"): boolean =>
+  ({ x: flipX, y: flipY })[axis];
+
+const flipped = (crop: AnyCrop, axis: "x" | "y"): AnyCrop =>
+  ({ x: { ...crop, flipX: !crop.flipX }, y: { ...crop, flipY: !crop.flipY } })[axis];
+
+/**
+ * @hime5 dorvelin.image-cropper.headless
+ * @internal
+ */
+export const HeadlessImageCropper = Html.component({
+  name: "ImageCropper",
+  props: ImageCropperProps,
+  model: Schema.Null,
+  message: DialMessage,
+  events: ImageCropperEvents,
+  restore: false,
+}).make({
+  init: stateless,
+  update: { Told: (step, { event }) => step.emit(event) },
+  parts: (part) => {
+    const { props } = part;
+    const { value, labels = ENGLISH, disabled = false } = props;
+    const zoomed = (zoom: number): AnyCrop => panned(value, { ...value, zoom });
+    const turned = (turn: number): AnyCrop => ({ ...value, turn });
+    const dials = {
+      root: part.part("div", (element) => element.attrs(rootMarks(props))),
+      zoom: part.part("input", (element) =>
+        element
+          .attrs({ ...zoomRange(props), "aria-label": labels.zoom })
+          .value(String(value.zoom))
+          .on("input", setting(zoomed, false))
+          .on("change", setting(zoomed, true)),
+      ),
+      turn: part.part("input", (element) =>
+        element
+          .attrs({ ...TURNS, type: "range", "aria-label": labels.turn, disabled: flag(disabled) })
+          .value(String(value.turn))
+          .on("input", setting(turned, false))
+          .on("change", setting(turned, true)),
+      ),
+      turnBy: part.part("button", (element, degrees: number) =>
+        element
+          .attr("type", "button")
+          .disabled(disabled)
+          .on("click", set(turned(turnedTo(value.turn + degrees)), true)),
+      ),
+      flip: part.part("button", (element, axis: "x" | "y") =>
+        element
+          .attrs({
+            type: "button",
+            "aria-pressed": truth(isFlipped(value, axis)),
+          })
+          .disabled(disabled)
+          .on("click", set(flipped(value, axis), true)),
+      ),
+    };
+    return part.child(CropView, {
+      props,
+      onEmit: (event) => DialMessage.Told({ event }),
+      parts: (view) => ({ ...view, ...dials }),
+    });
+  },
+});

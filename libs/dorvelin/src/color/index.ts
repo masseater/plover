@@ -1,3 +1,4 @@
+export { Gamut, fittedIn, isInGamut, p3ToRgb, rgbToP3 } from "./gamut.ts";
 export {
   contrastBetween,
   hslToHsv,

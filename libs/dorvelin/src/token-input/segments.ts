@@ -1,0 +1,134 @@
+import { Array as Arr, Equal, Option, Schema, String as Str, pipe } from "effect";
+import { UiSchema } from "effect/ui";
+
+import { ONE, ZERO } from "#/numbers.ts";
+
+/**
+ * @hime5 dorvelin.token-input.token
+ * @stability experimental
+ */
+export const InputToken = Schema.Struct({
+  value: Schema.String,
+  label: Schema.String,
+  kind: Schema.optional(Schema.String),
+});
+
+type Token = typeof InputToken.Type;
+
+/**
+ * @hime5 dorvelin.token-input.segment
+ * @stability experimental
+ */
+export const TextSegment = UiSchema.TaggedEnum({
+  Words: { text: Schema.String },
+  Token: { token: InputToken },
+});
+
+/** @internal */
+export type Segment = typeof TextSegment.Type;
+
+const joined = (segments: readonly Segment[], next: Segment): readonly Segment[] => {
+  const last = Arr.last(segments);
+  if (
+    Option.isSome(last) &&
+    TextSegment.guards.Words(last.value) &&
+    TextSegment.guards.Words(next)
+  ) {
+    const text = last.value.text + next.text;
+    return [...Arr.dropRight(segments, ONE), TextSegment.Words({ text })];
+  }
+  return [...segments, next];
+};
+
+const isWritten = (segment: Segment): boolean =>
+  TextSegment.match(segment, {
+    Words: ({ text }) => Str.isNonEmpty(text),
+    Token: () => true,
+  });
+
+/** @internal */
+export const tidied = (segments: readonly Segment[]): readonly Segment[] => {
+  const state: { tidy: readonly Segment[] } = { tidy: [] };
+  for (const segment of pipe(segments, Arr.filter(isWritten))) {
+    state.tidy = joined(state.tidy, segment);
+  }
+  return state.tidy;
+};
+
+/** @internal */
+export const isSameText = (first: readonly Segment[], second: readonly Segment[]): boolean =>
+  Equal.equals(tidied(first), tidied(second));
+
+/** @stability experimental */
+export const plainText = (segments: readonly Segment[]): string =>
+  pipe(
+    segments,
+    Arr.map((segment) =>
+      TextSegment.match(segment, {
+        Words: ({ text }) => text,
+        Token: ({ token }) => token.label,
+      }),
+    ),
+    Arr.join(""),
+  );
+
+const sizeOf = (segment: Segment): number =>
+  TextSegment.match(segment, {
+    Words: ({ text }) => Str.length(text),
+    Token: () => ONE,
+  });
+
+/** @hime5 dorvelin.token-input.stretch */
+interface Stretch {
+  readonly start: number;
+  readonly end: number;
+}
+
+const cut = (segment: Segment, { start, end }: Stretch): readonly Segment[] =>
+  TextSegment.match(segment, {
+    Words: ({ text }): readonly Segment[] => {
+      const from = Math.max(start, ZERO);
+      const to = Math.max(end, ZERO);
+      return [TextSegment.Words({ text: pipe(text, Str.slice(from, to)) })];
+    },
+    Token: (): readonly Segment[] =>
+      pipe(
+        [segment],
+        Arr.filter(() => start <= ZERO && end > ZERO),
+      ),
+  });
+
+const between = (segments: readonly Segment[], { start, end }: Stretch): readonly Segment[] => {
+  const [, parts] = Arr.mapAccum(segments, ZERO, (from, segment) => [
+    from + sizeOf(segment),
+    cut(segment, { start: start - from, end: end - from }),
+  ]);
+  return Arr.flatten(parts);
+};
+
+/** @hime5 dorvelin.token-input.everything */
+const ENDLESS = Number.POSITIVE_INFINITY;
+
+/** @hime5 dorvelin.token-input.text-end */
+const TEXT_END: Stretch = { start: ENDLESS, end: ENDLESS };
+
+/** @stability experimental */
+export const tokenPut = (
+  segments: readonly Segment[],
+  at: Stretch | null,
+  token: Token,
+): readonly Segment[] => {
+  const { start, end } = at ?? TEXT_END;
+  return tidied([
+    ...between(segments, { start: ZERO, end: start }),
+    TextSegment.Token({ token }),
+    TextSegment.Words({ text: " " }),
+    ...between(segments, { start: end, end: ENDLESS }),
+  ]);
+};
+
+/** @stability experimental */
+export const textPut = (text: string, at: Stretch | null, put: string): string => {
+  const { start, end } = at ?? TEXT_END;
+  return `${pipe(text, Str.slice(ZERO, start))}${put} ${pipe(text, Str.slice(end))}`;
+};
