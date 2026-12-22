@@ -156,6 +156,8 @@ A view draws only with the parts of `@r_masseater/plover/ui`.
 ### Theme
 
 - `src/theme.ts` sets the colors in OKLCH for `light`, `dark` or both, the extra `tones` of parts, the `series` colors of charts, the radius, the density, the fonts and the heading weight.
+- A font other than `system` is drawn from two packages that the app installs as dev dependencies. The build stops and prints the `vp add -D` command when one is missing. The app configures nothing else.
+- The build writes one font file per face and weight with only the characters that it finds in the prerendered pages and in the strings of the app's own scripts, messages included. A character that arrives later, such as one from D1 or an input, loads one small slice of the same face.
 - `tone` and `series` take only the names that the theme registers. A color of plover's own palette is written through `tones` from `@r_masseater/plover/ui`, as `tones().primary`.
 - The build fails on a text, control or series color below the WCAG 2.2 AA contrast against the page and the card.
 
@@ -176,20 +178,20 @@ A view draws only with the parts of `@r_masseater/plover/ui`.
 
 The message names the place and the fix. These are the ones to write for from the start.
 
-| Area             | The build fails on                                                                                         |
-| ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| Files            | A missing `src/icon.svg`                                                                                   |
-| Pages            | A page without exactly one `<main>` and one `<h1>`, a description and a title of its own                   |
-| Accessibility    | Any axe rule of WCAG 2.2 AA and the best practices, on the 404 page and the first five pages of each route |
-| Media            | An `<img>`, `<video>`, `<iframe>` or outer `<svg>` without a size                                          |
-| First image      | A first image in `<main>` that is lazy or lacks `fetchpriority="high"`                                     |
-| Fonts            | An `@font-face` without `size-adjust`, an override of its ascent or descent, and `font-display`            |
-| Direction        | A physical CSS property such as `margin-left` or `text-align: left`                                        |
-| Script injection | `innerHTML`, `srcdoc`, `document.write` and the others that parse a string, and a `javascript:` address    |
-| Logging          | `console` in app code. Log with `Effect.log`                                                               |
-| Flags            | A `defineFlag({ key, expiresOn, defaultValue })` past `expiresOn`                                          |
-| Assets           | More than 100,000 files, a file over 25 MiB, or a Worker over 64 MiB                                       |
-| `_headers`       | Over 100 rules, a line over 2,000 characters, or rules whose values Cloudflare would join                  |
+| Area             | The build fails on                                                                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Files            | A missing `src/icon.svg`                                                                                                                        |
+| Pages            | A page without exactly one `<main>` and one `<h1>`, a description and a title of its own                                                        |
+| Accessibility    | Any axe rule of WCAG 2.2 AA and the best practices, on the 404 page and the first five pages of each route                                      |
+| Media            | An `<img>`, `<video>`, `<iframe>` or outer `<svg>` without a size                                                                               |
+| First image      | A first image in `<main>` that is lazy or lacks `fetchpriority="high"`                                                                          |
+| Fonts            | A font of the theme whose packages are missing, an `@font-face` without `size-adjust`, an override of its ascent or descent, and `font-display` |
+| Direction        | A physical CSS property such as `margin-left` or `text-align: left`                                                                             |
+| Script injection | `innerHTML`, `srcdoc`, `document.write` and the others that parse a string, and a `javascript:` address                                         |
+| Logging          | `console` in app code. Log with `Effect.log`                                                                                                    |
+| Flags            | A `defineFlag({ key, expiresOn, defaultValue })` past `expiresOn`                                                                               |
+| Assets           | More than 100,000 files, a file over 25 MiB, or a Worker over 64 MiB                                                                            |
+| `_headers`       | Over 100 rules, a line over 2,000 characters, or rules whose values Cloudflare would join                                                       |
 
 A build that passes does not prove that the app works. Prove a change with an end-to-end test of the shape the sample app has.
 

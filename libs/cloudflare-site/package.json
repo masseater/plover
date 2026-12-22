@@ -88,6 +88,7 @@
     "@alchemy.run/cloudflare": "^2.0.0-beta.88",
     "@alchemy.run/cloudflare-runtime": "^2.0.0-beta.88",
     "@distilled.cloud/cloudflare": ">=1.0.0-rc.23 <1.0.0-rc.24",
+    "@fontsource-variable/roboto-flex": "^5.3.1",
     "@r_masseater/node-repo": "0.19.0",
     "@r_masseater/og-card": "0.2.0",
     "@r_masseater/plover": "0.3.0",
@@ -102,6 +103,9 @@
   },
   "peerDependenciesMeta": {
     "@alchemy.run/cloudflare-runtime": {
+      "optional": true
+    },
+    "@fontsource-variable/roboto-flex": {
       "optional": true
     },
     "@r_masseater/node-repo": {

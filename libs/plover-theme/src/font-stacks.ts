@@ -102,11 +102,22 @@ const webFontOf = (name: FontName): Option.Option<WebFont> => {
   return Option.some(WEB_FONTS[name]);
 };
 
+/**
+ * @hime5 plover.font-stacks.known-suffix
+ * @internal
+ */
+export const KNOWN_SUFFIX = " Known";
+
+/** @internal */
+export const knownFamilyOf = (name: FontName): Option.Option<string> =>
+  webFontOf(name).pipe(Option.map(({ family }) => `${family}${KNOWN_SUFFIX}`));
+
 /** @internal */
 export const fontStackOf = (name: FontName): string =>
   Option.match(webFontOf(name), {
     onNone: () => SANS,
-    onSome: (font) => `${stackOf(font).fontFamily}, ${font.generic}`,
+    onSome: (font) =>
+      `"${font.family}${KNOWN_SUFFIX}", ${stackOf(font).fontFamily}, ${font.generic}`,
   });
 
 /** @internal */

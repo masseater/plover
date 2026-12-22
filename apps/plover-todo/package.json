@@ -17,6 +17,8 @@
     "@bufbuild/protobuf": "catalog:",
     "@cloudflare/workers-types": "catalog:",
     "@effect/platform-node": "catalog:",
+    "@expo-google-fonts/noto-sans-jp": "catalog:",
+    "@fontsource-variable/noto-sans-jp": "catalog:",
     "@r_masseater/node-repo": "catalog:",
     "@r_masseater/workers-otel": "catalog:",
     "@types/node": "catalog:",

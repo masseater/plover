@@ -35,4 +35,10 @@ export { pairedTokens } from "./define-theme.ts";
 /** @internal */
 export { backgroundOf } from "./define-theme.ts";
 /** @stability experimental */
-export { fontPackages, themeVariables } from "./theme-css.ts";
+export { themeVariables } from "./theme-css.ts";
+/** @internal */
+export { fontPackages, fontSlices, knownFaces } from "./font-files.ts";
+/** @internal */
+export type { KnownFace } from "./font-files.ts";
+/** @internal */
+export { KNOWN_SUFFIX } from "./font-stacks.ts";

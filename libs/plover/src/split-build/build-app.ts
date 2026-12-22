@@ -83,13 +83,14 @@ export const buildBoth =
         const worker = yield* environmentOf(builder, WORKER);
         const client = yield* environmentOf(builder, CLIENT);
         yield* stackChecked(worker.config.root);
-        const template = yield* takeTemplate(builder);
+        const { template, screens } = yield* takeTemplate(builder);
         MutableRef.set(built, Option.some(template));
         yield* Effect.promise(() => builder.build(worker));
         const { root, base } = worker.config;
         const output = {
           root,
           base,
+          screens,
           worker: path.resolve(root, worker.config.build.outDir, WORKER_FILE),
           client: path.resolve(client.config.root, client.config.build.outDir),
         };

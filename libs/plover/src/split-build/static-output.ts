@@ -1,23 +1,16 @@
-import { Array as Arr, Effect, FileSystem, Path, pipe } from "effect";
-import type { Config, PlatformError, Schema } from "effect";
+import { Effect } from "effect";
+import type { Config, FileSystem, Path, PlatformError, Schema } from "effect";
 import type { HttpClient } from "effect/http";
 
 import { APP, exists } from "./app-files.ts";
-import { BuildError } from "./build-error.ts";
-import { measuredOutput } from "./build-telemetry.ts";
+import type { BuildError } from "./build-error.ts";
 import { graphWritten } from "./graph-file.ts";
-import { HEADERS_FILE, headersWritten } from "./headers-file.ts";
+import { headersWritten } from "./headers-file.ts";
 import { iconsWritten } from "./icons.ts";
-import { limitProblems } from "./platform-limits.ts";
-import type { Asset } from "./platform-limits.ts";
+import { knownFontsWritten } from "./known-fonts.ts";
+import { withinLimits } from "./output-limits.ts";
 import { prerender } from "./prerender.ts";
 import type { BuildPlugins } from "./prerender.ts";
-
-/** @hime5 plover.static-output.not-assets */
-const NOT_ASSETS = [HEADERS_FILE, "_redirects", ".assetsignore"];
-
-/** @hime5 plover.static-output.files */
-type Files = FileSystem.FileSystem | Path.Path;
 
 /**
  * @hime5 plover.static-output.built-app
@@ -28,57 +21,8 @@ export interface BuiltApp {
   readonly worker: string;
   readonly client: string;
   readonly base: string;
+  readonly screens: readonly string[];
 }
-
-const filesIn = (
-  directory: string,
-): Effect.Effect<readonly Asset[], PlatformError.PlatformError, Files> =>
-  Effect.gen(function* files() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const names = yield* fs.readDirectory(directory, { recursive: true });
-    const sized = (name: string): Effect.Effect<readonly Asset[], PlatformError.PlatformError> =>
-      fs
-        .stat(path.join(directory, name))
-        .pipe(
-          Effect.map((info) =>
-            Arr.filter([{ path: name, bytes: Number(info.size) }], () => info.type === "File"),
-          ),
-        );
-    const all = yield* Effect.forEach(names, sized, { concurrency: 1 });
-    return Arr.flatten(all);
-  });
-
-const headersOf = (client: string): Effect.Effect<string, PlatformError.PlatformError, Files> =>
-  Effect.gen(function* headers() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const file = path.join(client, HEADERS_FILE);
-    if (!(yield* fs.exists(file))) {
-      return "";
-    }
-    return yield* fs.readFileString(file);
-  });
-
-const withinLimits = (
-  built: BuiltApp,
-): Effect.Effect<void, BuildError | PlatformError.PlatformError, Files> =>
-  Effect.gen(function* limits() {
-    const path = yield* Path.Path;
-    const client = yield* filesIn(built.client);
-    const worker = yield* filesIn(path.dirname(built.worker));
-    yield* measuredOutput(client, worker);
-    const isAsset = (asset: Asset): boolean => !Arr.contains(NOT_ASSETS, path.basename(asset.path));
-    const problems = limitProblems({
-      assets: pipe(client, Arr.filter(isAsset)),
-      headers: yield* headersOf(built.client),
-      worker,
-    });
-    if (Arr.isReadonlyArrayNonEmpty(problems)) {
-      return yield* BuildError.make({ message: Arr.join(problems, "\n") });
-    }
-    return yield* Effect.void;
-  });
 
 /** @internal */
 export const staticOutput = (
@@ -94,6 +38,7 @@ export const staticOutput = (
       yield* iconsWritten(built.root, built.client);
       const { page, graph } = yield* prerender(built, plugins);
       yield* graphWritten(built.root, graph);
+      yield* knownFontsWritten(built);
       yield* headersWritten(built.client, built.base, page);
     }
     yield* withinLimits(built);

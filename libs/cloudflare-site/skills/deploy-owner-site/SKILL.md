@@ -47,7 +47,7 @@ export default Stack(
 
 ### Serve a site under a path of masseater.dev
 
-`ploverPathSite(basePath)` deploys a plover Worker on `masseater.dev<basePath>*`, and `pathSite({ basePath, ...ownerSiteDefaults() })` deploys a static site there. In `vite.config.ts`, `pathSiteConfig({ basePath, card })` sets the base, the plover plugin, the link preview image and the deploy tasks. The pages declare their visibility with `pathSitePages({ basePath, name, indexed, routes })` and draw the shared header with `PathSiteStage` and `pathSiteTheme` from `@r_masseater/cloudflare-site/path-site-pages`.
+`ploverPathSite(basePath)` deploys a plover Worker on `masseater.dev<basePath>*`, and `pathSite({ basePath, ...ownerSiteDefaults() })` deploys a static site there. In `vite.config.ts`, `pathSiteConfig({ basePath, card })` sets the base, the plover plugin, the link preview image and the deploy tasks. The pages declare their visibility with `pathSitePages({ basePath, name, indexed, routes })` and draw the shared header with `PathSiteStage` and `pathSiteTheme` from `@r_masseater/cloudflare-site/path-site-pages`. The site installs the font of that theme with `vp add -D @fontsource-variable/roboto-flex`.
 
 `basePath` starts with `/` and has no trailing slash: `/notes`, not `/notes/`.
 

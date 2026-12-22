@@ -6,6 +6,15 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## The app installs the fonts of its theme
+
+plover no longer installs the font packages. Its install loses about 190 MB, and an app installs only the packages of the fonts that `src/theme.ts` picks. An app on `system` fonts changes nothing. The build now also writes a file per face and weight with only the characters of the app, so a page loads far fewer font files.
+
+1. Run `vp build`. When a package is missing, it stops with `[plover/theme/fonts]` and prints the command, such as `vp add -D @fontsource-variable/noto-sans-jp @expo-google-fonts/noto-sans-jp`. Run that command.
+2. A site that takes `pathSiteTheme` of `@r_masseater/cloudflare-site` installs `@fontsource-variable/roboto-flex`.
+
+Find the apps to change with `grep -rnE "fonts: |pathSiteTheme" --include=theme.ts`.
+
 ## The D1 connection and the Worker startup test have their own packages
 
 `drizzleD1Layer` and `withDrizzleD1` moved from `@r_masseater/plover/d1` to `@r_masseater/tarnivel`, and the entry `@r_masseater/plover/worker-startup` moved to `@r_masseater/kelvorin/startup`. Neither package needs plover, so a workspace that used plover only for them drops it. `@r_masseater/like-pattern` is now `@r_masseater/tarnivel/like` and `@r_masseater/tarnivel/column`, and `@r_masseater/d1-test` is now `@r_masseater/kelvorin`. `scopedD1Layer`, `d1Outbox`, `advanceFlow`, `flowStep` and `ploverTables` stay in `@r_masseater/plover/d1`.

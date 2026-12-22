@@ -23,6 +23,14 @@ catalog:
   "@effect/sql-d1": 4.2.1
   "@effect/sql-sqlite-node": 4.2.1
   "@effect/vitest": 4.2.1
+  "@expo-google-fonts/biz-udpgothic": 0.4.2
+  "@expo-google-fonts/dela-gothic-one": 0.4.1
+  "@expo-google-fonts/dotgothic16": 0.4.2
+  "@expo-google-fonts/ibm-plex-mono": 0.4.2
+  "@expo-google-fonts/m-plus-rounded-1c": 0.4.4
+  "@expo-google-fonts/noto-sans-jp": 0.4.4
+  "@expo-google-fonts/shippori-mincho-b1": 0.4.1
+  "@expo-google-fonts/zen-kaku-gothic-new": 0.4.2
   "@fontsource-variable/noto-sans-jp": 5.3.2
   "@fontsource-variable/roboto-flex": 5.3.2
   "@fontsource/biz-udpgothic": 5.3.1
@@ -57,10 +65,12 @@ catalog:
   "@tanstack/oracles": 0.0.7
   "@types/node": 26.6.12
   "@types/react": 19.3.4
+  "@types/subset-font": 2.3.0
   axe-core: 4.14.1
   better-auth: 1.7.30
   fast-check: 4.11.1
   fontaine: 1.1.1
+  fontkitten: 1.0.3
   happy-dom: 21.0.4
   jose: 6.3.1
   lightningcss: 1.33.0
@@ -74,6 +84,7 @@ catalog:
   publint: 0.3.25
   react: 19.3.1
   satori: 0.67.0
+  subset-font: 2.10.0
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
 catalogs:
   stack:
