@@ -33,7 +33,7 @@ const DrawnParts = Html.component({
     return Main(html).children(
       Heading(html, { level: 1 }).children(messages.text("parts")),
       Stack(html.div, { gap: "lg" }).children(drawn),
-      clear.children(verbatim("Clear everything")),
+      html.div.children(clear.children(verbatim("Clear everything"))),
       html.output.attr("id", "said").children(verbatim(said)),
     );
   },

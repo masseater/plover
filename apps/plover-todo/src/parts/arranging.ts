@@ -1,6 +1,6 @@
 import { carouselEvents } from "@r_masseater/dorvelin";
 import { verbatim } from "@r_masseater/plover";
-import { Carousel, ColorPicker, ImageCropper, Resizable } from "@r_masseater/plover/ui";
+import { Carousel, ColorPicker, ImageCropper, Resizable, Stack } from "@r_masseater/plover/ui";
 import { Array as Arr, pipe } from "effect";
 
 import { set } from "./part-state.ts";
@@ -73,9 +73,13 @@ const panes: Drawing = (html, { sizes }) =>
     onEmit: { Resized: (changed) => set({ sizes: changed.sizes }) },
     view: ({ root, panel, handle }) =>
       root(html.div).children(
-        panel(html.div, "list").children(verbatim("List")),
+        panel(html.div, "list").children(
+          Stack(html.div, { padding: "sm" }).children(verbatim("List")),
+        ),
         handle(html.div, FIRST),
-        panel(html.div, "detail").children(verbatim("Detail")),
+        panel(html.div, "detail").children(
+          Stack(html.div, { padding: "sm" }).children(verbatim("Detail")),
+        ),
       ),
   });
 

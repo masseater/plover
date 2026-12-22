@@ -3227,6 +3227,8 @@ main[id="main"]:focus {
 [data-slot="segmented-control-root"] {
   position: relative;
   display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
   padding: 2px;
   border-radius: var(--ds-radius);
   background: var(--ds-muted);
@@ -3303,17 +3305,21 @@ main[id="main"]:focus {
   color: var(--ds-fg);
   font: inherit;
 }
-[data-slot="token-input-field"][data-empty]::before {
+:is([data-slot="token-input-field"], [data-slot="trigger-menu-field"])[data-empty]::before {
   content: attr(data-placeholder);
   color: var(--ds-muted-fg);
 }
-[data-slot="token-input-field"] [data-token] {
+:is([data-slot="token-input-field"], [data-slot="trigger-menu-field"]) [data-token] {
   padding-inline: var(--ds-space-xs);
   border-radius: calc(var(--ds-radius) / 2);
   background: var(--ds-accent);
   color: var(--ds-accent-fg);
 }
-:is([data-slot="token-input-field"], [data-slot$="-input"])[aria-invalid="true"],
+:is(
+  [data-slot="token-input-field"],
+  [data-slot="trigger-menu-field"],
+  [data-slot$="-input"]
+)[aria-invalid="true"],
 [data-slot="date-time-field-root"][data-invalid] {
   border-color: var(--ds-destructive);
 }
@@ -3431,6 +3437,32 @@ main[id="main"]:focus {
   outline-offset: 1px;
 }
 
+:where(
+  :has(
+    > :is(
+      [data-slot="password-input-toggle"],
+      [data-slot="text-input-clear"],
+      [data-slot="carousel-dot"]
+    )
+  )
+) {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-xs);
+}
+[data-slot="image-cropper-root"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-xs);
+  max-inline-size: 28rem;
+}
+:is(
+  [data-slot="image-cropper-view"],
+  [data-slot="image-cropper-zoom"],
+  [data-slot="image-cropper-turn"]
+) {
+  flex: 1 0 100%;
+}
 [data-slot="image-cropper-view"] {
   direction: ltr;
   max-inline-size: 28rem;
@@ -3524,10 +3556,19 @@ main[id="main"]:focus {
 [data-slot="carousel-viewport"][data-dragging] [data-slot="carousel-slide"] {
   transition: none;
 }
+[data-slot="carousel-dot"] {
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ds-muted-fg);
+  font-size: 1.25rem;
+  line-height: 1;
+}
 [data-slot="carousel-dot"][aria-current="true"] {
-  border-color: var(--ds-primary);
-  background: var(--ds-primary);
-  color: var(--ds-primary-fg);
+  color: var(--ds-primary);
+  scale: 1.5;
 }
 
 [data-slot="stepper-root"] {
