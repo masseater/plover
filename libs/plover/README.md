@@ -12,6 +12,12 @@ vp add @r_masseater/plover effect alchemy @alchemy.run/cloudflare @effect/platfo
 
 Add `drizzle-orm` when the app stores data in D1, and `miniflare` and `playwright-core` for the tests of the testing skill.
 
+## Core Concepts
+
+- **Server file**: a `.server.ts` file that holds the server side of one query or command, called as a URL.
+- **File convention**: the Worker, browser entry and HTML page are generated from where files sit.
+- **Build check**: the build fails when the output breaks a Cloudflare limit, an accessibility rule or a security rule.
+
 ## Usage
 
 You need Node.js 26.13.1 or newer, Vite+ and a Cloudflare account to deploy. Add the plugin to `vite.config.ts`; the app then writes no `index.html` and no browser entry.

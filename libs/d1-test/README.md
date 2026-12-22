@@ -6,6 +6,11 @@ A real Cloudflare D1 database and R2 bucket from Miniflare for Vitest tests: the
 vp add -D @r_masseater/d1-test miniflare
 ```
 
+## Core Concepts
+
+- **Real database**: D1 and R2 come from Miniflare, so tests do not mock `cloudflare:workers`.
+- **Reset**: the listed tables and the bucket are emptied between tests.
+
 ## D1
 
 Call `makeD1` at module level of a test file or of a Vitest setup file, never inside a test. `migrations` is the URL of the folder that holds the `migration.sql` of each Drizzle migration, and `tables` lists the tables to empty.
