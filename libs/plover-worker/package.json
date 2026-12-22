@@ -43,7 +43,7 @@
     "@r_masseater/workers-otel": "0.20.0",
     "alchemy": "^2.0.0-beta.88",
     "better-auth": "^1.7.30",
-    "drizzle-orm": ">=1.0.0-rc.5-ab785fc",
+    "drizzle-orm": ">=1.0.0-rc.6",
     "effect": "^4.2.1",
     "jose": "^6.3.1"
   },
