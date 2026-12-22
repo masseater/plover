@@ -36,7 +36,7 @@ const SPEC = {
 } as const;
 
 /** @hime5 cloudflare-site.path-site-theme.path-site-theme */
-const PATH_SITE_THEME = defineTheme(SPEC);
+const PATH_SITE_THEME: ReturnType<typeof defineTheme<"light">> = defineTheme(SPEC);
 
 /** @stability experimental */
 export const pathSiteTheme = (): typeof PATH_SITE_THEME => PATH_SITE_THEME;

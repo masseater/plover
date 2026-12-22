@@ -43,7 +43,7 @@ export default Stack(
 );
 ```
 
-`sampledStackProps({ traceSampleRate, logSampleRate })` samples instead of keeping every trace. A stack deployed with the bootstrap token uses `bootstrapTracedStackProps` or `bootstrapSampledStackProps`, because that token cannot list KV namespaces.
+`sampledStackProps({ traceSampleRate, logSampleRate })` samples instead of keeping every trace.
 
 ### Serve a site under a path of masseater.dev
 

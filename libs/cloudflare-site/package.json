@@ -40,6 +40,7 @@
     "./owner-access": "./src/grant-owner-access/index.ts",
     "./owner-stack": "./src/reference-owner-stack/index.ts",
     "./demotions": "./src/keep-demotions/index.ts",
+    "./demotions-namespace": "./src/declare-demotions/index.ts",
     "./japan-database": "./src/relocate-database/index.ts",
     "./japan-bucket": "./src/relocate-bucket/index.ts"
   },
@@ -55,6 +56,7 @@
       "./owner-access": "./dist/owner-access.mjs",
       "./owner-stack": "./dist/owner-stack.mjs",
       "./demotions": "./dist/demotions.mjs",
+      "./demotions-namespace": "./dist/demotions-namespace.mjs",
       "./japan-database": "./dist/japan-database.mjs",
       "./japan-bucket": "./dist/japan-bucket.mjs"
     },
@@ -89,8 +91,8 @@
     "@alchemy.run/cloudflare-runtime": "^2.0.0-beta.88",
     "@distilled.cloud/cloudflare": ">=1.0.0-rc.23 <1.0.0-rc.24",
     "@r_masseater/node-repo": "0.19.0",
-    "@r_masseater/og-card": "0.2.0",
-    "@r_masseater/plover": "0.3.0",
+    "@r_masseater/og-card": "workspace:*",
+    "@r_masseater/plover": "workspace:*",
     "@r_masseater/workers-otel": "0.19.0",
     "@resvg/resvg-js": "^2.6.2",
     "alchemy": "^2.0.0-beta.88",
