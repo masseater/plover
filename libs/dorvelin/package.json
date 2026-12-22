@@ -1,0 +1,58 @@
+{
+  "name": "@r_masseater/dorvelin",
+  "version": "0.1.0",
+  "description": "Unstyled UI parts for Effect UI apps: every part of effect/ui/kit plus trees, command palettes, carousels, croppers and the features UI SDK has, and a bridge that lets an AI agent read and operate all of them on the live page.",
+  "keywords": [
+    "ai-agent",
+    "effect",
+    "effect-ui",
+    "headless-ui",
+    "webmcp"
+  ],
+  "homepage": "https://github.com/masseater/plover/tree/main/libs/dorvelin#readme",
+  "bugs": {
+    "url": "https://github.com/masseater/plover/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/masseater/plover.git",
+    "directory": "libs/dorvelin"
+  },
+  "files": [
+    "LICENSE",
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.mjs"
+    },
+    "access": "public",
+    "provenance": true
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "axe-core": "catalog:",
+    "effect": "catalog:stack",
+    "fast-check": "catalog:",
+    "happy-dom": "catalog:",
+    "playwright-core": "catalog:",
+    "publint": "catalog:",
+    "typescript": "catalog:stack",
+    "vite-plus": "catalog:stack"
+  },
+  "peerDependencies": {
+    "effect": "^4.2.1"
+  },
+  "engines": {
+    "node": ">=26.13.1"
+  }
+}
