@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/og-card",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Draws the link preview image of a site at build time: a Vite plugin that renders the title and description with satori and resvg into a PNG and the head tags that point to it.",
   "keywords": [
     "og-image",
