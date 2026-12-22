@@ -80,7 +80,8 @@ const dateRangePicker = scene({
         const popup = parts.popup(html.div.attr("aria-label", "Stay").children(root));
         const fields = [parts.field(html.input, "start"), parts.field(html.input, "end")];
         const trigger = parts.trigger(html.button.children("Stay", parts.text));
-        return html.div.children(trigger, ...fields, parts.positioner(html.div.children(popup)));
+        const placed = html.div.children(parts.positioner(html.div.children(popup)));
+        return html.div.children(trigger, ...fields, parts.portal(placed));
       },
     }),
 });

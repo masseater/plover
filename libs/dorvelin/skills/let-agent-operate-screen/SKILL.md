@@ -10,7 +10,7 @@ description: >
 
 # let-agent-operate-screen
 
-This skill exists to let an AI connect an agent to the live page of an app, so that the agent works through the same events as a person, only where the app allows it, without reading secrets. An app built with Plover imports the same names from `@r_masseater/plover`.
+This skill exists to let an AI connect an agent to the live page of an app, so that the agent works through the same events as a person, only where the app allows it, without reading secrets. An app built with Plover imports the same names and passes the effect of `registerWebMcp` to `pages()` as `agent`, which runs it once the page is live.
 
 ## Core patterns
 

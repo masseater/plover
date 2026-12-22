@@ -60,6 +60,17 @@ export const rowState = (props: Props, rows: readonly TreeRow[], value: string):
   );
 
 /** @internal */
+export const levelStyle = (
+  rows: readonly TreeRow[],
+  value: string,
+): Readonly<Record<"--tree-level", string>> =>
+  pipe(
+    rowNamed(rows, value),
+    Option.map(({ level }) => ({ "--tree-level": String(level) })),
+    Option.getOrElse(() => ({ "--tree-level": "1" })),
+  );
+
+/** @internal */
 export const isOpen = (props: Props, rows: readonly TreeRow[], value: string): boolean =>
   props.disabled !== true &&
   pipe(

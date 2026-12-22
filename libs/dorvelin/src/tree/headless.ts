@@ -6,8 +6,17 @@ import { DirectionProvider, Typeahead } from "effect/ui/kit";
 import { RESTING, ShowActive, isRightToLeft, pressedInside } from "#/active-list/index.ts";
 import { TrackTreeDrag } from "#/behaviors/index.ts";
 import { flag, only, said, stateless } from "#/flag.ts";
+import { ownStyle } from "#/own-style.ts";
 
-import { droppedOn, isOpen, dropShown, movedEvents, readTreeKey, rowState } from "./marks.ts";
+import {
+  droppedOn,
+  isOpen,
+  dropShown,
+  levelStyle,
+  movedEvents,
+  readTreeKey,
+  rowState,
+} from "./marks.ts";
 import {
   TreeEvents,
   TreeMessage,
@@ -75,13 +84,13 @@ export const HeadlessTree = Html.component({
       ),
       row: part.part("div", (element, value: string) =>
         element
-          .attrs(rowState(props, rows, value))
-          .attrs({ id: part.id("row", value), role: "treeitem" })
+          .attrs({ ...rowState(props, rows, value), id: part.id("row", value), role: "treeitem" })
           .attrs({
             "data-tree-row": value,
             "data-active": flag(value === active),
             "data-drop": droppedOn(model, value),
           })
+          .forward(ownStyle(levelStyle(rows, value)))
           .onMount(ShowActive({ active: value === active }))
           .on("click", ({ shift, ctrl, meta }) =>
             only(

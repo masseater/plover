@@ -267,6 +267,9 @@ export const digitText = (held: Option.Option<number>, { width }: Reach): string
     Option.getOrElse(() => ""),
   );
 
+/** @internal */
+export const digitHint = ({ width }: Reach): string => Str.repeat(width)("-");
+
 const placed = (date: DateTime.DateTime, timeZone: string | undefined): DateTime.DateTime =>
   pipe(
     Option.fromUndefinedOr(timeZone),

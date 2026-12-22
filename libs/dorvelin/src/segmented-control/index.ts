@@ -25,6 +25,16 @@ export const SegmentedControlProps = Schema.Struct({
 /** @hime5 dorvelin.segmented-control.events */
 const Message = UiSchema.TaggedEnum({ Picked: { value: Schema.String } });
 
+/** @hime5 dorvelin.segmented-control.right-to-left */
+const RIGHT_TO_LEFT = "rtl";
+
+const startOf = (node: HTMLElement, { offsetLeft, offsetWidth }: HTMLElement): number => {
+  if (getComputedStyle(node).direction === RIGHT_TO_LEFT) {
+    return node.clientWidth - offsetLeft - offsetWidth;
+  }
+  return offsetLeft;
+};
+
 /** @hime5 dorvelin.segmented-control.follow-segment */
 const FollowSegment = behavior<never>()(
   "DorvelinFollowSegment",
@@ -33,7 +43,7 @@ const FollowSegment = behavior<never>()(
     const follow = (): void => {
       const segment = node.querySelector("[role=radio][aria-checked=true]");
       if (segment instanceof HTMLElement) {
-        node.style.setProperty("--segment-left", `${segment.offsetLeft}px`);
+        node.style.setProperty("--segment-start", `${startOf(node, segment)}px`);
         node.style.setProperty("--segment-top", `${segment.offsetTop}px`);
         node.style.setProperty("--segment-width", `${segment.offsetWidth}px`);
         node.style.setProperty("--segment-height", `${segment.offsetHeight}px`);

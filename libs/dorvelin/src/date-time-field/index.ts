@@ -22,6 +22,7 @@ import {
   Draft,
   Unit,
   dateOf,
+  digitHint,
   digitText,
   digitsOf,
   draftOf,
@@ -166,7 +167,8 @@ type SegmentAttribute =
   | "aria-label"
   | "aria-valuemin"
   | "aria-valuemax"
-  | "aria-valuenow";
+  | "aria-valuenow"
+  | "placeholder";
 
 /** @hime5 dorvelin.date-time-field.spin */
 const SPIN = {
@@ -185,6 +187,7 @@ const segmentAttrs = (
   const reach = reachOf(unit, twelve);
   return {
     "data-segment": unit,
+    placeholder: digitHint(reach),
     "aria-label": segmentLabel(props, unit),
     "aria-valuemin": String(reach.minimum),
     "aria-valuemax": String(reach.maximum),

@@ -92,6 +92,10 @@ A `Select` whose parent does not store `open` after `RequestedOpen` never opens,
 
 The parts write roles, states and keyboard handling, but the name comes from you: `label` in the props, the `label` part, or `aria-label` on the element. Without it a screen reader and an agent both see an unnamed control.
 
+### HIGH: Drawing the label part after the parts it names
+
+`Select`, `Combobox`, `SearchSelect` and `Autocomplete` name their trigger, popup and list from the `label` part only when `label` was called first. When you build the elements in variables, call `label` before `input`, `list` and `popup`, whatever their order on the page.
+
 ### MEDIUM: Setting a style on a part and expecting only yours
 
 A part may add styles it needs to work, such as the size of a `Resizable` panel. Give your styles to the element before you pass it to the part, and use a class for the look.

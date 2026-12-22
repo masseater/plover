@@ -103,23 +103,27 @@ const registered = (
   );
 };
 
+const offeredTo = (context: ModelContext, agent: Agent): Effect.Effect<void, never, Scope.Scope> =>
+  Effect.gen(function* register() {
+    const controller = yield* Effect.acquireRelease(
+      Effect.sync(() => new AbortController()),
+      (held) =>
+        Effect.sync(() => {
+          held.abort();
+        }),
+    );
+    yield* Effect.forEach(
+      agentTools(agent),
+      (tool) => registered(context, tool, controller.signal),
+      { discard: true, concurrency: 1 },
+    );
+  });
+
 /** @stability experimental */
 export const registerWebMcp = (agent: Agent): Effect.Effect<void, never, Scope.Scope> =>
-  Option.match(modelContext(), {
-    onNone: () => Effect.void,
-    onSome: (context) =>
-      Effect.gen(function* register() {
-        const controller = yield* Effect.acquireRelease(
-          Effect.sync(() => new AbortController()),
-          (held) =>
-            Effect.sync(() => {
-              held.abort();
-            }),
-        );
-        yield* Effect.forEach(
-          agentTools(agent),
-          (tool) => registered(context, tool, controller.signal),
-          { discard: true, concurrency: 1 },
-        );
-      }),
-  });
+  Effect.suspend(() =>
+    Option.match(modelContext(), {
+      onNone: () => Effect.void,
+      onSome: (context) => offeredTo(context, agent),
+    }),
+  );
