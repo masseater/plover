@@ -4,6 +4,7 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   msch: {
+    publish: { installSize: "400 MB" },
     fallow: {
       ignoreDependencies: [
         "@fontsource-variable/noto-sans-jp",
