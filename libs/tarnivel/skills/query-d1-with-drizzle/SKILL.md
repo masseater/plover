@@ -65,7 +65,7 @@ const replaced = (id: number, title: string) =>
 
 ## Common mistakes
 
-### CRITICAL: Running writes that belong together one after another
+### HIGH: Running writes that belong together one after another
 
 The first write stays when the second one fails. Pass both to `atomically`.
 
