@@ -1,9 +1,16 @@
-import type { Detection, Region } from "@r_masseater/injection-bisect";
+import type { outcomeOf } from "@r_masseater/injection-bisect";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { EXAMPLES } from "./examples.ts";
 import type { Example } from "./examples.ts";
 import type { Phase } from "./trace.ts";
+
+type Region = Extract<
+  Parameters<typeof outcomeOf>[0],
+  { readonly status: "injected" }
+>["regions"][number];
+
+type Detection = Parameters<typeof outcomeOf>[0];
 
 /** @hime5 injection-bisect-demo.answer.span */
 export interface Span {

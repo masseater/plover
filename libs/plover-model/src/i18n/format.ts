@@ -20,11 +20,17 @@ export const CurrencyCode = Schema.String.check(
   }),
 );
 
+/** @stability experimental */
+export const currencyCodeSchema = (): typeof CurrencyCode => CurrencyCode;
+
 /**
  * @hime5 plover.format.money
  * @stability experimental
  */
 export const Money = Schema.Struct({ amountMinor: Schema.Int, currency: CurrencyCode });
+
+/** @stability experimental */
+export const moneySchema = (): typeof Money => Money;
 
 /** @hime5 plover.format.fallback */
 const FALLBACK: Bcp47Locale = "en";

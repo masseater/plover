@@ -24,7 +24,7 @@ export type {
 /** @stability experimental */
 export type { RichPart } from "./rich.ts";
 /** @stability experimental */
-export { msg } from "./message.ts";
+export { ordinalMessage, pluralMessage, selectMessage, textMessage } from "./message.ts";
 /** @stability experimental */
 export type {
   Arg,
@@ -40,7 +40,7 @@ export type {
   VariantArgs,
 } from "./message.ts";
 /** @stability experimental */
-export { CurrentLocale, PSEUDO_LOCALE, directionOf } from "./locale.ts";
+export { CurrentLocale, PSEUDO_LOCALE, directionOf, pseudoLocale } from "./locale.ts";
 /** @stability experimental */
 export type {
   Bcp47Locale,
@@ -68,6 +68,8 @@ export {
   formatRelative,
   truncateGraphemes,
   verbatim,
+  currencyCodeSchema,
+  moneySchema,
 } from "./format.ts";
 /** @stability experimental */
 export type { DateTimeOptions } from "./format.ts";

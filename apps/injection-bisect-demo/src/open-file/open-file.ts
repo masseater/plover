@@ -1,4 +1,4 @@
-import { Access, Command } from "@r_masseater/plover";
+import { publicAccess, commandService } from "@r_masseater/plover";
 import { Schema } from "effect";
 
 import { openDocument } from "#/open-file/open-document.ts";
@@ -6,10 +6,10 @@ import { Opened } from "#/open-file/opened.ts";
 import { readInWorker } from "#/open-file/read-in-worker.ts";
 
 /** @stability experimental */
-export class OpenFile extends Command.Service<OpenFile>()({
+export class OpenFile extends commandService<OpenFile>()({
   impact: "reversible",
   invalidates: () => [],
-  access: Access.public,
+  access: publicAccess(),
   args: { file: Schema.instanceOf(File) },
   success: Opened,
   mode: "switch",

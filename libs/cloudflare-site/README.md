@@ -37,7 +37,7 @@ import { Effect } from "effect";
 
 export default Stack(
   "notes",
-  tracedStackProps,
+  tracedStackProps(),
   Effect.gen(function* stack() {
     const { url } = yield* ploverPathSite("/notes");
     return { url };

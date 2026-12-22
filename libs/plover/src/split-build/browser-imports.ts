@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 
+import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
 import { hasExtension } from "@r_masseater/quinvaro";
 import {
   Array as Arr,
@@ -18,9 +19,6 @@ import { nodeServices } from "#/node-services.ts";
 
 import { isForbiddenBrowserSpecifier } from "./client-guard.ts";
 import { isServerFilePath } from "./server-files.ts";
-
-/** @hime5 plover.browser-imports.script-extensions */
-const SCRIPT_EXTENSIONS = [".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs", ".cjs"] as const;
 
 /** @hime5 plover.browser-imports.node-modules-segment */
 const NODE_MODULES_SEGMENT = "/node_modules/";

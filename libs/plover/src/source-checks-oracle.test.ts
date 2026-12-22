@@ -283,7 +283,7 @@ const linted = (
   Effect.gen(function* lint() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const config = yield* encodeLintConfig(lintConfig);
+    const config = yield* encodeLintConfig(lintConfig());
     yield* fs.writeFileString(path.join(root, ".oxlintrc.json"), config);
     const manifest = yield* path.fromFileUrl(VITE_PLUS_MANIFEST);
     const oxlint = path.join(path.dirname(manifest), "..", "oxlint", "bin", "oxlint");

@@ -79,6 +79,9 @@ export type Bcp47Locale = keyof PluralCategories;
  */
 export const PSEUDO_LOCALE = "x-pseudo";
 
+/** @stability experimental */
+export const pseudoLocale = (): typeof PSEUDO_LOCALE => PSEUDO_LOCALE;
+
 /**
  * @hime5 plover.locale.shown-locale
  * @stability experimental

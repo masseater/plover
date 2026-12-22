@@ -35,11 +35,17 @@ export const classified =
  */
 export const PiiString = Schema.String.pipe(classified(DATA_CLASSES.pii));
 
+/** @stability experimental */
+export const piiStringSchema = (): typeof PiiString => PiiString;
+
 /**
  * @hime5 plover.data-class.secret-string
  * @stability experimental
  */
 export const SecretString = Schema.String.pipe(classified(DATA_CLASSES.secret));
+
+/** @stability experimental */
+export const secretStringSchema = (): typeof SecretString => SecretString;
 
 const classOf = (ast: SchemaAST.AST): Option.Option<DataClass> =>
   Option.fromUndefinedOr(SchemaAST.resolveAt<DataClass>(KEY)(ast));

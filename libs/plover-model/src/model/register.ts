@@ -1,4 +1,4 @@
-import type { PairedToken, Theme } from "@r_masseater/plover-theme";
+import type { PairedToken, Theme } from "@r_masseater/plover-theme/index.ts";
 import type { Context, Layer } from "effect";
 
 /**

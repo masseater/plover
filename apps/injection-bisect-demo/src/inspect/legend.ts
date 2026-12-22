@@ -1,6 +1,5 @@
-import type { LocalizedText } from "@r_masseater/plover";
+import type { verbatim } from "@r_masseater/plover";
 import { List, Text } from "@r_masseater/plover/ui";
-import type { HtmlElement } from "@r_masseater/plover/ui";
 import { Array as Arr, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
@@ -8,6 +7,8 @@ import { messages } from "#/config/index.ts";
 import type { Tone } from "#/inspection/index.ts";
 
 import { highlighted } from "./tone.ts";
+
+type LocalizedText = ReturnType<typeof verbatim>;
 
 const items = (): readonly (readonly [Tone, LocalizedText])[] => [
   ["pending", messages.text("legendPending")],
@@ -17,7 +18,7 @@ const items = (): readonly (readonly [Tone, LocalizedText])[] => [
 ];
 
 /** @stability experimental */
-export const Legend = <Msg>(html: Html.H<Msg>): HtmlElement<Msg, "ul"> => {
+export const Legend = <Msg>(html: Html.H<Msg>): ReturnType<Html.H<Msg>["ul"]["attr"]> => {
   const entries = pipe(
     items(),
     Arr.map(([tone, label]) => {

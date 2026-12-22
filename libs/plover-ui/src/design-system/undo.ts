@@ -37,6 +37,9 @@ export const UndoEvents = UiSchema.TaggedEnum({
   Committed: { confirmation: Confirmation },
 });
 
+/** @stability experimental */
+export const undoEvents = (): typeof UndoEvents => UndoEvents;
+
 /** @hime5 plover.design-system.undo.elapsed-message */
 const elapsedMessage = UndoMessage.Elapsed();
 

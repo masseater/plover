@@ -1,5 +1,5 @@
 import { makeD1 } from "@r_masseater/d1-test";
-import { Access, AuthorizedPrincipal, Principals } from "@r_masseater/plover-model/access.ts";
+import { publicAccess, AuthorizedPrincipal, Principals } from "@r_masseater/plover-model/access.ts";
 import { LimitExceeded } from "@r_masseater/plover-model/limit-errors.ts";
 import { Array as Arr, Context, Effect, Exit, Layer, Option } from "effect";
 import { beforeEach, expect, test } from "vite-plus/test";
@@ -58,7 +58,7 @@ const reads = (count: number): Effect.Effect<void, Effect.Error<typeof subject>,
 
 test("a service that runs more D1 statements than its query budget dies instead of answering", () =>
   Effect.gen(function* budget() {
-    const bounded = limited({ access: Access.public, limits: { maxQueries: QUERY_BUDGET.most } });
+    const bounded = limited({ access: publicAccess(), limits: { maxQueries: QUERY_BUDGET.most } });
     const inBudget = yield* run(reads(QUERY_BUDGET.within).pipe(bounded));
     const over = yield* run(reads(QUERY_BUDGET.over + QUERY_BUDGET.within).pipe(bounded));
 

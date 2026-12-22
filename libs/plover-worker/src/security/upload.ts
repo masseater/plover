@@ -65,6 +65,9 @@ export const VerifiedUploadSchema = Schema.Struct({
 }).pipe(Schema.brand("plover/VerifiedUpload"));
 
 /** @stability experimental */
+export const verifiedUploadSchema = (): typeof VerifiedUploadSchema => VerifiedUploadSchema;
+
+/** @stability experimental */
 export type VerifiedUpload = typeof VerifiedUploadSchema.Type;
 
 const taggedError = Schema.TaggedError;

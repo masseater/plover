@@ -1,4 +1,4 @@
-import { Confirmation } from "@r_masseater/plover";
+import { confirmationSchema } from "@r_masseater/plover";
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 
@@ -12,12 +12,12 @@ export const TodoMessage = UiSchema.TaggedEnum({
   EditedTitle: { title: Schema.String },
   SubmittedTitle: { title: Schema.String },
   ClickedRemove: { title: Schema.String },
-  ConfirmedRemove: { confirmation: Confirmation },
+  ConfirmedRemove: { confirmation: confirmationSchema() },
   CancelledRemove: {},
   RemovedTodo: { title: Schema.String },
   ClickedClear: {},
   UndidClear: {},
-  CommittedClear: { confirmation: Confirmation },
+  CommittedClear: { confirmation: confirmationSchema() },
   ClearedTodos: {},
   ClickedBump: {},
   ClickedRefresh: {},

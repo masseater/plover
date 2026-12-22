@@ -1,5 +1,4 @@
 import { contextOf, firstLine } from "@r_masseater/plover/sourcemaps";
-import type { Context, Frame } from "@r_masseater/plover/sourcemaps";
 import {
   Array as Arr,
   Hash,
@@ -15,6 +14,10 @@ import {
 import type { Analysed, TraceMap } from "./analyse.ts";
 import type { Suppressed } from "./occurrences.ts";
 import type { Traced } from "./trace.ts";
+
+type Context = Option.Option.Value<ReturnType<typeof contextOf>>;
+
+type Frame = Parameters<typeof contextOf>[1];
 
 /** @hime5 cloudflare-logs.issues.group.most-messages */
 const MOST_MESSAGES = 5;

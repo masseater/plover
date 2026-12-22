@@ -1,5 +1,5 @@
-import { LIVE_MARKER } from "@r_masseater/plover/harness";
-import { SUPPRESSED_BODY } from "@r_masseater/plover/sourcemaps";
+import { liveMarker } from "@r_masseater/plover/harness";
+import { suppressedBody } from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Effect, Match, Option, String as Str } from "effect";
 import type { Scope } from "effect";
 import { chromium, firefox, webkit } from "playwright-core";
@@ -38,7 +38,7 @@ export type Step =
 
 const live: Outcome = (page) =>
   Effect.promise(() =>
-    page.waitForSelector(`html[${LIVE_MARKER}]`, { state: "attached", timeout: 0 }),
+    page.waitForSelector(`html[${liveMarker()}]`, { state: "attached", timeout: 0 }),
   );
 
 export const thrown: Outcome = (page) =>
@@ -88,7 +88,7 @@ export const logged =
     );
 
 /** @hime5 plover-todo.browser-walk.summarized */
-export const summarized: Outcome = logged(SUPPRESSED_BODY);
+export const summarized: Outcome = logged(suppressedBody());
 
 /** @hime5 plover-todo.browser-walk.loaded */
 const loaded: Outcome = () => Effect.void;

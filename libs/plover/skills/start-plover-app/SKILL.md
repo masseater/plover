@@ -138,12 +138,12 @@ A view draws only with the parts of `@r_masseater/plover/ui`.
 - `Input` and `TextArea` take `label`, a `LocalizedText` or the control that `Field` passes, and `Input` takes `autocomplete`. `Field(html, { label, description, error, control })` marks the control invalid while `error` is `Option.some`.
 - `CommandForm(html, { command, submit, dirty, onSubmit, children })` runs a command. It moves the focus to the first invalid field, ignores a second submit while the command runs, and asks before the page leaves while `dirty` is true.
 - `FilterForm(html, { onSubmit, children })` only filters what the page shows, such as a search box.
-- A command declares its `impact`: `"reversible"`, or `"destructive"` with a `confirmation: Confirmation` argument. Only `ConfirmDialog`, through `onConfirm`, and `UndoNotice`, through `Committed` after five seconds without Undo, give the `Confirmed` value it needs.
+- A command declares its `impact`: `"reversible"`, or `"destructive"` with a `confirmation: confirmationSchema()` argument. Only `ConfirmDialog`, through `onConfirm`, and `UndoNotice`, through `Committed` after five seconds without Undo, give the value it needs.
 
 ### Theme
 
 - `src/theme.ts` sets the colors in OKLCH for `light`, `dark` or both, the extra `tones` of parts, the `series` colors of charts, the radius, the density, the fonts and the heading weight.
-- `tone` and `series` take only the names that the theme registers. A color of plover's own palette is written through `Tone` from `@r_masseater/plover/ui`, as `Tone.primary`.
+- `tone` and `series` take only the names that the theme registers. A color of plover's own palette is written through `tones` from `@r_masseater/plover/ui`, as `tones().primary`.
 - The build fails on a text, control or series color below the WCAG 2.2 AA contrast against the page and the card.
 
 ### Screens outside the parts

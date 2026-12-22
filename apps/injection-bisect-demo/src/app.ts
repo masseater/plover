@@ -1,5 +1,5 @@
 import { PathSiteStage, pathSitePages } from "@r_masseater/cloudflare-site/path-site-pages";
-import { BROWSER_SOURCES } from "@r_masseater/injection-bisect";
+import { browserSources } from "@r_masseater/injection-bisect";
 import { layout, page, pages, verbatim } from "@r_masseater/plover";
 
 import { AppRoute, BASE_PATH, TITLE, messages } from "#/config/index.ts";
@@ -32,6 +32,6 @@ export const app = pages(AppRoute, {
   },
   ...pathSitePages({ basePath: BASE_PATH, name: TITLE, indexed: true, routes: ["/", "/why"] }),
   theme,
-  csp: BROWSER_SOURCES,
+  csp: browserSources(),
   prerender: [AppRoute.print(AppRoute.Inspect()), AppRoute.print(AppRoute.Why())],
 });

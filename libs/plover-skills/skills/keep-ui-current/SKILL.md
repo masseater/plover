@@ -21,8 +21,8 @@ There is no client store to sync by hand. Server state reaches the UI only throu
 A query names the keys of the data it reads.
 
 ```ts no-check
-export class ListTodos extends Query.Service<ListTodos>()({
-  access: Access.owner,
+export class ListTodos extends queryService<ListTodos>()({
+  access: ownerAccess(),
   args: { listId: Schema.String },
   success: Schema.Array(Todo),
   reactivityKeys: ({ listId }) => ({ todos: [listId] }),
@@ -32,8 +32,8 @@ export class ListTodos extends Query.Service<ListTodos>()({
 A command names what it changes, and may patch the screen before the server answers.
 
 ```ts no-check
-export class AddTodo extends Command.Service<AddTodo>()({
-  access: Access.owner,
+export class AddTodo extends commandService<AddTodo>()({
+  access: ownerAccess(),
   impact: "reversible",
   args: { listId: Schema.String, title: Schema.String },
   success: Todo,

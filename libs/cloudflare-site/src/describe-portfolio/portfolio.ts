@@ -13,11 +13,8 @@ const EXTERNAL_SECTIONS: Readonly<Record<string, string>> = {
   "ai-produced": `${URL_OF_SITE}/ai-produced/`,
 };
 
-/**
- * @hime5 cloudflare-site.portfolio.portfolio
- * @stability experimental
- */
-export const portfolio = {
+/** @hime5 cloudflare-site.portfolio.portfolio */
+const PORTFOLIO = {
   url: URL_OF_SITE,
   name: "masseater",
   xUser: X_USER,
@@ -39,11 +36,14 @@ export const portfolio = {
 } as const;
 
 /** @stability experimental */
-export const tracesUrl = (page: string): string => new URL(portfolio.traces.path, page).href;
+export const portfolio = (): typeof PORTFOLIO => PORTFOLIO;
+
+/** @stability experimental */
+export const tracesUrl = (page: string): string => new URL(PORTFOLIO.traces.path, page).href;
 
 /** @stability experimental */
 export const sectionUrl = (category: string): string =>
   Option.getOrElse(
-    Rec.get(portfolio.externalSections, category),
-    () => `${portfolio.url}/${category}/`,
+    Rec.get(PORTFOLIO.externalSections, category),
+    () => `${PORTFOLIO.url}/${category}/`,
   );

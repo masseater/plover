@@ -1,4 +1,4 @@
-import type { Document, ReadInput, Unreadable } from "@r_masseater/injection-bisect";
+import type { detect, readDocument } from "@r_masseater/injection-bisect";
 import { Effect, String as Str } from "effect";
 
 import { messages } from "#/config/index.ts";
@@ -6,6 +6,10 @@ import { count, MAX_CHARS } from "#/inspection/index.ts";
 
 import { Opened } from "./opened.ts";
 import type { OpenedState } from "./opened.ts";
+
+type Unreadable = NonNullable<Parameters<typeof detect>[1]["unreadable"]>[number];
+type Document = Effect.Success<ReturnType<typeof readDocument>>;
+type ReadInput = Parameters<typeof readDocument>[0];
 
 /** @hime5 injection-bisect-demo.open-document.first */
 const FIRST = 0;

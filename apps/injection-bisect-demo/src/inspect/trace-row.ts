@@ -1,7 +1,5 @@
 import { verbatim } from "@r_masseater/plover";
-import type { LocalizedText } from "@r_masseater/plover";
 import { Button, Indent, Text, indentOf } from "@r_masseater/plover/ui";
-import type { HtmlElement } from "@r_masseater/plover/ui";
 import type { Html } from "effect/ui/html";
 
 import { messages } from "#/config/index.ts";
@@ -11,6 +9,8 @@ import { millis, percent } from "#/inspection/index.ts";
 import type { Answer, Row } from "#/inspection/index.ts";
 
 import { ProbeBar } from "./probe-bar.ts";
+
+type LocalizedText = ReturnType<typeof verbatim>;
 
 const probabilityOf = (answer: Answer): LocalizedText => {
   if (answer.status === "answered") {
@@ -37,7 +37,7 @@ export const TraceRow = ({
   row: Row;
   excerpt: string;
   total: number;
-}>): HtmlElement<InspectMsg, "li"> => {
+}>): ReturnType<Html.H<InspectMsg>["li"]["attr"]> => {
   const focus = InspectMessage.FocusedProbe({ id: row.id });
   const blur = InspectMessage.LeftProbe();
   const cells = [

@@ -1,4 +1,4 @@
-import type { Frame } from "@r_masseater/plover/sourcemaps";
+import type { contextOf } from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Effect, Option, Record as Rec, Result, pipe } from "effect";
 
 import type { TimeRange } from "#/window/index.ts";
@@ -15,6 +15,8 @@ import type { Occurrence } from "./occurrences.ts";
 import { readAll } from "./read-all.ts";
 import { readSources, traceMapsOf, traceOccurrence } from "./trace.ts";
 import type { Sources, Traced } from "./trace.ts";
+
+type Frame = Parameters<typeof contextOf>[1];
 
 /** @hime5 cloudflare-logs.issues.report.probe-issue */
 const PROBE_ISSUE = "probe";

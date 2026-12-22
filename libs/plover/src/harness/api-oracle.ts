@@ -75,7 +75,7 @@ const ACCESS_CHECK: Check = {
   invariantId: "plover:oracle/access",
   contract:
     "A visitor who is not signed in gets 401 or 403 as application/problem+json from every service that is not public",
-  fix: "guarded(() => Service)(Service.key, { access: Access.owner })",
+  fix: "guarded(() => Service)(Service.key, { access: ownerAccess() })",
 };
 
 /** @hime5 plover.harness.api-oracle.cross-site-check */

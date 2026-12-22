@@ -23,7 +23,7 @@ vp add @r_masseater/like-pattern drizzle-orm effect
 
 ### Store a search key next to the text
 
-Add `searchKeyColumns` to the table, and store `searchKeyOf(text)` in `searchKey` whenever the text is written. `searchKeyOf` replaces `%` and `_` with their full-width forms, so no stored key holds a wildcard.
+Add `searchKeyColumns()` to the table, and store `searchKeyOf(text)` in `searchKey` whenever the text is written. `searchKeyOf` replaces `%` and `_` with their full-width forms, so no stored key holds a wildcard.
 
 ```ts
 import { containingPattern, searchKeyOf } from "@r_masseater/like-pattern";
@@ -34,7 +34,7 @@ import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 export const notes = sqliteTable("notes", {
   id: text("id").primaryKey(),
   body: text("body").notNull(),
-  ...searchKeyColumns,
+  ...searchKeyColumns(),
 });
 
 export const noteRow = (id: string, body: string) => ({ id, body, searchKey: searchKeyOf(body) });

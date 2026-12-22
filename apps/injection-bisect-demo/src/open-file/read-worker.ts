@@ -1,4 +1,4 @@
-import { DEFAULT_READERS, readDocument } from "@r_masseater/injection-bisect";
+import { readDocument, readersWith } from "@r_masseater/injection-bisect";
 import { Effect, Option, Schema } from "effect";
 
 import { ReadAskSchema } from "./read-message.ts";
@@ -7,7 +7,7 @@ import type { ReadAsk, ReadReply } from "./read-message.ts";
 const askOf = Schema.decodeUnknownOption(ReadAskSchema);
 
 const replied = (ask: ReadAsk): Effect.Effect<ReadReply> =>
-  readDocument({ bytes: ask.bytes, name: ask.name, readers: DEFAULT_READERS }).pipe(
+  readDocument({ bytes: ask.bytes, name: ask.name, readers: readersWith({}) }).pipe(
     Effect.match({
       onFailure: ({ reason }): ReadReply => ({ read: false, reason }),
       onSuccess: ({ text, format, unreadable = [] }): ReadReply => ({

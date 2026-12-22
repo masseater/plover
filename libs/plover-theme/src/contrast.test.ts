@@ -55,7 +55,7 @@ describe("contrastProblems", () => {
   });
 
   it("passes the default theme", () => {
-    expect(contrastProblems(defaultTheme)).toStrictEqual([]);
+    expect(contrastProblems(defaultTheme())).toStrictEqual([]);
   });
 
   it("names a pair of text below 4.5:1 with its ratio", () => {

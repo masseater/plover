@@ -4,11 +4,13 @@ import type { UserConfig } from "vite-plus";
 type Tasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
 
 /** @hime5 cloudflare-site.run-tasks.alchemy-tasks */
-export const alchemyTasks = {
+const ALCHEMY_TASKS = {
   dev: { command: "alchemy dev", cache: false },
   deploy: { command: "alchemy deploy", cache: false },
   destroy: { command: "alchemy destroy", cache: false },
 } satisfies Tasks;
+
+export const alchemyTasks = (): typeof ALCHEMY_TASKS => ALCHEMY_TASKS;
 
 /** @hime5 cloudflare-site.run-tasks.stage */
 export type Stage = "prod" | "production";
@@ -25,13 +27,15 @@ export const deployTo = (
 });
 
 /** @hime5 cloudflare-site.run-tasks.d1-tasks */
-export const d1Tasks = {
+const D1_TASKS = {
   "db:generate": "drizzle-kit generate",
   "db:check": [
     "drizzle-kit check",
     `drizzle-kit generate --explain --output json | grep -q '"status":"no_changes"'`,
   ],
 } satisfies Tasks;
+
+export const d1Tasks = (): typeof D1_TASKS => D1_TASKS;
 
 /** @hime5 cloudflare-site.run-tasks.unauthenticated */
 const UNAUTHENTICATED = 401;

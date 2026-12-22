@@ -21,7 +21,8 @@ type OptionsOf<Made> = Made extends (key: unknown, options: infer Options) => un
   ? Options & Guarded
   : never;
 
-function Service<Self>(): <
+/** @stability experimental */
+export function queryService<Self>(): <
   const Args extends
     | EffectQuery.Service.NoServices
     | Readonly<Record<string, EffectQuery.Service.NoServices>> = NoArgs,
@@ -50,11 +51,12 @@ function Service<Self>(): <
       | undefined;
   } & ItemsBound<Success>,
 ) => EffectQuery.Service<Self, string, EffectQuery.Service.ArgsSchema<Args>, Success, Error>;
-function Service<Self>(): (...given: readonly never[]) => unknown {
-  return guarded(keyed("Query.Service", EffectQuery.Service<Self>()));
+export function queryService<Self>(): (...given: readonly never[]) => unknown {
+  return guarded(keyed("queryService", EffectQuery.Service<Self>()));
 }
 
-function InfiniteService<Self>(): <
+/** @stability experimental */
+export function infiniteQueryService<Self>(): <
   const Args extends
     | EffectQuery.Service.NoServices
     | Readonly<Record<string, EffectQuery.Service.NoServices>> = NoArgs,
@@ -98,14 +100,15 @@ function InfiniteService<Self>(): <
   CursorSchema,
   Error
 >;
-function InfiniteService<Self>(): (...given: readonly never[]) => unknown {
-  const made = keyed("Query.InfiniteService", EffectQuery.InfiniteService<Self>());
+export function infiniteQueryService<Self>(): (...given: readonly never[]) => unknown {
+  const made = keyed("infiniteQueryService", EffectQuery.InfiniteService<Self>());
   return guarded((key: unknown, options: OptionsOf<typeof made>): unknown =>
     rememberCursor(made(key, options), options.cursor),
   );
 }
 
-function StreamService<Self>(): <
+/** @stability experimental */
+export function streamQueryService<Self>(): <
   const Args extends
     | EffectQuery.Service.NoServices
     | Readonly<Record<string, EffectQuery.Service.NoServices>> = NoArgs,
@@ -126,12 +129,6 @@ function StreamService<Self>(): <
   readonly refetchInterval?: never;
   readonly persist?: never;
 }) => EffectQuery.StreamService<Self, string, EffectQuery.Service.ArgsSchema<Args>, Success, Error>;
-function StreamService<Self>(): (...given: readonly never[]) => unknown {
-  return guarded(keyed("Query.StreamService", EffectQuery.StreamService<Self>()));
+export function streamQueryService<Self>(): (...given: readonly never[]) => unknown {
+  return guarded(keyed("streamQueryService", EffectQuery.StreamService<Self>()));
 }
-
-/**
- * @hime5 plover.query.query
- * @stability experimental
- */
-export const Query = { Service, InfiniteService, StreamService } as const;

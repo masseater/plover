@@ -1,10 +1,11 @@
 import { siteOgImage } from "@r_masseater/og-card/vite";
-import type { SiteOgImage } from "@r_masseater/og-card/vite";
 import { plover } from "@r_masseater/plover/vite";
 import type { PluginOption, UserConfig } from "vite-plus";
 
 import { portfolio } from "#/describe-portfolio/index.ts";
 import { alchemyTasks, deployCheckedBy, servesPage } from "#/run-owner-site/index.ts";
+
+type SiteOgImage = Parameters<typeof siteOgImage>[0];
 
 /** @hime5 cloudflare-site.path-site-config.og-title */
 const OG_TITLE = 'property="og:title"';
@@ -18,7 +19,7 @@ const PAPER_CARD = {
 } as const;
 
 /** @hime5 cloudflare-site.path-site-config.config */
-export type PathSiteConfig = Readonly<{
+type PathSiteConfig = Readonly<{
   basePath: string;
   card: Pick<SiteOgImage, "name" | "description" | "face"> &
     Partial<Pick<SiteOgImage, "paper" | "ink" | "subtle" | "ornament">>;
@@ -29,10 +30,10 @@ export const pathSiteConfig = ({ basePath, card, plugins = [] }: PathSiteConfig)
   base: `${basePath}/`,
   run: {
     tasks: {
-      ...alchemyTasks,
+      ...alchemyTasks(),
       "deploy:production": deployCheckedBy({
         stage: "production",
-        checks: [servesPage({ url: `${portfolio.url}${basePath}/`, marker: OG_TITLE })],
+        checks: [servesPage({ url: `${portfolio().url}${basePath}/`, marker: OG_TITLE })],
       }),
     },
   },
@@ -40,6 +41,6 @@ export const pathSiteConfig = ({ basePath, card, plugins = [] }: PathSiteConfig)
   plugins: [
     plover(),
     ...plugins,
-    siteOgImage({ ...PAPER_CARD, ...card, host: `${new URL(portfolio.url).host}${basePath}` }),
+    siteOgImage({ ...PAPER_CARD, ...card, host: `${new URL(portfolio().url).host}${basePath}` }),
   ],
 });

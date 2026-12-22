@@ -11,8 +11,8 @@ import type {
   Site,
   Visibility,
 } from "@r_masseater/plover-model/model/index.ts";
-import { backgroundOf } from "@r_masseater/plover-theme";
-import type { Theme } from "@r_masseater/plover-theme";
+import { backgroundOf } from "@r_masseater/plover-theme/index.ts";
+import type { Theme } from "@r_masseater/plover-theme/index.ts";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { Head } from "effect/ui";
 import type { View } from "effect/ui";

@@ -5,23 +5,6 @@ export {
   oklch,
   palettesFromSeed,
   themeFromSeed,
-} from "@r_masseater/plover-theme";
+} from "@r_masseater/plover-theme/index.ts";
 /** @stability experimental */
-export type {
-  ColorScheme,
-  Density,
-  HeadingWeight,
-  FontName,
-  Fonts,
-  Mode,
-  Modes,
-  OklchColor,
-  Radius,
-  Seed,
-  SemanticPalette,
-  Theme,
-  ThemeSpec,
-  TonePair,
-} from "@r_masseater/plover-theme";
-/** @stability experimental */
-export { themeVariables } from "@r_masseater/plover-theme";
+export { themeVariables } from "@r_masseater/plover-theme/index.ts";

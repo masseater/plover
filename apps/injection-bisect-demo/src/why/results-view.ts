@@ -9,7 +9,6 @@ import {
   TableRow,
   TableRowHead,
 } from "@r_masseater/plover/ui";
-import type { HtmlElement } from "@r_masseater/plover/ui";
 import { Array as Arr, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
@@ -19,13 +18,13 @@ import { rows } from "#/why/results.ts";
 /** @hime5 injection-bisect-demo.results.heading-id */
 const HEADING_ID = "why-results";
 
-const head = <Msg>(html: Html.H<Msg>): HtmlElement<Msg, "thead"> => {
+const head = <Msg>(html: Html.H<Msg>): ReturnType<Html.H<Msg>["thead"]["attr"]> => {
   const ours = TableHead(html).children(messages.text("whyOurs", { product: TITLE }));
   const direct = TableHead(html).children(messages.text("whyDirect"));
   return TableHeader(html).children(TableRow(html).children(TableCell(html), ours, direct));
 };
 
-const body = <Msg>(html: Html.H<Msg>): HtmlElement<Msg, "tbody"> =>
+const body = <Msg>(html: Html.H<Msg>): ReturnType<Html.H<Msg>["tbody"]["attr"]> =>
   TableBody(html).children(
     pipe(
       rows(),
@@ -42,7 +41,7 @@ const body = <Msg>(html: Html.H<Msg>): HtmlElement<Msg, "tbody"> =>
   );
 
 /** @stability experimental */
-export const Results = <Msg>(html: Html.H<Msg>): HtmlElement<Msg, "section"> =>
+export const Results = <Msg>(html: Html.H<Msg>): ReturnType<Html.H<Msg>["section"]["attr"]> =>
   Stack(html.section, { gap: "md" }).children(
     Heading(html, { level: 2 }).id(HEADING_ID).children(messages.text("whyResults")),
     Table(html, { labelledBy: HEADING_ID, children: [head(html), body(html)] }),

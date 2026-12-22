@@ -88,22 +88,24 @@ const counted =
     variants: Variants,
   ): Counted<On, Variants, Kind> => ({ _tag: "Counted", kind, on, variants });
 
-/**
- * @hime5 plover.message.msg
- * @stability experimental
- */
-export const msg = {
-  text: <const Template extends string>(template: Template): Template => template,
-  plural: counted("cardinal"),
-  ordinal: counted("ordinal"),
-  select: <
-    const On extends string,
-    const Variants extends Readonly<Record<string, string>> & { readonly other: string },
-  >(
-    on: On,
-    variants: Variants,
-  ): Chosen<On, Variants> => ({ _tag: "Chosen", on, variants }),
-};
+/** @stability experimental */
+export const textMessage = <const Template extends string>(template: Template): Template =>
+  template;
+
+/** @stability experimental */
+export const pluralMessage = counted("cardinal");
+
+/** @stability experimental */
+export const ordinalMessage = counted("ordinal");
+
+/** @stability experimental */
+export const selectMessage = <
+  const On extends string,
+  const Variants extends Readonly<Record<string, string>> & { readonly other: string },
+>(
+  on: On,
+  variants: Variants,
+): Chosen<On, Variants> => ({ _tag: "Chosen", on, variants });
 
 /** @hime5 plover.message.open */
 const OPEN = "{$";

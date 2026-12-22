@@ -57,3 +57,15 @@ export const ploverDeletionReceipts = sqliteTable("plover_deletion_receipts", {
   requestedAt: integer("requested_at").notNull(),
   erasedAt: integer("erased_at").notNull(),
 });
+
+/** @hime5 plover.drizzle-d1.tables */
+const TABLES = {
+  ploverAuditLog,
+  ploverDeletionReceipts,
+  ploverErasures,
+  ploverFlowSteps,
+  ploverOutbox,
+};
+
+/** @stability experimental */
+export const ploverTables = (): typeof TABLES => TABLES;

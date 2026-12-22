@@ -37,6 +37,9 @@ export interface ClientPlace {
   readonly base: string;
 }
 
+/** @hime5 cloudflare-logs.issues.versions.unresolved */
+export type Unresolved = "no-map" | "expired" | "no-position" | "forbidden";
+
 /** @hime5 cloudflare-logs.issues.versions.version-source */
 export type VersionSource =
   | {
@@ -46,7 +49,7 @@ export type VersionSource =
       readonly client: Option.Option<ClientPlace>;
     }
   | {
-      readonly status: "expired" | "forbidden";
+      readonly status: Extract<Unresolved, "expired" | "forbidden">;
       readonly client: Option.Option<ClientPlace>;
     };
 

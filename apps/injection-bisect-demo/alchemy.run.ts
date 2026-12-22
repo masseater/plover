@@ -8,7 +8,7 @@ import { BASE_PATH } from "./src/config/index.ts";
 
 export default Stack(
   APP_NAME,
-  tracedStackProps,
+  tracedStackProps(),
   Effect.gen(function* stack() {
     const { url } = yield* ploverPathSite(BASE_PATH);
     yield* requireAppPrefix;

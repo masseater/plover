@@ -1,10 +1,12 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import type { Mode } from "@r_masseater/plover/theme";
+import type { palettesFromSeed } from "@r_masseater/plover/theme";
 import { Effect } from "effect";
 import type { Browser } from "playwright-core";
 import { expect, test } from "vite-plus/test";
 
 import { theme } from "./theme.ts";
+
+type Mode = keyof ReturnType<typeof palettesFromSeed>;
 
 const { built, withMiniflare, withBrowser } = ploverTodo;
 

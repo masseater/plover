@@ -1,7 +1,7 @@
 export {
-  JAPAN_BUCKET_HINT,
-  JAPAN_DATABASE_HINT,
-  JAPAN_GENERATION,
-  JAPAN_OBJECT,
-  JAPAN_PLACEMENT,
+  japanBucketHint,
+  japanDatabaseHint,
+  japanGeneration,
+  japanObject,
+  japanPlacement,
 } from "./japan.ts";

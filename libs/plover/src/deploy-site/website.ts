@@ -114,7 +114,7 @@ export function website(
       ...props,
       tags: [WEBSITE_TAG],
       env: mergedEnv,
-      compatibility: { date: compatibility.date, flags: [...compatibility.flags] },
+      compatibility: { date: compatibility().date, flags: [...compatibility().flags] },
       limits: { ...limits, cpuMs: limits.cpuMs },
       logpush: true,
       observability: TRACED,

@@ -30,7 +30,9 @@ export const messages = defineMessages({
   },
 });
 `,
-  "src/theme.ts": `export { defaultTheme as theme } from "@r_masseater/plover/theme";
+  "src/theme.ts": `import { defaultTheme } from "@r_masseater/plover/theme";
+
+export const theme = defaultTheme();
 `,
   "src/home-page.ts": `import { plain } from "@r_masseater/plover";
 import { Heading, Main } from "@r_masseater/plover/ui";

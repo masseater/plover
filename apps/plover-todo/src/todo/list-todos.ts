@@ -1,4 +1,4 @@
-import { Access, Query } from "@r_masseater/plover";
+import { ownerAccess, queryService } from "@r_masseater/plover";
 import { Schema } from "effect";
 
 /**
@@ -11,8 +11,8 @@ export const TODOS = "todos";
 const MOST_TODOS = 200;
 
 /** @stability experimental */
-export class ListTodos extends Query.Service<ListTodos>()({
-  access: Access.owner,
+export class ListTodos extends queryService<ListTodos>()({
+  access: ownerAccess(),
   success: Schema.Array(Schema.String),
   maxItems: MOST_TODOS,
   staleTime: 0,

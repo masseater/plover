@@ -36,6 +36,8 @@ const OBSERVABILITY_PERMISSION_GROUPS: PermissionGroupName[] = [
 /** @hime5 cloudflare-site.agent-credentials.mcp-portal-stack */
 export const MCP_PORTAL_STACK = { stack: "mcp-portal", stage: "prod" } as const;
 
+export const mcpPortalStack = (): typeof MCP_PORTAL_STACK => MCP_PORTAL_STACK;
+
 const issued = (secret: Redacted.Redacted | undefined): Effect.Effect<Redacted.Redacted> =>
   Effect.fromOption(Option.fromNullishOr(secret)).pipe(Effect.orDie);
 

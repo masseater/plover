@@ -1,10 +1,11 @@
 import { Notifier, notifierLayer, transactionalNotice } from "@r_masseater/plover/compliance";
-import type { TransactionalNotice } from "@r_masseater/plover/compliance";
 import { Effect, Metric } from "effect";
 
 import { AddTodo, ClearTodos, ListTodos, RemoveTodo, TodoMessage } from "#/todo/index.ts";
 
 import { TodoStore } from "./todo-store.ts";
+
+type TransactionalNotice = ReturnType<typeof transactionalNotice>;
 
 /**
  * @hime5 plover-todo.todos.server.list-todos-live

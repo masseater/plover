@@ -2,12 +2,13 @@ import { reportsPath, speculationRulesPath } from "@r_masseater/plover-model/con
 import type { AnyApp } from "@r_masseater/plover-model/model/index.ts";
 import { POLICY_NAME } from "@r_masseater/plover-render/trusted-types.ts";
 import { serverPageHeaders } from "@r_masseater/workers-otel/security-headers";
-import type { PageSources } from "@r_masseater/workers-otel/security-headers";
 import { isHtml, securityHeadersFor } from "@r_masseater/workers-otel/security-headers/http";
 import { Array as Arr, Effect, Layer, Option, Record as Rec, pipe } from "effect";
 import { HttpEffect, HttpRouter, HttpServerResponse } from "effect/http";
 
 import { base } from "#/remotes/index.ts";
+
+type PageSources = Parameters<typeof serverPageHeaders>[0];
 
 /** @internal */
 export type Declared = Pick<AnyApp, "csp" | "published">;

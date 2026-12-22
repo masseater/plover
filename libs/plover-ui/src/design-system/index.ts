@@ -116,7 +116,7 @@ export { CommandForm } from "./command-form.ts";
 /** @stability experimental */
 export { ConfirmDialog } from "./confirm.ts";
 /** @stability experimental */
-export { UndoEvents, UndoNotice } from "./undo.ts";
+export { UndoEvents, UndoNotice, undoEvents } from "./undo.ts";
 /** @stability experimental */
 export { Field, HiddenInput, Input, NativeSelect, TextArea } from "./field.ts";
 /** @stability experimental */
@@ -188,6 +188,7 @@ export {
   DiagramGroup,
   DiagramNode,
   DiagramStates,
+  diagramStates,
 } from "./diagram.ts";
 /** @stability experimental */
 export type { DiagramBox, DiagramState } from "./diagram.ts";

@@ -1,13 +1,13 @@
-import { Access, Command, Confirmation } from "@r_masseater/plover";
+import { ownerAccess, commandService, confirmationSchema } from "@r_masseater/plover";
 
 import { ListTodos } from "./list-todos.ts";
 import { TodoMessage } from "./todo-message.ts";
 
 /** @stability experimental */
-export class ClearTodos extends Command.Service<ClearTodos>()({
-  access: Access.owner,
+export class ClearTodos extends commandService<ClearTodos>()({
+  access: ownerAccess(),
   impact: "destructive",
-  args: { confirmation: Confirmation },
+  args: { confirmation: confirmationSchema() },
   success: TodoMessage,
   invalidates: () => [ListTodos],
 }) {}

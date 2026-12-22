@@ -3,7 +3,6 @@ import { pathToFileURL } from "node:url";
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
 import { finished } from "@r_masseater/node-repo/process";
-import type { CommandFailed } from "@r_masseater/node-repo/process";
 import {
   Boolean as Bool,
   Config,
@@ -22,6 +21,8 @@ import { ownerSiteRun } from "./owner-site-run.ts";
 import { alchemyTasks, checkedBy, deployTo, rejectsUnauthenticated } from "./run-tasks.ts";
 import { LOST_DEPLOY_FAILURE, REFERENCE, UNCHECKED_DEPLOY } from "./skill-tasks.test.fixture.ts";
 import type { Solution } from "./skill-tasks.test.fixture.ts";
+
+type CommandFailed = Effect.Error<ReturnType<typeof finished>>;
 
 /** @hime5 cloudflare-site.skill-tasks.test.mcp-url */
 const MCP_URL = "https://notes.example.com/mcp";
@@ -83,12 +84,12 @@ class GradeError extends taggedError<GradeError, { readonly brand: unique symbol
 const failed = (message: string): GradeError => GradeError.make({ message });
 
 const deployWithoutCheck = (): Run => ({
-  tasks: { ...alchemyTasks, [DEPLOY_TASK]: deployTo("prod") },
+  tasks: { ...alchemyTasks(), [DEPLOY_TASK]: deployTo("prod") },
 });
 
 const checkAfterDeploy = (): Run => ({
   tasks: {
-    ...alchemyTasks,
+    ...alchemyTasks(),
     [DEPLOY_TASK]: {
       command: `${deployTo("prod").command}; ${checkedBy([rejectsUnauthenticated(MCP_URL)]).command}`,
       cache: false,

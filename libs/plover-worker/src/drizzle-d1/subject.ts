@@ -12,6 +12,9 @@ import type { D1Drizzle } from "./drizzle-d1.ts";
 export const AuthorizedSubject = Schema.String.pipe(Schema.brand("plover/Authorized"));
 
 /** @stability experimental */
+export const authorizedSubjectSchema = (): typeof AuthorizedSubject => AuthorizedSubject;
+
+/** @stability experimental */
 export type Authorized = typeof AuthorizedSubject.Type;
 
 /** @hime5 plover.drizzle-d1.owner-subject */
