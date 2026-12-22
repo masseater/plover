@@ -1,0 +1,107 @@
+import { Array as Arr, Boolean as Bool, MutableRef, Option, Schema, pipe } from "effect";
+
+import { ONE, TWO } from "#/numbers.ts";
+
+import { Point, placeAt } from "./area.ts";
+import { behavior } from "./behavior.ts";
+import { markedBy } from "./connect.ts";
+import { Phase, trackPull } from "./drag.ts";
+
+/** @hime5 dorvelin.behaviors.lasso-attribute */
+const ITEM = "data-lasso-item";
+
+type AnyPoint = typeof Point.Type;
+
+/**
+ * @hime5 dorvelin.behaviors.lasso
+ * @stability experimental
+ */
+export const Lasso = Schema.Struct({
+  phase: Phase,
+  points: Schema.Array(Point),
+  picked: Schema.Array(Schema.String),
+  adding: Schema.Boolean,
+});
+
+/** @stability experimental */
+export const insidePolygon = (points: readonly AnyPoint[], { x, y }: AnyPoint): boolean => {
+  const crossings = pipe(
+    points,
+    Arr.map((from, index) => {
+      const to = pipe(
+        Arr.get(points, (index + ONE) % Arr.length(points)),
+        Option.getOrElse(() => from),
+      );
+      const spans = from.y > y !== to.y > y;
+      return spans && x < ((to.x - from.x) * (y - from.y)) / (to.y - from.y) + from.x;
+    }),
+    Arr.filter(Boolean),
+  );
+  return Arr.length(crossings) % TWO === ONE;
+};
+
+const boxed = (from: AnyPoint, to: AnyPoint): readonly AnyPoint[] => [
+  from,
+  { x: to.x, y: from.y },
+  to,
+  { x: from.x, y: to.y },
+];
+
+const itemsUnder = (node: HTMLElement): readonly (readonly [string, AnyPoint])[] =>
+  pipe(
+    Arr.fromIterable(node.querySelectorAll(`[${ITEM}]`)),
+    Arr.map((item) => {
+      const rect = item.getBoundingClientRect();
+      const middle = { x: rect.left + rect.width / TWO, y: rect.top + rect.height / TWO };
+      return [item.getAttribute(ITEM) ?? "", placeAt(node, middle)] as const;
+    }),
+  );
+
+const pickedBy = (node: HTMLElement, points: readonly AnyPoint[]): readonly string[] =>
+  pipe(
+    itemsUnder(node),
+    Arr.filter(([, middle]) => insidePolygon(points, middle)),
+    Arr.map(([value]) => value),
+  );
+
+/** @stability experimental */
+export const TrackLasso = behavior<typeof Lasso.Type>()(
+  "DorvelinTrackLasso",
+  { shape: Schema.optional(Schema.Literals(["box", "free"])) },
+  ({ node, signal, latest, tell }) => {
+    node.style.touchAction = "none";
+    const path = MutableRef.make<readonly AnyPoint[]>([]);
+    trackPull(node, {
+      signal,
+      accepts: ({ target }) => Option.isNone(markedBy(target, ITEM)),
+      pulled: ({ phase, dx, dy, x, y, event }) => {
+        const now = placeAt(node, { x, y });
+        const from = { x: now.x - dx, y: now.y - dy };
+        if (phase === "start") {
+          MutableRef.set(path, [from]);
+        }
+        MutableRef.update(path, Arr.append(now));
+        const points = Bool.match(latest().shape === "free", {
+          onTrue: () => MutableRef.get(path),
+          onFalse: () => boxed(from, now),
+        });
+        const adding = event instanceof PointerEvent && event.shiftKey;
+        tell({ phase, points, picked: pickedBy(node, points), adding });
+      },
+    });
+    node.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key === "a" && (event.ctrlKey || event.metaKey)) {
+          event.preventDefault();
+          const picked = pipe(
+            itemsUnder(node),
+            Arr.map(([value]) => value),
+          );
+          tell({ phase: "end", points: [], picked, adding: false });
+        }
+      },
+      { signal },
+    );
+  },
+);

@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect";
+import { Array as Arr, Option, Schema, pipe } from "effect";
 
 import { sets } from "#/describe-part/index.ts";
 import type { AgentDoor, AgentFace, PartAction } from "#/describe-part/index.ts";
@@ -25,6 +25,17 @@ export const popupDoor = (props: PopupState): readonly AgentDoor[] => {
     { label: "", open: { action: "set", value: true }, close: { action: "set", value: false } },
   ];
 };
+
+/** @internal */
+export const openDoor = ({ open }: PopupState): readonly AgentDoor[] =>
+  pipe(
+    popupDoor({ open }),
+    Arr.map(({ label }) => ({
+      label,
+      open: { action: "open", value: true },
+      close: { action: "open", value: false },
+    })),
+  );
 
 /**
  * @hime5 dorvelin.describe-choices.no-trigger

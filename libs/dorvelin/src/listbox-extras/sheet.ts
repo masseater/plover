@@ -1,42 +1,56 @@
-import { Array as Arr, Option, Predicate, Schema, pipe } from "effect";
-import type { Subscription } from "effect/ui";
-import { HtmlSubscription } from "effect/ui/html";
+import { Array as Arr, Effect, Schema, pipe } from "effect";
+import type { Scope } from "effect";
+import { Component, Mount } from "effect/ui";
 
 /**
- * @hime5 dorvelin.listbox-extras.show-sheet-fields
+ * @hime5 dorvelin.listbox-extras.sheet-fields
  * @internal
  */
 export const SheetFields = { sheet: Schema.optional(Schema.String) };
 
-/** @hime5 dorvelin.listbox-extras.show-sheet-style */
-const SHEET_STYLE = "position:fixed;inset:auto 0 0 0;width:auto;max-width:none;margin:0";
+/** @hime5 dorvelin.listbox-extras.never */
+const NEVER = "not all";
 
-/** @hime5 dorvelin.listbox-extras.show-sheet-styled */
-interface Styled<Self> {
-  readonly attrs: (attributes: {
-    readonly "data-sheet"?: string | undefined;
-    readonly style?: string | undefined;
-  }) => Self;
-}
+/** @hime5 dorvelin.listbox-extras.sheet-attribute */
+const SHEET = "data-sheet";
 
-/** @internal */
-export const asSheet = <Element extends Styled<Element>>(
-  element: Element,
-  sheet: boolean,
-): Element => {
-  if (!sheet) {
-    return element;
+/** @hime5 dorvelin.listbox-extras.sheet-rules */
+const RULES = `[${SHEET}]{position:fixed!important;inset:auto 0 0 0!important;width:auto!important;max-width:none!important;height:auto!important;max-height:85dvh!important;margin:0!important;transform:none;overflow:auto}`;
+
+/** @hime5 dorvelin.listbox-extras.ruled */
+const RULED = new WeakSet<Document>();
+
+const ruled = (document: Document): void => {
+  if (RULED.has(document)) {
+    return;
   }
-  return element.attrs({ "data-sheet": "", style: SHEET_STYLE });
+  RULED.add(document);
+  const rules = new CSSStyleSheet();
+  rules.insertRule(RULES);
+  document.adoptedStyleSheets = Arr.append(document.adoptedStyleSheets, rules);
 };
 
-/** @internal */
-export const sheetChanges = <Msg>(
-  query: string | undefined,
-  matched: (matches: boolean) => Msg,
-): readonly Subscription.Subscription<Msg>[] =>
-  pipe(
-    Option.liftPredicate(query, Predicate.isNotUndefined),
-    Option.map((media) => HtmlSubscription.onMediaQuery(media, matched)),
-    Option.match({ onNone: () => Arr.empty(), onSome: Arr.of }),
-  );
+/** @stability experimental */
+export const SheetBelow = Mount.make(
+  "DorvelinSheetBelow",
+  { args: SheetFields },
+  (node: Element, { sheet = NEVER }): Effect.Effect<Component.Noop, never, Scope.Scope> =>
+    pipe(
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          const media = matchMedia(sheet);
+          const show = (): void => {
+            node.toggleAttribute(SHEET, media.matches);
+          };
+          ruled(node.ownerDocument);
+          show();
+          media.addEventListener("change", show);
+          return () => {
+            media.removeEventListener("change", show);
+          };
+        }),
+        (stop) => Effect.sync(stop),
+      ),
+      Effect.as(Component.noop),
+    ),
+);

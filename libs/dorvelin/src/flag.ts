@@ -1,5 +1,8 @@
-import { Option, pipe } from "effect";
+import { Boolean as Bool, Option, pipe } from "effect";
 import { View } from "effect/ui";
+
+/** @internal */
+export const stateless = (): null => pipe(Option.none<null>(), Option.getOrNull);
 
 /** @internal */
 export const flag = (shown: boolean | undefined): "" | undefined =>
@@ -18,6 +21,13 @@ export const said = (shown: boolean | undefined): "true" | undefined =>
     Option.map(() => "true" as const),
     Option.getOrUndefined,
   );
+
+/** @internal */
+export const truth = (holds: boolean): "true" | "false" =>
+  Bool.match(holds, {
+    onFalse: () => "false" as const,
+    onTrue: () => "true" as const,
+  });
 
 /** @internal */
 export const only = <Value>(shown: boolean, value: Value): Value | undefined =>

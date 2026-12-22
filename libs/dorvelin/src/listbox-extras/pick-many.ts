@@ -1,7 +1,9 @@
-import { Array as Arr, Option, Predicate, pipe } from "effect";
+import { Array as Arr, Option, Predicate, Result, pipe } from "effect";
+
+import { choicesIn } from "#/describe-choices/index.ts";
 
 /** @hime5 dorvelin.listbox-extras.pick-many-item */
-interface Item {
+export interface Item {
   readonly value: string;
   readonly label?: string | undefined;
   readonly disabled?: boolean | undefined;
@@ -40,20 +42,21 @@ const limited = (values: readonly string[], limit: number | undefined): readonly
   });
 
 /** @hime5 dorvelin.listbox-extras.pick-many-pool */
-interface Pool {
+export interface Pool {
   readonly items: readonly Item[];
-  readonly chosen: readonly string[];
-  readonly limit?: number | undefined;
+  readonly value?: string | readonly string[] | null | undefined;
+  readonly multiple?: boolean | undefined;
+  readonly max?: number | undefined;
 }
 
 /** @internal */
-export const allState = ({ items, chosen, limit }: Pool): "all" | "some" | "none" => {
+export const allState = ({ items, value, max }: Pool): "all" | "some" | "none" => {
   const enabled = enabledIn(items);
-  const held = pipe(chosen, Arr.intersection(enabled));
+  const held = pipe(valuesIn(value), Arr.intersection(enabled));
   if (Arr.isReadonlyArrayEmpty(held)) {
     return "none";
   }
-  if (Arr.length(held) === Arr.length(limited(enabled, limit))) {
+  if (Arr.length(held) === Arr.length(limited(enabled, max))) {
     return "all";
   }
   return "some";
@@ -63,17 +66,17 @@ export const allState = ({ items, chosen, limit }: Pool): "all" | "some" | "none
 export const pickedFrom = (pool: Pool, picked: readonly string[]): readonly string[] => {
   const enabled = enabledIn(pool.items);
   if (!Arr.contains(picked, SELECT_ALL)) {
-    return limited(picked, pool.limit);
+    return limited(picked, pool.max);
   }
   if (allState(pool) === "all") {
-    return pipe(pool.chosen, Arr.difference(enabled));
+    return pipe(valuesIn(pool.value), Arr.difference(enabled));
   }
-  return limited(pipe(pool.chosen, Arr.union(enabled)), pool.limit);
+  return limited(pipe(valuesIn(pool.value), Arr.union(enabled)), pool.max);
 };
 
 /** @internal */
-export const isFull = ({ chosen, limit }: Omit<Pool, "items">): boolean =>
-  Predicate.isNotUndefined(limit) && Arr.length(chosen) >= limit;
+export const isFull = ({ value, max }: Omit<Pool, "items">): boolean =>
+  Predicate.isNotUndefined(max) && Arr.length(valuesIn(value)) >= max;
 
 const closed = <Listed extends Item>(item: Listed): Listed & Readonly<{ disabled: true }> => ({
   ...item,
@@ -91,10 +94,55 @@ export const withinLimit = <Listed extends Item>(
   return pipe(
     items,
     Arr.map((item) => {
-      if (Arr.contains(pool.chosen, item.value)) {
+      if (Arr.contains(valuesIn(pool.value), item.value)) {
         return item;
       }
       return closed(item);
     }),
   );
+};
+
+/** @internal */
+export const selectAllItem = (
+  props: Readonly<{ selectAll?: string | undefined; multiple?: boolean | undefined }>,
+): readonly Readonly<{ value: string; label: string }>[] =>
+  pipe(
+    Option.fromUndefinedOr(props.selectAll),
+    Option.filter(() => props.multiple === true),
+    Option.map((label) => ({ value: SELECT_ALL, label })),
+    Option.toArray,
+  );
+
+/** @internal */
+export const allMarks = (
+  pool: Pool,
+  value: string,
+): { readonly "aria-selected"?: "true" | "false"; readonly "data-indeterminate"?: "" } => {
+  const state = allState(pool);
+  if (value !== SELECT_ALL || state === "none") {
+    return {};
+  }
+  if (state === "all") {
+    return { "aria-selected": "true" };
+  }
+  return { "aria-selected": "false", "data-indeterminate": "" };
+};
+
+const whole = (pool: Pool, picked: readonly string[]): readonly string[] | string | null => {
+  if (pool.multiple === true) {
+    return picked;
+  }
+  return pipe(Arr.head(picked), Option.getOrNull);
+};
+
+/** @internal */
+export const chosenIn = (
+  pool: Pool,
+  value: string | readonly string[],
+): Result.Result<string | readonly string[] | null, string> => {
+  const values = valuesIn(value);
+  if (Arr.length(limited(values, pool.max)) < Arr.length(values)) {
+    return Result.fail(`at most ${pool.max} values can be picked`);
+  }
+  return choicesIn(pool.items, values, (picked) => whole(pool, picked));
 };

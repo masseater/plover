@@ -1,0 +1,63 @@
+import { Schema } from "effect";
+
+import { held } from "#/motion/index.ts";
+import { HUNDRED, ONE, ZERO } from "#/numbers.ts";
+
+import { behavior } from "./behavior.ts";
+import { Phase, onArrows, trackPull } from "./drag.ts";
+import type { Pull } from "./drag.ts";
+
+/**
+ * @hime5 dorvelin.behaviors.point
+ * @stability experimental
+ */
+export const Point = Schema.Struct({ x: Schema.Finite, y: Schema.Finite });
+
+/**
+ * @hime5 dorvelin.behaviors.area-point
+ * @stability experimental
+ */
+export const AreaPoint = Schema.Struct({ ...Point.fields, phase: Phase });
+
+type AnyPoint = typeof Point.Type;
+
+const unit = (value: number): number => held(value, ZERO, ONE);
+
+/** @internal */
+export const fractionAt = (node: Element, { x, y }: AnyPoint): AnyPoint => {
+  const rect = node.getBoundingClientRect();
+  return { x: unit((x - rect.left) / rect.width), y: unit((y - rect.top) / rect.height) };
+};
+
+/** @internal */
+export const placeAt = (node: Element, { x, y }: AnyPoint): AnyPoint => {
+  const rect = node.getBoundingClientRect();
+  return { x: x - rect.left, y: y - rect.top };
+};
+
+/** @stability experimental */
+export const TrackArea = behavior<typeof AreaPoint.Type>()(
+  "DorvelinTrackArea",
+  {
+    x: Schema.Finite,
+    y: Schema.Finite,
+    step: Schema.optional(Schema.Finite),
+    disabled: Schema.optional(Schema.Boolean),
+  },
+  ({ node, signal, latest, tell }) => {
+    node.style.touchAction = "none";
+    const pulled = (pull: Pull): void => {
+      tell({ ...fractionAt(node, pull), phase: pull.phase });
+    };
+    trackPull(node, { signal, slack: ZERO, accepts: () => latest().disabled !== true, pulled });
+    const step = (): number => latest().step ?? ONE / HUNDRED;
+    onArrows(node, { signal, step }, ({ dx, dy }) => {
+      const { x, y, disabled } = latest();
+      if (disabled === true) {
+        return false;
+      }
+      tell({ x: unit(x + dx), y: unit(y + dy), phase: "end" });
+      return true;
+    });
+  },
+);

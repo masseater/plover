@@ -1,3 +1,14 @@
-export { LOADING_OPTION, MoreEvents, MoreFields, NearEnd } from "./load-more.ts";
-export { SELECT_ALL, allState, isFull, pickedFrom, valuesIn, withinLimit } from "./pick-many.ts";
-export { SheetFields, asSheet, sheetChanges } from "./sheet.ts";
+export { LoadMore, LoadMoreEvents, LoadMoreProps } from "./load-more.ts";
+export {
+  SELECT_ALL,
+  allMarks,
+  allState,
+  chosenIn,
+  isFull,
+  pickedFrom,
+  selectAllItem,
+  valuesIn,
+  withinLimit,
+} from "./pick-many.ts";
+export type { Pool } from "./pick-many.ts";
+export { SheetBelow, SheetFields } from "./sheet.ts";

@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Predicate, Result, Schema, pipe } from "effect";
+import { Option, Predicate, Result, Schema, pipe } from "effect";
 import {
   DateField as KitDateField,
   DateFieldEvents as KitDateFieldEvents,
@@ -7,23 +7,13 @@ import {
   Form as KitForm,
   NumberField as KitNumberField,
   NumberFieldEvents as KitNumberFieldEvents,
-  RangeCalendar as KitRangeCalendar,
-  RangeCalendarEvents as KitRangeCalendarEvents,
   TimeField as KitTimeField,
   TimeFieldEvents as KitTimeFieldEvents,
   TimeFieldProps as KitTimeFieldProps,
 } from "effect/ui/kit";
 
-import {
-  DayText,
-  dayOf,
-  dayOrNull,
-  dayText,
-  locksOf,
-  opens,
-  popupDoor,
-} from "#/describe-choices/index.ts";
-import { describePart, performs, sets, takes } from "#/describe-part/index.ts";
+import { DayText, dayOrNull, dayText, locksOf, opens, openDoor } from "#/describe-choices/index.ts";
+import { describePart, performs, sets } from "#/describe-part/index.ts";
 
 /** @stability experimental */
 export const NumberField = describePart(KitNumberField, {
@@ -86,15 +76,7 @@ export const DatePicker = describePart(KitDatePicker, {
       () => KitDatePickerEvents.RequestedClose({ reason: "escape-key" }),
     ),
   },
-  doors: ({ open }) =>
-    pipe(
-      popupDoor({ open }),
-      Arr.map(({ label }) => ({
-        label,
-        open: { action: "open", value: true },
-        close: { action: "open", value: false },
-      })),
-    ),
+  doors: openDoor,
 });
 
 /** @stability experimental */
@@ -107,38 +89,6 @@ export const TimeField = describePart(KitTimeField, {
       "Set the time, or null to empty it.",
       KitTimeFieldProps.fields.value,
       (_props, time) => KitTimeFieldEvents.Committed({ time }),
-    ),
-  },
-});
-
-/** @stability experimental */
-export const RangeCalendar = describePart(KitRangeCalendar, {
-  kind: "range-calendar",
-  anchors: ["root"],
-  face: (props) => ({
-    value: pipe(
-      Option.fromNullOr(props.value),
-      Option.map(({ start, end }) => ({ start: dayText(start), end: dayText(end) })),
-      Option.getOrNull,
-    ),
-    disabled: props.disabled,
-    readOnly: props.readOnly,
-  }),
-  actions: {
-    set: sets(
-      "Pick the first and the last day.",
-      Schema.Struct({ start: DayText, end: DayText }),
-      (_props, { start, end }) =>
-        pipe(
-          Result.all({ start: dayOf(start), end: dayOf(end) }),
-          Result.map((range) => KitRangeCalendarEvents.Picked(range)),
-        ),
-    ),
-    month: takes("Show the month of a date.", DayText, (_props, value) =>
-      pipe(
-        dayOf(value),
-        Result.map((month) => KitRangeCalendarEvents.RequestedMonth({ month })),
-      ),
     ),
   },
 });

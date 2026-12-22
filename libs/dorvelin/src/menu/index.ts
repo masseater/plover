@@ -10,8 +10,9 @@ import {
 
 import { NO_TRIGGER, choiceIn, openFace, opens, popupDoor } from "#/describe-choices/index.ts";
 import { describePart, takes } from "#/describe-part/index.ts";
-import { flag, said } from "#/flag.ts";
-import { SheetFields, asSheet, sheetChanges } from "#/listbox-extras/index.ts";
+import { flag, said, stateless } from "#/flag.ts";
+import type { Keyed, PickedItem } from "#/keyed-item.ts";
+import { SheetBelow, SheetFields } from "#/listbox-extras/index.ts";
 import { Shortcut, shortcutAttribute, shortcutText } from "#/shortcut/index.ts";
 
 /**
@@ -39,18 +40,9 @@ export const MenuProps = Schema.Struct({
 /** @hime5 dorvelin.menu.message */
 const MenuMessage = UiSchema.TaggedEnum({
   Asked: { event: KitMenuEvents },
-  MatchedSheet: { matches: Schema.Boolean },
 });
 
-/** @hime5 dorvelin.menu.keyed */
-type Keyed<Tag extends string> = View.PartTarget<Tag> & {
-  readonly key: (key: string) => View.PartTarget<Tag>;
-};
-
-/** @hime5 dorvelin.menu.item-options */
-interface ItemOptions<Element> {
-  readonly element: Element;
-  readonly value: string;
+interface ItemOptions<Element> extends PickedItem<Element> {
   readonly closeOnClick?: boolean | undefined;
 }
 
@@ -114,20 +106,15 @@ const kitItems = (items: readonly Item[]): readonly KitMenuItem[] =>
 const Headless = Html.component({
   name: "DorvelinMenu",
   props: MenuProps,
-  model: Schema.Struct({ sheet: Schema.Boolean }),
+  model: Schema.Null,
   message: MenuMessage,
   events: KitMenuEvents,
   restore: false,
 }).make({
-  init: () => ({ sheet: false }),
-  update: {
-    Asked: (step, { event }) => step.emit(event),
-    MatchedSheet: (step, { matches }) => step.evolve({ sheet: matches }),
-  },
-  subscriptions: ({ props }) =>
-    sheetChanges(props.sheet, (matches) => MenuMessage.MatchedSheet({ matches })),
-  parts: (part, { sheet }) => {
-    const { items, sheet: _query, ...props } = part.props;
+  init: stateless,
+  update: { Asked: (step, { event }) => step.emit(event) },
+  parts: (part) => {
+    const { items, sheet, ...props } = part.props;
     const marked = part.part("div", (element, value: string) =>
       element.attrs(itemAttributes(items, value)),
     );
@@ -142,13 +129,11 @@ const Headless = Html.component({
       onEmit: (event) => MenuMessage.Asked({ event }),
       parts: (menu) => ({
         ...menu,
-        sheet,
-        popup: part.part(menu.popup, (element) => asSheet(element, sheet)),
+        popup: part.part(menu.popup, (element) => element.onMount(SheetBelow({ sheet }))),
         item: View.wrapPart(
           marked,
-          <Element extends Keyed<"div">>(
-            options: ItemOptions<Element>,
-          ): ReturnType<Element["attr"]> => marked(menu.item(options), options.value),
+          <Element extends Keyed>(options: ItemOptions<Element>): ReturnType<Element["attr"]> =>
+            marked(menu.item(options), options.value),
         ),
         linkItem: View.wrapPart(
           linked,
@@ -158,15 +143,13 @@ const Headless = Html.component({
         ),
         checkboxItem: View.wrapPart(
           marked,
-          <Element extends Keyed<"div">>(
-            options: ItemOptions<Element>,
-          ): ReturnType<Element["attr"]> => marked(menu.checkboxItem(options), options.value),
+          <Element extends Keyed>(options: ItemOptions<Element>): ReturnType<Element["attr"]> =>
+            marked(menu.checkboxItem(options), options.value),
         ),
         radioItem: View.wrapPart(
           marked,
-          <Element extends Keyed<"div">>(
-            options: ItemOptions<Element>,
-          ): ReturnType<Element["attr"]> => marked(menu.radioItem(options), options.value),
+          <Element extends Keyed>(options: ItemOptions<Element>): ReturnType<Element["attr"]> =>
+            marked(menu.radioItem(options), options.value),
         ),
         shortcut: keys,
       }),

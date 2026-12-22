@@ -1,80 +1,74 @@
-import { Array as Arr, Effect, Queue, Schema, Stream, pipe } from "effect";
-import type { Scope } from "effect";
+import { Schema, pipe } from "effect";
 import { Mount, UiSchema } from "effect/ui";
+import { Html, HtmlMount } from "effect/ui/html";
 
-/** @hime5 dorvelin.listbox-extras.load-more-ahead */
-const AHEAD = "200px";
+import { describePart, does } from "#/describe-part/index.ts";
+import { flag, said, stateless } from "#/flag.ts";
+
+/** @hime5 dorvelin.listbox-extras.ahead */
+const AHEAD = { rootMargin: "200px" } as const;
 
 /**
- * @hime5 dorvelin.listbox-extras.load-more-fields
- * @internal
+ * @hime5 dorvelin.listbox-extras.load-more-props
+ * @stability experimental
  */
-export const MoreFields = {
-  more: Schema.optional(Schema.Boolean),
+export const LoadMoreProps = Schema.Struct({
+  count: Schema.Finite,
   loading: Schema.optional(Schema.Boolean),
-};
+});
 
 /**
  * @hime5 dorvelin.listbox-extras.load-more-events
  * @stability experimental
  */
-export const MoreEvents = UiSchema.TaggedEnum({ RequestedMore: {} });
+export const LoadMoreEvents = UiSchema.TaggedEnum({ RequestedMore: {} });
 
-const observing = (node: Element, reached: () => void): Effect.Effect<void, never, Scope.Scope> =>
-  pipe(
-    Effect.acquireRelease(
-      Effect.sync(() => {
-        const observer = new IntersectionObserver(
-          (entries) => {
-            if (
-              pipe(
-                entries,
-                Arr.some(({ isIntersecting }) => isIntersecting),
-              )
-            ) {
-              reached();
-            }
-          },
-          { rootMargin: AHEAD },
-        );
-        observer.observe(node);
-        return observer;
-      }),
-      (observer) =>
-        Effect.sync(() => {
-          observer.disconnect();
-        }),
-    ),
-    Effect.asVoid,
-  );
+/** @hime5 dorvelin.listbox-extras.load-more-message */
+const LoadMoreMessage = UiSchema.TaggedEnum({ Seen: { shown: Schema.Boolean } });
 
-/** @internal */
-export const NearEnd = Mount.makeStream(
-  "DorvelinNearEnd",
-  { args: { count: Schema.Finite, loading: Schema.Boolean } },
-  (node: Element, args, changes) =>
-    pipe(
-      Stream.concat(Stream.succeed(args), changes),
-      Stream.changes,
-      Stream.switchMap(({ loading }) => {
-        if (loading) {
-          return Stream.empty;
-        }
-        return Stream.callback<boolean>((queue) =>
-          observing(node, () => {
-            Queue.offerUnsafe(queue, true);
-          }),
-        );
-      }),
-    ),
-);
+/** @hime5 dorvelin.listbox-extras.load-more-headless */
+const Headless = Html.component({
+  name: "DorvelinLoadMore",
+  props: LoadMoreProps,
+  model: Schema.Null,
+  message: LoadMoreMessage,
+  events: LoadMoreEvents,
+  restore: false,
+}).make({
+  init: stateless,
+  update: {
+    Seen: (step, { shown }) => {
+      if (shown && step.props.loading !== true) {
+        return step.emit(LoadMoreEvents.RequestedMore());
+      }
+      return step.model;
+    },
+  },
+  parts: (part) => {
+    const { count, loading = false } = part.props;
+    const seen = pipe(
+      HtmlMount.OnScreen(AHEAD),
+      Mount.map((shown) => LoadMoreMessage.Seen({ shown })),
+    );
+    return {
+      loading,
+      end: part.part("div", (element) =>
+        element
+          .attrs({
+            "aria-busy": said(loading),
+            "data-loading": flag(loading),
+            "data-count": String(count),
+          })
+          .onMount(seen),
+      ),
+    };
+  },
+});
 
-/**
- * @hime5 dorvelin.listbox-extras.load-more-option-attributes
- * @internal
- */
-export const LOADING_OPTION = {
-  role: "option",
-  "aria-disabled": "true",
-  "aria-selected": "false",
-} as const;
+/** @stability experimental */
+export const LoadMore = describePart(Headless, {
+  kind: "load-more",
+  anchors: ["end"],
+  face: ({ loading }) => ({ busy: loading, more: true }),
+  actions: { more: does("Load more of the list.", () => LoadMoreEvents.RequestedMore()) },
+});

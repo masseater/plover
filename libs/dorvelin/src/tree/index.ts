@@ -1,0 +1,77 @@
+import { Array as Arr, Predicate, Result, Schema, pipe } from "effect";
+
+import { DropPlace } from "#/behaviors/index.ts";
+import { choiceIn, choicesIn, locksOf, shownIn } from "#/describe-choices/index.ts";
+import { describePart, sets, takes } from "#/describe-part/index.ts";
+import { ONE } from "#/numbers.ts";
+
+import { HeadlessTree } from "./headless.ts";
+import { everyItem, leavesOf } from "./rows.ts";
+import { TreeEvents, shownRows } from "./state.ts";
+import type { Props } from "./state.ts";
+
+export { treeFromPaths } from "./rows.ts";
+export type { TreeCheck, TreeItem, TreeRow } from "./rows.ts";
+export { TreeEvents, TreeProps } from "./state.ts";
+
+/** @hime5 dorvelin.tree.names */
+const Names = Schema.Array(Schema.String);
+
+const checksOf = ({ items }: Props): readonly { readonly value: string }[] =>
+  pipe(
+    items,
+    Arr.flatMap(leavesOf),
+    Arr.map((value) => ({ value })),
+  );
+
+/** @stability experimental */
+export const Tree = describePart(HeadlessTree, {
+  kind: "tree",
+  anchors: ["root"],
+  items: ["row"],
+  face: (props, element) => ({
+    ...locksOf(props),
+    value: props.checked ?? props.value,
+    options: shownIn(element, "row"),
+  }),
+  actions: {
+    set: sets("Pick rows by value, shown or not.", Names, (props: Props, values) => {
+      if (props.multiple !== true && Arr.length(values) > ONE) {
+        return Result.fail("this tree takes one row");
+      }
+      return choicesIn(everyItem(props.items), values, (value) => TreeEvents.Picked({ value }));
+    }),
+    check: takes("Check exactly these leaves.", Names, (props: Props, values) => {
+      if (Predicate.isUndefined(props.checked)) {
+        return Result.fail("this tree has no checks");
+      }
+      return choicesIn(checksOf(props), values, (checked) => TreeEvents.Checked({ checked }));
+    }),
+    toggle: takes(
+      "Open or close a branch.",
+      Schema.Struct({ value: Schema.String, open: Schema.Boolean }),
+      (props: Props, { value, open }) =>
+        choiceIn(
+          pipe(
+            shownRows(props),
+            Arr.filter(({ branch }) => branch),
+          ),
+          value,
+          () => TreeEvents.Toggled({ value, open }),
+        ),
+    ),
+    load: takes("Load the children of a branch.", Schema.String, (props: Props, value) =>
+      choiceIn(everyItem(props.items), value, () => TreeEvents.RequestedChildren({ value })),
+    ),
+    move: takes(
+      "Move a row before, after or inside another.",
+      Schema.Struct({ id: Schema.String, target: Schema.String, place: DropPlace }),
+      (props: Props, move) => {
+        if (props.movable !== true) {
+          return Result.fail("rows of this tree cannot be moved");
+        }
+        return choiceIn(everyItem(props.items), move.id, () => TreeEvents.Moved(move));
+      },
+    ),
+  },
+});

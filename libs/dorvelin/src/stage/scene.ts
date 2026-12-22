@@ -52,3 +52,20 @@ export const scene = <State extends object>({
   });
   return (container) => Layer.build(BrowserHost.mount(Stage, {}, container));
 };
+
+/** @hime5 dorvelin.stage.silence */
+const SILENCE: { readonly message?: undefined } = {};
+
+/** @internal */
+export const unheard = (): undefined => {
+  const { message } = SILENCE;
+  return message;
+};
+
+/** @internal */
+export const opening = <Msg>(
+  set: (patch: { readonly open: boolean }) => Msg,
+): { readonly RequestedOpen: () => Msg; readonly RequestedClose: () => Msg } => ({
+  RequestedOpen: () => set({ open: true }),
+  RequestedClose: () => set({ open: false }),
+});
