@@ -82,6 +82,13 @@ const optionValueOf = (args: readonly unknown[]): Option.Option<string> => {
   if (Predicate.hasProperty(first, "value") && Predicate.isString(first.value)) {
     return Option.some(first.value);
   }
+  if (
+    Predicate.hasProperty(first, "toast") &&
+    Predicate.hasProperty(first.toast, "id") &&
+    Predicate.isString(first.toast.id)
+  ) {
+    return Option.some(first.toast.id);
+  }
   return Option.liftPredicate(second, Predicate.isString);
 };
 
