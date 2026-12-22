@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/d1-test",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Real Cloudflare D1 and R2 from Miniflare, migrated and reset for tests.",
   "keywords": [
     "cloudflare",
