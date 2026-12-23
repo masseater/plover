@@ -59,15 +59,11 @@
     "vite-plus": "catalog:stack"
   },
   "peerDependencies": {
-    "@cloudflare/workers-types": ">=5.20261214.1",
     "@effect/sql-d1": "^4.2.1",
     "drizzle-orm": ">=1.0.0-rc.6",
     "effect": "^4.2.1"
   },
   "peerDependenciesMeta": {
-    "@cloudflare/workers-types": {
-      "optional": true
-    },
     "@effect/sql-d1": {
       "optional": true
     }

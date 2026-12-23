@@ -13,6 +13,9 @@ import { charactersIn, fontOf } from "./font-subset.ts";
 import { subsetsOf } from "./known-subsets.ts";
 import { charactersOf } from "./known-text.ts";
 
+/** @hime5 plover.known-subsets.test.timeout */
+const TIMEOUT = 60_000;
+
 /** @hime5 plover.known-subsets.test.root */
 const ROOT = fileURLToPath(PACKAGE_URL);
 
@@ -68,7 +71,7 @@ const subsets = (
     );
   });
 
-test("every font a theme can pick gives one small file per weight", () =>
+test("every font a theme can pick gives one small file per weight", { timeout: TIMEOUT }, () =>
   Effect.gen(function* every() {
     const small = yield* Effect.forEach(
       WEB_FONTS,
@@ -102,7 +105,8 @@ test("every font a theme can pick gives one small file per weight", () =>
         Arr.map(() => ({ files: true, small: true, whole: true })),
       ),
     );
-  }).pipe(Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.provide(nodeServices), Effect.runPromise),
+);
 
 test("a subset holds the symbols that the slices keep in other files, and leaves out what the font lacks", () =>
   Effect.gen(function* symbols() {

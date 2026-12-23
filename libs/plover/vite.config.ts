@@ -37,7 +37,11 @@ export default defineConfig({
   run: {
     tasks: {
       build: { command: "vp pack", cache: lockedCache() },
-      test: { command: "vp test run", dependsOn: ["build"], cache: lockedCache() },
+      test: {
+        command: "vp test run",
+        dependsOn: ["build", "@r_masseater/dorvelin#build", "@r_masseater/tarnivel#build"],
+        cache: lockedCache(),
+      },
       verify: { command: [], dependsOn: ["browser-imports"] },
       "browser-imports": { command: "node bin/check-browser-imports.ts", cache: false },
     },
