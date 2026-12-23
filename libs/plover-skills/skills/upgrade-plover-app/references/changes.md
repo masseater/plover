@@ -306,7 +306,7 @@ Find it: `ls src/app`; the build fails without `src/icon.svg`.
 
 ## The website is created with plover's website
 
-`website` from `@r_masseater/plover/stack` creates the Vite Worker with the compatibility date and flags, `notFoundHandling: "404-page"`, Workers Logs and Traces, and Logpush. The build fails when `alchemy.run.ts` calls `Website.Vite` or `Website.StaticSite`.
+`website` from `@r_masseater/plover/stack` creates the Vite Worker with the compatibility date and flags, `notFoundHandling`, Workers Logs and Traces, and Logpush. The build fails when `alchemy.run.ts` calls `Website.Vite` or `Website.StaticSite`.
 
 Old form:
 

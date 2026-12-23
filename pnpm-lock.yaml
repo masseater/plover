@@ -298,8 +298,8 @@ catalogs:
       specifier: 0.5.0
       version: 0.5.0
     '@r_masseater/workers-otel':
-      specifier: 0.20.0
-      version: 0.20.0
+      specifier: 0.20.1
+      version: 0.20.1
     '@resvg/resvg-js':
       specifier: 2.6.2
       version: 2.6.2
@@ -469,7 +469,7 @@ importers:
         version: link:../../libs/plover
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
-        version: 0.20.0(bea9f2577d3cdd2edb65940d45971263)
+        version: 0.20.1(bea9f2577d3cdd2edb65940d45971263)
       effect:
         specifier: catalog:stack
         version: 4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba)
@@ -537,7 +537,7 @@ importers:
         version: 0.20.0(@effect/platform-node-shared@4.2.1(effect@4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba)))(@effect/sql-sqlite-node@4.2.1(effect@4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba)))(@r_masseater/quinvaro@0.5.0(@r_masseater/glossary@0.2.1)(effect@4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba))(minimatch@11.0.19))(effect@4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba))(string-width@9.0.0)
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
-        version: 0.20.0(bea9f2577d3cdd2edb65940d45971263)
+        version: 0.20.1(bea9f2577d3cdd2edb65940d45971263)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -591,7 +591,7 @@ importers:
         version: link:../plover
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
-        version: 0.20.0(bea9f2577d3cdd2edb65940d45971263)
+        version: 0.20.1(bea9f2577d3cdd2edb65940d45971263)
       '@resvg/resvg-js':
         specifier: 'catalog:'
         version: 2.6.2
@@ -627,7 +627,7 @@ importers:
     dependencies:
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
-        version: 0.20.0(bea9f2577d3cdd2edb65940d45971263)
+        version: 0.20.1(bea9f2577d3cdd2edb65940d45971263)
     devDependencies:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
@@ -809,7 +809,7 @@ importers:
         version: 0.5.0(@r_masseater/glossary@0.2.1)(effect@4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba))(minimatch@11.0.19)
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
-        version: 0.20.0(bea9f2577d3cdd2edb65940d45971263)
+        version: 0.20.1(bea9f2577d3cdd2edb65940d45971263)
       '@resvg/resvg-js':
         specifier: 'catalog:'
         version: 2.6.2
@@ -927,7 +927,7 @@ importers:
         version: link:../plover-theme
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
-        version: 0.20.0(bea9f2577d3cdd2edb65940d45971263)
+        version: 0.20.1(bea9f2577d3cdd2edb65940d45971263)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -1082,7 +1082,7 @@ importers:
         version: link:../plover-theme
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
-        version: 0.20.0(bea9f2577d3cdd2edb65940d45971263)
+        version: 0.20.1(bea9f2577d3cdd2edb65940d45971263)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -3672,8 +3672,8 @@ packages:
       vite: '*'
       vite-plus: '>=1.10.0'
 
-  '@r_masseater/workers-otel@0.20.0':
-    resolution: {integrity: sha512-TBOdceSABWlPCTpBlvT2B7y+k9jHdzZk30U4ohbifCi+7jq7ii3tcjc4RgSzD3vQxFtzoTQ7OqN4cUet3+5O4w==}
+  '@r_masseater/workers-otel@0.20.1':
+    resolution: {integrity: sha512-ETYMg8cDO/UCXkQllYANoAJG5nLaVllme74/dOvdv0bV5ZGMlu3/11nwyWzhDOtstdZpdJ/sdQntfxg+fGx49Q==}
     engines: {node: '>=26.13.1'}
     peerDependencies:
       '@alchemy.run/cloudflare': ^2.0.0-beta.88
@@ -10365,7 +10365,7 @@ snapshots:
       '@r_masseater/wism-linux-x64-gnu': 0.24.1
       '@r_masseater/wism-win32-x64-msvc': 0.24.1
 
-  '@r_masseater/workers-otel@0.20.0(bea9f2577d3cdd2edb65940d45971263)':
+  '@r_masseater/workers-otel@0.20.1(bea9f2577d3cdd2edb65940d45971263)':
     dependencies:
       effect: 4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba)
     optionalDependencies:

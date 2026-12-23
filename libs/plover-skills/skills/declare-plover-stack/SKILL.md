@@ -59,7 +59,7 @@ export const env = new Proxy({} as WebEnv, {
 
 ## Deploy with plover's settings
 
-Create the website with `website` from `@r_masseater/plover/stack`, never with `Website.Vite`. It fixes what plover relies on: the compatibility date and flags that `vp dev` and the prerender run use, `notFoundHandling: "404-page"` so an unknown URL gets the app's 404 page with status 404, Workers Logs and Traces, and Logpush. Its props leave those out, so a stack cannot override them, and the build fails when `alchemy.run.ts` calls `Website.Vite` or `Website.StaticSite` itself.
+Create the website with `website` from `@r_masseater/plover/stack`, never with `Website.Vite`. It fixes what plover relies on: the compatibility date and flags that `vp dev` and the prerender run use, `notFoundHandling: "none"` so every address that is not a file reaches the Worker, which answers an unknown one with the app's 404 page and status 404, Workers Logs and Traces, and Logpush. Its props leave those out, so a stack cannot override them, and the build fails when `alchemy.run.ts` calls `Website.Vite` or `Website.StaticSite` itself.
 
 ## Use the owner's account helpers
 

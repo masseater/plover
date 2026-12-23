@@ -22,7 +22,7 @@ import { ogRenderer, ogWritten } from "./og-images.ts";
 import type { OgRenderer } from "./og-images.ts";
 import { PSEUDO_QUERY, pageProblems, untranslatedIn } from "./page-checks.ts";
 import type { Checked } from "./page-checks.ts";
-import { PRERENDER_LIST, linksOf, written, writtenFile } from "./prerender-paths.ts";
+import { PRERENDER_LIST, linksOf, written } from "./prerender-paths.ts";
 import type { PrerenderTarget } from "./prerender-paths.ts";
 import { running } from "./preview-site.ts";
 import type { Site } from "./preview-site.ts";
@@ -154,16 +154,7 @@ const htmlOf = (site: Site, page: string): Effect.Effect<Option.Option<string>, 
     }),
   );
 
-/** @hime5 plover.prerender.missing-file */
-const MISSING_FILE = "404.html";
-
-/** @hime5 plover.split-build.prerender.missing */
-interface Missing {
-  readonly html: string;
-  readonly checked: Checked;
-}
-
-const missingPage = (site: Site, base: string): Effect.Effect<Missing, BuildError> =>
+const missingPage = (site: Site, base: string): Effect.Effect<Checked, BuildError> =>
   Effect.gen(function* missing() {
     const page = `${base}${MISSING_PROBE}`;
     const answer = yield* fetched(site, page);
@@ -177,14 +168,11 @@ const missingPage = (site: Site, base: string): Effect.Effect<Missing, BuildErro
         message: `plover renders ${page} to check the 404 page, and it answered ${answer.status.toString()} instead of the NotFound page with 404. Route "/*" to a NotFound page.`,
       });
     }
-    return { html, checked: yield* audited(page, html) };
+    return yield* audited(page, html);
   });
 
-const checkedPages = (
-  checked: readonly Checked[],
-  missing: Missing,
-): Effect.Effect<void, BuildError> => {
-  const problems = pageProblems([...checked, missing.checked]);
+const checkedPages = (checked: readonly Checked[]): Effect.Effect<void, BuildError> => {
+  const problems = pageProblems(checked);
   if (Arr.isReadonlyArrayNonEmpty(problems)) {
     return Effect.fail(
       BuildError.make({ message: checkReport(PAGE_CHECK, "dist/client")(problems) }),
@@ -346,7 +334,7 @@ export const prerender = (
   Effect.scoped(
     Effect.gen(function* pages() {
       const site = yield* running(target);
-      const { paths, page, published, guarded, shown, graph, sampling } = yield* sampledListing(
+      const { paths, page, guarded, shown, graph, sampling } = yield* sampledListing(
         site,
         target.base,
         plugins,
@@ -363,10 +351,7 @@ export const prerender = (
         fetching: Effect.succeed([]),
       });
       const missing = yield* missingPage(site, target.base);
-      yield* checkedPages(rendered.checked, missing);
-      if (published) {
-        yield* writtenFile(target, MISSING_FILE, missing.html);
-      }
+      yield* checkedPages([...rendered.checked, missing]);
       return {
         written: pipe(
           rendered.written,

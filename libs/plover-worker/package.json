@@ -40,7 +40,7 @@
     "@alchemy.run/cloudflare": "^2.0.0-beta.88",
     "@better-auth/passkey": "^1.7.30",
     "@effect/sql-d1": "^4.2.1",
-    "@r_masseater/workers-otel": "0.20.0",
+    "@r_masseater/workers-otel": "0.20.1",
     "alchemy": "^2.0.0-beta.88",
     "better-auth": "^1.7.30",
     "drizzle-orm": ">=1.0.0-rc.6",

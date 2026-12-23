@@ -216,13 +216,6 @@ const miniflareOf =
           config: {
             ...app.config,
             assets: { directory: assets, hasUserWorker: true },
-            env: {
-              PLOVER_PROBE_SECRET: {
-                type: "secrets-store-secret",
-                storeId: "plover-todo",
-                secretName: "probe",
-              },
-            },
             experimental: { streamingTailConsumers: [{ worker: tail.config.name }] },
           },
         },
