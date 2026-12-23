@@ -8,6 +8,7 @@ import { nodeServices } from "#/node-services.ts";
 
 import { gates } from "./gates.ts";
 import { clientGuard, keys, plover } from "./plugin.ts";
+import { publishedMaps } from "./published-maps.ts";
 import { serviceNameOf } from "./sources.ts";
 import { themeSheet } from "./theme-sheet.ts";
 
@@ -98,6 +99,7 @@ export const plugin = (options: PloverOptions = {}): Promise<Plugin[]> =>
       const found = yield* flattened([
         themeSheet(),
         plover(options.browserSampleRate ?? ALL_SAMPLED),
+        publishedMaps(),
         clientGuard(),
         ...gates(),
         ...workerPlugins(options, alchemy, name),

@@ -34,13 +34,19 @@ const TYPES: readonly string[] = [
   "PloverTransportFailure",
 ];
 
+/** @hime5 cloudflare-logs.issues.analyse.test.installed */
+const INSTALLED = "../../node_modules/.pnpm/@r_masseater+plover@0.5.4/node_modules/@r_masseater";
+
 /** @hime5 cloudflare-logs.issues.analyse.test.files */
 const FILES: readonly string[] = [
   "apps/med-db/src/todo.ts",
   "libs/plover-render/src/hydrate-page/rest-remote.ts",
+  `${INSTALLED}/plover-render/src/hydrate-page/rest-remote.ts`,
   "node_modules/effect/dist/Effect.js",
   "libs/plover-render/src/hydrate-page/probe.ts",
   "libs/plover-worker/src/serve-worker/probe.ts",
+  `${INSTALLED}/plover-render/src/hydrate-page/probe.ts`,
+  `${INSTALLED}/plover-worker/src/serve-worker/probe.ts`,
 ];
 
 /** @hime5 cloudflare-logs.issues.analyse.test.plover-types */
@@ -58,6 +64,8 @@ const OUTSIDE_APP: readonly string[] = ["libs/plover", "node_modules"];
 const PROBE_SOURCES: readonly string[] = [
   "libs/plover-worker/src/serve-worker/probe.ts",
   "libs/plover-render/src/hydrate-page/probe.ts",
+  `${INSTALLED}/plover-worker/src/serve-worker/probe.ts`,
+  `${INSTALLED}/plover-render/src/hydrate-page/probe.ts`,
 ];
 
 /** @hime5 cloudflare-logs.issues.analyse.test.messages */
@@ -174,7 +182,7 @@ oracleProperty({
   owns: ["src/issues/analyse.ts#analyse"],
   law: {
     statement:
-      "analyse keys a failure by its Worker, its type and the first line of its message when its type is one plover makes from a response or no traced frame is outside libs/plover and node_modules; otherwise by its Worker, its type, the file of the first such frame and the line of its statement, which is the line of the frame when the map has no source; and marks it a probe when a traced frame is in a source of the probe of plover.",
+      "analyse keys a failure by its Worker, its type and the first line of its message when its type is one plover makes from a response or no traced frame is outside libs/plover and node_modules; otherwise by its Worker, its type, the file of the first such frame and the line of its statement, which is the line of the frame when the map has no source; and marks it a probe when a traced frame is in a source of the probe of plover, in the workspace of plover or in an app that installs plover from npm.",
     authority: "masseater/masseater.dev#2385, 6. 集計",
     limits:
       "Evaluated on generated traced frames in app, plover, node_modules and probe files, without sources in the maps.",
