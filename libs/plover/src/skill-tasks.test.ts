@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 import { layer } from "@effect/vitest";
+import { run } from "@r_masseater/node-repo/process";
 import {
   Array as Arr,
   Config,
@@ -14,10 +15,12 @@ import {
   String as Str,
   pipe,
 } from "effect";
+import type { Layer } from "effect";
 import { createBuilder } from "vite-plus";
 import { expect } from "vite-plus/test";
 
 import { nodeServices } from "#/node-services.ts";
+import { probeSources, traceMapOf } from "#/sourcemaps.ts";
 
 import {
   RENAMED_EXPORT,
@@ -38,6 +41,17 @@ const PACKAGE_ROOT = fileURLToPath(new URL("../", import.meta.url));
 
 /** @hime5 plover.test.skill-tasks.work-folder */
 const WORK_FOLDER = ["node_modules", ".cache", "skill-tasks", "start-plover-app"] as const;
+
+/** @hime5 plover.test.skill-tasks.published-code */
+const PUBLISHED_CODE = "/@r_masseater/plover/dist/";
+
+/** @hime5 plover.test.skill-tasks.written-by-the-app-build */
+const WRITTEN_BY_THE_APP_BUILD: readonly string[] = [
+  "implementations/index.mjs",
+  "remotes/index.mjs",
+];
+
+type Services = Layer.Success<typeof nodeServices>;
 
 /** @hime5 plover.test.skill-tasks.timeout */
 const TIMEOUT = 180_000;
@@ -73,10 +87,19 @@ const mistaken = (
     ),
   );
 
+const installed = Effect.fn(function* installed(target: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const tarball = path.join(target, "plover.tgz");
+  yield* fileSystem.makeDirectory(target, { recursive: true });
+  yield* run("vp", ["pm", "pack", "--out", tarball], { cwd: PACKAGE_ROOT });
+  yield* run("tar", ["-xzf", tarball, "-C", target, "--strip-components=1"]);
+});
+
 const written = (
   name: string,
   files: Readonly<Record<string, string>>,
-): Effect.Effect<string, GradeError, FileSystem.FileSystem | Path.Path> =>
+): Effect.Effect<string, GradeError, Services> =>
   Effect.gen(function* writeApp() {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
@@ -92,9 +115,7 @@ const written = (
       },
       { concurrency: 1, discard: true },
     );
-    const scope = path.join(root, "node_modules", "@r_masseater");
-    yield* fileSystem.makeDirectory(scope, { recursive: true });
-    yield* fileSystem.symlink(PACKAGE_ROOT, path.join(scope, "plover"));
+    yield* installed(path.join(root, "node_modules", "@r_masseater", "plover"));
     return root;
   }).pipe(Effect.mapError(failedWith("could not write the app")));
 
@@ -141,8 +162,25 @@ const messageOf = <Requirements>(
 const gradeFiles = (
   name: string,
   files: Readonly<Record<string, string>>,
-): Effect.Effect<void, GradeError, FileSystem.FileSystem | Path.Path> =>
-  written(name, files).pipe(Effect.flatMap(built));
+): Effect.Effect<void, GradeError, Services> => written(name, files).pipe(Effect.flatMap(built));
+
+const tracedSources = Effect.fn(function* tracedSources(root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const output = path.join(root, "dist");
+  const files = yield* fileSystem.readDirectory(output, { recursive: true });
+  const maps = pipe(files, Arr.filter(Str.endsWith(".map")));
+  const texts = yield* Effect.forEach(
+    maps,
+    (file) => fileSystem.readFileString(path.join(output, file)),
+    { concurrency: 1 },
+  );
+  return pipe(
+    texts,
+    Arr.flatMap((text) => traceMapOf(text).sources),
+    Arr.map(String),
+  );
+});
 
 /** @hime5 plover.test.skill-tasks.candidate */
 const candidate = Config.option(Config.String(CANDIDATE_VARIABLE)).pipe(
@@ -185,6 +223,35 @@ layer(nodeServices)("skill task: start-plover-app", (it) => {
         );
 
         expect(message).toContain('"app" is not exported');
+      }),
+    TIMEOUT,
+  );
+});
+
+layer(nodeServices)("an app that installs plover from npm", (it) => {
+  it.effect(
+    "traces plover's code back to plover's sources, so worker-logs tells the errors of the probe from the app's",
+    () =>
+      Effect.gen(function* traced() {
+        const root = yield* written("traced", START_PLOVER_APP_REFERENCE);
+        yield* built(root);
+        const sources = yield* tracedSources(root);
+
+        const published = Arr.sort(
+          pipe(
+            sources,
+            Arr.flatMap((source) => Arr.tailNonEmpty(Str.split(source, PUBLISHED_CODE))),
+            Arr.dedupe,
+          ),
+          Str.Order,
+        );
+        const probes = pipe(
+          probeSources(),
+          Arr.filter((probe) => pipe(sources, Arr.some(Str.endsWith(probe)))),
+        );
+
+        expect(published).toStrictEqual(WRITTEN_BY_THE_APP_BUILD);
+        expect(probes).toStrictEqual(probeSources());
       }),
     TIMEOUT,
   );
