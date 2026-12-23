@@ -1,0 +1,211 @@
+import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
+
+import { ZERO } from "#/numbers.ts";
+
+/**
+ * @hime5 dorvelin.caret.token-mark
+ * @internal
+ */
+export const TOKEN_MARK = "\u{FFFC}";
+
+/** @hime5 dorvelin.caret.field */
+type Field = HTMLInputElement | HTMLTextAreaElement;
+
+/**
+ * @hime5 dorvelin.caret.caret
+ * @internal
+ */
+export interface Caret {
+  readonly text: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+const isField = (node: unknown): node is Field =>
+  node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement;
+
+const isToken = (node: Node): boolean =>
+  node instanceof HTMLElement && node.matches("[data-token]");
+
+const isLastBreak = (node: Node): boolean =>
+  node instanceof HTMLBRElement && Predicate.isNull(node.nextSibling);
+
+const flatOf = (node: Node): string => {
+  if (isToken(node)) {
+    return TOKEN_MARK;
+  }
+  if (node instanceof HTMLBRElement) {
+    return Str.repeat(Number(!isLastBreak(node)))("\n");
+  }
+  if (node instanceof Text) {
+    return node.data;
+  }
+  return pipe(Arr.fromIterable(node.childNodes), Arr.map(flatOf), Arr.join(""));
+};
+
+const flatOffset = (root: Node, node: Node, offset: number): number => {
+  const range = document.createRange();
+  range.setStart(root, ZERO);
+  range.setEnd(node, offset);
+  return Str.length(flatOf(range.cloneContents()));
+};
+
+/** @internal */
+export const readCaret = (field: HTMLElement): Option.Option<Caret> => {
+  if (isField(field)) {
+    const { value: text, selectionStart, selectionEnd } = field;
+    return Option.some({ text, start: selectionStart ?? ZERO, end: selectionEnd ?? ZERO });
+  }
+  return pipe(
+    Option.fromNullOr(field.ownerDocument.getSelection()),
+    Option.filter(({ anchorNode }) => field.contains(anchorNode)),
+    Option.filter(({ rangeCount }) => rangeCount > ZERO),
+    Option.map((selection) => selection.getRangeAt(ZERO)),
+    Option.map(({ startContainer, startOffset, endContainer, endOffset }) => ({
+      text: flatOf(field),
+      start: flatOffset(field, startContainer, startOffset),
+      end: flatOffset(field, endContainer, endOffset),
+    })),
+  );
+};
+
+/** @hime5 dorvelin.caret.place */
+interface Place {
+  readonly node: Node;
+  readonly offset: number;
+}
+
+const placeIn = (root: Node, at: number): Place => {
+  const state = { left: at };
+  for (const child of root.childNodes) {
+    const size = Str.length(flatOf(child));
+    if (child instanceof Text && state.left <= size) {
+      return { node: child, offset: state.left };
+    }
+    if (state.left < size) {
+      return { node: root, offset: Arr.fromIterable(root.childNodes).indexOf(child) };
+    }
+    state.left -= size;
+  }
+  return { node: root, offset: root.childNodes.length };
+};
+
+/** @internal */
+export const putCaret = (field: HTMLElement, at: number): void => {
+  if (isField(field)) {
+    field.setSelectionRange(at, at);
+    return;
+  }
+  const { node, offset } = placeIn(field, at);
+  pipe(
+    Option.fromNullOr(field.ownerDocument.getSelection()),
+    Option.map((selection) => {
+      selection.collapse(node, offset);
+      return selection;
+    }),
+  );
+};
+
+/** @hime5 dorvelin.caret.mirrored */
+const MIRRORED = [
+  "box-sizing",
+  "border-left-width",
+  "border-right-width",
+  "border-top-width",
+  "border-bottom-width",
+  "padding-left",
+  "padding-right",
+  "padding-top",
+  "padding-bottom",
+  "font",
+  "letter-spacing",
+  "line-height",
+  "text-align",
+  "text-indent",
+  "text-transform",
+  "word-spacing",
+  "tab-size",
+  "direction",
+] as const;
+
+/** @hime5 dorvelin.caret.hidden */
+const HIDDEN = {
+  position: "fixed",
+  visibility: "hidden",
+  overflowWrap: "break-word",
+  whiteSpace: "pre",
+} as const;
+
+const mirrorOf = (field: Field): HTMLElement => {
+  const mirror = field.ownerDocument.createElement("div");
+  const style = getComputedStyle(field);
+  for (const name of MIRRORED) {
+    mirror.style.setProperty(name, style.getPropertyValue(name));
+  }
+  Object.assign(mirror.style, HIDDEN, { width: `${field.offsetWidth}px` });
+  if (field instanceof HTMLTextAreaElement) {
+    mirror.style.setProperty("white-space", "pre-wrap");
+  }
+  return mirror;
+};
+
+/**
+ * @hime5 dorvelin.caret.caret-rect
+ * @internal
+ */
+export interface CaretRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+const measured = (field: Field, at: number): { readonly from: DOMRect; readonly mark: DOMRect } => {
+  const mirror = mirrorOf(field);
+  const mark = field.ownerDocument.createElement("span");
+  mark.textContent = pipe(`${field.value} `, Str.slice(at));
+  mirror.append(pipe(field.value, Str.slice(ZERO, at)), mark);
+  field.ownerDocument.body.append(mirror);
+  const [first = mark.getBoundingClientRect()] = mark.getClientRects();
+  const from = mirror.getBoundingClientRect();
+  mirror.remove();
+  return { from, mark: first };
+};
+
+const fieldRect = (field: Field, at: number): CaretRect => {
+  const { from, mark } = measured(field, at);
+  const box = field.getBoundingClientRect();
+  return {
+    x: box.x + mark.x - from.x - field.scrollLeft,
+    y: box.y + mark.y - from.y - field.scrollTop,
+    width: ZERO,
+    height: mark.height,
+  };
+};
+
+/** @internal */
+export const caretRect = (field: HTMLElement, at: number): CaretRect => {
+  if (isField(field)) {
+    return fieldRect(field, at);
+  }
+  const range = field.ownerDocument.createRange();
+  const { node, offset } = placeIn(field, at);
+  range.setStart(node, offset);
+  const rects = Arr.fromIterable(range.getClientRects());
+  const { x, y, height } = pipe(
+    Arr.last(rects),
+    Option.getOrElse(() => field.getBoundingClientRect()),
+  );
+  return { x, y, width: ZERO, height };
+};
+
+/** @internal */
+export const isOnEdge = ({ text, start, end }: Caret, key: string): boolean => {
+  if (start !== end) {
+    return false;
+  }
+  if (key === "ArrowUp") {
+    return !pipe(text, Str.slice(ZERO, start), Str.includes("\n"));
+  }
+  return key === "ArrowDown" && !pipe(text, Str.slice(end), Str.includes("\n"));
+};

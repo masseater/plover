@@ -14,6 +14,7 @@ import { APP, CLIENT_ENTRY, THEME_SHEET_URL, exists } from "./app-files.ts";
 import { BuildError } from "./build-error.ts";
 import { literal } from "./codegen.ts";
 import type { Code } from "./codegen.ts";
+import { unnamedSheets } from "./known-fonts.ts";
 import type { Failure } from "./source-context.ts";
 
 /**
@@ -26,11 +27,20 @@ export interface PageTemplate {
   readonly preloads: readonly string[];
 }
 
+/** @hime5 plover.page-template.client-output */
+interface ClientOutput {
+  readonly template: string;
+  readonly screens: readonly string[];
+}
+
 /**
  * @hime5 plover.page-template.no-pages
  * @internal
  */
 export const NO_PAGES = "";
+
+/** @hime5 plover.page-template.no-client */
+const NO_CLIENT: ClientOutput = { template: NO_PAGES, screens: [] };
 
 /** @hime5 plover.page-template.manifest */
 const MANIFEST = ".vite/manifest.json";
@@ -44,6 +54,7 @@ const ManifestChunk = Schema.Struct({
   isEntry: Schema.optional(Schema.Boolean),
   css: Files,
   imports: Files,
+  dynamicImports: Files,
 });
 
 type Chunk = typeof ManifestChunk.Type;
@@ -136,17 +147,39 @@ const urlOf =
   (file: string): string =>
     `${base}${file}`;
 
+const screensFrom = (manifest: Manifest, entry: Chunk): readonly string[] => {
+  const found = new Set<Chunk>([entry]);
+  for (const chunk of found) {
+    for (const key of [...filesOf(chunk.imports), ...filesOf(chunk.dynamicImports)]) {
+      const next = Rec.get(manifest, key);
+      if (Option.isSome(next)) {
+        found.add(next.value);
+      }
+    }
+  }
+  return pipe(
+    Arr.fromIterable(found),
+    Arr.map(({ file }) => file),
+  );
+};
+
 const templateOfEntry =
-  (manifest: Manifest, base: string) =>
-  (entry: Chunk): Effect.Effect<string, Failure> => {
+  (manifest: Manifest, base: string, sheets: readonly string[]) =>
+  (entry: Chunk): Effect.Effect<ClientOutput, Failure> => {
     const url = urlOf(base);
-    const styles = pipe(filesOf(entry.css), Arr.map(url));
+    const styles = pipe([...filesOf(entry.css), ...sheets], Arr.map(url));
     const preloads = pipe(importedFiles(manifest, entry), Arr.map(url));
-    return pageTemplate({ scripts: [url(entry.file)], styles, preloads });
+    return pageTemplate({ scripts: [url(entry.file)], styles, preloads }).pipe(
+      Effect.map((template) => ({ template, screens: screensFrom(manifest, entry) })),
+    );
   };
 
-const templateFromManifest = (manifest: Manifest, base: string): Effect.Effect<string, Failure> =>
-  entryOf(manifest).pipe(Effect.flatMap(templateOfEntry(manifest, base)));
+const templateFromManifest = (
+  manifest: Manifest,
+  base: string,
+  sheets: readonly string[],
+): Effect.Effect<ClientOutput, Failure> =>
+  entryOf(manifest).pipe(Effect.flatMap(templateOfEntry(manifest, base, sheets)));
 
 const readManifest = (
   outDir: string,
@@ -163,7 +196,7 @@ const readManifest = (
 /** @internal */
 export const takeTemplate = (
   builder: ViteBuilder,
-): Effect.Effect<string, Failure, FileSystem.FileSystem | Path.Path> =>
+): Effect.Effect<ClientOutput, Failure, FileSystem.FileSystem | Path.Path> =>
   Effect.gen(function* take() {
     const path = yield* Path.Path;
     const client = yield* Effect.fromNullishOr(builder.environments["client"]).pipe(
@@ -172,11 +205,12 @@ export const takeTemplate = (
       ),
     );
     if (!(yield* exists(client.config.root, APP))) {
-      return NO_PAGES;
+      return NO_CLIENT;
     }
     yield* Effect.promise(() => builder.build(client));
     const manifest = yield* readManifest(
       path.resolve(client.config.root, client.config.build.outDir),
     );
-    return yield* templateFromManifest(manifest, client.config.base);
+    const sheets = yield* unnamedSheets(client.config.root);
+    return yield* templateFromManifest(manifest, client.config.base, sheets);
   });

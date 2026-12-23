@@ -1,4 +1,5 @@
-import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
+import { KNOWN_SUFFIX } from "@r_masseater/plover-theme/index.ts";
+import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import { FontaineTransform } from "fontaine";
 import { transform } from "lightningcss";
 import type { FontFaceProperty, FontFaceRule, TokenOrValue } from "lightningcss";
@@ -8,6 +9,7 @@ import { checkReport } from "./build-error.ts";
 import type { Check } from "./build-error.ts";
 import { cssOf } from "./logical-css.ts";
 import type { Output } from "./logical-css.ts";
+import type { TextFile } from "./text-files.ts";
 
 /** @hime5 plover.font-faces.check */
 const FONT_CHECK: Check = {
@@ -130,15 +132,15 @@ export const facesIn = (file: string, code: string): readonly Face[] => {
   return found;
 };
 
+const fallbackOf = ({ family }: Face): string =>
+  `${Str.replace(KNOWN_SUFFIX, "")(family)}${FALLBACK_SUFFIX}`;
+
 const fallbackFor =
   (faces: readonly Face[]) =>
   (face: Face): boolean =>
     pipe(
       faces,
-      Arr.some(
-        (other) =>
-          !other.web && other.adjusted && other.family === `${face.family}${FALLBACK_SUFFIX}`,
-      ),
+      Arr.some((other) => !other.web && other.adjusted && other.family === fallbackOf(face)),
     );
 
 const swapping = (face: Face): boolean =>
@@ -156,7 +158,7 @@ export const fontFaceProblems = (faces: readonly Face[]): readonly string[] => {
     Arr.dedupeWith((one, other) => one.family === other.family),
     Arr.map(
       (face) =>
-        `${face.file} declares @font-face for "${face.family}" without an @font-face "${face.family}${FALLBACK_SUFFIX}" that takes a local font and sets size-adjust, ascent-override and descent-override, so text shifts when the font arrives.`,
+        `${face.file} declares @font-face for "${face.family}" without an @font-face "${fallbackOf(face)}" that takes a local font and sets size-adjust, ascent-override and descent-override, so text shifts when the font arrives.`,
     ),
   );
   const hidden = pipe(
@@ -180,6 +182,16 @@ const facesOfOutput = (output: Output): readonly Face[] =>
 /** @internal */
 export const fontReportsOf = (bundle: Readonly<Record<string, Output>>): readonly string[] =>
   fontFaceProblems(pipe(Rec.values(bundle), Arr.flatMap(facesOfOutput)));
+
+/** @internal */
+export const fontReport = (styles: readonly TextFile[]): Option.Option<string> =>
+  pipe(
+    styles,
+    Arr.flatMap(({ file, text }) => facesIn(file, text)),
+    fontFaceProblems,
+    Option.liftPredicate(Arr.isReadonlyArrayNonEmpty),
+    Option.map(checkReport(FONT_CHECK, "dist/client")),
+  );
 
 /** @internal */
 export const fontFaces = (): Plugin => ({

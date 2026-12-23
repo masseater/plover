@@ -36,6 +36,11 @@ export const messages = defineMessages({
       en: "A stream that dies after its first numbers.",
       ja: "最初の数個を出したあとに止まるストリーム。",
     },
+    parts: { en: "Parts", ja: "部品" },
+    partsDescription: {
+      en: "Every part that plover adds to the kit.",
+      ja: "plover が kit に足した部品のすべて。",
+    },
     signIn: { en: "Sign in", ja: "ログイン" },
     signInDescription: {
       en: "Sign in to the plover sample app.",

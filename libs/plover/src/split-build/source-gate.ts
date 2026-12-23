@@ -86,21 +86,27 @@ const placeOf = (code: string, at: number): Readonly<{ line: number; column: num
 /** @hime5 plover.source-gate.plover-package */
 const PLOVER_PACKAGE = fileURLToPath(PACKAGE_URL);
 
-/** @hime5 plover.source-gate.bundled-spec */
-const BUNDLED_SPEC = "workspace:";
+/** @hime5 plover.source-gate.linked-spec */
+const LINKED_SPEC = "workspace:";
 
 /** @hime5 plover.source-gate.dependency-specs */
 const DependencySpecs = Schema.Record(Schema.String, Schema.String);
 
 /** @hime5 plover.source-gate.plover-manifest */
 const PloverManifest = Schema.fromJsonString(
-  Schema.Struct({ devDependencies: Schema.optional(DependencySpecs) }),
+  Schema.Struct({
+    dependencies: Schema.optional(DependencySpecs),
+    devDependencies: Schema.optional(DependencySpecs),
+  }),
 );
 
-const bundledNames = (manifest: typeof PloverManifest.Type): readonly string[] =>
+const linkedNames = ({
+  dependencies = {},
+  devDependencies = {},
+}: typeof PloverManifest.Type): readonly string[] =>
   pipe(
-    Record.toEntries(manifest.devDependencies ?? {}),
-    Arr.filter(([, spec]) => Str.startsWith(BUNDLED_SPEC)(spec)),
+    Record.toEntries({ ...dependencies, ...devDependencies }),
+    Arr.filter(([, spec]) => Str.startsWith(LINKED_SPEC)(spec)),
     Arr.map(([name]) => name),
   );
 
@@ -112,13 +118,13 @@ export const ploverRoots: Effect.Effect<
 > = Effect.gen(function* roots() {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const bundled = yield* fs.readFileString(path.join(PLOVER_PACKAGE, "package.json")).pipe(
+  const linked = yield* fs.readFileString(path.join(PLOVER_PACKAGE, "package.json")).pipe(
     Effect.flatMap(Schema.decodeUnknownEffect(PloverManifest)),
-    Effect.map(bundledNames),
+    Effect.map(linkedNames),
     Effect.orElseSucceed((): readonly string[] => []),
   );
   const found = yield* Effect.forEach(
-    bundled,
+    linked,
     (name) =>
       fs.realPath(path.join(PLOVER_PACKAGE, "node_modules", name)).pipe(
         Effect.map((real) => `${real}/`),

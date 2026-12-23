@@ -1,0 +1,21 @@
+{
+  "name": "dorvelin-gallery",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Gallery of every dorvelin part and behavior, each drawn as one small Effect UI scene that a person, a test or an AI agent can operate.",
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "dependencies": {
+    "@r_masseater/dorvelin": "workspace:*",
+    "axe-core": "catalog:",
+    "effect": "catalog:stack"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "playwright-core": "catalog:",
+    "typescript": "catalog:stack",
+    "vite-plus": "catalog:stack"
+  }
+}

@@ -9,6 +9,7 @@
     "#package.json": "./package.json"
   },
   "dependencies": {
+    "@r_masseater/dorvelin": "workspace:*",
     "@r_masseater/plover": "workspace:*",
     "effect": "catalog:stack"
   },
@@ -17,10 +18,13 @@
     "@bufbuild/protobuf": "catalog:",
     "@cloudflare/workers-types": "catalog:",
     "@effect/platform-node": "catalog:",
+    "@expo-google-fonts/noto-sans-jp": "catalog:",
+    "@fontsource-variable/noto-sans-jp": "catalog:",
     "@r_masseater/node-repo": "catalog:",
     "@r_masseater/workers-otel": "catalog:",
     "@types/node": "catalog:",
     "alchemy": "catalog:stack",
+    "axe-core": "catalog:",
     "cloudflare-logs": "workspace:*",
     "miniflare": "catalog:",
     "playwright-core": "catalog:",

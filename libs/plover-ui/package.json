@@ -15,6 +15,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
     "@paper-design/shaders": "catalog:",
+    "@r_masseater/dorvelin": "workspace:*",
     "@r_masseater/plover-model": "workspace:*",
     "@r_masseater/plover-theme": "workspace:*",
     "@types/node": "catalog:",

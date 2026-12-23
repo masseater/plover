@@ -3,15 +3,15 @@ name: store-data-in-d1
 description: >
   Use when a plover app must store and read relational data in D1: a Japan database in the stack
   with drizzle-kit migrations that Alchemy applies on deploy, drizzle schemas, queries through the
-  Effect adapter of drizzle from @r_masseater/plover/d1, atomic writes, and a test against a real
-  migrated database.
+  Effect adapter of drizzle from @r_masseater/tarnivel, atomic writes, rows kept apart per person
+  with @r_masseater/plover/d1, and a test against a real migrated database.
 ---
 
 # store-data-in-d1
 
 This skill exists to let an AI add a table and read and write it from server code with drizzle's Effect adapter, with migrations that deploy by themselves.
 
-The schema is drizzle, drizzle-kit writes the migrations, and queries run through `drizzle-orm/effect-d1`. `@r_masseater/plover/d1` builds that database from the D1 binding and adds the atomic write that the adapter lacks. Queries are Effects with `EffectDrizzleQueryError` in the error channel, and each one is a span.
+The schema is drizzle, drizzle-kit writes the migrations, and queries run through `drizzle-orm/effect-d1`. `@r_masseater/tarnivel` builds that database from the D1 binding and adds the atomic write that the adapter lacks. `@r_masseater/plover/d1` adds what belongs to a plover app: rows kept apart per person, the audit log, flows and the outbox. Queries are Effects with `EffectDrizzleQueryError` in the error channel, and each one is a span.
 
 ## 前提
 
@@ -57,20 +57,19 @@ The database goes into the `env` of the website, as the stack skill shows.
 
 ```ts no-check
 import type { D1Database } from "@cloudflare/workers-types";
-import { drizzleD1Layer } from "@r_masseater/plover/d1";
-import type { d1Outbox } from "@r_masseater/plover/d1";
+import { drizzleD1Layer } from "@r_masseater/tarnivel";
 import { Context, Effect, Layer } from "effect";
 
 import { env } from "#/env/index.server.ts";
 
-export class NotesDb extends Context.Service<NotesDb, Parameters<typeof d1Outbox>[0]>()(
-  "notes/NotesDb",
-) {}
+type Connection = Context.Service.Shape<Parameters<typeof drizzleD1Layer<never>>[0]>;
+
+export class NotesDb extends Context.Service<NotesDb, Connection>()("notes/NotesDb") {}
 
 export const NotesDbLive = Layer.unwrap(Effect.sync(() => drizzleD1Layer(NotesDb, env.DB, {})));
 ```
 
-Give `NotesDbLive` to the `layer` of `server`. Where an entry point holds the binding itself, `withDrizzleD1(NotesDb, binding, {})` provides the service to one Effect. Type the binding with the `D1Database` of `@cloudflare/workers-types`, not the global one.
+Add the package with `vp add @r_masseater/tarnivel`, and give `NotesDbLive` to the `layer` of `server`. Where an entry point holds the binding itself, `withDrizzleD1(NotesDb, binding, {})` provides the service to one Effect. Type the binding with the `D1Database` of `@cloudflare/workers-types`, not the global one.
 
 ## Query
 
@@ -139,7 +138,7 @@ The same layer writes the audit entry of every command to `plover_audit_log`, wh
 
 ## Test it
 
-Test against a real migrated D1 from Miniflare with the d1-test workspace, and provide the service with `withDrizzleD1` on its database. A table or column that the migrations lack then fails the test.
+Test against a real migrated D1 from Miniflare with `makeD1` of `@r_masseater/kelvorin`, and provide the service with `withDrizzleD1` on its database. A table or column that the migrations lack then fails the test.
 
 ## Common mistakes
 
@@ -155,4 +154,4 @@ A bare `D1.Database` is placed by Cloudflare. Use `japanDatabase`.
 
 `db.transaction` does not work on D1. Use `atomically`.
 
-This skill describes [the D1 client of plover](../../../plover-worker/src/drizzle-d1), [`libs/cloudflare-site/src/relocate-database`](../../../cloudflare-site/src/relocate-database) and [`libs/d1-test/AGENTS.md`](../../../d1-test/AGENTS.md).
+This skill describes [the D1 connection](../../../tarnivel/src/connect-drizzle), [the D1 features of plover](../../../plover-worker/src/drizzle-d1), [`libs/cloudflare-site/src/relocate-database`](../../../cloudflare-site/src/relocate-database) and [`libs/kelvorin/AGENTS.md`](../../../kelvorin/AGENTS.md).

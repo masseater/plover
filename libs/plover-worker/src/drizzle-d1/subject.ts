@@ -3,7 +3,7 @@ import type { SignedIn } from "@r_masseater/plover-model/access.ts";
 import type { AnyRelations, EmptyRelations } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 
-import type { D1Drizzle } from "./drizzle-d1.ts";
+import type { D1Drizzle } from "./connection.ts";
 
 /**
  * @hime5 plover.drizzle-d1.authorized

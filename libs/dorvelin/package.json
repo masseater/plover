@@ -1,0 +1,64 @@
+{
+  "name": "@r_masseater/dorvelin",
+  "version": "0.1.0",
+  "description": "Unstyled UI parts for Effect UI apps: every part of effect/ui/kit plus trees, command palettes, carousels, croppers and the features UI SDK has, and a bridge that lets an AI agent read and operate all of them on the live page.",
+  "keywords": [
+    "ai-agent",
+    "effect",
+    "effect-ui",
+    "headless-ui",
+    "tanstack-intent",
+    "webmcp"
+  ],
+  "homepage": "https://github.com/masseater/plover/tree/main/libs/dorvelin#readme",
+  "bugs": {
+    "url": "https://github.com/masseater/masseater.dev/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/masseater/plover.git",
+    "directory": "libs/dorvelin"
+  },
+  "files": [
+    "LICENSE",
+    "dist",
+    "skills"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./behaviors": "./src/behaviors.ts",
+    "./motion": "./src/motion.ts",
+    "./color": "./src/color.ts",
+    "./agent": "./src/agent.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.mjs",
+      "./behaviors": "./dist/behaviors.mjs",
+      "./motion": "./dist/motion.mjs",
+      "./color": "./dist/color.mjs",
+      "./agent": "./dist/agent.mjs"
+    },
+    "access": "public",
+    "provenance": true
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "effect": "catalog:stack",
+    "publint": "catalog:",
+    "typescript": "catalog:stack",
+    "vite-plus": "catalog:stack"
+  },
+  "peerDependencies": {
+    "effect": "^4.2.1"
+  },
+  "engines": {
+    "node": ">=26.13.1"
+  }
+}

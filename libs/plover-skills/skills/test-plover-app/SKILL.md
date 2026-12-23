@@ -35,7 +35,7 @@ The sample app's test and the test environment that its `vitest.setup.ts` puts o
 - Match parent and child spans by `spanId`, `parentSpanId` and `traceId`. Never match by time.
 - Dispose every Miniflare and browser with `Effect.acquireRelease`, so a failed test leaves no process.
 - Set a long `testTimeout`, such as `120_000`. One browser run takes tens of seconds.
-- Test server code that uses D1 or R2 against the real bindings that Miniflare gives, from the d1-test workspace.
+- Test server code that uses D1 or R2 against the real bindings that Miniflare gives, from `makeD1` and `makeR2` of `@r_masseater/kelvorin`.
 - Report which assertions ran. If Chrome or Miniflare cannot run in the environment, say that the end-to-end check is not verified. A build does not replace it.
 
 ## The oracle
@@ -68,10 +68,10 @@ Server code that reads the clock, randomness or the network runs in a unit test 
 
 A Worker that a stack declares with `main`, such as a cron or queue consumer beside the site, is bundled by alchemy without Vite, with its own tree shaking and minification. The site test does not cover it, and a module that throws while loading in that bundle fails only at deploy.
 
-Put a `<entry>.startup.test.ts` next to each such entry. `workerStarts` from `@r_masseater/plover/worker-startup` bundles the entry the way alchemy deploys it, starts it in Miniflare, and rejects with the runtime's error when it does not start.
+Put a `<entry>.startup.test.ts` next to each such entry. `workerStarts` from `@r_masseater/kelvorin/startup` bundles the entry the way alchemy deploys it, starts it in Miniflare, and rejects with the runtime's error when it does not start.
 
 ```ts
-import { workerStarts } from "@r_masseater/plover/worker-startup";
+import { workerStarts } from "@r_masseater/kelvorin/startup";
 import { expect, test } from "vite-plus/test";
 
 const BUNDLING = { timeout: 120_000 };

@@ -1,9 +1,7 @@
-import type { RegisteredTone } from "@r_masseater/plover-model/model/index.ts";
 import {
   Accordion as KitAccordion,
   AlertDialog as KitAlertDialog,
   Autocomplete as KitAutocomplete,
-  Avatar as KitAvatar,
   Button as KitButton,
   Calendar as KitCalendar,
   Checkbox as KitCheckbox,
@@ -14,15 +12,11 @@ import {
   DateField as KitDateField,
   DatePicker as KitDatePicker,
   Dialog as KitDialog,
-  DirectionProvider as KitDirectionProvider,
   Drawer as KitDrawer,
-  Field as KitField,
-  Fieldset as KitFieldset,
   FileDrop as KitFileDrop,
   Form as KitForm,
   Input as KitInput,
   Menu as KitMenu,
-  Menubar as KitMenubar,
   Meter as KitMeter,
   NavigationLinks as KitNavigationLinks,
   NavigationMenu as KitNavigationMenu,
@@ -35,7 +29,6 @@ import {
   RangeCalendar as KitRangeCalendar,
   ScrollArea as KitScrollArea,
   Select as KitSelect,
-  Separator as KitSeparator,
   Slider as KitSlider,
   SortableGroup as KitSortableGroup,
   SortableList as KitSortableList,
@@ -43,7 +36,6 @@ import {
   Tabs as KitTabs,
   TimeField as KitTimeField,
   ToastProvider as KitToastProvider,
-  ToasterRelay as KitToasterRelay,
   Toggle as KitToggle,
   ToggleGroup as KitToggleGroup,
   Toolbar as KitToolbar,
@@ -55,11 +47,18 @@ import {
   makeSelect as KitmakeSelect,
   makeTabs as KitmakeTabs,
   makeToggleGroup as KitmakeToggleGroup,
+} from "@r_masseater/dorvelin";
+import type { RegisteredTone } from "@r_masseater/plover-model/model/index.ts";
+import {
+  Avatar as KitAvatar,
+  DirectionProvider as KitDirectionProvider,
+  Field as KitField,
+  Fieldset as KitFieldset,
+  Menubar as KitMenubar,
+  Separator as KitSeparator,
+  ToasterRelay as KitToasterRelay,
 } from "effect/ui/kit";
-import type {
-  ButtonElement as KitButtonElement,
-  ButtonProps as KitButtonProps,
-} from "effect/ui/kit";
+import type { ButtonElement as KitButtonElement } from "effect/ui/kit";
 
 import { flagged } from "./attributed.ts";
 import { kitComponent, kitElement } from "./slots.ts";
@@ -77,11 +76,13 @@ export const Autocomplete = kitComponent("autocomplete", KitAutocomplete);
 /** @stability experimental */
 export const Avatar = kitComponent("avatar", KitAvatar);
 
+type KitButtonProps = NonNullable<Parameters<typeof KitButton>[1]>["props"];
+
 /** @stability experimental */
 export const Button = <Msg>(
   html: { readonly button: KitButtonElement<Msg> },
   options: Readonly<{
-    props?: KitButtonProps | undefined;
+    props?: KitButtonProps;
     onPress?: NoInfer<Msg> | undefined;
     variant?: ButtonVariant | undefined;
     size?: ButtonSize | undefined;

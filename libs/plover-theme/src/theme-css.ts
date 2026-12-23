@@ -220,35 +220,3 @@ export const themeVariables = (theme: Theme): string => {
     "\n",
   );
 };
-
-/** @hime5 plover.theme-css.font-files */
-const FONT_FILES: Readonly<Record<FontName, readonly string[]>> = {
-  system: [],
-  "noto-sans-jp": ["@fontsource-variable/noto-sans-jp"],
-  "zen-kaku-gothic-new": [
-    "@fontsource/zen-kaku-gothic-new/400.css",
-    "@fontsource/zen-kaku-gothic-new/700.css",
-  ],
-  "biz-udpgothic": ["@fontsource/biz-udpgothic/400.css", "@fontsource/biz-udpgothic/700.css"],
-  "m-plus-rounded-1c": [
-    "@fontsource/m-plus-rounded-1c/400.css",
-    "@fontsource/m-plus-rounded-1c/700.css",
-    "@fontsource/m-plus-rounded-1c/800.css",
-  ],
-  "shippori-mincho-b1": [
-    "@fontsource/shippori-mincho-b1/400.css",
-    "@fontsource/shippori-mincho-b1/700.css",
-  ],
-  "dela-gothic-one": ["@fontsource/dela-gothic-one/400.css"],
-  dotgothic16: ["@fontsource/dotgothic16/400.css"],
-  "ibm-plex-mono": ["@fontsource/ibm-plex-mono/400.css", "@fontsource/ibm-plex-mono/700.css"],
-  "roboto-flex": ["@fontsource-variable/roboto-flex/standard.css"],
-};
-
-/** @internal */
-export const fontPackages = (theme: Theme): readonly string[] =>
-  pipe(
-    [theme.fonts.body, theme.fonts.display, theme.fonts.mono],
-    Arr.dedupe,
-    Arr.flatMap((name) => FONT_FILES[name]),
-  );

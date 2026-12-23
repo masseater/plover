@@ -8,10 +8,11 @@ export type {
   ServerLayer,
 } from "./register.ts";
 /** @stability experimental */
+export type { AppServices, FrameServices, PageServices } from "./app-services.ts";
+/** @stability experimental */
 export type {
   AnyApp,
   App,
-  AppServices,
   Definition,
   Login,
   LoginPage,

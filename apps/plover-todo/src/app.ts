@@ -1,8 +1,10 @@
+import { makeAgent, registerWebMcp } from "@r_masseater/dorvelin/agent";
 import { page, pages, verbatim } from "@r_masseater/plover";
 import { Heading, Main } from "@r_masseater/plover/ui";
 
 import { TodoRoute } from "#/config/index.ts";
 import { messages } from "#/messages.ts";
+import { PartsPage } from "#/parts/index.ts";
 import { theme } from "#/theme.ts";
 import {
   AboutPage,
@@ -40,6 +42,9 @@ export const app = pages(TodoRoute, {
     Ticks: page(TicksPage, {
       head: () => ({ title: text("ticks"), description: text("ticksDescription") }),
     }),
+    Parts: page(PartsPage, {
+      head: () => ({ title: text("parts"), description: text("partsDescription") }),
+    }),
     SignIn: page(SignInPage, {
       head: () => ({ title: text("signIn"), description: text("signInDescription") }),
     }),
@@ -58,6 +63,7 @@ export const app = pages(TodoRoute, {
   theme,
   i18n: messages,
   visibility: "private",
+  agent: registerWebMcp(makeAgent()),
   login: { page: "SignIn" },
   prerender: ["/about"],
 });
