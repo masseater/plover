@@ -39,6 +39,9 @@ class GradeError extends taggedError<GradeError, { readonly brand: unique symbol
 /** @hime5 plover.test.skill-tasks.package-root */
 const PACKAGE_ROOT = fileURLToPath(new URL("../", import.meta.url));
 
+/** @hime5 plover.test.skill-tasks.installed-packages */
+const INSTALLED_PACKAGES = ["plover", "dorvelin", "tarnivel"] as const;
+
 /** @hime5 plover.test.skill-tasks.work-folder */
 const WORK_FOLDER = ["node_modules", ".cache", "skill-tasks", "start-plover-app"] as const;
 
@@ -87,12 +90,13 @@ const mistaken = (
     ),
   );
 
-const installed = Effect.fn(function* installed(target: string) {
+const installed = Effect.fn(function* installed(scope: string, name: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const tarball = path.join(target, "plover.tgz");
+  const target = path.join(scope, name);
+  const tarball = path.join(target, "package.tgz");
   yield* fileSystem.makeDirectory(target, { recursive: true });
-  yield* run("vp", ["pm", "pack", "--out", tarball], { cwd: PACKAGE_ROOT });
+  yield* run("vp", ["pm", "pack", "--out", tarball], { cwd: path.join(PACKAGE_ROOT, "..", name) });
   yield* run("tar", ["-xzf", tarball, "-C", target, "--strip-components=1"]);
 });
 
@@ -115,7 +119,11 @@ const written = (
       },
       { concurrency: 1, discard: true },
     );
-    yield* installed(path.join(root, "node_modules", "@r_masseater", "plover"));
+    const scope = path.join(root, "node_modules", "@r_masseater");
+    yield* Effect.forEach(INSTALLED_PACKAGES, (installing) => installed(scope, installing), {
+      concurrency: 1,
+      discard: true,
+    });
     return root;
   }).pipe(Effect.mapError(failedWith("could not write the app")));
 

@@ -14,6 +14,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
+    "@r_masseater/dorvelin": "workspace:*",
     "@r_masseater/plover-theme": "workspace:*",
     "@r_masseater/workers-otel": "catalog:",
     "@types/node": "catalog:",

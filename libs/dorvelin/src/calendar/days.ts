@@ -1,0 +1,202 @@
+import { Array as Arr, DateTime, Option, Predicate, Schema, pipe } from "effect";
+import { View } from "effect/ui";
+
+import type { Keyed } from "#/keyed-item.ts";
+import { ONE, ZERO } from "#/numbers.ts";
+
+/**
+ * @hime5 dorvelin.calendar.day
+ * @internal
+ */
+export type Day = DateTime.Utc;
+
+/** @hime5 dorvelin.calendar.week */
+const WEEK = 7;
+
+/** @hime5 dorvelin.calendar.full-month-weeks */
+const FULL_WEEKS = 6;
+
+/**
+ * @hime5 dorvelin.calendar.day-test
+ * @stability experimental
+ */
+export type DayTest = (day: DateTime.Utc) => boolean;
+
+/** @hime5 dorvelin.calendar.day-test-schema */
+const DayTestSchema = Schema.declare((value: unknown): value is DayTest =>
+  Predicate.isFunction(value),
+);
+
+/**
+ * @hime5 dorvelin.calendar.limit-fields
+ * @internal
+ */
+export const LimitFields = {
+  isUnavailable: Schema.optional(DayTestSchema),
+  minDays: Schema.optional(Schema.Finite),
+  maxDays: Schema.optional(Schema.Finite),
+  fixedWeeks: Schema.optional(Schema.Boolean),
+  timeZone: Schema.optional(Schema.String),
+};
+
+/** @internal */
+export const dayIn = (date: DateTime.DateTime, timeZone: string | undefined): Day =>
+  pipe(
+    Option.fromUndefinedOr(timeZone),
+    Option.flatMap((zone) => DateTime.setZoneNamed(date, zone)),
+    Option.getOrElse(() => date),
+    DateTime.removeTime,
+  );
+
+/** @internal */
+export const instantOf = (day: Day, timeZone: string | undefined): Day =>
+  pipe(
+    Option.fromUndefinedOr(timeZone),
+    Option.flatMap((zone) =>
+      DateTime.makeZoned(DateTime.toPartsUtc(day), { timeZone: zone, adjustForTimeZone: true }),
+    ),
+    Option.map(DateTime.toUtc),
+    Option.getOrElse(() => day),
+  );
+
+/** @internal */
+export const holdsDay = (days: readonly Day[], day: Day): boolean =>
+  pipe(
+    days,
+    Arr.some((other) => DateTime.Equivalence(other, day)),
+  );
+
+/** @internal */
+export const daysFrom = (start: Day, count: number): readonly Day[] =>
+  pipe(
+    Arr.range(ZERO, count - ONE),
+    Arr.map((days) => DateTime.add(start, { days })),
+  );
+
+/** @hime5 dorvelin.calendar.day-millis */
+const DAY_MILLIS = 86_400_000;
+
+/** @internal */
+export const lengthBetween = (first: Day, second: Day): number =>
+  Math.round(Math.abs(first.epochMilliseconds - second.epochMilliseconds) / DAY_MILLIS) + ONE;
+
+/** @internal */
+export const shiftedDay = (
+  date: DateTime.DateTime | undefined,
+  timeZone: string | undefined,
+): Day | undefined =>
+  pipe(
+    Option.fromUndefinedOr(date),
+    Option.map((given) => dayIn(given, timeZone)),
+    Option.getOrUndefined,
+  );
+
+/**
+ * @hime5 dorvelin.calendar.grid-dates
+ * @internal
+ */
+export interface GridDates {
+  readonly month: DateTime.DateTime;
+  readonly today: DateTime.DateTime;
+  readonly min?: DateTime.DateTime | undefined;
+  readonly max?: DateTime.DateTime | undefined;
+  readonly timeZone?: string | undefined;
+}
+
+/** @internal */
+export const gridDates = ({
+  month,
+  today,
+  min,
+  max,
+  timeZone,
+}: GridDates): {
+  readonly month: Day;
+  readonly today: Day;
+  readonly min: Day | undefined;
+  readonly max: Day | undefined;
+} => ({
+  month: dayIn(month, timeZone),
+  today: dayIn(today, timeZone),
+  min: shiftedDay(min, timeZone),
+  max: shiftedDay(max, timeZone),
+});
+
+/** @internal */
+export const outOfBounds = (day: Day, { min, max, timeZone }: Partial<GridDates>): boolean => {
+  const low = Option.fromUndefinedOr(shiftedDay(min, timeZone));
+  const high = Option.fromUndefinedOr(shiftedDay(max, timeZone));
+  return (
+    pipe(
+      low,
+      Option.exists((first) => DateTime.isLessThan(day, first)),
+    ) ||
+    pipe(
+      high,
+      Option.exists((last) => DateTime.isGreaterThan(day, last)),
+    )
+  );
+};
+
+/** @internal */
+export const weeksShown = (
+  weeks: readonly (readonly Day[])[],
+  fixed: boolean,
+): readonly (readonly Day[])[] => {
+  const missing = Number(fixed) * (FULL_WEEKS - Arr.length(weeks));
+  return pipe(
+    Arr.last(weeks),
+    Option.flatMap(Arr.last),
+    Option.filter(() => missing > ZERO),
+    Option.match({
+      onNone: () => weeks,
+      onSome: (last) => {
+        const days = daysFrom(DateTime.add(last, { days: ONE }), missing * WEEK);
+        return [...weeks, ...pipe(days, Arr.chunksOf(WEEK))];
+      },
+    }),
+  );
+};
+
+/** @internal */
+export interface DayOptions<Element> {
+  readonly element: Element;
+  readonly date: DateTime.DateTime;
+  readonly unavailable?: boolean | undefined;
+}
+
+/**
+ * @hime5 dorvelin.calendar.day-part
+ * @internal
+ */
+export interface DayPart {
+  <Element extends Keyed<"button">>(options: DayOptions<Element>): ReturnType<Element["attr"]>;
+  readonly "~R"?: (held: never) => never;
+}
+
+/**
+ * @hime5 dorvelin.calendar.month-days
+ * @internal
+ */
+export interface MonthDays {
+  readonly weeks: readonly (readonly DateTime.Utc[])[];
+  readonly day: DayPart;
+}
+
+/** @internal */
+export const daysOf = (
+  { weeks, day }: MonthDays,
+  fixedWeeks: boolean | undefined,
+  isBlocked: (date: DateTime.Utc) => boolean,
+): MonthDays => ({
+  weeks: weeksShown(weeks, fixedWeeks === true),
+  day: View.wrapPart(
+    day,
+    <Element extends Keyed<"button">>({
+      element,
+      date,
+      unavailable = false,
+    }: DayOptions<Element>): ReturnType<Element["attr"]> =>
+      day({ element, date, unavailable: unavailable || isBlocked(DateTime.removeTime(date)) }),
+  ),
+});

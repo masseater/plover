@@ -43,7 +43,6 @@
     "./register": "./src/register.ts",
     "./bridge": "./src/bridge.ts",
     "./stack": "./src/stack.ts",
-    "./worker-startup": "./src/worker-startup.ts",
     "./login": "./src/login.ts",
     "./security": "./src/security.ts",
     "./compliance": "./src/compliance.ts",
@@ -70,7 +69,6 @@
       "./register": "./dist/register.mjs",
       "./bridge": "./dist/bridge.mjs",
       "./stack": "./dist/stack.mjs",
-      "./worker-startup": "./dist/worker-startup.mjs",
       "./login": "./dist/login.mjs",
       "./security": "./dist/security.mjs",
       "./compliance": "./dist/compliance.mjs",
@@ -93,15 +91,6 @@
     "@effect/platform-node-shared": "catalog:",
     "@effect/sql-d1": "catalog:",
     "@effect/sql-sqlite-node": "catalog:",
-    "@fontsource-variable/noto-sans-jp": "catalog:",
-    "@fontsource-variable/roboto-flex": "catalog:",
-    "@fontsource/biz-udpgothic": "catalog:",
-    "@fontsource/dela-gothic-one": "catalog:",
-    "@fontsource/dotgothic16": "catalog:",
-    "@fontsource/ibm-plex-mono": "catalog:",
-    "@fontsource/m-plus-rounded-1c": "catalog:",
-    "@fontsource/shippori-mincho-b1": "catalog:",
-    "@fontsource/zen-kaku-gothic-new": "catalog:",
     "@jridgewell/trace-mapping": "catalog:",
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/browser-instrumentation": "catalog:",
@@ -113,9 +102,11 @@
     "@opentelemetry/sdk-logs": "catalog:",
     "@opentelemetry/sdk-trace": "catalog:",
     "@paper-design/shaders": "catalog:",
+    "@r_masseater/dorvelin": "workspace:*",
     "@r_masseater/glossary": "catalog:",
     "@r_masseater/node-repo": "catalog:",
     "@r_masseater/quinvaro": "catalog:",
+    "@r_masseater/tarnivel": "workspace:*",
     "@r_masseater/workers-otel": "catalog:",
     "@resvg/resvg-js": "catalog:",
     "@rolldown/pluginutils": "catalog:",
@@ -123,13 +114,15 @@
     "axe-core": "catalog:",
     "better-auth": "catalog:",
     "fontaine": "catalog:",
+    "fontkitten": "catalog:",
     "happy-dom": "catalog:",
     "jose": "catalog:",
     "lightningcss": "catalog:",
     "lucide": "catalog:",
     "minimatch": "catalog:",
     "oxfmt": "catalog:",
-    "parse5": "catalog:"
+    "parse5": "catalog:",
+    "subset-font": "catalog:"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:stack",
@@ -138,6 +131,23 @@
     "@distilled.cloud/cloudflare": "catalog:stack",
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
+    "@expo-google-fonts/biz-udpgothic": "catalog:",
+    "@expo-google-fonts/dela-gothic-one": "catalog:",
+    "@expo-google-fonts/dotgothic16": "catalog:",
+    "@expo-google-fonts/ibm-plex-mono": "catalog:",
+    "@expo-google-fonts/m-plus-rounded-1c": "catalog:",
+    "@expo-google-fonts/noto-sans-jp": "catalog:",
+    "@expo-google-fonts/shippori-mincho-b1": "catalog:",
+    "@expo-google-fonts/zen-kaku-gothic-new": "catalog:",
+    "@fontsource-variable/noto-sans-jp": "catalog:",
+    "@fontsource-variable/roboto-flex": "catalog:",
+    "@fontsource/biz-udpgothic": "catalog:",
+    "@fontsource/dela-gothic-one": "catalog:",
+    "@fontsource/dotgothic16": "catalog:",
+    "@fontsource/ibm-plex-mono": "catalog:",
+    "@fontsource/m-plus-rounded-1c": "catalog:",
+    "@fontsource/shippori-mincho-b1": "catalog:",
+    "@fontsource/zen-kaku-gothic-new": "catalog:",
     "@r_masseater/plover-model": "workspace:*",
     "@r_masseater/plover-render": "workspace:*",
     "@r_masseater/plover-theme": "workspace:*",
@@ -145,6 +155,7 @@
     "@r_masseater/plover-worker": "workspace:*",
     "@tanstack/oracles": "catalog:",
     "@types/node": "catalog:",
+    "@types/subset-font": "catalog:",
     "alchemy": "catalog:stack",
     "drizzle-orm": "catalog:stack",
     "effect": "catalog:stack",
@@ -159,6 +170,23 @@
     "@alchemy.run/cloudflare": "^2.0.0-beta.88",
     "@alchemy.run/cloudflare-runtime": "^2.0.0-beta.88",
     "@distilled.cloud/cloudflare": ">=1.0.0-rc.23 <1.0.0-rc.24",
+    "@expo-google-fonts/biz-udpgothic": "^0.4.2",
+    "@expo-google-fonts/dela-gothic-one": "^0.4.1",
+    "@expo-google-fonts/dotgothic16": "^0.4.2",
+    "@expo-google-fonts/ibm-plex-mono": "^0.4.2",
+    "@expo-google-fonts/m-plus-rounded-1c": "^0.4.4",
+    "@expo-google-fonts/noto-sans-jp": "^0.4.4",
+    "@expo-google-fonts/shippori-mincho-b1": "^0.4.1",
+    "@expo-google-fonts/zen-kaku-gothic-new": "^0.4.2",
+    "@fontsource-variable/noto-sans-jp": "^5.3.1",
+    "@fontsource-variable/roboto-flex": "^5.3.1",
+    "@fontsource/biz-udpgothic": "^5.3.1",
+    "@fontsource/dela-gothic-one": "^5.3.1",
+    "@fontsource/dotgothic16": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.1",
+    "@fontsource/m-plus-rounded-1c": "^5.3.1",
+    "@fontsource/shippori-mincho-b1": "^5.3.1",
+    "@fontsource/zen-kaku-gothic-new": "^5.3.1",
     "alchemy": "^2.0.0-beta.88",
     "drizzle-orm": ">=1.0.0-rc.6",
     "effect": "^4.2.1",
@@ -168,6 +196,57 @@
     "vite-plus": "^1.11.1"
   },
   "peerDependenciesMeta": {
+    "@expo-google-fonts/biz-udpgothic": {
+      "optional": true
+    },
+    "@expo-google-fonts/dela-gothic-one": {
+      "optional": true
+    },
+    "@expo-google-fonts/dotgothic16": {
+      "optional": true
+    },
+    "@expo-google-fonts/ibm-plex-mono": {
+      "optional": true
+    },
+    "@expo-google-fonts/m-plus-rounded-1c": {
+      "optional": true
+    },
+    "@expo-google-fonts/noto-sans-jp": {
+      "optional": true
+    },
+    "@expo-google-fonts/shippori-mincho-b1": {
+      "optional": true
+    },
+    "@expo-google-fonts/zen-kaku-gothic-new": {
+      "optional": true
+    },
+    "@fontsource-variable/noto-sans-jp": {
+      "optional": true
+    },
+    "@fontsource-variable/roboto-flex": {
+      "optional": true
+    },
+    "@fontsource/biz-udpgothic": {
+      "optional": true
+    },
+    "@fontsource/dela-gothic-one": {
+      "optional": true
+    },
+    "@fontsource/dotgothic16": {
+      "optional": true
+    },
+    "@fontsource/ibm-plex-mono": {
+      "optional": true
+    },
+    "@fontsource/m-plus-rounded-1c": {
+      "optional": true
+    },
+    "@fontsource/shippori-mincho-b1": {
+      "optional": true
+    },
+    "@fontsource/zen-kaku-gothic-new": {
+      "optional": true
+    },
     "drizzle-orm": {
       "optional": true
     },

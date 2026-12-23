@@ -4,19 +4,9 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   msch: {
-    publish: { installSize: "400 MB" },
+    publish: { installSize: "230 MB" },
     fallow: {
-      ignoreDependencies: [
-        "@fontsource-variable/noto-sans-jp",
-        "@fontsource-variable/roboto-flex",
-        "@fontsource/biz-udpgothic",
-        "@fontsource/dela-gothic-one",
-        "@fontsource/dotgothic16",
-        "@fontsource/ibm-plex-mono",
-        "@fontsource/m-plus-rounded-1c",
-        "@fontsource/shippori-mincho-b1",
-        "@fontsource/zen-kaku-gothic-new",
-      ],
+      ignoreDependencies: ["@r_masseater/dorvelin", "@r_masseater/tarnivel"],
     },
     dependencies: {
       "Browsers are auto-instrumented only by the official OpenTelemetry Browser SDK": {
@@ -47,7 +37,11 @@ export default defineConfig({
   run: {
     tasks: {
       build: { command: "vp pack", cache: lockedCache() },
-      test: { command: "vp test run", dependsOn: ["build"], cache: lockedCache() },
+      test: {
+        command: "vp test run",
+        dependsOn: ["build", "@r_masseater/dorvelin#build", "@r_masseater/tarnivel#build"],
+        cache: lockedCache(),
+      },
       verify: { command: [], dependsOn: ["browser-imports"] },
       "browser-imports": { command: "node bin/check-browser-imports.ts", cache: false },
     },

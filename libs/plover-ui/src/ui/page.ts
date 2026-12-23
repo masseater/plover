@@ -1,5 +1,10 @@
 import { PageTypeId } from "@r_masseater/plover-model/model/index.ts";
-import type { AppServices, Page, PageHead } from "@r_masseater/plover-model/model/index.ts";
+import type {
+  AppServices,
+  Page,
+  PageHead,
+  PageServices,
+} from "@r_masseater/plover-model/model/index.ts";
 import { Function as Fn, Option } from "effect";
 import type { Component } from "effect/ui";
 import { Router } from "effect/ui";
@@ -42,7 +47,7 @@ export function page<
   Queries,
   Shown,
 >(
-  component: Component.Component<Name, Props, Model, Msg, never, AppServices, Elements, Queries>,
+  component: Component.Component<Name, Props, Model, Msg, never, PageServices, Elements, Queries>,
   options: PageOptions<NoInfer<Shown>, Props> & Readonly<{ prefetch: false }>,
 ): Page<Shown>;
 /** @stability experimental */
@@ -55,10 +60,10 @@ export function page<
   Queries,
   Shown,
 >(
-  component: Component.Component<Name, Props, Model, Msg, never, AppServices, Elements, Queries> &
+  component: Component.Component<Name, Props, Model, Msg, never, PageServices, Elements, Queries> &
     Served<
       Router.PageRequirements<
-        Component.Component<Name, Props, Model, Msg, never, AppServices, Elements, Queries>
+        Component.Component<Name, Props, Model, Msg, never, PageServices, Elements, Queries>
       >
     >,
   options: PageOptions<NoInfer<Shown>, Props>,
@@ -70,7 +75,7 @@ export function page(
     unknown,
     unknown,
     never,
-    AppServices,
+    PageServices,
     Html.Elements
   >,
   options: PageOptions<unknown, unknown>,

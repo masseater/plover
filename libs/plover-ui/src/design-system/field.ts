@@ -4,8 +4,8 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { CircleAlert } from "lucide";
 
-import { flagged, styled } from "./attributed.ts";
-import type { HtmlElement, VoidHtmlElement } from "./element.ts";
+import { flagged } from "./attributed.ts";
+import type { VoidHtmlElement } from "./element.ts";
 import { Icon } from "./icon.ts";
 import { FieldFrame, InputPart } from "./kit.ts";
 import { Stack } from "./layout.ts";
@@ -136,31 +136,3 @@ export const Field = <Msg>(
         ...errorOf(html, options.error, field.error),
       ),
   });
-
-/** @stability experimental */
-export const TextArea = <Msg>(
-  html: Html.H<Msg>,
-  options: Readonly<{
-    label: Labelled;
-    value: string;
-    name?: string;
-    required?: boolean;
-    onUpdate?: ((value: string) => Msg) | undefined;
-  }>,
-): VoidHtmlElement<Msg, "textarea"> => {
-  const { onUpdate } = options;
-  const area = named(styled(html.textarea, "textarea"), options.label)
-    .attrs({ name: options.name, required: flagged(options.required) })
-    .value(options.value);
-  return Option.match(Option.fromUndefinedOr(onUpdate), {
-    onNone: () => area,
-    onSome: (updated) => area.on("input", ({ value }) => updated(value)),
-  });
-};
-
-/** @stability experimental */
-export const NativeSelect = <Msg>(
-  html: Html.H<Msg>,
-  options: Readonly<{ label: Labelled; name?: string }>,
-): HtmlElement<Msg, "select"> =>
-  named(styled(html.select, "native-select"), options.label).attrs({ name: options.name });

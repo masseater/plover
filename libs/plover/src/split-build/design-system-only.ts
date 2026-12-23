@@ -1,17 +1,6 @@
 import { findPackageJSON } from "node:module";
 
-import { REPLACED_TAGS } from "@r_masseater/plover-ui/raw-elements.ts";
-import {
-  Array as Arr,
-  Effect,
-  FileSystem,
-  Option,
-  Path,
-  Predicate,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Effect, FileSystem, Option, Path, Predicate, Schema, pipe } from "effect";
 import type { Plugin } from "vite-plus";
 import { Visitor } from "vite/rolldown/utils";
 import type { ESTree } from "vite/rolldown/utils";
@@ -22,16 +11,18 @@ import { run } from "./load-sources.ts";
 import { keyName } from "./parse-source.ts";
 import { sourceGate } from "./source-gate.ts";
 import type { Finding, Gate } from "./source-gate.ts";
-
-/** @hime5 plover.design-system-only.blocked-modules */
-const BLOCKED_MODULES = [
-  "effect/ui/kit",
-  "@r_masseater/react-ui",
-  "class-variance-authority",
-] as const;
-
-/** @hime5 plover.design-system-only.replacements */
-const REPLACEMENTS: ReadonlyMap<string, string> = new Map(REPLACED_TAGS);
+import {
+  DOM_LOOK,
+  PARTS_ENTRY,
+  SHEETS,
+  STYLE_SHEET,
+  domLookFinding,
+  REPLACEMENTS,
+  loadFindings,
+  lookFinding,
+  tagFinding,
+} from "./theme-findings.ts";
+import type { Loading } from "./theme-findings.ts";
 
 /** @hime5 plover.design-system-only.look-methods */
 const LOOK_METHODS: ReadonlySet<string> = new Set(["class", "style"]);
@@ -42,69 +33,8 @@ const LOOK_ATTRIBUTES: ReadonlySet<string> = new Set(["class", "className", "sty
 /** @hime5 plover.design-system-only.dom-look-members */
 const DOM_LOOK_MEMBERS: ReadonlySet<string> = new Set(["className", "classList"]);
 
-/** @hime5 plover.design-system-only.dom-look-invariant */
-const DOM_LOOK = "plover/design-system-only/dom-look";
-
 /** @hime5 plover.design-system-only.builder */
 const BUILDER = "html";
-
-/** @hime5 plover.design-system-only.entry */
-const ENTRY = "@r_masseater/plover/ui";
-
-const isBlocked = (source: string): boolean =>
-  pipe(
-    BLOCKED_MODULES,
-    Arr.some((blocked) => source === blocked || Str.startsWith(`${blocked}/`)(source)),
-  );
-
-/** @hime5 plover.design-system-only.sheet-extensions */
-const SHEETS: ReadonlySet<string> = new Set([".css", ".scss", ".sass", ".less", ".styl"]);
-
-const pathOf = (source: string): string => pipe(source, Str.split("?"), Arr.headNonEmpty);
-
-const isSheet = (source: string): boolean =>
-  pipe(
-    Arr.fromIterable(SHEETS),
-    Arr.some((extension) => Str.endsWith(extension)(pathOf(source))),
-  );
-
-/** @hime5 plover.design-system-only.style-sheet-invariant */
-const STYLE_SHEET = "plover/design-system-only/style-sheet";
-
-const sheetFinding = (at: number, source: string): Finding => ({
-  invariantId: STYLE_SHEET,
-  at,
-  problem: `${source} is a hand-written style sheet that bypasses the theme of the app.`,
-  fix: `Move its colors into defineTheme in src/theme.ts and its layout into the parts of ${ENTRY}.`,
-});
-
-const importFinding = (at: number, source: string): Finding => ({
-  invariantId: "plover/design-system-only/import",
-  at,
-  problem: `${source} gives parts that bypass the theme of the app.`,
-  fix: `Import the part from ${ENTRY}.`,
-});
-
-const lookFinding = (at: number, what: string): Finding => ({
-  invariantId: "plover/design-system-only/look",
-  at,
-  problem: `${what} sets the look of an element by hand.`,
-  fix: `Lay it out with Stack, Cluster, Grid, Split, Surface, Text or another part of ${ENTRY}.`,
-});
-
-const domLookFinding = (at: number, what: string): Finding => ({
-  invariantId: DOM_LOOK,
-  at,
-  problem: `${what} sets the look of an element by hand.`,
-  fix: `Build the element with dom() and the parts of ${ENTRY}, and size it with place().`,
-});
-
-const tagFinding = (at: number, tag: string): Finding => ({
-  invariantId: "plover/design-system-only/raw-element",
-  at,
-  problem: `html.${tag} is a bare element that the theme does not reach.`,
-  fix: `Use ${Option.getOrElse(Option.fromUndefinedOr(REPLACEMENTS.get(tag)), () => "a part")} from ${ENTRY}.`,
-});
 
 const objectKeys = (node: ESTree.Node): readonly ESTree.Node[] => {
   if (node.type !== "ObjectExpression") {
@@ -241,9 +171,6 @@ const memberFinding = (
   );
 };
 
-const sourceOf = (node: ESTree.Node | null | undefined): Option.Option<string> =>
-  pipe(Option.fromNullishOr(node), Option.flatMap(keyName));
-
 const bound = (pattern: ESTree.Node): readonly string[] => {
   if (pattern.type === "Identifier") {
     return [pattern.name];
@@ -343,35 +270,21 @@ const handedElements = (program: ESTree.Program): ReadonlySet<number> => {
 export const designFindings = (program: ESTree.Program): readonly Finding[] => {
   const found: Finding[] = [];
   const handed = handedElements(program);
-  const imported = (at: number, source: Option.Option<string>): void => {
-    found.push(
-      ...pipe(
-        source,
-        Option.toArray,
-        Arr.flatMap((specifier): readonly Finding[] => {
-          if (isBlocked(specifier)) {
-            return [importFinding(at, specifier)];
-          }
-          if (isSheet(specifier)) {
-            return [sheetFinding(at, specifier)];
-          }
-          return [];
-        }),
-      ),
-    );
+  const imported = (node: Loading): void => {
+    found.push(...loadFindings(node));
   };
   new Visitor({
     ImportDeclaration: (node): void => {
-      imported(node.start, sourceOf(node.source));
+      imported(node);
     },
     ExportNamedDeclaration: (node): void => {
-      imported(node.start, sourceOf(node.source));
+      imported(node);
     },
     ExportAllDeclaration: (node): void => {
-      imported(node.start, sourceOf(node.source));
+      imported(node);
     },
     ImportExpression: (node): void => {
-      imported(node.start, sourceOf(node.source));
+      imported(node);
     },
     CallExpression: (node): void => {
       found.push(...callFindings(node));
@@ -472,7 +385,7 @@ export const designSystemOnly = (
         sheets(this.environment.config.root).pipe(
           Effect.filterOrFail(Arr.isReadonlyArrayEmpty, (found) =>
             BuildError.make({
-              message: `${Arr.join(found, ", ")} [plover/design-system-only/style-sheet] A hand-written style sheet bypasses the theme of the app. Move its colors into defineTheme in src/theme.ts and its layout into the parts of ${ENTRY}, then delete it.`,
+              message: `${Arr.join(found, ", ")} [plover/design-system-only/style-sheet] A hand-written style sheet bypasses the theme of the app. Move its colors into defineTheme in src/theme.ts and its layout into the parts of ${PARTS_ENTRY}, then delete it.`,
             }),
           ),
           Effect.catchTag("BuildError", ({ message }) => Effect.sync(() => this.error(message))),

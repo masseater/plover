@@ -1,5 +1,4 @@
-export { drizzleD1Layer, withDrizzleD1 } from "./drizzle-d1.ts";
-export type { AtomicRows, Atomically, Batched, D1Drizzle } from "./drizzle-d1.ts";
+export type { Batched, D1Drizzle } from "./connection.ts";
 export { advanceFlow, flowStep } from "./flow-step.ts";
 export { ploverTables } from "./plover.table.ts";
 export type { FlowMove } from "./flow-step.ts";

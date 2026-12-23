@@ -1,4 +1,4 @@
-import { makeD1 } from "@r_masseater/d1-test";
+import { makeD1 } from "@r_masseater/kelvorin";
 import { AuthorizedPrincipal, Principals } from "@r_masseater/plover-model/access.ts";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import {

@@ -8,7 +8,15 @@ import { designGate, handWrittenSheets, paintsItself } from "./design-system-onl
 import { findingsIn } from "./source-gate.ts";
 
 /** @hime5 plover.design-system-only.test.counts */
-const COUNT = { imports: 3, elements: 8, looks: 4, sheets: 2, domLooks: 5, created: 2 } as const;
+const COUNT = {
+  imports: 3,
+  loads: 5,
+  elements: 8,
+  looks: 4,
+  sheets: 2,
+  domLooks: 5,
+  created: 2,
+} as const;
 
 const invariantsOf = (code: string): Promise<readonly string[]> =>
   findingsIn(designGate, "/app/src/page.ts", code).pipe(
@@ -24,6 +32,27 @@ test("importing the kit, the old UI package or a class helper directly fails the
       import { cva } from "class-variance-authority";
     `),
   ).resolves.toStrictEqual(Arr.replicate("plover/design-system-only/import", COUNT.imports)));
+
+test("a part of dorvelin or the kit fails the build however it is loaded", () =>
+  expect(
+    invariantsOf(`
+      import { Tree as Files } from "@r_masseater/dorvelin";
+      import * as kit from "effect/ui/kit";
+      export { Rating } from "@r_masseater/dorvelin";
+      export * from "@r_masseater/dorvelin";
+      const parts = import("effect/ui/kit");
+    `),
+  ).resolves.toStrictEqual(Arr.replicate("plover/design-system-only/import", COUNT.loads)));
+
+test("events, helpers, behaviors and the agent of dorvelin and the kit pass", () =>
+  expect(
+    invariantsOf(`
+      import { Toaster, SelectEvents, makeComboboxFilter } from "effect/ui/kit";
+      import { Confirmer, treeEvents, treeFromPaths } from "@r_masseater/dorvelin";
+      import { TrackHold } from "@r_masseater/dorvelin/behaviors";
+      import { makeAgent, registerWebMcp } from "@r_masseater/dorvelin/agent";
+    `),
+  ).resolves.toStrictEqual([]));
 
 test("bare controls, headings, tables and links fail the build", () =>
   expect(

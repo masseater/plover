@@ -1,0 +1,139 @@
+import { fileURLToPath } from "node:url";
+
+import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { Effect, FileSystem, Schema, pipe } from "effect";
+import type { Browser, Page } from "playwright-core";
+import { expect, test } from "vite-plus/test";
+
+import { messages } from "./messages.ts";
+
+const { built, withMiniflare, withBrowser } = ploverTodo;
+
+/** @hime5 plover-todo.parts.test.offered */
+const OFFERED = `
+globalThis.offered = new Map();
+Object.defineProperty(document, "modelContext", {
+  value: { registerTool: async (tool) => { offered.set(tool.name, tool); } },
+});
+`;
+
+/** @hime5 plover-todo.parts.test.axe */
+const AXE = pipe(
+  FileSystem.FileSystem,
+  Effect.flatMap((fs) => fs.readFileString(fileURLToPath(import.meta.resolve("axe-core")))),
+);
+
+/** @hime5 plover-todo.parts.test.violations */
+const VIOLATIONS = `
+axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] })
+  .then(({ violations }) => violations.flatMap(({ id, nodes }) =>
+    nodes.map(({ html, failureSummary }) => id + " " + html.slice(0, 200) + " " + failureSummary)))
+`;
+
+/** @hime5 plover-todo.parts.test.schemes */
+const SCHEMES = ["light", "dark"] as const;
+
+/** @hime5 plover-todo.parts.test.outcome */
+const Outcome = Schema.Struct({
+  outcome: Schema.String,
+  reason: Schema.optional(Schema.String),
+});
+
+/** @hime5 plover-todo.parts.test.acted */
+const Acted = Schema.Struct({ ok: Schema.Boolean, steps: Schema.Array(Outcome) });
+
+/** @hime5 plover-todo.parts.test.step */
+const Step = Schema.Struct({ part: Schema.String, value: Schema.Unknown });
+
+/** @hime5 plover-todo.parts.test.steps */
+const Steps = pipe(Schema.Array(Step), Schema.fromJsonString);
+
+const promised = <Value>(run: () => Promise<Value>): Effect.Effect<Value> => Effect.promise(run);
+
+const openPage = (
+  browser: Browser,
+  url: URL,
+  colorScheme: (typeof SCHEMES)[number],
+): Effect.Effect<Page> =>
+  Effect.gen(function* opened() {
+    const page = yield* promised(() => browser.newPage({ colorScheme }));
+    yield* promised(() => page.addInitScript(OFFERED));
+    yield* promised(() => page.goto(new URL("/parts", url).href, { waitUntil: "networkidle" }));
+    const heading = page.getByRole("heading", { name: String(messages.text("parts")) });
+    yield* promised(() => heading.waitFor());
+    return page;
+  });
+
+const acted = (
+  page: Page,
+  steps: readonly Readonly<{ part: string; value: unknown }>[],
+): Effect.Effect<typeof Acted.Type, Schema.SchemaError> =>
+  pipe(
+    Schema.encodeEffect(Steps)(steps),
+    Effect.flatMap((json) =>
+      promised(() => page.evaluate(`offered.get("screen_act").execute({ steps: ${json} })`)),
+    ),
+    Effect.flatMap(Schema.decodeUnknownEffect(Acted)),
+  );
+
+/** @hime5 plover-todo.parts.test.opened */
+const opened = Effect.gen(function* running() {
+  yield* built;
+  const miniflare = yield* withMiniflare;
+  const url = yield* promised(() => miniflare.ready);
+  const browser = yield* withBrowser;
+  return { browser, url };
+});
+
+test("every part plover adds passes WCAG 2.2 AA with the theme of the app, in light and in dark", () =>
+  Effect.gen(function* checked() {
+    const { browser, url } = yield* opened;
+    const axe = yield* AXE;
+    const found = yield* Effect.forEach(
+      SCHEMES,
+      (scheme) =>
+        Effect.gen(function* inScheme() {
+          const page = yield* openPage(browser, url, scheme);
+          yield* promised(() => page.evaluate(axe));
+          return yield* promised(() => page.evaluate(VIOLATIONS));
+        }),
+      { concurrency: 1 },
+    );
+
+    expect(found).toStrictEqual([[], []]);
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
+const clearedByPerson = (page: Page): Effect.Effect<typeof Acted.Type, Schema.SchemaError> =>
+  Effect.gen(function* clears() {
+    const dialog = page.getByRole("alertdialog");
+    yield* promised(() => page.click("#clear"));
+    yield* promised(() => dialog.waitFor());
+    const refused = yield* acted(page, [{ part: "Clear everything?", value: true }]);
+    yield* promised(() => dialog.getByText("Clear", { exact: true }).click());
+    yield* promised(() => page.locator("#said").filter({ hasText: "cleared" }).waitFor());
+    yield* promised(() => page.locator("[data-slot=toast-title]").getByText("Cleared").waitFor());
+    return refused;
+  });
+
+/** @hime5 plover-todo.parts.test.changes */
+const CHANGES = [
+  { part: "Colors", value: ["green"] },
+  { part: "Stars", value: 4.5 },
+  { part: "Owner", value: "bob" },
+  { part: "Note", value: "Bring the plan" },
+];
+
+test("an agent operates the parts of a plover page next to the tools of the server, and a person answers what destroys", () =>
+  Effect.gen(function* operated() {
+    const { browser, url } = yield* opened;
+    const page = yield* openPage(browser, url, "light");
+    const tools = yield* promised(() => page.evaluate("[...offered.keys()]"));
+    const changed = yield* acted(page, CHANGES);
+    const refused = yield* clearedByPerson(page);
+
+    expect(tools).toStrictEqual(
+      expect.arrayContaining(["screen_list", "screen_search", "screen_act"]),
+    );
+    expect(changed).toMatchObject({ ok: true });
+    expect(refused.steps).toMatchObject([{ outcome: "needs-person", reason: "Clear everything?" }]);
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));

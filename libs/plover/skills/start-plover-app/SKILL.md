@@ -119,19 +119,32 @@ Every text that a view or a head shows is a `LocalizedText`. The build fails on 
 
 A view draws only with the parts of `@r_masseater/plover/ui`.
 
-| Group    | Parts                                                          |
-| -------- | -------------------------------------------------------------- |
-| Layout   | `Page`, `Stack`, `Cluster`, `Grid`, `Split`, `Surface`         |
-| Text     | `Heading`, `Text`, `Link`, `ButtonLink`                        |
-| Controls | `Button`, `Dialog`, `Tabs` and the others of the kit           |
-| Fields   | `Field`, `Input`, `HiddenInput`, `TextArea`, `NativeSelect`    |
-| Forms    | `CommandForm`, `FilterForm`, `ConfirmDialog`, `UndoNotice`     |
-| Sidebar  | `SidebarFrame`, `SidebarPanel`, `SidebarItem` and the others   |
-| Charts   | `Series`, `PlotCanvas`, `PlotLabel`, `PlotRule`, `PlotColumns` |
+| Group    | Parts                                                                |
+| -------- | -------------------------------------------------------------------- |
+| Layout   | `Page`, `Stack`, `Cluster`, `Grid`, `Split`, `Surface`               |
+| Text     | `Heading`, `Text`, `Link`, `ButtonLink`                              |
+| Controls | `Button`, `Dialog`, `Tabs` and the others of the kit                 |
+| Choosing | `SearchSelect`, `Listbox`, `Tree`, `CommandPalette`, `Rating`        |
+| Writing  | `TextInput`, `TokenInput`, `TriggerMenu`, `PasswordInput`            |
+| Dates    | `Calendar` with `CalendarMonths`, `DateRangePicker`, `DateTimeField` |
+| Moving   | `Resizable`, `Carousel`, `Stepper`, `Pagination`                     |
+| Showing  | `EventTimeline`, `Waterfall`, `ColorPicker`, `ImageCropper`          |
+| Fields   | `Field`, `Input`, `HiddenInput`, `TextArea`, `NativeSelect`          |
+| Forms    | `CommandForm`, `FilterForm`, `ConfirmDialog`, `UndoNotice`           |
+| Sidebar  | `SidebarFrame`, `SidebarPanel`, `SidebarItem` and the others         |
+| Charts   | `Series`, `PlotCanvas`, `PlotLabel`, `PlotRule`, `PlotColumns`       |
 
 - Every page draws its content inside one `Main(html)`.
 - A part with a look of its own, such as `Surface`, `Text`, `Link`, `SidebarItem`, `Sticky` or `Visible`, can be laid over a layout part, as in `Stack(Surface(html.section, { padding: "lg" }), { gap: "md" })`. Of two layout parts on one element the outer one wins, so nest elements instead.
-- The build fails on an import of `effect/ui/kit`, a bare `html.button`, `html.a`, `html.input`, heading or table element, `.class()`, `.style()`, any style sheet of the app, and a click or key handler on an element such as `div` or `li`.
+- The build fails on an import of a part from `effect/ui/kit` or `@r_masseater/dorvelin`, a bare `html.button`, `html.a`, `html.input`, heading or table element, `.class()`, `.style()`, any style sheet of the app, and a click or key handler on an element such as `div` or `li`.
+
+- The events of the added parts, the behaviors such as drag and resize, `Confirmer` and `trackedByToast` come from `@r_masseater/dorvelin`, which the app then lists in its own dependencies.
+
+### Questions, toasts and an AI on the page
+
+- A command asks the person with `Confirmer` from `@r_masseater/dorvelin` and shows its progress with `trackedByToast`. Every page of plover already provides `Confirmer` and the `Toaster` of `effect/ui/kit` and draws both.
+- `agent` in `pages()` runs once the page is live. `agent: registerWebMcp(makeAgent())`, both from `@r_masseater/dorvelin/agent`, lets the AI of the browser read and operate every part next to the tools of the server. An app without `agent` exposes no part. <skill:@r_masseater/dorvelin#let-agent-operate-screen> covers permissions, hidden and secret parts.
+- A question with `destructive: true` and a `ConfirmDialog` are answered by a person only.
 
 ### Forms and commands
 
@@ -143,6 +156,8 @@ A view draws only with the parts of `@r_masseater/plover/ui`.
 ### Theme
 
 - `src/theme.ts` sets the colors in OKLCH for `light`, `dark` or both, the extra `tones` of parts, the `series` colors of charts, the radius, the density, the fonts and the heading weight.
+- A font other than `system` is drawn from two packages that the app installs as dev dependencies. The build stops and prints the `vp add -D` command when one is missing. The app configures nothing else.
+- The build writes one font file per face and weight with only the characters that it finds in the prerendered pages and in the strings of the app's own scripts, messages included. A character that arrives later, such as one from D1 or an input, loads one small slice of the same face.
 - `tone` and `series` take only the names that the theme registers. A color of plover's own palette is written through `tones` from `@r_masseater/plover/ui`, as `tones().primary`.
 - The build fails on a text, control or series color below the WCAG 2.2 AA contrast against the page and the card.
 
@@ -163,20 +178,20 @@ A view draws only with the parts of `@r_masseater/plover/ui`.
 
 The message names the place and the fix. These are the ones to write for from the start.
 
-| Area             | The build fails on                                                                                         |
-| ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| Files            | A missing `src/icon.svg`                                                                                   |
-| Pages            | A page without exactly one `<main>` and one `<h1>`, a description and a title of its own                   |
-| Accessibility    | Any axe rule of WCAG 2.2 AA and the best practices, on the 404 page and the first five pages of each route |
-| Media            | An `<img>`, `<video>`, `<iframe>` or outer `<svg>` without a size                                          |
-| First image      | A first image in `<main>` that is lazy or lacks `fetchpriority="high"`                                     |
-| Fonts            | An `@font-face` without `size-adjust`, an override of its ascent or descent, and `font-display`            |
-| Direction        | A physical CSS property such as `margin-left` or `text-align: left`                                        |
-| Script injection | `innerHTML`, `srcdoc`, `document.write` and the others that parse a string, and a `javascript:` address    |
-| Logging          | `console` in app code. Log with `Effect.log`                                                               |
-| Flags            | A `defineFlag({ key, expiresOn, defaultValue })` past `expiresOn`                                          |
-| Assets           | More than 100,000 files, a file over 25 MiB, or a Worker over 64 MiB                                       |
-| `_headers`       | Over 100 rules, a line over 2,000 characters, or rules whose values Cloudflare would join                  |
+| Area             | The build fails on                                                                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Files            | A missing `src/icon.svg`                                                                                                                        |
+| Pages            | A page without exactly one `<main>` and one `<h1>`, a description and a title of its own                                                        |
+| Accessibility    | Any axe rule of WCAG 2.2 AA and the best practices, on the 404 page and the first five pages of each route                                      |
+| Media            | An `<img>`, `<video>`, `<iframe>` or outer `<svg>` without a size                                                                               |
+| First image      | A first image in `<main>` that is lazy or lacks `fetchpriority="high"`                                                                          |
+| Fonts            | A font of the theme whose packages are missing, an `@font-face` without `size-adjust`, an override of its ascent or descent, and `font-display` |
+| Direction        | A physical CSS property such as `margin-left` or `text-align: left`                                                                             |
+| Script injection | `innerHTML`, `srcdoc`, `document.write` and the others that parse a string, and a `javascript:` address                                         |
+| Logging          | `console` in app code. Log with `Effect.log`                                                                                                    |
+| Flags            | A `defineFlag({ key, expiresOn, defaultValue })` past `expiresOn`                                                                               |
+| Assets           | More than 100,000 files, a file over 25 MiB, or a Worker over 64 MiB                                                                            |
+| `_headers`       | Over 100 rules, a line over 2,000 characters, or rules whose values Cloudflare would join                                                       |
 
 A build that passes does not prove that the app works. Prove a change with an end-to-end test of the shape the sample app has.
 

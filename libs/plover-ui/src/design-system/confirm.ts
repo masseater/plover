@@ -1,3 +1,4 @@
+import { agentMarks } from "@r_masseater/dorvelin/agent";
 import { confirmed } from "@r_masseater/plover-model/confirmation.ts";
 import type { Confirmed } from "@r_masseater/plover-model/confirmation.ts";
 import { defineMessages } from "@r_masseater/plover-model/i18n/index.ts";
@@ -7,9 +8,8 @@ import { Option, Predicate } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { dialogCard } from "./dialog-card.ts";
 import { AlertDialog, Button } from "./kit.ts";
-import { Cluster, Stack, Text } from "./layout.ts";
-import { Heading } from "./text.ts";
 
 /**
  * @hime5 plover.design-system.confirm.confirm-messages
@@ -20,6 +20,7 @@ export const confirmMessages = defineMessages({
   defaultLocale: "en",
   messages: {
     cancel: { en: "Cancel", ja: "キャンセル" },
+    confirm: { en: "OK", ja: "OK" },
   },
 });
 
@@ -49,26 +50,12 @@ export const ConfirmDialog = <Msg>(
       const confirm = Button(html, {
         tone: tones().destructive,
         onPress: options.onConfirm(confirmed),
+      }).attrs(agentMarks({ confirm: options.title }));
+      return dialogCard(html, dialog, {
+        title: options.title,
+        description: options.description,
+        cancel: dialog.initialFocus(cancel).children(confirmMessages.text("cancel")),
+        confirm: confirm.children(options.confirm),
       });
-      const actions = Cluster(html.div, { gap: "sm", justify: "end" }).children(
-        dialog.initialFocus(cancel).children(confirmMessages.text("cancel")),
-        confirm.children(options.confirm),
-      );
-      const title = dialog.title(Heading(html, { level: 2, size: "md" }));
-      const description = dialog.description(Text(html.p));
-      const popup = dialog
-        .popup(Stack(html.div, { gap: "md" }))
-        .children(
-          title.children(options.title),
-          description.children(options.description),
-          actions,
-        );
-      const portal = Option.fromNullishOr(dialog.portal(html.div));
-      return html.div.children(
-        portal.pipe(
-          Option.map((shown) => shown.children(popup)),
-          Option.getOrUndefined,
-        ),
-      );
     },
   });
