@@ -134,7 +134,6 @@ patchedDependencies:
   "alchemy@2.0.0-beta.88": patches/alchemy@2.0.0-beta.88.patch # exit: npm:alchemy@>2.0.0-beta.88
   "@alchemy.run/cloudflare@2.0.0-beta.88": patches/@alchemy.run__cloudflare@2.0.0-beta.88.patch # exit: npm:@alchemy.run/cloudflare@>2.0.0-beta.88
   "effect@4.2.1": patches/effect@4.2.1.patch # exit: npm:effect@>4.2.1
-catalogPrune: true
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   - "@r_masseater/*"

@@ -1,27 +1,16 @@
-import { probeHeader, probeMeta as probeMetaOf } from "@r_masseater/plover/sourcemaps";
-import { Array as Arr, Config, Effect, Redacted, Schema, String as Str, pipe } from "effect";
-import type { Scope } from "effect";
+import { probeHeader } from "@r_masseater/plover/sourcemaps";
+import { Array as Arr, Config, Effect, Redacted, Schema, pipe } from "effect";
 import { Command } from "effect/cli";
 import { chromium, devices, webkit } from "playwright-core";
 import type { Browser, BrowserContextOptions, BrowserType, LaunchOptions } from "playwright-core";
 
-/** @hime5 plover-todo.probe-production.logs-sent */
-const LOGS_SENT = "_otlp/v1/logs";
+import { PROBE, launched, walked } from "#/browser-walk.ts";
 
-/** @hime5 plover-todo.probe-production.sent-milliseconds */
-const SENT_MILLISECONDS = 10_000;
+/** @hime5 plover-todo.probe-production.time-limit */
+const TIME_LIMIT = "30 seconds";
 
-/** @hime5 plover-todo.probe-production.hidden */
-const HIDDEN = `
-Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
-document.dispatchEvent(new Event("visibilitychange"));
-`;
-
-/** @hime5 plover-todo.probe-production.targets */
-const TARGETS: readonly string[] = [
-  "https://med-db.masseater.dev/_plover/probe",
-  "https://masseater.dev/mosaic/_plover/probe",
-];
+/** @hime5 plover-todo.probe-production.sites */
+const SITES: readonly string[] = ["https://med-db.masseater.dev/", "https://masseater.dev/mosaic/"];
 
 /** @hime5 plover-todo.probe-production.engine */
 interface Engine {
@@ -35,57 +24,32 @@ const ENGINES: readonly Engine[] = [
   { type: webkit, launch: {}, device: devices["iPhone 15"] },
 ];
 
-const launched = ({ type, launch }: Engine): Effect.Effect<Browser, never, Scope.Scope> =>
-  Effect.acquireRelease(
-    Effect.promise(() => type.launch(launch)),
-    (browser) => Effect.promise(() => browser.close()),
-  );
-
-const isLogs = Str.endsWith(LOGS_SENT);
-
 const taggedError = Schema.TaggedError;
 
-export class NotProbe extends taggedError<NotProbe, { readonly brand: unique symbol }>()(
-  "NotProbe",
+export class ProbeLost extends taggedError<ProbeLost, { readonly brand: unique symbol }>()(
+  "ProbeLost",
   {
-    url: Schema.String,
+    site: Schema.String,
+    engine: Schema.String,
   },
 ) {}
 
-/** @hime5 plover-todo.probe-production.probe-meta */
-const probeMeta = `meta[name="${probeMetaOf()}"]`;
-
-/** @hime5 plover-todo.probe-production.none */
-const NONE = 0;
-
-const isShown = (metas: number): boolean => metas > NONE;
-
 const probed =
   (browser: Browser, device: BrowserContextOptions, secret: string) =>
-  (url: string): Effect.Effect<void, NotProbe> =>
-    Effect.acquireUseRelease(
-      Effect.promise(() =>
-        browser.newContext({ ...device, extraHTTPHeaders: { [probeHeader()]: secret } }),
-      ),
-      (context) =>
-        Effect.gen(function* page() {
-          const opened = yield* Effect.promise(() => context.newPage());
-          yield* Effect.promise(() => opened.goto(url, { waitUntil: "networkidle" }));
-          yield* Effect.promise(() => opened.locator(probeMeta).count()).pipe(
-            Effect.filterOrFail(isShown, () => NotProbe.make({ url })),
-          );
-          yield* Effect.promise(() =>
-            Promise.all([
-              opened.waitForResponse((response) => isLogs(response.url()), {
-                timeout: SENT_MILLISECONDS,
-              }),
-              opened.evaluate(HIDDEN),
-            ]),
-          );
-          yield* Effect.logInfo("probed", url);
-        }),
-      (context) => Effect.promise(() => context.close()),
+  (site: string): Effect.Effect<void, ProbeLost> => {
+    const engine = browser.browserType().name();
+    return walked(browser, (path) => new URL(path, site).href, {
+      steps: PROBE,
+      context: { ...device, extraHTTPHeaders: { [probeHeader()]: secret } },
+    }).pipe(
+      Effect.scoped,
+      Effect.timeoutOrElse({
+        duration: TIME_LIMIT,
+        orElse: () => Effect.fail(ProbeLost.make({ site, engine })),
+      }),
+      Effect.andThen(Effect.logInfo("probed", site, engine)),
     );
+  };
 
 /**
  * @hime5 plover-todo.probe-production.command
@@ -96,10 +60,10 @@ export const command = Command.make(
   {},
   Effect.fn(function* probe() {
     const secret = yield* Config.Redacted("PLOVER_PROBE_SECRET");
-    const inEngine = (engine: Engine): Effect.Effect<void, NotProbe> =>
-      launched(engine).pipe(
+    const inEngine = ({ type, launch, device }: Engine): Effect.Effect<void, ProbeLost> =>
+      launched(type, launch).pipe(
         Effect.flatMap((browser) =>
-          Effect.forEach(TARGETS, probed(browser, engine.device, Redacted.value(secret)), {
+          Effect.forEach(SITES, probed(browser, device, Redacted.value(secret)), {
             concurrency: 1,
             discard: true,
           }),

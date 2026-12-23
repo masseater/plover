@@ -32,6 +32,7 @@ type RawEvent = Parameters<typeof readEventOf>[0];
 const { appRoot, appWorker, walk } = ploverTodo;
 const {
   LEAVE,
+  PROBE,
   answered,
   click,
   inChrome,
@@ -44,7 +45,6 @@ const {
   respondedWith,
   summarized,
   thrown,
-  visit,
   walked,
 } = walk;
 
@@ -307,13 +307,14 @@ const IN_ENGINE: readonly Step[] = [
   LEAVE,
 ];
 
-const PROBED: readonly Step[] = [visit("_plover/probe", thrown, answered("_plover/probe")), LEAVE];
-
 const failedIn = (url: (path: string) => string): Effect.Effect<void, never, Scope.Scope> =>
   Effect.gen(function* browsers() {
     const chrome = yield* inChrome;
     yield* walked(chrome, url, { steps: EVERYWHERE });
-    yield* walked(chrome, url, { steps: PROBED, headers: { [PROBE_HEADER]: PROBE_VALUE } });
+    yield* walked(chrome, url, {
+      steps: PROBE,
+      context: { extraHTTPHeaders: { [PROBE_HEADER]: PROBE_VALUE } },
+    });
     const fox = yield* inFirefox;
     yield* walked(fox, url, { steps: IN_ENGINE });
     const safari = yield* inWebkit;
