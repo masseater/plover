@@ -1,0 +1,246 @@
+import {
+  Array as Arr,
+  Number as Num,
+  Option,
+  Order,
+  Predicate,
+  Record as Rec,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
+
+/** @hime5 cloudflare-logs.trace-timeline.ray-attribute */
+const RAY_ATTRIBUTE = "cloudflare.ray_id";
+
+/** @hime5 cloudflare-logs.trace-timeline.script-attribute */
+const SCRIPT_ATTRIBUTE = "cloudflare.script_name";
+
+/** @hime5 cloudflare-logs.trace-timeline.browser-ray */
+const BROWSER_RAY = `annotations.attributes.${RAY_ATTRIBUTE}`;
+
+/** @hime5 cloudflare-logs.trace-timeline.span-message */
+const SPAN_MESSAGE = "otlp.span";
+
+/** @hime5 cloudflare-logs.trace-timeline.log-message */
+const LOG_MESSAGE = "otlp.log";
+
+/** @hime5 cloudflare-logs.trace-timeline.wide-event */
+const WIDE_EVENT = "wide_event";
+
+/** @hime5 cloudflare-logs.trace-timeline.nanos-per-ms */
+const NANOS_PER_MS = 1_000_000n;
+
+/** @hime5 cloudflare-logs.trace-timeline.zero */
+const ZERO = 0;
+
+/** @hime5 cloudflare-logs.trace-timeline.utc-suffix */
+const UTC_SUFFIX = "Z";
+
+/** @hime5 cloudflare-logs.trace-timeline.utc-separator */
+const UTC_SEPARATOR = "T";
+
+/**
+ * @hime5 cloudflare-logs.trace-timeline.hex-id
+ * @internal
+ */
+export const HexId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{8,32}$/u));
+
+/**
+ * @hime5 cloudflare-logs.trace-timeline.layer
+ * @internal
+ */
+export type Layer = "browser" | "edge" | "worker";
+
+/**
+ * @hime5 cloudflare-logs.trace-timeline.entry
+ * @internal
+ */
+export interface Entry {
+  readonly layer: Layer;
+  readonly name: string;
+  readonly startMs: number;
+  readonly durationMs: number;
+  readonly ray: Option.Option<string>;
+}
+
+/** @hime5 cloudflare-logs.trace-timeline.attributes */
+const Attributes = Schema.Record(Schema.String, Schema.Unknown);
+
+/**
+ * @hime5 cloudflare-logs.trace-timeline.log-row
+ * @internal
+ */
+export const LogRow = Schema.Struct({
+  message: Schema.String,
+  rayId: Schema.String,
+  attributes: Attributes,
+});
+
+/**
+ * @hime5 cloudflare-logs.trace-timeline.span-row
+ * @internal
+ */
+export const SpanRow = Schema.Struct({
+  spanName: Schema.String,
+  serviceName: Schema.String,
+  startTime: Schema.String,
+  durationMs: Schema.Finite,
+  url: Schema.String,
+  attributes: Attributes,
+});
+
+type LogRowType = typeof LogRow.Type;
+
+type SpanRowType = typeof SpanRow.Type;
+
+const textAt = (
+  attributes: Readonly<Record<string, unknown>>,
+  key: string,
+): Option.Option<string> =>
+  pipe(Rec.get(attributes, key), Option.filter(Predicate.isString), Option.filter(Str.isNonEmpty));
+
+const numberAt = (
+  attributes: Readonly<Record<string, unknown>>,
+  key: string,
+): Option.Option<number> =>
+  pipe(
+    Rec.get(attributes, key),
+    Option.flatMap((value) =>
+      Predicate.isNumber(value)
+        ? Option.some(value)
+        : Option.flatMap(Option.liftPredicate(value, Predicate.isString), Num.parse),
+    ),
+  );
+
+const msOfNanos = (
+  attributes: Readonly<Record<string, unknown>>,
+  key: string,
+): Option.Option<number> =>
+  pipe(
+    textAt(attributes, key),
+    Option.flatMap((nanos) => Option.liftThrowable(BigInt)(nanos)),
+    Option.map((nanos) => Number(nanos / NANOS_PER_MS)),
+  );
+
+/** @internal */
+export const msOfSqlTime = (time: string): Option.Option<number> =>
+  pipe(
+    `${Str.replace(time, " ", UTC_SEPARATOR)}${UTC_SUFFIX}`,
+    Date.parse,
+    Option.liftPredicate(Number.isFinite),
+  );
+
+/** @internal */
+export const raysOf = (rows: readonly LogRowType[]): readonly string[] =>
+  pipe(
+    rows,
+    Arr.flatMap((row) =>
+      row.message === WIDE_EVENT
+        ? pipe(Option.liftPredicate(row.rayId, Str.isNonEmpty), Option.toArray)
+        : Option.toArray(textAt(row.attributes, BROWSER_RAY)),
+    ),
+    Arr.dedupe,
+  );
+
+/** @internal */
+export const traceIdsOf = (rows: readonly LogRowType[]): readonly string[] =>
+  pipe(
+    rows,
+    Arr.flatMap((row) => Option.toArray(textAt(row.attributes, "annotations.traceId"))),
+    Arr.dedupe,
+  );
+
+const browserSpanOf = (row: LogRowType): Option.Option<Entry> =>
+  Option.all({
+    name: textAt(row.attributes, "annotations.spanName"),
+    startMs: msOfNanos(row.attributes, "annotations.startTimeUnixNano"),
+    endMs: msOfNanos(row.attributes, "annotations.endTimeUnixNano"),
+  }).pipe(
+    Option.map(({ name, startMs, endMs }) => ({
+      layer: "browser",
+      name,
+      startMs,
+      durationMs: endMs - startMs,
+      ray: textAt(row.attributes, BROWSER_RAY),
+    })),
+  );
+
+const browserLogOf = (row: LogRowType): Option.Option<Entry> =>
+  Option.all({
+    name: textAt(row.attributes, "annotations.eventName"),
+    startMs: msOfNanos(row.attributes, "annotations.timeUnixNano"),
+  }).pipe(
+    Option.map(({ name, startMs }) => ({
+      layer: "browser",
+      name,
+      startMs,
+      durationMs: ZERO,
+      ray: textAt(row.attributes, BROWSER_RAY),
+    })),
+  );
+
+const wideEventOf = (row: LogRowType): Option.Option<Entry> =>
+  Option.all({
+    route: textAt(row.attributes, "annotations.route"),
+    startMs: numberAt(row.attributes, "annotations.timestampMs"),
+  }).pipe(
+    Option.map(({ route, startMs }) => ({
+      layer: "worker",
+      name: pipe(
+        textAt(row.attributes, "annotations.method"),
+        Option.match({ onNone: () => route, onSome: (method) => `${method} ${route}` }),
+      ),
+      startMs,
+      durationMs: Option.getOrElse(numberAt(row.attributes, "annotations.durationMs"), () => ZERO),
+      ray: Option.liftPredicate(row.rayId, Str.isNonEmpty),
+    })),
+  );
+
+/** @internal */
+export const logEntryOf = (row: LogRowType): Option.Option<Entry> => {
+  if (row.message === SPAN_MESSAGE) {
+    return browserSpanOf(row);
+  }
+  if (row.message === LOG_MESSAGE) {
+    return browserLogOf(row);
+  }
+  if (row.message === WIDE_EVENT) {
+    return wideEventOf(row);
+  }
+  return Option.none();
+};
+
+/** @internal */
+export const spanEntryOf = (row: SpanRowType): Option.Option<Entry> =>
+  msOfSqlTime(row.startTime).pipe(
+    Option.map((startMs) => ({
+      layer: Option.isSome(textAt(row.attributes, SCRIPT_ATTRIBUTE)) ? "worker" : "edge",
+      name: Str.isNonEmpty(row.url) ? `${row.spanName} ${row.url}` : row.spanName,
+      startMs,
+      durationMs: row.durationMs,
+      ray: textAt(row.attributes, RAY_ATTRIBUTE),
+    })),
+  );
+
+/** @hime5 cloudflare-logs.trace-timeline.by-start */
+const BY_START: Order.Order<Entry> = Order.mapInput(Num.Order, ({ startMs }: Entry) => startMs);
+
+/** @internal */
+export const timelineOf = (entries: readonly Entry[]): readonly Entry[] =>
+  Arr.sort(entries, BY_START);
+
+/** @internal */
+export const lineOf =
+  (originMs: number) =>
+  ({ layer, name, startMs, durationMs, ray }: Entry): string =>
+    pipe(
+      [
+        `+${String(startMs - originMs)}ms`,
+        `${String(Math.round(durationMs))}ms`,
+        layer,
+        name,
+        ...Option.toArray(Option.map(ray, (id) => `ray=${id}`)),
+      ],
+      Arr.join(" "),
+    );

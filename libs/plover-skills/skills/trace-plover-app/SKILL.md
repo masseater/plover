@@ -67,6 +67,13 @@ After a deploy, check that spans really arrive. The sink check of `@r_masseater/
 
 Read the errors of a plover app with `worker-logs`, not with Workers Issues: dispatch the `task` workflow of [masseater/plover](https://github.com/masseater/plover) with the task `worker-logs` and the settings `SERVICE=<name of the Worker> MINUTES=<length of the period>` (or `FROM_MS` and `TO_MS`), or run `vp run --filter cloudflare-logs worker-logs` in a checkout of that repository with the same settings and a Cloudflare token in the environment. Its `issues` section groups every failure of the browser and of the Worker and points each group at the `.ts` line that threw, with the source around it. It reads the Worker's maps through the Versions API and the browser's maps from the R2 bucket that `website()` fills, because the client serves no `.map` file.
 
+## Follow one click to the database
+
+Read one request from the click in the browser to D1 with `trace-timeline`: dispatch the `task` workflow with the task `trace-timeline` and `TRACE_ID=<trace ID of the browser>` or `RAY_ID=<Ray ID>`, with `MINUTES` for the period, or run `vp run --filter cloudflare-logs trace-timeline` with the same settings. It prints one line for each span or log, ordered by start, with its layer: `browser`, `worker` (the wide event and the spans of the Worker, D1 included) or `edge` (the spans of Cloudflare before the Worker, from Cloudflare Traces of the zone).
+
+- The browser records the Ray ID of each response in `cloudflare.ray_id`: on fetch spans from the `cf-ray` header, and on `browser.navigation_timing` and `browser.resource_timing` logs from `Server-Timing: cfRay`, which the zone adds to every response, so a prerendered page that no Worker serves still has one.
+- Cloudflare Traces of masseater.dev record 1% of the requests. A request with the `x-trace-verify` header is always recorded, so send it to follow one request on purpose.
+
 In server code, write a caught error to an Effect log with its cause, such as `Effect.logError("todo.sync.failed", cause)`, and never `console`, which fails the build in any app file: the log carries `exception.type`, `exception.message` and `exception.stacktrace`, and the request's wide event keeps them in `logs[]`.
 
 - A group is one type and one place in the app's code. The four failure types of plover, `PloverServerDefect`, `PloverServerDenied`, `PloverServerRejected` and `PloverTransportFailure`, group by type and the first line of the message, such as `HTTP 400 AddTodo`, so that the 400 of two endpoints stay apart.
