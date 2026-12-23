@@ -32,7 +32,7 @@ export const stackProblems = (source: string): readonly string[] => {
   }).visit(parsed.program);
   if (Arr.isReadonlyArrayNonEmpty(matches)) {
     return [
-      `${STACK} deploys the app without plover's settings: its compatibility date and flags, notFoundHandling: "404-page" and Workers Traces. Deploy it with website from @r_masseater/plover/stack.`,
+      `${STACK} deploys the app without plover's settings: its compatibility date and flags, notFoundHandling: "none" and Workers Traces. Deploy it with website from @r_masseater/plover/stack.`,
     ];
   }
   return [];

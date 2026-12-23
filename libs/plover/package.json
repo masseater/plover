@@ -1,13 +1,13 @@
 {
   "name": "@r_masseater/plover",
-  "version": "0.5.0",
+  "version": "0.5.5",
   "description": "Full-stack Effect UI apps on Cloudflare Workers: server implementations of queries and commands in .server.ts files, called from the browser as REST-style URLs, with prerendering and Cloudflare limits checked at build.",
   "keywords": [
     "tanstack-intent"
   ],
   "homepage": "https://github.com/masseater/plover/tree/main/libs/plover#readme",
   "bugs": {
-    "url": "https://github.com/masseater/plover/issues"
+    "url": "https://github.com/masseater/masseater.dev/issues"
   },
   "license": "MIT",
   "repository": {
@@ -30,7 +30,8 @@
   "imports": {
     "#/remotes/index.ts": "@r_masseater/plover-render/remotes/index.ts",
     "#/implementations/index.ts": "@r_masseater/plover-worker/implementations/index.ts",
-    "#/*": "./src/*"
+    "#/*": "./src/*",
+    "#package.json": "./package.json"
   },
   "exports": {
     ".": "./src/index.ts",
@@ -187,7 +188,7 @@
     "@fontsource/shippori-mincho-b1": "^5.3.1",
     "@fontsource/zen-kaku-gothic-new": "^5.3.1",
     "alchemy": "^2.0.0-beta.88",
-    "drizzle-orm": ">=1.0.0-rc.5-ab785fc",
+    "drizzle-orm": ">=1.0.0-rc.6",
     "effect": "^4.2.1",
     "miniflare": "^5.20261210.1",
     "playwright-core": "^1.66.0",

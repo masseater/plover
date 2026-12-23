@@ -17,6 +17,9 @@ const firstRow = (): Readonly<{ first: () => Promise<typeof ONE_ROW> }> => ({
   first: method(ONE_ROW),
 });
 
+/** @hime5 plover.readiness-probes.test.service */
+const SERVICE = new Proxy({}, { has: (): boolean => true, get: (): typeof down => down });
+
 /** @hime5 plover.readiness-probes.test.bindings */
 const BINDINGS = {
   DB: { prepare: firstRow, batch: method([]), exec: method({}) },
@@ -26,6 +29,7 @@ const BINDINGS = {
     list: method({}),
     getWithMetadata: method({}),
   },
+  ASSETS: SERVICE,
   NAME: "app",
 };
 

@@ -3,7 +3,7 @@
 Use a Cloudflare D1 database from [Effect](https://effect.website) code through [Drizzle](https://orm.drizzle.team): a layer that connects a D1 binding, writes that succeed or fail together, and `LIKE` searches that match the term literally.
 
 ```sh
-vp add @r_masseater/tarnivel @effect/sql-d1 drizzle-orm effect
+vp add @r_masseater/tarnivel @effect/sql-d1 drizzle-orm@rc effect
 ```
 
 ## Core Concepts

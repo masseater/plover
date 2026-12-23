@@ -51,8 +51,8 @@ export const suppressedBody = (): typeof SUPPRESSED_BODY => SUPPRESSED_BODY;
  * @internal
  */
 export const PROBE_SOURCES = [
-  "libs/plover-worker/src/serve-worker/probe.ts",
-  "libs/plover-render/src/hydrate-page/probe.ts",
+  "plover-worker/src/serve-worker/probe.ts",
+  "plover-render/src/hydrate-page/probe.ts",
 ];
 
 export const probeSources = (): typeof PROBE_SOURCES => PROBE_SOURCES;

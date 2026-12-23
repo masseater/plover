@@ -4,18 +4,17 @@ import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
 import { hasExtension } from "@r_masseater/quinvaro";
 import {
   Array as Arr,
-  Console,
   Effect,
   FileSystem,
   Option,
   Path,
+  Schema,
   String as Str,
   pipe,
 } from "effect";
+import { Command } from "effect/cli";
 import { Visitor, parse } from "vite/rolldown/utils";
 import type { ESTree, ParserOptions } from "vite/rolldown/utils";
-
-import { nodeServices } from "#/node-services.ts";
 
 import { isForbiddenBrowserSpecifier } from "./client-guard.ts";
 import { isServerFilePath } from "./server-files.ts";
@@ -32,8 +31,8 @@ const APPS_DIR = "apps";
 /** @hime5 plover.browser-imports.entry-candidates */
 const ENTRY_CANDIDATES = ["src/app.ts", "src/main.tsx"] as const;
 
-/** @hime5 plover.browser-imports.step */
-const STEP = 1;
+/** @hime5 plover.browser-imports.repository-from-here */
+const REPOSITORY_FROM_HERE = "../../../..";
 
 /**
  * @hime5 plover.browser-imports.violation
@@ -317,14 +316,29 @@ const discoverEntries = (
     );
   });
 
-/** @internal */
-export const runBrowserImportsCheck = (root: string): Promise<void> =>
-  Effect.gen(function* check() {
+const taggedError = Schema.TaggedError;
+
+class ForbiddenBrowserImports extends taggedError<
+  ForbiddenBrowserImports,
+  { readonly brand: unique symbol }
+>()("ForbiddenBrowserImports", { message: Schema.String }) {}
+
+/**
+ * @hime5 plover.browser-imports.command
+ * @internal
+ */
+export const checkBrowserImports = Command.make(
+  "check-browser-imports",
+  {},
+  Effect.fn(function* checkBrowserImports() {
+    const path = yield* Path.Path;
+    const root = path.resolve(import.meta.dirname, REPOSITORY_FROM_HERE);
     const entries = yield* discoverEntries(root);
     const violations = yield* findBrowserImportViolations(entries);
     if (Arr.isReadonlyArrayNonEmpty(violations)) {
       const message = yield* formatBrowserImportViolations(root, violations);
-      yield* Console.error(message);
-      process.exitCode = STEP;
+      return yield* ForbiddenBrowserImports.make({ message });
     }
-  }).pipe(Effect.provide(nodeServices), Effect.runPromise);
+    return yield* Effect.void;
+  }),
+);

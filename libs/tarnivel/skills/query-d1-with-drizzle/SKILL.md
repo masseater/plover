@@ -14,7 +14,7 @@ This skill exists to let an AI give Effect code a Drizzle database on a D1 bindi
 ## Setup
 
 ```sh
-vp add @r_masseater/tarnivel @effect/sql-d1 drizzle-orm effect
+vp add @r_masseater/tarnivel @effect/sql-d1 drizzle-orm@rc effect
 ```
 
 Type the binding with the `D1Database` of `@cloudflare/workers-types`, not with the global one.

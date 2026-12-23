@@ -118,7 +118,7 @@ export function website(
       limits: { ...limits, cpuMs: limits.cpuMs },
       logpush: true,
       observability: TRACED,
-      assets: { ...assets, notFoundHandling: "404-page" },
+      assets: { ...assets, notFoundHandling: "none" },
     });
     yield* ClientSourceMaps(`${id}ClientSourceMaps`, {
       bucketName: bucket.bucketName,

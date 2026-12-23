@@ -4,7 +4,7 @@ description: Read when writing the Alchemy stack that deploys and traces a plove
 
 # Deploy an app
 
-The Worker is deployed by an Alchemy stack inside the app. Create it with `website` from `@r_masseater/plover/stack`, which sets the compatibility date, the 404 page and Workers Traces, and trace the stack.
+The Worker is deployed by an Alchemy stack inside the app. Create it with `website` from `@r_masseater/plover/stack`, which sets the compatibility date, `notFoundHandling` and Workers Traces, and trace the stack.
 
 ```ts no-check
 import { SecretsStore, providers, state } from "@alchemy.run/cloudflare";

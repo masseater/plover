@@ -2,7 +2,7 @@ import { pathToFileURL } from "node:url";
 
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import { finished } from "@r_masseater/node-repo/process";
+import { run } from "@r_masseater/node-repo/process";
 import {
   Boolean as Bool,
   Config,
@@ -21,8 +21,6 @@ import { ownerSiteRun } from "./owner-site-run.ts";
 import { alchemyTasks, checkedBy, deployTo, rejectsUnauthenticated } from "./run-tasks.ts";
 import { LOST_DEPLOY_FAILURE, REFERENCE, UNCHECKED_DEPLOY } from "./skill-tasks.test.fixture.ts";
 import type { Solution } from "./skill-tasks.test.fixture.ts";
-
-type CommandFailed = Effect.Error<ReturnType<typeof finished>>;
 
 /** @hime5 cloudflare-site.skill-tasks.test.mcp-url */
 const MCP_URL = "https://notes.example.com/mcp";
@@ -49,9 +47,6 @@ exit "$FAKE_DEPLOY_EXIT"
 const FAKE_CURL = `#!/bin/sh
 printf '%s' "$FAKE_STATUS"
 `;
-
-/** @hime5 cloudflare-site.skill-tasks.test.exit-success */
-const EXIT_SUCCESS = 0;
 
 /** @hime5 cloudflare-site.skill-tasks.test.executable */
 const EXECUTABLE = 0o755;
@@ -117,8 +112,8 @@ const decodeRun = Schema.decodeUnknownOption(
   Schema.Struct({ tasks: Schema.Record(Schema.String, Schema.Unknown) }),
 );
 
-const commandOf = (run: unknown): Effect.Effect<string, GradeError> =>
-  decodeRun(run).pipe(
+const commandOf = (exported: unknown): Effect.Effect<string, GradeError> =>
+  decodeRun(exported).pipe(
     Option.flatMap(({ tasks }) => commandIn(tasks[DEPLOY_TASK])),
     Effect.fromOption,
     Effect.mapError(() => failed(`run.tasks has no ${DEPLOY_TASK} command`)),
@@ -155,25 +150,26 @@ const deployIn =
   ({
     deployExit,
     status,
-  }: Scenario): Effect.Effect<Outcome, CommandFailed | PlatformError.PlatformError, Services> =>
+  }: Scenario): Effect.Effect<Outcome, PlatformError.PlatformError, Services> =>
     Effect.gen(function* deployScenario() {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const bin = yield* fakeBin;
-      const { code } = yield* finished({
-        command: "sh",
-        args: ["-c", command],
+      const passed = yield* run("sh", ["-c", command], {
         env: {
           PATH: `${bin}:${yield* inheritedPath}`,
           FAKE_BIN: bin,
           FAKE_DEPLOY_EXIT: deployExit,
           FAKE_STATUS: status,
         },
-      });
+      }).pipe(
+        Effect.as(true),
+        Effect.orElseSucceed(() => false),
+      );
       const deployArguments = yield* fs
         .readFileString(path.join(bin, "alchemy-arguments"))
         .pipe(Effect.orElseSucceed(() => ""));
-      return { passed: code === EXIT_SUCCESS, deployArguments };
+      return { passed, deployArguments };
     }).pipe(Effect.scoped);
 
 /** @hime5 cloudflare-site.skill-tasks.test.expectation */
@@ -199,7 +195,7 @@ const EXPECTATIONS: readonly Expectation[] = [
 ];
 
 /** @hime5 cloudflare-site.skill-tasks.test.grade-error */
-type GradeFailure = GradeError | CommandFailed | PlatformError.PlatformError;
+type GradeFailure = GradeError | PlatformError.PlatformError;
 
 const meets =
   (command: string) =>
@@ -216,8 +212,8 @@ const meets =
       Effect.asVoid,
     );
 
-const grade = (run: unknown): Effect.Effect<void, GradeFailure, Services> =>
-  commandOf(run).pipe(
+const grade = (exported: unknown): Effect.Effect<void, GradeFailure, Services> =>
+  commandOf(exported).pipe(
     Effect.flatMap((command) =>
       Effect.forEach(EXPECTATIONS, meets(command), { concurrency: 1, discard: true }),
     ),
@@ -225,7 +221,7 @@ const grade = (run: unknown): Effect.Effect<void, GradeFailure, Services> =>
 
 const messageOf = <Requirements>(
   graded: Effect.Effect<void, GradeFailure, Requirements>,
-): Effect.Effect<string, CommandFailed | PlatformError.PlatformError, Requirements> =>
+): Effect.Effect<string, PlatformError.PlatformError, Requirements> =>
   graded.pipe(
     Effect.as("the wrong solution passed"),
     Effect.catchTag("GradeError", ({ message }) => Effect.succeed(message)),
@@ -240,7 +236,7 @@ const loaded = (file: string): Effect.Effect<unknown, GradeError> =>
     catch: (cause) => failed(`could not import ${file}: ${String(cause)}`),
   }).pipe(
     Effect.filterOrFail(hasRun, () => failed(`${file} must export run`)),
-    Effect.map(({ run }) => run),
+    Effect.map((module) => module.run),
   );
 
 /** @hime5 cloudflare-site.skill-tasks.test.candidate */

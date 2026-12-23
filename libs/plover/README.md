@@ -38,7 +38,7 @@ vp build
 
 ## Agent skills
 
-The package ships the agent skill `start-plover-app`, which takes an app from an empty directory to a built Worker. Add `permissions: { "@r_masseater/plover": { skills: true } }` to `pnpm-workspace.yaml` and `vp install` links it into the skill directories of your agents. The skills for the rest of the work, such as server code, the Cloudflare stack and tests, live in the `libs/plover-skills` folder of this repository; install them at a pinned commit with the `skills` setting of `@r_masseater/vite-plus-adopt`.
+The package ships the agent skill `start-plover-app`, which takes an app from an empty directory to a built Worker. Add `permissions: { "@r_masseater/plover": { skills: true } }` to `pnpm-workspace.yaml` and `vp install` links it into the skill directories of your agents. The skills for the rest of the work, such as server code, the Cloudflare stack and tests, live in the `libs/plover-skills` folder of this repository; install them at a pinned commit with the `skills` setting of [`@r_masseater/vpa-skills`](https://www.npmjs.com/package/@r_masseater/vpa-skills).
 
 ## License
 

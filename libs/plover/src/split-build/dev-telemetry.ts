@@ -1,6 +1,6 @@
 import { text } from "node:stream/consumers";
 
-import { withSqliteStore } from "@r_masseater/node-repo/sqlite-store";
+import { localStore } from "@r_masseater/node-repo/local-state";
 import {
   logsPath,
   metricsPath,
@@ -18,9 +18,6 @@ import { runForked } from "./load-sources.ts";
 
 /** @hime5 plover.dev-telemetry.directory */
 const DIRECTORY = ".plover";
-
-/** @hime5 plover.dev-telemetry.telemetry */
-const TELEMETRY = "telemetry.db";
 
 /** @hime5 plover.dev-telemetry.ignore-all */
 const IGNORE_ALL = "*\n";
@@ -117,7 +114,7 @@ export const appended = (
       yield* sql`CREATE TABLE IF NOT EXISTS telemetry (signal TEXT NOT NULL, body TEXT NOT NULL)`;
       yield* sql`INSERT INTO telemetry ${sql.insert({ signal: signal.name, body: line })}`;
     });
-    yield* inserted.pipe(withSqliteStore({ file: path.join(directory, TELEMETRY) }));
+    yield* inserted.pipe(Effect.provide([localStore({ in: directory, name: "telemetry" })]));
   });
 
 const answered = (response: Response, status: number): void => {

@@ -1,8 +1,6 @@
-import { enableCompileCache } from "node:module";
+#!/usr/bin/env node
+import { start } from "@r_masseater/node-repo/command";
 
-enableCompileCache();
+import manifest from "#package.json" with { type: "json" };
 
-const { runMain } = await import("@r_masseater/node-repo/node-main");
-const { probeProduction } = await import("#/probe-production.ts");
-
-runMain("probe-production")(probeProduction);
+start(manifest, import("#/probe-production.ts"));

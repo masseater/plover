@@ -8,7 +8,8 @@
   },
   "type": "module",
   "imports": {
-    "#/*": "./src/*"
+    "#/*": "./src/*",
+    "#package.json": "./package.json"
   },
   "exports": {
     "./issues": "./src/issues/index.ts"
@@ -22,7 +23,6 @@
     "vite-plus": "catalog:stack"
   },
   "devDependencies": {
-    "@r_masseater/workers-otel": "catalog:",
     "@tanstack/oracles": "catalog:",
     "@types/node": "catalog:",
     "fast-check": "catalog:"

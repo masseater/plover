@@ -84,23 +84,15 @@ export interface PrerenderTarget {
 }
 
 /** @internal */
-export const writtenFile = (
-  target: PrerenderTarget,
-  name: string,
-  html: string,
-): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* write() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const file = path.join(target.client, name);
-    yield* fs.makeDirectory(path.dirname(file), { recursive: true });
-    yield* fs.writeFileString(file, html);
-  });
-
-/** @internal */
 export const written = (
   target: PrerenderTarget,
   page: string,
   html: string,
 ): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  writtenFile(target, fileOf(target.base, page), html);
+  Effect.gen(function* write() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const file = path.join(target.client, fileOf(target.base, page));
+    yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+    yield* fs.writeFileString(file, html);
+  });

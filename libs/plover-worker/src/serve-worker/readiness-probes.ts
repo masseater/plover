@@ -20,6 +20,8 @@ const hasMethods =
       ),
     );
 
+const isService = hasMethods(["fetch"]);
+
 const isD1 = (binding: unknown): binding is D1Database =>
   hasMethods(["prepare", "batch", "exec"])(binding);
 
@@ -31,6 +33,9 @@ const isR2 = (binding: unknown): binding is R2Bucket =>
 
 /** @internal */
 export const probeOf = (binding: unknown): Option.Option<() => Promise<unknown>> => {
+  if (isService(binding)) {
+    return Option.none();
+  }
   if (isD1(binding)) {
     return Option.some(() => binding.prepare("SELECT 1").first());
   }

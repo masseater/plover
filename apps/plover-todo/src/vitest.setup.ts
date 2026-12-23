@@ -56,6 +56,14 @@ const appWorker: Effect.Effect<AppWorker, PlatformError.PlatformError, FileSyste
         compatibilityFlags: ["nodejs_compat"],
         manifest: { mainModule: ENTRY, modules: Rec.fromEntries(modules) },
         assets: { directory: `${ROOT}/dist/client`, hasUserWorker: true },
+        env: {
+          ASSETS: { type: "assets" },
+          PLOVER_PROBE_SECRET: {
+            type: "secrets-store-secret",
+            storeId: "plover-todo",
+            secretName: "probe",
+          },
+        },
       },
     })),
   );

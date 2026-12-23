@@ -5,7 +5,8 @@
   "description": "Sample todo app that runs plover end to end: SSR and RPC in a Worker, hydration in the browser.",
   "type": "module",
   "imports": {
-    "#/*": "./src/*"
+    "#/*": "./src/*",
+    "#package.json": "./package.json"
   },
   "dependencies": {
     "@r_masseater/dorvelin": "workspace:*",

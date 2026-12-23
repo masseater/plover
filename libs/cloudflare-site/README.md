@@ -3,10 +3,10 @@
 The Alchemy stack parts and Vite+ tasks that masseater's apps use to deploy to Cloudflare from their own repositories: stack props that trace every Worker, sites under a path of masseater.dev, the owner's Access applications, D1 databases and R2 buckets located in Japan, and a `deploy:production` task that fails when the deployed site does not answer as expected. It is made for masseater's account and zone and is published so that those repositories can install it from npm.
 
 ```sh
-vp add -D @r_masseater/cloudflare-site @r_masseater/plover @r_masseater/og-card satori @resvg/resvg-js react @r_masseater/workers-otel alchemy @alchemy.run/cloudflare @distilled.cloud/cloudflare effect vite-plus
+vp add -D @r_masseater/cloudflare-site @r_masseater/plover @r_masseater/og-card satori @resvg/resvg-js react @r_masseater/workers-otel alchemy @alchemy.run/cloudflare effect vite-plus
 ```
 
-Install the `@r_masseater/*` peers at the exact versions that `peerDependencies` lists. Only `/path-site-config` needs `@r_masseater/plover`, `@r_masseater/og-card`, `satori`, `@resvg/resvg-js` and `react`. You need Node.js 26.13.1 or newer.
+Install the `@r_masseater/*` peers at the exact versions that `peerDependencies` lists. Only `/path-site-config` needs `@r_masseater/plover`, `@r_masseater/og-card`, `satori`, `@resvg/resvg-js` and `react`. You need Node.js 26.13.1 or newer. Do not add `@distilled.cloud/cloudflare` to an app that does not import it. The package manager installs this peer by itself, and a version pinned in the app can move ahead of the one that Alchemy uses, which makes the deployment fail.
 
 ## Core Concepts
 

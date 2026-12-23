@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/cloudflare-site",
-  "version": "0.3.0",
+  "version": "0.3.5",
   "description": "Alchemy stack parts and Vite+ tasks that deploy masseater's sites to Cloudflare: traced stack providers, sites under a path of masseater.dev, the owner's Access applications, Japan-located D1 and R2, and deploy tasks that check the deployed site.",
   "keywords": [
     "alchemy",
@@ -11,7 +11,7 @@
   ],
   "homepage": "https://github.com/masseater/plover/tree/main/libs/cloudflare-site#readme",
   "bugs": {
-    "url": "https://github.com/masseater/plover/issues"
+    "url": "https://github.com/masseater/masseater.dev/issues"
   },
   "license": "MIT",
   "repository": {
@@ -91,10 +91,9 @@
     "@alchemy.run/cloudflare-runtime": "^2.0.0-beta.88",
     "@distilled.cloud/cloudflare": ">=1.0.0-rc.23 <1.0.0-rc.24",
     "@fontsource-variable/roboto-flex": "^5.3.1",
-    "@r_masseater/node-repo": "0.19.0",
     "@r_masseater/og-card": "workspace:*",
     "@r_masseater/plover": "workspace:*",
-    "@r_masseater/workers-otel": "0.19.0",
+    "@r_masseater/workers-otel": "0.20.1",
     "@resvg/resvg-js": "^2.6.2",
     "alchemy": "^2.0.0-beta.88",
     "effect": "^4.2.1",
@@ -108,9 +107,6 @@
       "optional": true
     },
     "@fontsource-variable/roboto-flex": {
-      "optional": true
-    },
-    "@r_masseater/node-repo": {
       "optional": true
     },
     "@r_masseater/og-card": {
