@@ -1,9 +1,17 @@
 import { liveMarker } from "@r_masseater/plover/harness";
-import { suppressedBody } from "@r_masseater/plover/sourcemaps";
+import { probeMeta, suppressedBody } from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Effect, Match, Option, String as Str } from "effect";
 import type { Scope } from "effect";
 import { chromium, firefox, webkit } from "playwright-core";
-import type { Browser, BrowserType, LaunchOptions, Page, Request, Route } from "playwright-core";
+import type {
+  Browser,
+  BrowserContextOptions,
+  BrowserType,
+  LaunchOptions,
+  Page,
+  Request,
+  Route,
+} from "playwright-core";
 
 /** @hime5 plover-todo.browser-walk.logs-sent */
 const LOGS_SENT = "_otlp/v1/logs";
@@ -90,20 +98,10 @@ export const logged =
 /** @hime5 plover-todo.browser-walk.summarized */
 export const summarized: Outcome = logged(suppressedBody());
 
-/** @hime5 plover-todo.browser-walk.loaded */
-const loaded: Outcome = () => Effect.void;
-
 export const open = (path: string, ...outcomes: readonly Outcome[]): Step => ({
   kind: "open",
   path,
   shown: live,
-  outcomes,
-});
-
-export const visit = (path: string, ...outcomes: readonly Outcome[]): Step => ({
-  kind: "open",
-  path,
-  shown: loaded,
   outcomes,
 });
 
@@ -117,6 +115,28 @@ export const leave = (...outcomes: readonly Outcome[]): Step => ({ kind: "leave"
 
 /** @hime5 plover-todo.browser-walk.leave */
 export const LEAVE: Step = leave();
+
+/** @hime5 plover-todo.browser-walk.probe-path */
+const PROBE_PATH = "_plover/probe";
+
+/** @hime5 plover-todo.browser-walk.probe-defect */
+const PROBE_DEFECT = 500;
+
+const probeShown: Outcome = (page) =>
+  Effect.promise(() =>
+    page.waitForSelector(`meta[name="${probeMeta()}"]`, { state: "attached", timeout: 0 }),
+  );
+
+/** @hime5 plover-todo.browser-walk.probe */
+export const PROBE: readonly Step[] = [
+  {
+    kind: "open",
+    path: PROBE_PATH,
+    shown: probeShown,
+    outcomes: [thrown, respondedWith(PROBE_PATH, PROBE_DEFECT), logged("TypeError")],
+  },
+  LEAVE,
+];
 
 export const once = (selector: string, ...outcomes: readonly Outcome[]): readonly Step[] => [
   open("failures"),
@@ -189,25 +209,25 @@ const taken =
 /** @hime5 plover-todo.browser-walk.walk */
 export interface Walk {
   readonly steps: readonly Step[];
-  readonly headers?: Readonly<Record<string, string>>;
+  readonly context?: BrowserContextOptions;
 }
 
 export const walked = (
   browser: Browser,
   url: (path: string) => string,
-  { steps, headers = {} }: Walk,
+  { steps, context = {} }: Walk,
 ): Effect.Effect<void, never, Scope.Scope> =>
   Effect.acquireRelease(
-    Effect.promise(() => browser.newContext({ extraHTTPHeaders: headers })),
-    (context) => Effect.promise(() => context.close()),
+    Effect.promise(() => browser.newContext(context)),
+    (created) => Effect.promise(() => created.close()),
   ).pipe(
-    Effect.flatMap((context) => Effect.promise(() => context.newPage())),
+    Effect.flatMap((created) => Effect.promise(() => created.newPage())),
     Effect.flatMap((page) =>
       Effect.forEach(steps, taken(page, url), { concurrency: 1, discard: true }),
     ),
   );
 
-const launched = (
+export const launched = (
   type: BrowserType,
   options: LaunchOptions,
 ): Effect.Effect<Browser, never, Scope.Scope> =>
