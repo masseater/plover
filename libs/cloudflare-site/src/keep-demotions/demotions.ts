@@ -13,7 +13,7 @@ import type {
   ListNamespacesError,
   PutNamespaceValueError,
 } from "@distilled.cloud/cloudflare/kv";
-import { Array as Arr, Effect, Option, Schema, Stream, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, Stream } from "effect";
 
 import { DEMOTIONS_TITLE } from "#/name-demotions/index.ts";
 
@@ -44,11 +44,9 @@ type KvServices = Effect.Services<ReturnType<typeof getNamespaceValue>>;
 /** @hime5 cloudflare-site.demotions.namespace-failure */
 type NamespaceFailure = ListNamespacesError | DemotionsNamespaceNotFound;
 
-/** @hime5 cloudflare-site.demotions.read-failure */
-type ReadFailure =
-  | NamespaceFailure
-  | ListNamespaceKeysError
-  | GetNamespaceValueError
+/** @hime5 cloudflare-site.demotions.value-failure */
+type ValueFailure =
+  | Exclude<GetNamespaceValueError, { readonly _tag: "KeyNotFound" }>
   | Stream.Error<GetNamespaceValueResponse["body"]>
   | Schema.SchemaError;
 
@@ -63,52 +61,54 @@ const namespaceIdOf = Effect.fn(function* namespaceIdOf(accountId: string) {
   });
 });
 
-const valueOf = Effect.fn(function* valueOf(
-  request: Readonly<{ accountId: string; namespaceId: string; keyName: string }>,
-) {
-  const { body } = yield* getNamespaceValue(request);
+/** @hime5 cloudflare-site.demotions.place */
+type Place = Readonly<{ accountId: string; namespaceId: string; keyName: string }>;
+
+const valueOf = Effect.fn(function* valueOf(place: Place) {
+  const { body } = yield* getNamespaceValue(place);
   const text = yield* body.pipe(Stream.decodeText, Stream.mkString);
   return yield* Schema.decodeEffect(DemotionJson)(text);
 });
 
+const recordedAt = (
+  place: Place,
+): Effect.Effect<Option.Option<Lowered>, ValueFailure, KvServices> =>
+  valueOf(place).pipe(
+    Effect.asSome,
+    Effect.catchTag("KeyNotFound", () => Effect.succeedNone),
+  );
+
 /** @internal */
 export const readDemotions: (
   accountId: string,
-) => Effect.Effect<readonly (readonly [string, Lowered])[], ReadFailure, KvServices> = Effect.fn(
-  function* readDemotions(accountId: string) {
-    const namespaceId = yield* namespaceIdOf(accountId);
-    const keys = yield* listNamespaceKeys.items({ accountId, namespaceId }).pipe(Stream.runCollect);
-    return yield* Effect.forEach(
-      keys,
-      ({ name }) =>
-        valueOf({ accountId, namespaceId, keyName: name }).pipe(
-          Effect.map((demotion) => [name, demotion] as const),
-        ),
-      { concurrency: CONCURRENCY },
-    );
-  },
-);
+) => Effect.Effect<
+  readonly (readonly [string, Lowered])[],
+  NamespaceFailure | ListNamespaceKeysError | ValueFailure,
+  KvServices
+> = Effect.fn(function* readDemotions(accountId: string) {
+  const namespaceId = yield* namespaceIdOf(accountId);
+  const keys = yield* listNamespaceKeys.items({ accountId, namespaceId }).pipe(Stream.runCollect);
+  const read = yield* Effect.forEach(
+    keys,
+    ({ name }) =>
+      recordedAt({ accountId, namespaceId, keyName: name }).pipe(
+        Effect.map(Option.map((demotion) => [name, demotion] as const)),
+      ),
+    { concurrency: CONCURRENCY },
+  );
+  return Arr.getSomes(read);
+});
 
 /** @internal */
-export const demotedRateOf: (
+export const demotedRateOf = (
   accountId: string,
   scriptName: string,
-) => Effect.Effect<
-  Option.Option<number>,
-  Exclude<ReadFailure, DemotionsNamespaceNotFound>,
-  KvServices
-> = Effect.fn(function* demotedRateOf(accountId: string, scriptName: string) {
-  const demotions = yield* readDemotions(accountId).pipe(
-    Effect.catchTag("DemotionsNamespaceNotFound", () =>
-      Effect.succeed(Arr.empty<readonly [string, Lowered]>()),
-    ),
+): Effect.Effect<Option.Option<number>, ListNamespacesError | ValueFailure, KvServices> =>
+  namespaceIdOf(accountId).pipe(
+    Effect.flatMap((namespaceId) => recordedAt({ accountId, namespaceId, keyName: scriptName })),
+    Effect.map(Option.map(({ rate }) => rate)),
+    Effect.catchTag("DemotionsNamespaceNotFound", () => Effect.succeedNone),
   );
-  return pipe(
-    demotions,
-    Arr.findFirst(([name]) => name === scriptName),
-    Option.map(([, demotion]) => demotion.rate),
-  );
-});
 
 /** @internal */
 export const writeDemotion: (

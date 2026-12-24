@@ -7,7 +7,7 @@ import { beforeEach, expect, test } from "vite-plus/test";
 import { scopedD1Layer } from "#/drizzle-d1/index.ts";
 import type { ScopedD1, UserDataLifecycle } from "#/drizzle-d1/index.ts";
 
-import { limited } from "./limited.ts";
+import { queriesLimited } from "./limited.ts";
 
 /** @hime5 plover.limited.test.test-d1 */
 const testD1 = makeD1({
@@ -58,7 +58,10 @@ const reads = (count: number): Effect.Effect<void, Effect.Error<typeof subject>,
 
 test("a service that runs more D1 statements than its query budget dies instead of answering", () =>
   Effect.gen(function* budget() {
-    const bounded = limited({ access: publicAccess(), limits: { maxQueries: QUERY_BUDGET.most } });
+    const bounded = queriesLimited({
+      access: publicAccess(),
+      limits: { maxQueries: QUERY_BUDGET.most },
+    });
     const inBudget = yield* run(reads(QUERY_BUDGET.within).pipe(bounded));
     const over = yield* run(reads(QUERY_BUDGET.over + QUERY_BUDGET.within).pipe(bounded));
 

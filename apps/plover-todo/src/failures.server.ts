@@ -1,7 +1,15 @@
-import { Effect, Stream } from "effect";
+import { Duration, Effect, Ref, Stream } from "effect";
 import { HttpClientError, HttpClientRequest } from "effect/http";
 
-import { Collapse, Explode, FailureMessage, Fragile, Ping, Ticks } from "#/failures/index.ts";
+import {
+  Collapse,
+  Explode,
+  FailureMessage,
+  Fragile,
+  Linger,
+  Ping,
+  Ticks,
+} from "#/failures/index.ts";
 
 import { TodoStore } from "./todo-store.ts";
 
@@ -13,6 +21,12 @@ const FIRST_TICK = 1;
 
 /** @hime5 plover-todo.failures.server.second-tick */
 const SECOND_TICK = 2;
+
+/** @hime5 plover-todo.failures.server.no-runs */
+const NO_RUNS = 0;
+
+/** @hime5 plover-todo.failures.server.one-run */
+const ONE_RUN = 1;
 
 const collapseDefect = (): Effect.Effect<never> =>
   Effect.die(new Error("the collapse command died"));
@@ -43,6 +57,22 @@ export const CollapseLive = Collapse.toLayer(
     return (): Effect.Effect<typeof FailureMessage.Type> =>
       store.collapse.pipe(Effect.andThen(collapseDefect));
   }),
+);
+
+/**
+ * @hime5 plover-todo.failures.server.linger-live
+ * @stability experimental
+ */
+export const LingerLive = Linger.toLayer(
+  Ref.make(NO_RUNS).pipe(
+    Effect.map(
+      (runs) =>
+        ({ millis }: Readonly<{ millis: number }>): Effect.Effect<number> =>
+          Ref.updateAndGet(runs, (count) => count + ONE_RUN).pipe(
+            Effect.tap(() => Effect.sleep(Duration.millis(millis))),
+          ),
+    ),
+  ),
 );
 
 /**

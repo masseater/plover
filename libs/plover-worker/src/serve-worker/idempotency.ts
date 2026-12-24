@@ -1,4 +1,7 @@
+import { WorkerExecutionContext } from "@alchemy.run/cloudflare/Workers/WorkerRuntime";
 import { CurrentClient } from "@r_masseater/plover-model/access.ts";
+import { LimitExceeded } from "@r_masseater/plover-model/limit-errors.ts";
+import { RuntimeContext } from "alchemy/RuntimeContext";
 import {
   Array as Arr,
   Deferred,
@@ -7,6 +10,7 @@ import {
   Option,
   Predicate,
   Record as Rec,
+  Schedule,
   Schema,
 } from "effect";
 import { Base64Url } from "effect/encoding";
@@ -35,11 +39,26 @@ const CACHE_SECONDS = 86_400;
 /** @hime5 plover.idempotency.most-slots */
 const MOST_SLOTS = 10_000;
 
-/** @hime5 plover.idempotency.server-error */
-const SERVER_ERROR = 500;
+/** @hime5 plover.idempotency.ask-again */
+const ASK_AGAIN = "50 millis";
+
+/** @hime5 plover.idempotency.most-asks */
+const MOST_ASKS = 600;
+
+/** @hime5 plover.idempotency.first-error */
+const FIRST_ERROR = 400;
+
+/** @hime5 plover.idempotency.conflict */
+const CONFLICT = 409;
 
 /** @hime5 plover.idempotency.mismatch */
 const MISMATCH = 422;
+
+/** @hime5 plover.idempotency.out-of-time */
+const OUT_OF_TIME = 504;
+
+/** @hime5 plover.idempotency.final-errors */
+const FINAL_ERRORS = [CONFLICT, MISMATCH, OUT_OF_TIME];
 
 /** @hime5 plover.idempotency.snapshot */
 const Snapshot = Schema.Struct({
@@ -49,11 +68,11 @@ const Snapshot = Schema.Struct({
   body: Schema.String,
 });
 
+/** @hime5 plover.idempotency.kept */
+type Kept = Readonly<{ status: "kept"; expires: number; snapshot: typeof Snapshot.Type }>;
+
 /** @hime5 plover.idempotency.slot */
-interface Slot {
-  readonly expires: number;
-  readonly snapshot: Deferred.Deferred<Option.Option<typeof Snapshot.Type>>;
-}
+type Slot = Readonly<{ status: "running" }> | Kept;
 
 /** @hime5 plover.idempotency.slots */
 const slots = MutableHashMap.empty<string, Slot>();
@@ -92,6 +111,9 @@ const cacheUrl = (origin: string, slot: string): string =>
 /** @hime5 plover.idempotency.cache-name */
 const CACHE_NAME = "plover-idempotency";
 
+/** @hime5 plover.idempotency.cache-lost */
+const CACHE_LOST = "the shared cache of idempotent answers failed";
+
 const sharedCache: Effect.Effect<Option.Option<Cache>> = Effect.suspend(() => {
   if (!Reflect.has(globalThis, "caches")) {
     return Effect.succeedNone;
@@ -117,6 +139,8 @@ const cachedSnapshot = (url: string): Effect.Effect<Option.Option<typeof Snapsho
           Effect.promise(() => cache.match(url)).pipe(Effect.flatMap(parsedSnapshot)),
       }),
     ),
+    Effect.tapCause((cause) => Effect.logWarning(CACHE_LOST, cause)),
+    Effect.catchCause(() => Effect.succeedNone),
   );
 
 const cached =
@@ -142,6 +166,7 @@ const cached =
             ),
         }),
       ),
+      Effect.catchCause((cause) => Effect.logWarning(CACHE_LOST, cause)),
     );
 
 const answerFor =
@@ -157,20 +182,13 @@ const answerFor =
     return Effect.succeed(replayed(snapshot));
   };
 
-type Pending = Deferred.Deferred<Option.Option<typeof Snapshot.Type>>;
-
-/** @hime5 plover.idempotency.nothing */
-const NOTHING = Option.none<typeof Snapshot.Type>();
-
-/** @hime5 plover.idempotency.claim */
-type Claim =
-  | Readonly<{ status: "claimed"; pending: Pending }>
-  | Readonly<{ status: "waiting"; pending: Pending }>;
+/** @hime5 plover.idempotency.answer */
+type Answer = HttpServerResponse.HttpServerResponse;
 
 const isHeld =
   (now: number) =>
-  ({ expires, snapshot }: Slot): boolean =>
-    expires > now || !Deferred.isDoneUnsafe(snapshot);
+  (slot: Slot): boolean =>
+    slot.status === "running" || slot.expires > now;
 
 const isStale =
   (now: number) =>
@@ -186,18 +204,16 @@ const pruned = (now: number): void => {
   }
 };
 
-const claim = (slot: string): Effect.Effect<Claim> =>
+const claim = (slot: string): Effect.Effect<Option.Option<Slot>> =>
   Effect.clockWith((clock) =>
-    Effect.sync((): Claim => {
+    Effect.sync(() => {
       const now = clock.currentTimeMillisUnsafe();
       const held = slots.pipe(MutableHashMap.get(slot), Option.filter(isHeld(now)));
-      if (Option.isSome(held)) {
-        return { status: "waiting", pending: held.value.snapshot };
+      if (Option.isNone(held)) {
+        pruned(now);
+        MutableHashMap.set(slots, slot, { status: "running" });
       }
-      pruned(now);
-      const pending: Pending = Deferred.makeUnsafe();
-      MutableHashMap.set(slots, slot, { expires: now + KEEP_MILLIS, snapshot: pending });
-      return { status: "claimed", pending };
+      return held;
     }),
   );
 
@@ -209,78 +225,121 @@ interface Call {
   readonly instance: string;
 }
 
-const ours = (call: Call, pending: Pending): boolean =>
-  slots.pipe(
-    MutableHashMap.get(call.slot),
-    Option.exists((held) => held.snapshot === pending),
-  );
-
-const released = (call: Call, pending: Pending): Effect.Effect<void> =>
+const released = ({ slot }: Call): Effect.Effect<void> =>
   Effect.sync(() => {
-    if (ours(call, pending) && !Deferred.isDoneUnsafe(pending)) {
-      MutableHashMap.remove(slots, call.slot);
+    if (
+      slots.pipe(
+        MutableHashMap.get(slot),
+        Option.exists(({ status }) => status === "running"),
+      )
+    ) {
+      MutableHashMap.remove(slots, slot);
     }
-  }).pipe(Effect.andThen(Deferred.succeed(pending, NOTHING)), Effect.asVoid);
+  });
 
-const kept = (call: Call, pending: Pending): Effect.Effect<void> =>
-  Effect.clockWith((clock) =>
-    Effect.sync(() => {
-      if (ours(call, pending)) {
-        MutableHashMap.set(slots, call.slot, {
-          expires: clock.currentTimeMillisUnsafe() + KEEP_MILLIS,
-          snapshot: pending,
-        });
-      }
-    }),
-  );
+const kept =
+  ({ slot }: Call) =>
+  (snapshot: typeof Snapshot.Type): Effect.Effect<void> =>
+    Effect.clockWith((clock) =>
+      Effect.sync(() => {
+        const expires = clock.currentTimeMillisUnsafe() + KEEP_MILLIS;
+        MutableHashMap.set(slots, slot, { status: "kept", expires, snapshot });
+      }),
+    );
+
+const isFinal = ({ status }: Answer): boolean =>
+  status < FIRST_ERROR || Arr.contains(FINAL_ERRORS, status);
 
 const settled =
-  (call: Call, pending: Pending) =>
-  (response: HttpServerResponse.HttpServerResponse): Effect.Effect<void> => {
-    if (response.status >= SERVER_ERROR) {
-      return released(call, pending);
+  (call: Call) =>
+  (response: Answer): Effect.Effect<void> => {
+    if (!isFinal(response)) {
+      return Effect.void;
     }
     return snapshotOf(call.digest)(response).pipe(
-      Effect.tap((taken) => {
-        const answer = Option.some(taken);
-        return kept(call, pending).pipe(Effect.andThen(Deferred.succeed(pending, answer)));
-      }),
+      Effect.tap(kept(call)),
       Effect.flatMap(cached(call.url)),
     );
   };
 
 const ran = <Needs>(
   call: Call,
-  pending: Pending,
-  run: Effect.Effect<HttpServerResponse.HttpServerResponse, never, Needs>,
-): Effect.Effect<HttpServerResponse.HttpServerResponse, never, Needs> =>
+  run: Effect.Effect<Answer, never, Needs>,
+): Effect.Effect<Answer, never, Needs> =>
   cachedSnapshot(call.url).pipe(
     Effect.flatMap(
       Option.match({
-        onNone: () => run.pipe(Effect.tap(settled(call, pending))),
+        onNone: () => run.pipe(Effect.tap(settled(call))),
         onSome: (snapshot) =>
-          Deferred.succeed(pending, Option.some(snapshot)).pipe(
+          kept(call)(snapshot).pipe(
             Effect.andThen(answerFor(call.digest, call.instance)(snapshot)),
           ),
       }),
     ),
-    Effect.onInterrupt(() => released(call, pending)),
+    Effect.ensuring(released(call)),
   );
+
+const outlived = <Needs>(
+  run: Effect.Effect<unknown, never, Needs>,
+): Effect.Effect<void, never, Needs> =>
+  Effect.serviceOption(RuntimeContext).pipe(
+    Effect.flatMap(
+      Option.match({
+        onNone: () => Effect.forkDetach(run).pipe(Effect.asVoid),
+        onSome: (runtime) =>
+          WorkerExecutionContext.pipe(
+            Effect.flatMap((live) => live.waitUntil(run)),
+            Effect.provideService(RuntimeContext, runtime),
+          ),
+      }),
+    ),
+  );
+
+/** @hime5 plover.idempotency.turn */
+type Turn = Slot | Readonly<{ status: "started"; answer: Deferred.Deferred<Answer> }>;
+
+const started = <Needs>(
+  call: Call,
+  run: Effect.Effect<Answer, never, Needs>,
+): Effect.Effect<Turn, never, Needs> =>
+  Deferred.make<Answer>().pipe(
+    Effect.tap((answer) => ran(call, run).pipe(Deferred.into(answer), outlived)),
+    Effect.map((answer) => ({ status: "started", answer })),
+  );
+
+const turnOf = <Needs>(
+  call: Call,
+  run: Effect.Effect<Answer, never, Needs>,
+): Effect.Effect<Turn, never, Needs> =>
+  claim(call.slot).pipe(
+    Effect.flatMap(Option.match({ onNone: () => started(call, run), onSome: Effect.succeed })),
+    Effect.uninterruptible,
+  );
+
+const answered =
+  (call: Call) =>
+  (turn: Turn): Effect.Effect<Answer> => {
+    if (turn.status === "started") {
+      return Deferred.await(turn.answer);
+    }
+    if (turn.status === "running") {
+      return Effect.die(LimitExceeded.make({ kind: "time" }));
+    }
+    return answerFor(call.digest, call.instance)(turn.snapshot);
+  };
 
 const once = <Needs>(
   call: Call,
-  run: Effect.Effect<HttpServerResponse.HttpServerResponse, never, Needs>,
-): Effect.Effect<HttpServerResponse.HttpServerResponse, never, Needs> =>
-  Effect.flatMap(claim(call.slot), (claimed) => {
-    if (claimed.status === "claimed") {
-      return ran(call, claimed.pending, run);
-    }
-    const answered = Option.match({
-      onNone: () => once(call, run),
-      onSome: answerFor(call.digest, call.instance),
-    });
-    return Deferred.await(claimed.pending).pipe(Effect.flatMap(answered));
-  });
+  run: Effect.Effect<Answer, never, Needs>,
+): Effect.Effect<Answer, never, Needs> =>
+  turnOf(call, run).pipe(
+    Effect.repeat({
+      while: ({ status }) => status === "running",
+      times: MOST_ASKS,
+      schedule: Schedule.spaced(ASK_AGAIN),
+    }),
+    Effect.flatMap(answered(call)),
+  );
 
 /** @hime5 plover.idempotency.no-origin */
 const NO_ORIGIN = "http://plover.invalid";
@@ -309,9 +368,7 @@ const callOf =
 /** @internal */
 export const idempotent =
   (request: HttpServerRequest.HttpServerRequest, serviceKey: string, argsText: string) =>
-  <Needs>(
-    run: Effect.Effect<HttpServerResponse.HttpServerResponse, never, Needs>,
-  ): Effect.Effect<HttpServerResponse.HttpServerResponse, never, Needs> =>
+  <Needs>(run: Effect.Effect<Answer, never, Needs>): Effect.Effect<Answer, never, Needs> =>
     Option.match(Option.fromNullishOr(request.headers[HEADER]), {
       onNone: () => run,
       onSome: (key) =>

@@ -89,13 +89,11 @@ const matches =
   ({ offset, hex }: Signature): boolean =>
     Hex.encode(bytes.subarray(offset, offset + hex.length / HEX_DIGITS_PER_BYTE)) === hex;
 
-const typeOf =
-  (bytes: Uint8Array) =>
-  (accept: UploadRules["accept"]): Option.Option<MediaType> =>
-    pipe(
-      accept,
-      Arr.findFirst((type) => pipe(SIGNATURES[type], Arr.every(matches(bytes)))),
-    );
+const typeOf = (bytes: Uint8Array): Option.Option<MediaType> =>
+  pipe(
+    MEDIA_TYPES,
+    Arr.findFirst((type) => pipe(SIGNATURES[type], Arr.every(matches(bytes)))),
+  );
 
 const verified = (type: MediaType, bytes: Uint8Array): VerifiedUpload =>
   VerifiedUploadSchema.make({ type, bytes });
@@ -110,7 +108,8 @@ export const verifyUpload =
     if (size > maxBytes) {
       return Effect.fail(UploadRefused.make({ reason: "size", size }));
     }
-    return typeOf(bytes)(accept).pipe(
+    return typeOf(bytes).pipe(
+      Option.filter((type) => Arr.contains(accept, type)),
       Option.match({
         onNone: () => Effect.fail(UploadRefused.make({ reason: "type", size })),
         onSome: (type) => Effect.succeed(verified(type, bytes)),

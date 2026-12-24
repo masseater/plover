@@ -14,10 +14,14 @@ const LoginButtonNoDeps = Html.component({
 }).make({
   init: () => ({ status: "idle" }),
   update: {
-    Clicked: (step) =>
-      step
+    Clicked: (step) => {
+      if (step.model.status === "pending") {
+        return step;
+      }
+      return step
         .evolve({ status: "pending" })
-        .run(RunLogin.make({ action: step.props.action, email: "" })),
+        .run(RunLogin.make({ action: step.props.action, email: "" }));
+    },
     Succeeded: settled("done"),
     Failed: settled("failed"),
   },

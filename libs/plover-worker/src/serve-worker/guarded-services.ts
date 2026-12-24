@@ -15,7 +15,7 @@ import { Array as Arr, Effect, Layer, Option, Stream, pipe } from "effect";
 import { implementations } from "#/implementations/index.ts";
 import { services } from "#/remotes/index.ts";
 
-import { limited, rateLimited } from "./limited.ts";
+import { limited, queriesLimited, rateLimited } from "./limited.ts";
 
 /** @hime5 plover.guarded-services.no-policy */
 const NO_POLICY =
@@ -80,6 +80,7 @@ const guardedRun =
         Effect.flatMap((principal) =>
           result.pipe(
             Effect.provideService(AuthorizedPrincipal, principal),
+            queriesLimited(guard),
             auditedBy(service, sink, args)(principal),
           ),
         ),

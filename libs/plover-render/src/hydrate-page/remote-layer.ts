@@ -8,7 +8,7 @@ import type {
   UnsupportedService,
 } from "@r_masseater/plover-model/remote.ts";
 import type { Stream } from "effect";
-import { Array as Arr, Effect, Layer, MutableHashMap, pipe } from "effect";
+import { Array as Arr, Effect, Layer, pipe } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";
 import type { RpcClientError } from "effect/rpc";
@@ -17,6 +17,7 @@ import { base, services } from "#/remotes/index.ts";
 
 import { restLayer } from "./rest-remote.ts";
 import { classified, statusChecked } from "./rpc-failures.ts";
+import { emptyShelf } from "./single-flight.ts";
 import type { Shelf } from "./single-flight.ts";
 
 type Service<Self, Failure> = RemoteService<Self, unknown, Failure>;
@@ -77,7 +78,7 @@ export const remoteLayerAt = (origin: string): Layer.Layer<Remote, UnsupportedSe
     const layers = pipe(services, Arr.map(remoteOf(origin, shelf)));
     return Layer.mergeAll(Layer.empty, ...layers);
   };
-  const remotes = Effect.sync(() => remotesOn(MutableHashMap.empty()));
+  const remotes = Effect.sync(() => remotesOn(emptyShelf()));
   return Layer.unwrap(remotes).pipe(Layer.provide(transportAt(origin)));
 };
 

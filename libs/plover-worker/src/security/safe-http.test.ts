@@ -18,12 +18,14 @@ import { isPrivateHost, safeHttpClient } from "./safe-http.ts";
 const PRIVATE_HOSTS = [
   "localhost",
   "app.localhost",
+  "localhost.",
   "127.0.0.1",
   "10.1.2.3",
   "172.20.0.1",
   "192.168.1.1",
   "169.254.169.254",
   "metadata.google.internal",
+  "metadata.google.internal.",
   "[::1]",
   "[fd00::1]",
   "[::ffff:127.0.0.1]",
@@ -37,12 +39,15 @@ test("loopback, private, link-local and metadata hosts are private, public ones 
 });
 
 /** @hime5 plover.safe-http.test.hosts */
-const HOSTS = ["example.com", "down.example", "169.254.169.254"];
+const HOSTS = ["example.com", "down.example", "moved.example", "silent.example", "169.254.169.254"];
 
-const answering = (response: Response): Layer.Layer<HttpClient.HttpClient> =>
+/** @hime5 plover.safe-http.test.answer */
+type Answer = Effect.Effect<Response>;
+
+const answering = (answer: Answer): Layer.Layer<HttpClient.HttpClient> =>
   Layer.succeed(HttpClient.HttpClient)(
     HttpClient.make((request) =>
-      Effect.sync(() => HttpClientResponse.fromWeb(request, response.clone())),
+      answer.pipe(Effect.map((response) => HttpClientResponse.fromWeb(request, response.clone()))),
     ),
   );
 
@@ -58,11 +63,11 @@ const outcome = (exit: Exit.Exit<number, unknown>): string =>
       ),
   });
 
-const fetched = (url: string, response: Response): Effect.Effect<string> => {
-  const client = safeHttpClient({ timeout: "1 second", maxBytes: 8, hosts: HOSTS }).pipe(
-    Layer.provide(answering(response)),
+const fetched = (url: string, answer: Answer): Effect.Effect<string> => {
+  const client = safeHttpClient({ timeout: "20 millis", maxBytes: 8, hosts: HOSTS }).pipe(
+    Layer.provide(answering(answer)),
   );
-  const status = HttpClient.get(url).pipe(Effect.map((answer) => answer.status));
+  const status = HttpClient.get(url).pipe(Effect.map((found) => found.status));
   return Layer.build(client).pipe(
     Effect.flatMap((context) => Effect.provideContext(status, context)),
     Effect.scoped,
@@ -72,16 +77,15 @@ const fetched = (url: string, response: Response): Effect.Effect<string> => {
 };
 
 /** @hime5 plover.safe-http.test.ok */
-const OK = new Response("hi", { headers: { "content-length": "2" } });
+const OK = Effect.succeed(new Response("hi", { headers: { "content-length": "2" } }));
 
 /** @hime5 plover.safe-http.test.redirect */
-const REDIRECT = new Response("", {
-  status: 302,
-  headers: { location: "http://10.0.0.1/" },
-});
+const REDIRECT = Effect.succeed(
+  new Response("", { status: 302, headers: { location: "http://10.0.0.1/" } }),
+);
 
 /** @hime5 plover.safe-http.test.large */
-const LARGE = new Response("0123456789", { headers: { "content-length": "10" } });
+const LARGE = Effect.succeed(new Response("0123456789", { headers: { "content-length": "10" } }));
 
 test("only public https answers within the size and without a redirect get through", () =>
   Effect.gen(function* fetches() {
@@ -108,15 +112,37 @@ test("only public https answers within the size and without a redirect get throu
 /** @hime5 plover.safe-http.test.trips-after */
 const TRIPS_AFTER = 5;
 
-test("a host that keeps failing is not called again until its cooldown passes", () =>
-  Effect.gen(function* tripped() {
-    const failing = (): Effect.Effect<string> =>
-      fetched("https://down.example/a", new Response("", { status: 503 }));
-    const failures = yield* Effect.all(Arr.makeBy(TRIPS_AFTER, failing), { concurrency: 1 });
-    const refused = yield* fetched("https://down.example/a", OK);
+/** @hime5 plover.safe-http.test.broken */
+const BROKEN = Effect.succeed(new Response("", { status: 503 }));
 
-    expect({ failures: Arr.dedupe(failures), refused }).toStrictEqual({
-      failures: ["503"],
-      refused: "Transport: plover refused the request: open (GET https://down.example/a)",
+const tripped = (host: string, answer: Answer): Effect.Effect<Record<string, unknown>> =>
+  Effect.gen(function* trips() {
+    const url = `https://${host}/a`;
+    const failing = (): Effect.Effect<string> => fetched(url, answer);
+    const failures = yield* Effect.all(Arr.makeBy(TRIPS_AFTER, failing), { concurrency: 1 });
+    return { failures: Arr.dedupe(failures), next: yield* fetched(url, OK) };
+  });
+
+test("a host that keeps failing, moving or staying silent is not called again until its cooldown passes", () =>
+  Effect.gen(function* everyFailure() {
+    const answers = {
+      down: yield* tripped("down.example", BROKEN),
+      moved: yield* tripped("moved.example", REDIRECT),
+      silent: yield* tripped("silent.example", Effect.never),
+    };
+
+    expect(answers).toStrictEqual({
+      down: {
+        failures: ["503"],
+        next: "Transport: plover refused the request: open (GET https://down.example/a)",
+      },
+      moved: {
+        failures: ["Transport: plover refused the request: redirect (GET https://moved.example/a)"],
+        next: "Transport: plover refused the request: open (GET https://moved.example/a)",
+      },
+      silent: {
+        failures: ["Transport: plover refused the request: time (GET https://silent.example/a)"],
+        next: "Transport: plover refused the request: open (GET https://silent.example/a)",
+      },
     });
   }).pipe(Effect.runPromise));

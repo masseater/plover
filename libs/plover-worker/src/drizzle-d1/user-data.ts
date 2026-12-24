@@ -3,7 +3,7 @@ import type { AuditEntry } from "@r_masseater/plover-model/compliance/index.ts";
 import { eq, lte } from "drizzle-orm";
 import type { AnyRelations, EmptyRelations } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
-import { Array as Arr, Clock, Duration, Effect, Schema } from "effect";
+import { Array as Arr, Clock, Duration, Effect, Exit, Schema } from "effect";
 import { Hex } from "effect/encoding";
 
 import type { D1Drizzle } from "./connection.ts";
@@ -91,10 +91,11 @@ export const purgedDue = <Relations extends AnyRelations>(
       .select()
       .from(ploverErasures)
       .where(lte(ploverErasures.requestedAt, cutoff));
-    yield* Effect.forEach(rows, purgedOne(drizzle, lifecycle, now), {
+    const purge = purgedOne(drizzle, lifecycle, now);
+    const outcomes = yield* Effect.forEach(rows, (row) => Effect.exit(purge(row)), {
       concurrency: 1,
-      discard: true,
     });
+    yield* Exit.asVoidAll(outcomes);
     return rows.length;
   });
 

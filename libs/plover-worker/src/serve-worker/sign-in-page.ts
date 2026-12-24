@@ -1,4 +1,4 @@
-import { nextPath } from "@r_masseater/plover-render/next-path.ts";
+import { nextPage } from "@r_masseater/plover-render/next-page.ts";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
@@ -94,6 +94,6 @@ export const leavingSignIn =
       }
       return HttpServerResponse.empty({
         status: SEE_OTHER,
-        headers: { ...NO_STORE, location: nextPath(url.search) },
+        headers: { ...NO_STORE, location: nextPage(url.href) },
       });
     });

@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 import { launchedBrowser } from "@r_masseater/plover/harness";
+import { compatibility } from "@r_masseater/plover/stack";
 import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import { Array as Arr, Effect, FileSystem, Record as Rec, String as Str, pipe } from "effect";
 import type { PlatformError, Scope } from "effect";
@@ -20,9 +21,6 @@ const SSR = `${ROOT}/dist/ssr`;
 
 /** @hime5 plover-todo.vitest-setup.ssr-module */
 type SsrModule = Readonly<{ type: "esm"; contents: string }>;
-
-/** @hime5 plover-todo.vitest-setup.compatibility-date */
-const COMPATIBILITY_DATE = "2026-11-01";
 
 /** @hime5 plover-todo.vitest-setup.entry */
 const ENTRY = "index.js";
@@ -52,8 +50,8 @@ const appWorker: Effect.Effect<AppWorker, PlatformError.PlatformError, FileSyste
     Effect.map((modules) => ({
       config: {
         name: "app",
-        compatibilityDate: COMPATIBILITY_DATE,
-        compatibilityFlags: ["nodejs_compat"],
+        compatibilityDate: compatibility().date,
+        compatibilityFlags: [...compatibility().flags],
         manifest: { mainModule: ENTRY, modules: Rec.fromEntries(modules) },
         assets: { directory: `${ROOT}/dist/client`, hasUserWorker: true },
         env: {

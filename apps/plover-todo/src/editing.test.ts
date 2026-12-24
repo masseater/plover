@@ -1,6 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
-import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Deferred, Effect, Option, String as Str, pipe } from "effect";
 import type { Scope } from "effect";
 import type { Locator, Page, Route } from "playwright-core";
 import { expect, test } from "vite-plus/test";
@@ -157,6 +157,47 @@ const dismissed = (page: Page): Effect.Effect<readonly string[]> =>
     Effect.andThen(promised(() => page.locator(DIALOG).waitFor({ state: "detached" }))),
     Effect.andThen(itemsOf(page)),
   );
+
+const answeredLate =
+  (answered: Deferred.Deferred<boolean>) =>
+  (route: Route): Promise<void> =>
+    promised(() => route.fetch()).pipe(
+      Effect.tap(Deferred.succeed(answered, true)),
+      Effect.tap(Effect.sleep(HELD)),
+      Effect.flatMap((response) => promised(() => route.fulfill({ response }))),
+      Effect.runPromise,
+    );
+
+const removedMeanwhile = (page: Page): Effect.Effect<void> => {
+  const remaining = page.locator(ITEMS).filter({ hasText: "second" });
+  const confirm = messages.text("remove");
+  return promised(() => removeButton(page).click()).pipe(
+    Effect.andThen(dialogButton(page, confirm)),
+    Effect.andThen(promised(() => remaining.waitFor())),
+  );
+};
+
+/** @hime5 plover-todo.editing.test.crossed-answers */
+const crossedAnswers = Effect.gen(function* crossed() {
+  const page = yield* openPage("/");
+  const answered = yield* Deferred.make<boolean>();
+  yield* promised(() => page.route(ADD_CALL, answeredLate(answered), { times: 1 }));
+  const landed = page.waitForResponse(ADD_CALL);
+  yield* promised(() => page.click("#add"));
+  yield* Deferred.await(answered);
+  yield* removedMeanwhile(page);
+  yield* promised(() => landed);
+  yield* Effect.sleep(HELD);
+  return yield* itemsOf(page);
+});
+
+test("a todo that was removed does not come back when the answer of an earlier add arrives late", () =>
+  Effect.gen(function* run() {
+    yield* built;
+    const items = yield* crossedAnswers;
+
+    expect(items).toStrictEqual(["second"]);
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
 
 /** @hime5 plover-todo.editing.test.confirmed-remove */
 const confirmedRemove = Effect.gen(function* remove() {

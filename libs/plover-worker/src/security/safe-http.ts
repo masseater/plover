@@ -63,9 +63,13 @@ const PRIVATE_V6 = /^\[(?:::1?|f[cd]|fe[89ab]|::ffff:)/iu;
 /** @hime5 plover.safe-http.https */
 const HTTPS = "https:";
 
+const rootless = (hostname: string): string => Str.replace(/\.+$/u, "")(Str.toLowerCase(hostname));
+
+const hostOf = ({ hostname }: URL): string => rootless(hostname);
+
 /** @internal */
 export const isPrivateHost = (hostname: string): boolean => {
-  const name = Str.toLowerCase(hostname);
+  const name = rootless(hostname);
   return (
     BLOCKED_NAMES.has(name) ||
     pipe(
@@ -91,7 +95,7 @@ const unsafe =
     });
 
 const isListed = (hosts: SafeHttpOptions["hosts"], hostname: string): boolean =>
-  hosts === "user-supplied" || Arr.contains(hosts, Str.toLowerCase(hostname));
+  hosts === "user-supplied" || Arr.contains(hosts, hostname);
 
 const refusedReason =
   (hosts: SafeHttpOptions["hosts"]) =>
@@ -102,7 +106,7 @@ const refusedReason =
     if (isPrivateHost(url.hostname)) {
       return Option.some("private");
     }
-    if (!isListed(hosts, url.hostname)) {
+    if (!isListed(hosts, hostOf(url))) {
       return Option.some("host");
     }
     return Option.none();
@@ -161,7 +165,7 @@ const recorded =
 
 const breakerReason = (url: URL): Effect.Effect<Option.Option<Reason>> =>
   Clock.currentTimeMillis.pipe(
-    Effect.map((now) => Option.liftPredicate("open" as const, () => isOpen(url.hostname, now))),
+    Effect.map((now) => Option.liftPredicate("open" as const, () => isOpen(hostOf(url), now))),
   );
 
 const declaredBytes = (response: HttpClientResponse.HttpClientResponse): Option.Option<number> =>
@@ -214,7 +218,7 @@ const tracked =
   <Failure>(
     answer: Effect.Effect<HttpClientResponse.HttpClientResponse, Failure>,
   ): Effect.Effect<HttpClientResponse.HttpClientResponse, Failure> => {
-    const host = new URL(request.url).hostname;
+    const host = hostOf(new URL(request.url));
     return answer.pipe(
       Effect.tap((found) => recorded(host)(found.status >= SERVER_ERROR)),
       Effect.tapError(() => recorded(host)(true)),
@@ -228,7 +232,6 @@ const guardedClient =
       HttpClient.mapRequestEffect(admitted(hosts)),
       HttpClient.transform((response, request) =>
         response.pipe(
-          tracked(request),
           Effect.flatMap((answer) =>
             answer.pipe(answerReason(maxBytes), failedWith(request)(answer)),
           ),
@@ -236,6 +239,7 @@ const guardedClient =
             duration: timeout,
             orElse: () => Effect.fail(unsafe(request)("time")),
           }),
+          tracked(request),
           Effect.provideService(FetchHttpClient.RequestInit, MANUAL_REDIRECTS),
         ),
       ),

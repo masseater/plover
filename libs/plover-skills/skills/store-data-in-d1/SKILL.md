@@ -106,7 +106,7 @@ export const publish = (id: number, title: string) =>
 
 A table whose rows belong to a person is reached through `scopedD1Layer` instead of `drizzleD1Layer`. Its `within(run)` hands `run` the database together with `subject`, the email of the person the service's access policy admitted or `owner`. Outside a service behind `signedInAccess()`, `ownerAccess()` or `accessPolicy`, `within` is a defect, so a public query cannot read those rows. Filter and stamp every row with `subject`.
 
-`scopedD1Layer` takes `lifecycle`, and the type check fails without it. `exportData` returns everything the app keeps about the subject, `eraseData` deletes it, and `purgeAfterDays` is how long a request to be forgotten waits before the purge. The service then gives `exportUserData`, `requestErasure`, which refuses every later `within` of that subject, and `purgeDue`, which erases each subject whose wait is over and writes a receipt that holds only a digest of the subject. Call `purgeDue` from a cron task.
+`scopedD1Layer` takes `lifecycle`, and the type check fails without it. `exportData` returns everything the app keeps about the subject, `eraseData` deletes it, and `purgeAfterDays` is how long a request to be forgotten waits before the purge. The service then gives `exportUserData`, `requestErasure`, which refuses every later `within` of that subject, and `purgeDue`, which erases each subject whose wait is over and writes a receipt that holds only a digest of the subject. A subject whose `eraseData` fails stays for the next run, and `purgeDue` fails after it has erased the others. Call `purgeDue` from a cron task.
 
 ```ts no-check
 export class NotesDb extends Context.Service<NotesDb, ScopedD1>()("app/NotesDb") {}
@@ -130,11 +130,11 @@ The same layer writes the audit entry of every command to `plover_audit_log`, wh
 
 ## Keep a multi-step flow in order
 
-`advanceFlow(scope)({ flow, from, to })` moves the subject from one step to the next in one statement and fails with `FlowOutOfOrder` when the subject is not at `from`, so a request cannot skip or repeat a step. Step 0 is a flow not started, and `flowStep(scope)(flow)` reads the current step. Export `ploverFlowSteps` of `ploverTables()` from a `*.table.ts` file so that drizzle-kit writes its table.
+`advanceFlow(scope)({ flow, from, to })` moves the subject from one step to the next in one statement and fails with `FlowOutOfOrder` when the subject is not at `from`, so a request cannot skip or repeat a step. Step 0 is a flow not started, so moving to 0 lets the flow start again, and `flowStep(scope)(flow)` reads the current step. Export `ploverFlowSteps` of `ploverTables()` from a `*.table.ts` file so that drizzle-kit writes its table.
 
 ## Send queue messages with the writes that cause them
 
-`d1Outbox(drizzle, topic, schema)` gives `put(messages)`, an insert to pass to `atomically` with the writes, so the messages exist exactly when the writes do, and `drain(queue)`, which sends the oldest hundred to the queue and deletes them. Call `drain` through `waitUntil` after the request and again from a cron task, so a failed send is retried. Export `ploverOutbox` of `ploverTables()` from a `*.table.ts` file so that drizzle-kit writes its table.
+`d1Outbox(drizzle, topic, schema)` gives `put(messages)`, the inserts to pass to `atomically` with the writes, as in `atomically([write, ...inserts])`, so the messages exist exactly when the writes do, and `drain(queue)`, which sends the oldest hundred to the queue in batches that Queues accepts and deletes each batch once it is sent. A message can reach the queue twice, so the consumer accepts a repeat. Call `drain` through `waitUntil` after the request and again from a cron task, so a failed send is retried. Export `ploverOutbox` of `ploverTables()` from a `*.table.ts` file so that drizzle-kit writes its table.
 
 ## Test it
 

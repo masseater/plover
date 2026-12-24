@@ -1,7 +1,27 @@
-import { Array as Arr, Clock, Deferred, Duration, Effect, Fiber, MutableRef, Option } from "effect";
+import { LimitExceeded } from "@r_masseater/plover-model/limit-errors.ts";
+import {
+  Array as Arr,
+  Clock,
+  Deferred,
+  Duration,
+  Effect,
+  Exit,
+  Fiber,
+  MutableRef,
+  Option,
+} from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { TestClock } from "effect/testing";
-import { assert, asyncProperty, boolean, constant, integer, record, scheduler } from "fast-check";
+import {
+  assert,
+  asyncProperty,
+  boolean,
+  constant,
+  constantFrom,
+  integer,
+  record,
+  scheduler,
+} from "fast-check";
 import type { Scheduler } from "fast-check";
 import { afterEach, expect, test } from "vite-plus/test";
 
@@ -25,8 +45,38 @@ const MOST_CALLERS = 4;
 /** @hime5 plover.idempotency.test.ok */
 const OK = 200;
 
-/** @hime5 plover.idempotency.test.server-error */
-const SERVER_ERROR = 500;
+/** @hime5 plover.idempotency.test.no-content */
+const NO_CONTENT = 204;
+
+/** @hime5 plover.idempotency.test.unauthenticated */
+const UNAUTHENTICATED = 401;
+
+/** @hime5 plover.idempotency.test.forbidden */
+const FORBIDDEN = 403;
+
+/** @hime5 plover.idempotency.test.conflict */
+const CONFLICT = 409;
+
+/** @hime5 plover.idempotency.test.rejected */
+const REJECTED = 422;
+
+/** @hime5 plover.idempotency.test.too-many */
+const TOO_MANY = 429;
+
+/** @hime5 plover.idempotency.test.defect */
+const DEFECT = 500;
+
+/** @hime5 plover.idempotency.test.out-of-time */
+const OUT_OF_TIME = 504;
+
+/** @hime5 plover.idempotency.test.died */
+const DIED = 0;
+
+/** @hime5 plover.idempotency.test.finals */
+const FINALS = [OK, NO_CONTENT, CONFLICT, REJECTED, OUT_OF_TIME] as const;
+
+/** @hime5 plover.idempotency.test.refusals */
+const REFUSALS = [DIED, UNAUTHENTICATED, FORBIDDEN, TOO_MANY, DEFECT] as const;
 
 /** @hime5 plover.idempotency.test.past-keep */
 const PAST_KEEP = Duration.hours(ONE);
@@ -46,13 +96,22 @@ afterEach(() => {
 });
 
 /** @hime5 plover.idempotency.test.world */
-type World = Readonly<{ callers: number; failing: number; cached: boolean; slow: boolean }>;
+type World = Readonly<{
+  callers: number;
+  failing: number;
+  refusal: (typeof REFUSALS)[number];
+  final: (typeof FINALS)[number];
+  cached: boolean;
+  slow: boolean;
+}>;
 
 /** @hime5 plover.idempotency.test.worlds */
 const worlds = integer({ min: FEWEST_CALLERS, max: MOST_CALLERS }).chain((callers) =>
   record({
     callers: constant(callers),
     failing: integer({ min: NONE, max: callers - ONE }),
+    refusal: constantFrom(...REFUSALS),
+    final: constantFrom(...FINALS),
     cached: boolean(),
     slow: boolean(),
   }),
@@ -124,14 +183,40 @@ const started = (tally: Tally): number => {
 /** @hime5 plover.idempotency.test.running */
 type Running = Readonly<{
   sched: Scheduler;
-  clock: TestClock.TestClock;
+  now: MutableRef.MutableRef<number>;
   tally: Tally;
   world: World;
 }>;
 
-const elapsed = ({ clock, world }: Running): Effect.Effect<void> => {
+const passed = (
+  now: MutableRef.MutableRef<number>,
+  duration: Duration.Duration,
+): Effect.Effect<void> =>
+  Effect.sync(() => MutableRef.update(now, (millis) => millis + Duration.toMillis(duration))).pipe(
+    Effect.asVoid,
+  );
+
+const clockOf = (sched: Scheduler, now: MutableRef.MutableRef<number>): Clock.Clock => {
+  const millis = (): number => MutableRef.get(now);
+  const nanos = (): bigint => Duration.toNanosUnsafe(Duration.millis(millis()));
+  return {
+    currentTimeMillisUnsafe: millis,
+    currentTimeMillis: Effect.sync(millis),
+    currentTimeNanosUnsafe: nanos,
+    currentTimeNanos: Effect.sync(nanos),
+    monotonicTimeNanosUnsafe: nanos,
+    monotonicTimeNanos: Effect.sync(nanos),
+    sleep: (duration) =>
+      Effect.yieldNow.pipe(
+        Effect.andThen(Effect.promise(() => sched.schedule(Promise.resolve()))),
+        Effect.andThen(passed(now, duration)),
+      ),
+  };
+};
+
+const elapsed = ({ now, world }: Running): Effect.Effect<void> => {
   if (world.slow) {
-    return clock.adjust(PAST_KEEP);
+    return passed(now, PAST_KEEP);
   }
   return Effect.void;
 };
@@ -139,32 +224,38 @@ const elapsed = ({ clock, world }: Running): Effect.Effect<void> => {
 const answerOf = (
   { tally, world }: Running,
   nth: number,
-): HttpServerResponse.HttpServerResponse => {
+): Effect.Effect<HttpServerResponse.HttpServerResponse> => {
   MutableRef.decrement(tally.active);
   if (nth > world.failing) {
-    return HttpServerResponse.empty({ status: OK });
+    return Effect.succeed(HttpServerResponse.empty({ status: world.final }));
   }
-  return HttpServerResponse.empty({ status: SERVER_ERROR });
+  if (world.refusal === DIED) {
+    return Effect.die("the command died");
+  }
+  return Effect.succeed(HttpServerResponse.empty({ status: world.refusal }));
 };
 
 const commandOf = (running: Running): Effect.Effect<HttpServerResponse.HttpServerResponse> =>
   Effect.sync(() => started(running.tally)).pipe(
     Effect.tap(() => elapsed(running)),
     Effect.flatMap((nth) => Effect.promise(() => running.sched.schedule(Promise.resolve(nth)))),
-    Effect.map((nth) => answerOf(running, nth)),
+    Effect.flatMap((nth) => answerOf(running, nth)),
   );
 
 const sharedKey = (sched: Scheduler, world: World): Promise<void> =>
   Effect.gen(function* callers() {
     scheduled(sched, world);
-    const clock = yield* TestClock.make();
+    const now = MutableRef.make(NONE);
     const tally = tallied();
     const key = String(MutableRef.incrementAndGet(sent));
-    const call = idempotent(requestOf(key), "add", "{}")(commandOf({ sched, clock, tally, world }));
+    const call = idempotent(requestOf(key), "add", "{}")(commandOf({ sched, now, tally, world }));
     const context = yield* Effect.context();
-    const calls = Effect.forEach(Arr.range(ONE, world.callers), () => call, {
+    const calls = Effect.forEach(Arr.range(ONE, world.callers), () => Effect.exit(call), {
       concurrency: "unbounded",
-    }).pipe(Effect.provideService(Clock.Clock, clock), Effect.runPromiseWith(context));
+    }).pipe(
+      Effect.provideService(Clock.Clock, clockOf(sched, now)),
+      Effect.runPromiseWith(context),
+    );
     yield* Effect.promise(() => sched.waitFor(calls));
 
     expect({ runs: MutableRef.get(tally.runs), most: MutableRef.get(tally.most) }).toStrictEqual({
@@ -173,7 +264,7 @@ const sharedKey = (sched: Scheduler, world: World): Promise<void> =>
     });
   }).pipe(Effect.scoped, Effect.runPromise);
 
-test("callers that share a key run the command one at a time, again only after a 5xx, and once it succeeds never more, however long it runs", () =>
+test("callers that share a key run the command one at a time, again only after it was refused or died, and once it has answered never more, however long it runs", () =>
   assert(asyncProperty(scheduler(), worlds, sharedKey), { numRuns: RUNS }));
 
 /** @hime5 plover.idempotency.test.answered */
@@ -249,4 +340,40 @@ test("a call that is still running keeps its key while other keys push the slots
     );
 
     expect(MutableRef.get(held.runs)).toBe(ONE);
+  }).pipe(Effect.scoped, Effect.runPromise));
+
+const passing =
+  (clock: TestClock.TestClock) =>
+  <Value>(call: Effect.Effect<Value>): Effect.Effect<Value> =>
+    clock
+      .adjust(PATIENCE)
+      .pipe(Effect.andThen(Effect.yieldNow), Effect.forever, (time) =>
+        Effect.raceFirst(call, time),
+      );
+
+test("a command goes on when its caller leaves, and the next caller gets its answer", () =>
+  Effect.gen(function* left() {
+    const clock = yield* TestClock.make();
+    const held = yield* heldOf();
+    const call = keyed(heldRun(held), clock);
+    const first = yield* Effect.forkChild(call);
+    yield* Deferred.await(held.begun).pipe(Effect.andThen(Fiber.interrupt(first)));
+    const second = yield* call.pipe(passing(clock), Effect.forkChild);
+    yield* Deferred.succeed(held.gate, true);
+    const answer = yield* Fiber.join(second);
+
+    expect(answer.headers["idempotent-replayed"]).toBe("true");
+    expect(MutableRef.get(held.runs)).toBe(ONE);
+  }).pipe(Effect.scoped, Effect.runPromise));
+
+test("a caller that waits too long for a command that goes on is told so instead of waiting for ever", () =>
+  Effect.gen(function* stuck() {
+    const clock = yield* TestClock.make();
+    const held = yield* heldOf();
+    const call = keyed(heldRun(held), clock);
+    yield* Effect.forkChild(call);
+    yield* Deferred.await(held.begun);
+    const exit = yield* call.pipe(Effect.exit, passing(clock));
+
+    expect(exit).toStrictEqual(Exit.die(LimitExceeded.make({ kind: "time" })));
   }).pipe(Effect.scoped, Effect.runPromise));

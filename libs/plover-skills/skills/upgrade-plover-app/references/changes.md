@@ -6,6 +6,25 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## The outbox gives a list of inserts
+
+`put` of `d1Outbox` returns the inserts as a list, because D1 takes 100 values in one statement and an outbox of more than 50 messages needs several.
+
+Old form:
+
+```ts no-check
+yield * atomically([write, yield * outbox.put(messages)]);
+```
+
+New form:
+
+```ts no-check
+const inserts = yield * outbox.put(messages);
+yield * atomically([write, ...inserts]);
+```
+
+Find the old form with `grep -rn "d1Outbox("`.
+
 ## plover serves every asset as a file
 
 Vite writes an asset under 4 KiB into the CSS or JS as a `data:` URL, and the Content Security Policy of plover's pages refuses a font written that way, so its characters showed in another font. plover now sets `build.assetsInlineLimit` to 0 itself.

@@ -30,6 +30,7 @@
     "@sentry/browser": "catalog:",
     "@types/node": "catalog:",
     "effect": "catalog:stack",
+    "fast-check": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:stack"
   },

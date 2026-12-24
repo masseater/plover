@@ -138,6 +138,7 @@ const replied =
         onFailure: failed(endpoint, request),
         onSuccess: succeeded(endpoint, request, queries),
       }),
+      Effect.catchCause(causeAnswer(request.url)),
     );
 
 const repliedOnce =

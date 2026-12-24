@@ -44,7 +44,11 @@ const moved = (
     return scope.db
       .insert(ploverFlowSteps)
       .values({ flow, subject: scope.subject, step: to })
-      .onConflictDoNothing()
+      .onConflictDoUpdate({
+        target: [ploverFlowSteps.flow, ploverFlowSteps.subject],
+        set: { step: to },
+        setWhere: eq(ploverFlowSteps.step, START),
+      })
       .returning({ step: ploverFlowSteps.step });
   }
   return scope.db

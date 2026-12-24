@@ -117,7 +117,8 @@ const countedQueries = (most: number): Transformer => {
   };
 };
 
-const queryBounded =
+/** @internal */
+export const queriesLimited =
   (guard: Guarded) =>
   <Value, Failure, Needs>(
     run: Effect.Effect<Value, Failure, Needs>,
@@ -137,7 +138,6 @@ export const limited =
     run: Effect.Effect<Value, Failure, Needs>,
   ): Effect.Effect<Value, Failure, Needs> =>
     run.pipe(
-      queryBounded(guard),
       Effect.flatMap(boundedBy(guard)),
       Effect.timeoutOrElse({
         duration: timeoutOf(guard.limits ?? {}),

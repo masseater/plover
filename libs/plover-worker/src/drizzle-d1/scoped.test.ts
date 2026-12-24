@@ -8,8 +8,10 @@ import {
   Exit,
   Layer,
   MutableRef,
+  Number as Num,
   Option,
   Schema,
+  String as Str,
   pipe,
 } from "effect";
 import { beforeEach, expect, test } from "vite-plus/test";
@@ -168,7 +170,8 @@ test("outbox messages written with the writes reach the queue once and leave the
       within((scope) =>
         Effect.gen(function* written() {
           const notes = d1Outbox(scope, "notes", NoteAdded);
-          yield* scope.atomically([yield* notes.put(NOTES)]);
+          const writes = yield* notes.put(NOTES);
+          yield* scope.atomically(writes);
           return [yield* notes.drain(queue), yield* notes.drain(queue)];
         }),
       ).pipe(asPerson(ANN)),
@@ -177,5 +180,72 @@ test("outbox messages written with the writes reach the queue once and leave the
     expect({ drains, sent: MutableRef.get(sent) }).toStrictEqual({
       drains: Exit.succeed([NOTES.length, NONE_LEFT]),
       sent: NOTES,
+    });
+  }).pipe(Effect.runPromise));
+
+const RESTARTED = { flow: STARTED.flow, from: STARTED.to, to: STARTED.from };
+
+test("a flow taken back to its start can be started again", () =>
+  Effect.gen(function* restarts() {
+    const restart = (scope: Within): Effect.Effect<number, FlowError> =>
+      Effect.forEach([STARTED, RESTARTED, STARTED], advanceFlow(scope), { concurrency: 1 }).pipe(
+        Effect.andThen(flowStep(scope)(STARTED.flow)),
+      );
+    const reached = yield* run(within(restart).pipe(asPerson(ANN)));
+
+    expect(reached).toStrictEqual(Exit.succeed(STARTED.to));
+  }).pipe(Effect.runPromise));
+
+/** @hime5 plover.drizzle-d1.scoped.test.first */
+const FIRST = 1;
+
+/** @hime5 plover.drizzle-d1.scoped.test.many */
+const MANY = 90;
+
+/** @hime5 plover.drizzle-d1.scoped.test.id-bytes */
+const ID_BYTES = 5000;
+
+/** @hime5 plover.drizzle-d1.scoped.test.queue-bytes */
+const QUEUE_BYTES = 256_000;
+
+/** @hime5 plover.drizzle-d1.scoped.test.many-notes */
+const MANY_NOTES = Arr.makeBy(MANY, (index) => ({
+  id: Str.padEnd(ID_BYTES, "x")(`${index + FIRST}`),
+}));
+
+const limitedQueue = (
+  sent: MutableRef.MutableRef<readonly unknown[]>,
+): OutboxQueue<typeof NoteAdded.Type> => ({
+  sendBatch: (messages): Promise<unknown> => {
+    const bytes = Num.sumAll(
+      pipe(
+        messages,
+        Arr.map(({ body }) => body.id.length),
+      ),
+    );
+    if (bytes > QUEUE_BYTES) {
+      return Promise.reject(new Error(`batch size of ${bytes} bytes exceeds limit`));
+    }
+    return recordingQueue(sent).sendBatch(messages);
+  },
+});
+
+test("outbox messages beyond what one statement stores and one batch sends all reach the queue in order", () =>
+  Effect.gen(function* many() {
+    const sent = MutableRef.make<readonly unknown[]>([]);
+    const drained = yield* run(
+      within((scope) =>
+        Effect.gen(function* written() {
+          const notes = d1Outbox(scope, "notes", NoteAdded);
+          const writes = yield* notes.put(MANY_NOTES);
+          yield* scope.atomically(writes);
+          return yield* notes.drain(limitedQueue(sent));
+        }),
+      ).pipe(asPerson(ANN)),
+    );
+
+    expect({ drained, sent: MutableRef.get(sent) }).toStrictEqual({
+      drained: Exit.succeed(MANY),
+      sent: MANY_NOTES,
     });
   }).pipe(Effect.runPromise));

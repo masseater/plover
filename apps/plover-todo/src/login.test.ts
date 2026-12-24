@@ -2,6 +2,7 @@ import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import {
   Effect,
   FileSystem,
+  MutableRef,
   pipe,
   Option,
   Path,
@@ -265,4 +266,53 @@ test("a private app sends people to its sign-in page and signs them in by email 
       signedOut: new URL(`${SIGN_IN}?next=%2Faccount`, signed.url).href,
       byPasskey: new URL("/account", signed.url).href,
     });
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
+const pressedTwice = (page: Page, action: string): Effect.Effect<void> =>
+  Effect.promise(() => page.dblclick(`[data-plover-login="${action}"] button`));
+
+/** @hime5 plover-todo.login.test.sends-link */
+const SENDS_LINK = "/_auth/sign-in/magic-link";
+
+/** @hime5 plover-todo.login.test.keeps-passkey */
+const KEEPS_PASSKEY = "/_auth/passkey/verify-registration";
+
+const postsOf = (page: Page): Effect.Effect<MutableRef.MutableRef<readonly string[]>> =>
+  Effect.sync(() => {
+    const posts = MutableRef.make<readonly string[]>([]);
+    page.on("request", (request) => {
+      const { pathname } = new URL(request.url());
+      if (Arr.contains([SENDS_LINK, KEEPS_PASSKEY], pathname)) {
+        MutableRef.update(posts, Arr.append(pathname));
+      }
+    });
+    return posts;
+  });
+
+const linkedAfterTwoClicks = (
+  page: Page,
+  { mail, url }: Signed,
+): Effect.Effect<void, PlatformError.PlatformError | "no link", FileSystem.FileSystem> =>
+  Effect.gen(function* linked() {
+    yield* visited(page, url.href);
+    yield* Effect.promise(() => page.fill('input[name="email"]', PERSON));
+    yield* pressedTwice(page, "link");
+    yield* said(page, "Check your inbox");
+    const link = yield* sentLink(mail);
+    yield* visited(page, link);
+  });
+
+test("a person who clicks twice is sent one link and adds one passkey", () =>
+  Effect.gen(function* clicksTwice() {
+    yield* built;
+    const signed = yield* withLogin;
+    const browser = yield* browserFor(signed.url);
+    const page = yield* pageWithPasskeys(browser);
+    const posts = yield* postsOf(page);
+    yield* linkedAfterTwoClicks(page, signed);
+    yield* visited(page, new URL("/account", signed.url).href);
+    yield* pressedTwice(page, "add-passkey");
+    yield* said(page, "The passkey was added.");
+
+    expect(MutableRef.get(posts)).toStrictEqual([SENDS_LINK, KEEPS_PASSKEY]);
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));

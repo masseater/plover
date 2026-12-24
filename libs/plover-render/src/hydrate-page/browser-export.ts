@@ -7,7 +7,7 @@ import { BatchLogRecordProcessor } from "@opentelemetry/sdk-logs";
 import type { LogRecordExporter, LogRecordProcessor } from "@opentelemetry/sdk-logs";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
 import type { SpanExporter, SpanProcessor } from "@opentelemetry/sdk-trace";
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Function, Option, pipe } from "effect";
 
 /** @hime5 plover.browser-export.keepalive-budget-bytes */
 const KEEPALIVE_BUDGET_BYTES = 61_440;
@@ -36,9 +36,6 @@ export type Bytes<Item> = (items: readonly Item[]) => number;
 /** @hime5 plover.browser-export.done */
 type Done = (result: ExportResult) => void;
 
-/** @hime5 plover.browser-export.start */
-type Start = (done: Done) => void;
-
 const isTooBig = <Item>(items: readonly Item[], bytes: Bytes<Item>): boolean =>
   items.length > MAX_ITEMS || bytes(items) > CHUNK_BYTES;
 
@@ -54,25 +51,6 @@ export const chunksOf = <Item>(
   return [...chunksOf(left, bytes), ...chunksOf(right, bytes)];
 };
 
-const sentInOrder =
-  (starts: readonly Start[]): Start =>
-  (done): void => {
-    Arr.match(starts, {
-      onEmpty: () => {
-        done(SUCCEEDED);
-      },
-      onNonEmpty: ([first, ...rest]) => {
-        first((result) => {
-          if (result.code === ExportResultCode.SUCCESS) {
-            sentInOrder(rest)(done);
-          } else {
-            done(result);
-          }
-        });
-      },
-    });
-  };
-
 const byteLengthOf = (encoded: Uint8Array | undefined): number =>
   pipe(
     Option.fromNullishOr(encoded),
@@ -80,50 +58,47 @@ const byteLengthOf = (encoded: Uint8Array | undefined): number =>
     Option.getOrElse(() => NO_BYTES),
   );
 
-type Send<Item> = (items: readonly Item[], done: Done) => void;
+type Send<Item> = (items: readonly Item[]) => void;
 
 type Serialize<Item> = (items: readonly Item[]) => Uint8Array | undefined;
 
-const splitExport =
+const handedOver =
   <Item>(send: Send<Item>, serialize: Serialize<Item>) =>
   (items: readonly Item[], done: Done): void => {
     const chunks = chunksOf(items, (chunk) => byteLengthOf(serialize(chunk)));
-    sentInOrder(
-      pipe(
-        chunks,
-        Arr.map((chunk): Start => (finish): void => {
-          send(chunk, finish);
-        }),
-      ),
-    )(done);
+    for (const chunk of chunks) {
+      send(chunk);
+    }
+    done(SUCCEEDED);
   };
 
-const splitLogs = (inner: OTLPLogExporter): LogRecordExporter => ({
-  export: splitExport(
-    (records, done) => {
-      inner.export([...records], done);
+/** @internal */
+export const handedOverLogs = (inner: LogRecordExporter): LogRecordExporter => ({
+  export: handedOver(
+    (records) => {
+      inner.export([...records], Function.constVoid);
     },
     (records) => JsonLogsSerializer.serializeRequest([...records]),
   ),
   shutdown: () => inner.shutdown(),
-  forceFlush: () => inner.forceFlush(),
+  forceFlush: () => Promise.resolve(),
 });
 
-const splitSpans = (inner: OTLPTraceExporter): SpanExporter => ({
-  export: splitExport(
-    (spans, done) => {
-      inner.export([...spans], done);
+const handedOverSpans = (inner: SpanExporter): SpanExporter => ({
+  export: handedOver(
+    (spans) => {
+      inner.export([...spans], Function.constVoid);
     },
     (spans) => JsonTraceSerializer.serializeRequest([...spans]),
   ),
   shutdown: () => inner.shutdown(),
-  forceFlush: () => inner.forceFlush(),
+  forceFlush: () => Promise.resolve(),
 });
 
 /** @internal */
 export const logProcessor = (url: string): LogRecordProcessor =>
-  new BatchLogRecordProcessor({ exporter: splitLogs(new OTLPLogExporter({ url })) });
+  new BatchLogRecordProcessor({ exporter: handedOverLogs(new OTLPLogExporter({ url })) });
 
 /** @internal */
 export const spanProcessor = (url: string): SpanProcessor =>
-  new BatchSpanProcessor({ exporter: splitSpans(new OTLPTraceExporter({ url })) });
+  new BatchSpanProcessor({ exporter: handedOverSpans(new OTLPTraceExporter({ url })) });

@@ -1,6 +1,6 @@
 import { passkeyClient } from "@better-auth/passkey/client";
 import { authPath } from "@r_masseater/plover-model/config/index.ts";
-import { nextPath } from "@r_masseater/plover-render/next-path.ts";
+import { nextPage } from "@r_masseater/plover-render/next-page.ts";
 import { createAuthClient } from "better-auth/client";
 import { magicLinkClient } from "better-auth/client/plugins";
 import { Effect, Option } from "effect";
@@ -51,7 +51,7 @@ export const sendLink = (email: string): Effect.Effect<void, "failed"> =>
     () =>
       clientOf().signIn.magicLink({
         email,
-        callbackURL: nextPath(globalThis.location.search),
+        callbackURL: nextPage(globalThis.location.href),
       }),
     "plover.login.send-link",
   );

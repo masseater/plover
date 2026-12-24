@@ -27,3 +27,19 @@ test("an upload passes only when it fits and its first bytes match an accepted t
     html: Exit.fail(UploadRefused.make({ reason: "type", size: SHORT_HTML.byteLength })),
   });
 });
+
+/** @hime5 plover.upload.test.avif */
+const AVIF = Result.getOrThrow(Hex.decode("000000206674797061766966"));
+
+test("an image whose first bytes begin like a video's is never taken for a video", () => {
+  const either = verifyUpload({ accept: ["video/mp4", "image/avif"], maxBytes: 16 });
+  const videos = verifyUpload({ accept: ["video/mp4"], maxBytes: 16 });
+
+  expect({
+    either: Effect.runSyncExit(either(AVIF)),
+    videos: Effect.runSyncExit(videos(AVIF)),
+  }).toStrictEqual({
+    either: Exit.succeed(VerifiedUploadSchema.make({ type: "image/avif", bytes: AVIF })),
+    videos: Exit.fail(UploadRefused.make({ reason: "type", size: AVIF.byteLength })),
+  });
+});

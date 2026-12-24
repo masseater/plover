@@ -37,19 +37,28 @@ const lifecycle: UserDataLifecycle = {
   purgeAfterDays: 30,
 };
 
-const run = <Success, Failure>(
+/** @hime5 plover.drizzle-d1.user-data.test.runner */
+type Run = <Success, Failure>(
   effect: Effect.Effect<Success, Failure, PeopleDb>,
-): Effect.Effect<Exit.Exit<Success, Failure>> =>
-  testD1.database.pipe(
-    Effect.flatMap((database) =>
-      Layer.build(scopedD1Layer(PeopleDb, { binding: database, config: {}, lifecycle })).pipe(
-        Effect.flatMap((context) => Effect.provideContext(effect, context)),
-        Effect.provideService(AuthorizedPrincipal, SIGNED_IN),
-        Effect.scoped,
-        Effect.exit,
-      ),
-    ),
-  );
+) => Effect.Effect<Exit.Exit<Success, Failure>>;
+
+const runWith =
+  (lived: UserDataLifecycle, principal: typeof SIGNED_IN): Run =>
+  (effect) =>
+    testD1.database.pipe(
+      Effect.flatMap((database) => {
+        const layer = scopedD1Layer(PeopleDb, { binding: database, config: {}, lifecycle: lived });
+        return Layer.build(layer).pipe(
+          Effect.flatMap((context) => Effect.provideContext(effect, context)),
+          Effect.provideService(AuthorizedPrincipal, principal),
+          Effect.scoped,
+          Effect.exit,
+        );
+      }),
+    );
+
+/** @hime5 plover.drizzle-d1.user-data.test.run */
+const run = runWith(lifecycle, SIGNED_IN);
 
 const db = <Success, Failure>(
   use: (scoped: ScopedD1) => Effect.Effect<Success, Failure>,
@@ -84,6 +93,35 @@ test("a subject exports its data, and after asking to be erased is refused until
       purged: [Exit.succeed(PURGED.early), Exit.succeed(PURGED.late)],
       erased: [ANN],
       back: Exit.succeed(ANN),
+    });
+  }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise));
+
+/** @hime5 plover.drizzle-d1.user-data.test.bob */
+const BOB = "bob@example.com";
+
+/** @hime5 plover.drizzle-d1.user-data.test.failing-for-ann */
+const failingForAnn: UserDataLifecycle = {
+  ...lifecycle,
+  eraseData: (scope) =>
+    Effect.die("ann's data cannot be erased").pipe(
+      Effect.when(Effect.succeed(scope.subject === ANN)),
+      Effect.andThen(lifecycle.eraseData(scope)),
+    ),
+};
+
+test("a subject whose data cannot be erased does not keep the purge from erasing the others", () =>
+  Effect.gen(function* others() {
+    MutableRef.set(erased, []);
+    const requested = db((scoped) => scoped.requestErasure);
+    const asBob = Option.some(Principals.cases.Person.make({ email: BOB }));
+    yield* run(requested);
+    yield* runWith(lifecycle, asBob)(requested);
+    yield* TestClock.adjust("31 days");
+    const purged = yield* runWith(failingForAnn, SIGNED_IN)(db((scoped) => scoped.purgeDue));
+
+    expect({ failed: Exit.isFailure(purged), erased: MutableRef.get(erased) }).toStrictEqual({
+      failed: true,
+      erased: [BOB],
     });
   }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise));
 

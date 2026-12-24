@@ -24,8 +24,8 @@ import { base } from "#/remotes/index.ts";
 
 import { measuredCommand, waitedForPage } from "./framework-metrics.ts";
 import { IDEMPOTENCY_KEY, executed } from "./retry.ts";
-import { refreshHeader, shelved, slotOf, taken, withRefresh } from "./single-flight.ts";
-import type { Shelf } from "./single-flight.ts";
+import { flown, refreshHeader, slotOf, taken, withRefresh } from "./single-flight.ts";
+import type { Landed, Shelf } from "./single-flight.ts";
 
 /** @hime5 plover.rest-remote.json-type */
 const JSON_TYPE = "application/json";
@@ -199,11 +199,13 @@ export interface Endpoint<Self, Failure> {
   readonly shelf: Shelf;
 }
 
+const withoutRefreshes = (value: unknown): Landed => ({ value, refreshed: [] });
+
 const unwrapped =
-  <Self, Failure>({ service, shape, shelf }: Endpoint<Self, Failure>) =>
-  (answer: Answer): Effect.Effect<unknown, Failure> => {
+  <Self, Failure>({ service, shape }: Endpoint<Self, Failure>) =>
+  (answer: Answer): Effect.Effect<Landed, Failure> => {
     if (answer.status !== SUCCESS) {
-      return answered(service, shape)(answer);
+      return answered(service, shape)(answer).pipe(Effect.map(withoutRefreshes));
     }
     const value = (text: string): Effect.Effect<unknown> => {
       if (shape === "silent") {
@@ -213,8 +215,9 @@ const unwrapped =
     };
     return bodyOf(service.key)(answer).pipe(
       Effect.flatMap(decodedWith(Refreshed)),
-      Effect.tap(({ refreshed }) => shelved(shelf)(refreshed)),
-      Effect.flatMap((envelope) => value(envelope.value)),
+      Effect.flatMap(({ value: text, refreshed }) =>
+        value(text).pipe(Effect.map((decoded) => ({ value: decoded, refreshed }))),
+      ),
     );
   };
 
@@ -240,7 +243,7 @@ const commanded =
     refreshHeader(targetsOf(endpoint.service, call.args)).pipe(
       Effect.flatMap((header) =>
         Option.match(header, {
-          onNone: () => sent(endpoint, client)(call),
+          onNone: () => sent(endpoint, client)(call).pipe(Effect.map(withoutRefreshes)),
           onSome: () =>
             requestOf(
               endpoint.origin,
@@ -254,6 +257,7 @@ const commanded =
             ),
         }),
       ),
+      flown(endpoint.shelf),
     );
 
 const queried =

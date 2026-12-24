@@ -12,8 +12,12 @@ const MagicLinkLoginNoDeps = Html.component({
 }).make({
   init: () => ({ status: "idle" }),
   update: {
-    SubmittedEmail: (step, { email }) =>
-      step.evolve({ status: "pending" }).run(RunLogin.make({ action: "link", email })),
+    SubmittedEmail: (step, { email }) => {
+      if (step.model.status === "pending") {
+        return step;
+      }
+      return step.evolve({ status: "pending" }).run(RunLogin.make({ action: "link", email }));
+    },
     Succeeded: settled("done"),
     Failed: settled("failed"),
   },
