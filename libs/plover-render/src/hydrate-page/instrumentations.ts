@@ -7,6 +7,7 @@ import type { Instrumentation } from "@opentelemetry/browser-sdk";
 
 import { pageLifecycle } from "./page-lifecycle.ts";
 import { pageLoad } from "./page-load.ts";
+import { fetchRay } from "./ray-id.ts";
 
 /** @internal */
 export const instrumentations = (
@@ -19,5 +20,8 @@ export const instrumentations = (
   new ConsoleInstrumentation(),
   new ErrorsInstrumentation(),
   pageLifecycle(),
-  new FetchInstrumentation({ ignoreUrls: [...exported, ...ignored] }),
+  new FetchInstrumentation({
+    ignoreUrls: [...exported, ...ignored],
+    applyCustomAttributesOnSpan: fetchRay,
+  }),
 ];

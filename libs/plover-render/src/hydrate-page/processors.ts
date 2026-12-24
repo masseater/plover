@@ -11,6 +11,7 @@ import { logProcessor, spanProcessor } from "./browser-export.ts";
 import { environmentLogs, environmentSpans } from "./environment.ts";
 import { filteredLogs, filteredSpans, pageOf } from "./filtered.ts";
 import type { Page } from "./filtered.ts";
+import { rayLogs } from "./ray-id.ts";
 
 /**
  * @hime5 plover.processors.processors
@@ -32,6 +33,7 @@ const processorsWith = (traces: string, logs: string, page: Page): Processors =>
     logs: [
       createDocumentLogRecordProcessor(document),
       environmentLogs,
+      rayLogs,
       filteredLogs(page, logProcessor(logs)),
     ],
   };
