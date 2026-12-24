@@ -12,6 +12,7 @@ export type AgentOutcome =
   | "sent"
   | "matched"
   | "refused"
+  | "unchanged"
   | "unmatched"
   | "invalid"
   | "denied"

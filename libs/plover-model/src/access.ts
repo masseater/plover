@@ -9,8 +9,11 @@ import type { Limits } from "./limits.ts";
  */
 export const Principals = Schema.TaggedUnion({
   Anonymous: {},
-  Person: { email: Schema.String },
-  Owner: { via: Schema.Literals(["access", "local", "login"]) },
+  Person: { user: Schema.String, email: Schema.String },
+  Owner: {
+    via: Schema.Literals(["access", "local", "login"]),
+    user: Schema.optionalKey(Schema.String),
+  },
 });
 
 /** @stability experimental */

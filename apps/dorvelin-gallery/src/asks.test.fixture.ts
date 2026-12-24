@@ -86,6 +86,7 @@ export const ASKS: Readonly<Record<string, readonly AskedStep[]>> = {
   searchSelect: [{ part: "Owner", value: "Bob", expect: ["bob"] }],
   segmented: [{ part: "Span", value: "week", expect: "week" }],
   select: [{ part: "Fruit", value: ["Pear"], expect: ["pear"] }],
+  slowSwitch: [{ part: "Backup", value: true, expect: true }],
   slider: [{ part: "Volume", value: 0.6, expect: 0.6 }],
   sortableGroup: [{ part: "sortable-group-1", value: { id: "a", list: "done", index: 0 } }],
   sortableList: [{ part: "sortable-list-1", value: { from: 0, to: 2 } }],
@@ -109,7 +110,17 @@ export const ASKS: Readonly<Record<string, readonly AskedStep[]>> = {
 };
 
 /** @hime5 dorvelin-gallery.asks.unasked */
-export const UNASKED = ["notices", "enclosed", "marked", "meter", "progress", "toastProvider"];
+export const UNASKED = [
+  "notices",
+  "enclosed",
+  "marked",
+  "markedMenu",
+  "markedMenuWhileOpen",
+  "markedList",
+  "meter",
+  "progress",
+  "toastProvider",
+];
 
 /** @hime5 dorvelin-gallery.opened-by */
 export const OPENED = [

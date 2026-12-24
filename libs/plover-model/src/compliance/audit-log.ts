@@ -1,4 +1,4 @@
-import { Context, DateTime, Effect, Exit, Option, pipe } from "effect";
+import { Context, DateTime, Effect, Exit, Option, Predicate, pipe } from "effect";
 import type { Schema } from "effect";
 
 import { Principals } from "#/access.ts";
@@ -16,7 +16,7 @@ export interface AuditEntry {
   readonly actor: string;
   readonly command: string;
   readonly args: unknown;
-  readonly outcome: "succeeded" | "failed" | "died";
+  readonly outcome: "succeeded" | "failed" | "died" | "refused";
 }
 
 const nowhere = (): Effect.Effect<void> => Effect.void;
@@ -30,14 +30,22 @@ export const AuditSink = Context.Reference<(entry: AuditEntry) => Effect.Effect<
   { defaultValue: (): typeof nowhere => nowhere },
 );
 
-const actorOf = (principal: Option.Option<Principal>): string =>
+const ownerNamed = (user: string | undefined): string => {
+  if (Predicate.isUndefined(user)) {
+    return "owner";
+  }
+  return `owner user:${user}`;
+};
+
+/** @internal */
+export const actorOf = (principal: Option.Option<Principal>): string =>
   pipe(
     principal,
     Option.map(
       Principals.match({
         Anonymous: () => "anonymous",
-        Person: ({ email }) => email,
-        Owner: () => "owner",
+        Person: ({ user }) => `user:${user}`,
+        Owner: ({ user }) => ownerNamed(user),
       }),
     ),
     Option.getOrElse(() => "anonymous"),
@@ -47,10 +55,10 @@ const outcomeOf = <Value, Failure>(exit: Exit.Exit<Value, Failure>): AuditEntry[
   if (Exit.isSuccess(exit)) {
     return "succeeded";
   }
-  if (Exit.hasDies(exit)) {
-    return "died";
+  if (Exit.hasFails(exit)) {
+    return "failed";
   }
-  return "failed";
+  return "died";
 };
 
 /**
@@ -64,44 +72,71 @@ export interface AuditedCall {
   readonly principal: Option.Option<Principal>;
 }
 
-const entryOf =
-  ({ command, args, schema, principal }: AuditedCall) =>
-  <Value, Failure>(exit: Exit.Exit<Value, Failure>): Effect.Effect<AuditEntry> =>
-    Effect.gen(function* entry() {
-      const span = yield* Effect.currentSpan.pipe(Effect.option);
-      const now = yield* DateTime.now;
-      return {
-        timestamp: DateTime.formatIso(now),
-        traceId: pipe(
-          span,
-          Option.map(({ traceId }) => traceId),
-          Option.getOrElse(() => ""),
-        ),
-        actor: actorOf(principal),
-        command,
-        args: redactBySchema(schema)(args),
-        outcome: outcomeOf(exit),
-      };
-    });
+type Ended = Omit<AuditEntry, "timestamp" | "traceId">;
+
+const entryOf = (ended: Ended): Effect.Effect<AuditEntry> =>
+  Effect.gen(function* entry() {
+    const span = yield* Effect.currentSpan.pipe(Effect.option);
+    const now = yield* DateTime.now;
+    return {
+      timestamp: DateTime.formatIso(now),
+      traceId: pipe(
+        span,
+        Option.map(({ traceId }) => traceId),
+        Option.getOrElse(() => ""),
+      ),
+      ...ended,
+    };
+  });
+
+/** @hime5 plover.audit-log.longest-write */
+const LONGEST_WRITE = "5 seconds";
+
+/** @hime5 plover.audit-log.unwritten */
+const UNWRITTEN =
+  "plover could not write an audit entry. The entry is in the plover.audit log line of the same trace";
+
+const stored = (entry: AuditEntry): Effect.Effect<void> =>
+  AuditSink.pipe(
+    Effect.flatMap((sink) => sink(entry)),
+    Effect.interruptible,
+    Effect.timeout(LONGEST_WRITE),
+    Effect.catchCause((cause) => Effect.logError(UNWRITTEN, cause)),
+  );
+
+const written = (ended: Ended): Effect.Effect<void> =>
+  entryOf(ended).pipe(
+    Effect.tap((entry) =>
+      Effect.logInfo("plover.audit").pipe(Effect.annotateLogs({ ...entry }), unsampled),
+    ),
+    Effect.flatMap(stored),
+  );
 
 /** @internal */
 export const audited =
-  (call: AuditedCall) =>
+  ({ command, args, schema, principal }: AuditedCall) =>
   <Value, Failure, Needs>(
     run: Effect.Effect<Value, Failure, Needs>,
   ): Effect.Effect<Value, Failure, Needs> =>
     run.pipe(
       Effect.onExit((exit) =>
-        entryOf(call)(exit).pipe(
-          Effect.tap((entry) =>
-            Effect.logInfo("plover.audit").pipe(Effect.annotateLogs({ ...entry }), unsampled),
-          ),
-          Effect.flatMap((entry) =>
-            Effect.gen(function* recorded() {
-              const sink = yield* AuditSink;
-              yield* sink(entry);
-            }),
-          ),
-        ),
+        written({
+          actor: actorOf(principal),
+          command,
+          args: redactBySchema(schema)(args),
+          outcome: outcomeOf(exit),
+        }),
       ),
     );
+
+/** @hime5 plover.audit-log.no-args */
+const NO_ARGS = {};
+
+/** @internal */
+export const refusalAudited = (command: string, principal: Principal): Effect.Effect<void> =>
+  written({
+    actor: actorOf(Option.some(principal)),
+    command,
+    args: NO_ARGS,
+    outcome: "refused",
+  });

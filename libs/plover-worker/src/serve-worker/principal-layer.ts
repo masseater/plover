@@ -11,10 +11,11 @@ import type { Layer } from "effect";
 import { HttpRouter, HttpServerRequest } from "effect/http";
 
 import { ACCESS_HEADER, accessSettings, accessVerified, remoteKeys } from "./access-check.ts";
-import { isAllowed, loginSettings } from "./login-auth.ts";
+import { loginSettings } from "./login-auth.ts";
 import type { LoginSettings } from "./login-auth.ts";
 import { arrivalHost, isLocal } from "./private-gate.ts";
-import { requestUrl, sessionEmail } from "./sign-in-page.ts";
+import { requestUrl, signedInPerson } from "./sign-in-page.ts";
+import type { SignedInPerson } from "./sign-in-page.ts";
 
 /** @hime5 plover.principal-layer.request */
 type Request = HttpServerRequest.HttpServerRequest;
@@ -33,24 +34,17 @@ const throughAccess = (request: Request): Effect.Effect<boolean> =>
     ),
   );
 
-const personOf =
-  (settings: LoginSettings) =>
-  (email: string): Principal => {
-    if (isAllowed(settings.allowed)(email)) {
-      return Principals.cases.Owner.make({ via: "login" });
-    }
-    return Principals.cases.Person.make({ email });
-  };
-
-const principalFrom = (settings: LoginSettings): ((email: Option.Option<string>) => Principal) =>
-  Option.match({ onNone: () => anonymous, onSome: personOf(settings) });
+const ownerOf = Option.match({
+  onNone: () => anonymous,
+  onSome: ({ user }: SignedInPerson) => Principals.cases.Owner.make({ via: "login", user }),
+});
 
 const sessionOf =
   (request: Request) =>
   (settings: LoginSettings): Effect.Effect<Principal> =>
     requestUrl(request).pipe(
-      Effect.flatMap((url) => sessionEmail(request, url)(settings)),
-      Effect.map(principalFrom(settings)),
+      Effect.flatMap((url) => signedInPerson(request, url)(settings)),
+      Effect.map(ownerOf),
     );
 
 const loginOf = (

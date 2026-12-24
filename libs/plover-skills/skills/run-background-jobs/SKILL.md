@@ -72,7 +72,7 @@ When the handler succeeds the whole batch is acknowledged, and when it fails the
 
 ## Rules
 
-- Make the work safe to repeat: check whether it is done, or write results under a key derived from the message.
+- Make the work safe to repeat. A message from `d1Outbox` carries an `id`: write through `atomicallyOnce(drizzle)(id, writes)` of `@r_masseater/plover/d1`, which skips the writes the second time. Give an `id` of your own to a message sent without the outbox, and pass it to an outside service as its idempotency key.
 - Keep one queue per kind of work only when the retry rules differ.
 - A queue send is pay-as-you-go beyond the included operations. Estimate the volume first.
 

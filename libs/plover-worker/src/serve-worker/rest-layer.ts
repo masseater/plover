@@ -17,7 +17,7 @@ import { base, services } from "#/remotes/index.ts";
 import { envelopeOf, queriesIn, ran, wantedBy } from "./endpoint.ts";
 import type { AnyEndpoint, Endpoint, Input, Queries, Wanted } from "./endpoint.ts";
 import { causeAnswer, rejectionAnswer } from "./problem-details.ts";
-import { idempotent, inputOf, inputRefused, sameOriginOnly } from "./rest-input.ts";
+import { inputOf, inputRefused, sameOriginOnly, sentWith } from "./rest-input.ts";
 
 /** @hime5 plover.rest-layer.json-type */
 const JSON_TYPE = "application/json";
@@ -134,6 +134,7 @@ const replied =
   <Value, Failure>(endpoint: Endpoint<Value, Failure>, request: Request, queries: Queries) =>
   (input: Input): Effect.Effect<Response, never, Remote> =>
     ran(endpoint)(input).pipe(
+      sentWith(endpoint.service, request),
       Effect.matchEffect({
         onFailure: failed(endpoint, request),
         onSuccess: succeeded(endpoint, request, queries),
@@ -141,25 +142,13 @@ const replied =
       Effect.catchCause(causeAnswer(request.url)),
     );
 
-const repliedOnce =
-  <Value, Failure>(endpoint: Endpoint<Value, Failure>, request: Request, queries: Queries) =>
-  (input: Input): Effect.Effect<Response, never, Remote> => {
-    const reply = replied(endpoint, request, queries)(input);
-    if (methodOf(endpoint.service) !== "POST") {
-      return reply;
-    }
-    return jsonText(endpoint.service.args)(input.args).pipe(
-      Effect.flatMap((text) => idempotent(request, endpoint.service.key, text)(reply)),
-    );
-  };
-
 const handled =
   <Value, Failure>(endpoint: Endpoint<Value, Failure>, queries: Queries) =>
   (request: Request): Effect.Effect<Response, never, Remote> =>
     inputOf(endpoint, request).pipe(
       Effect.matchEffect({
         onFailure: inputRefused(request),
-        onSuccess: repliedOnce(endpoint, request, queries),
+        onSuccess: replied(endpoint, request, queries),
       }),
       Effect.catchCause(causeAnswer(request.url)),
     );

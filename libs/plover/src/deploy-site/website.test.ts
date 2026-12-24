@@ -38,6 +38,11 @@ const Deployed = Schema.Struct({
   }),
 });
 
+/** @hime5 plover.website.test.state */
+const State = Schema.Struct({ migrations: Schema.String });
+
+const decodeState = Schema.decodeUnknownEffect(State);
+
 const decodeDeployed = Schema.decodeUnknownEffect(Deployed);
 
 /** @hime5 plover.website.test.probe-secret */
@@ -45,20 +50,27 @@ const probeSecret = SecretsStore.Secret.lookup({ storeId: "store", name: "probe"
   Effect.succeed,
 );
 
-/** @hime5 plover.website.test.site */
-const site = Stack(
+/** @hime5 plover.website.test.plan */
+const plan = Stack(
   "site",
   { providers: Layer.empty, state: inMemoryState() },
   Effect.gen(function* stack() {
     yield* website(ID, { limits: { cpuMs: 100 } });
     const { resources } = yield* Stack;
-    return Rec.get(resources, ID);
+    return { site: Rec.get(resources, ID), state: Rec.get(resources, `${ID}State`) };
   }).pipe(Effect.provideService(PloverProbeSecret, probeSecret)),
-).pipe(
-  Effect.provideService(Stage, "test"),
-  Effect.scoped,
-  Effect.flatMap(({ output }) => Effect.fromOption(output)),
+).pipe(Effect.provideService(Stage, "test"), Effect.scoped);
+
+/** @hime5 plover.website.test.site */
+const site = plan.pipe(
+  Effect.flatMap(({ output }) => Effect.fromOption(output.site)),
   Effect.flatMap(({ Props }) => decodeDeployed(Props)),
+);
+
+/** @hime5 plover.website.test.deployed-state */
+const state = plan.pipe(
+  Effect.flatMap(({ output }) => Effect.fromOption(output.state)),
+  Effect.flatMap(({ Props }) => decodeState(Props)),
 );
 
 const pagesIn = (
@@ -119,3 +131,12 @@ test("a browser that opens an address among the assets gets the page without the
 
 test("a browser that opens an address only the Worker serves, such as the sitemap, reaches the Worker", () =>
   expect(opened("/sitemap.xml")).resolves.toBe("the Worker"));
+
+test("every site gets a database that remembers the commands it ran, with its tables", () =>
+  Effect.gen(function* tables() {
+    const fs = yield* FileSystem.FileSystem;
+    const { migrations } = yield* state;
+    const files = yield* fs.readDirectory(migrations, { recursive: true });
+
+    expect(files).toContain("0001_state/migration.sql");
+  }).pipe(Effect.provide(nodeServices), Effect.runPromise));

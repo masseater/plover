@@ -44,6 +44,15 @@ const DEFAULT_BODY_KIBIBYTES = 256;
  */
 export const DEFAULT_MAX_BODY_BYTES = DEFAULT_BODY_KIBIBYTES * KIBIBYTE;
 
+/** @hime5 plover.limits.longest-command-seconds */
+const LONGEST_COMMAND_SECONDS = 30;
+
+/**
+ * @hime5 plover.limits.longest-command
+ * @internal
+ */
+export const LONGEST_COMMAND = Duration.seconds(LONGEST_COMMAND_SECONDS);
+
 /** @internal */
 export const timeoutOf = (limits: Limits): Duration.Duration =>
   pipe(

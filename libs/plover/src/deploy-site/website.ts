@@ -1,5 +1,4 @@
 import type { Providers, SecretsStore, Workers } from "@alchemy.run/cloudflare";
-import { RemovalPolicy } from "alchemy";
 import type { InputProps } from "alchemy/Input";
 import { map } from "alchemy/Output";
 import type { Output } from "alchemy/Output";
@@ -8,17 +7,15 @@ import { Effect, Option } from "effect";
 
 import { compatibility } from "#/compatibility.ts";
 
-import { Bucket, Dataset, Vite } from "./alchemy-resources.ts";
-import type { ViteProps } from "./alchemy-resources.ts";
+import { Dataset, Vite } from "./alchemy-resources.ts";
+import type { Database, ViteProps } from "./alchemy-resources.ts";
 import type { ClientSourceMapsResource } from "./client-source-maps.ts";
 import { ClientSourceMaps } from "./client-source-maps.ts";
 import { PloverProbeSecret } from "./probe-secret.ts";
+import { sourceMapsBucket, stateDatabase } from "./site-storage.ts";
 
 /** @hime5 plover.website.root-base */
 const ROOT_BASE = "/";
-
-/** @hime5 plover.website.bucket-location */
-const BUCKET_LOCATION = "apac";
 
 /** @hime5 plover.website.request-metrics-dataset */
 const REQUEST_METRICS_DATASET = "masseater_dev_plover_request_metrics";
@@ -42,6 +39,7 @@ export type WebsiteProps<Bindings extends Workers.WorkerBindingProps = Workers.W
 export type PloverBindings = Readonly<{
   REQUEST_METRICS: Dataset;
   PLOVER_SOURCEMAPS_BUCKET: Output<string>;
+  PLOVER_STATE: Database;
   PLOVER_BASE: string;
   PLOVER_PROBE_SECRET: SecretsStore.Secret;
 }>;
@@ -69,9 +67,6 @@ const TRACED: NonNullable<Workers.WorkerProps["observability"]> = {
 
 /** @hime5 plover.website.website-tag */
 const WEBSITE_TAG = "plover-website";
-
-const sourceMapsBucket = (id: string): Effect.Effect<Bucket, never, Providers> =>
-  Bucket(`${id}SourceMaps`, { locationHint: BUCKET_LOCATION }).pipe(RemovalPolicy.protect());
 
 const assetsHashOf = (hash: Workers.Worker["hash"]): Output<string | undefined> =>
   hash.pipe(
@@ -103,6 +98,7 @@ export function website(
     const own: PloverBindings = {
       REQUEST_METRICS,
       PLOVER_SOURCEMAPS_BUCKET: bucket.bucketName,
+      PLOVER_STATE: yield* stateDatabase(id),
       PLOVER_BASE: base,
       PLOVER_PROBE_SECRET,
     };

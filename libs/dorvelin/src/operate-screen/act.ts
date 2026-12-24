@@ -1,25 +1,17 @@
-import {
-  Array as Arr,
-  Effect,
-  Equal,
-  Option,
-  Predicate,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
 
 import type { AgentAction, AgentAsk, AgentOption, Reply } from "#/describe-part/index.ts";
-import { ONE, ZERO } from "#/numbers.ts";
 
-import { optionsOf, plain, viewOf } from "./look.ts";
-import { confirmOf } from "./marks.ts";
+import { viewOf } from "./look.ts";
 import { folded } from "./name.ts";
+import { keptBack, optionsOf, questionFor, valueShown } from "./options.ts";
 import { asked } from "./parts.ts";
 import type { FoundPart } from "./parts.ts";
 import { isSuccess } from "./report.ts";
 import type { AgentOutcome, AgentPermission, AgentStepReport } from "./report.ts";
 import type { Screen } from "./screen.ts";
+import { same, settled } from "./settle.ts";
+import type { Settling } from "./settle.ts";
 
 /**
  * @hime5 dorvelin.operate-screen.step
@@ -31,12 +23,6 @@ export const AgentStep = Schema.Struct({
   value: Schema.optional(Schema.Unknown),
   expect: Schema.optional(Schema.Unknown),
 });
-
-/** @hime5 dorvelin.operate-screen.waits */
-const WAIT_MILLIS = 16;
-
-/** @hime5 dorvelin.operate-screen.turns */
-const WAIT_TURNS = 30;
 
 const named = (options: readonly AgentOption[], wanted: string): string => {
   if (
@@ -80,83 +66,9 @@ const actionOf = (part: FoundPart, step: typeof AgentStep.Type): Option.Option<A
   );
 };
 
-const same = (one: unknown, other: unknown): boolean => Equal.equals(plain(one), plain(other));
-
 const matches = (value: unknown, expected: unknown): boolean =>
   same(value, expected) ||
   (Predicate.isString(value) && Predicate.isString(expected) && folded(value) === folded(expected));
-
-const reached = (screen: Screen, part: FoundPart): Option.Option<FoundPart> =>
-  pipe(
-    screen.parts(),
-    Arr.findFirst(({ ref }) => ref === part.ref),
-  );
-
-/** @hime5 dorvelin.operate-screen.settled */
-interface Settling {
-  readonly part: FoundPart;
-  readonly action: AgentAction;
-  readonly value: unknown;
-}
-
-const faceOf = (part: FoundPart): unknown => {
-  const { value, open, text, options, disabled, busy } = part.description.face;
-  return [plain(value), open, text, plain(options), disabled, busy];
-};
-
-const outcomeIn = (
-  now: FoundPart,
-  { part, action, value }: Settling,
-): Option.Option<AgentOutcome> => {
-  const { value: shown } = now.description.face;
-  if (action.sets && same(shown, value)) {
-    return Option.some("done");
-  }
-  if (same(faceOf(now), faceOf(part))) {
-    return Option.none();
-  }
-  if (action.sets && !same(shown, part.description.face.value)) {
-    return Option.some("adjusted");
-  }
-  return Option.some("done");
-};
-
-const settledIn = (screen: Screen, settling: Settling): Option.Option<AgentStepReport> => {
-  const { ref } = settling.part;
-  return Option.match(reached(screen, settling.part), {
-    onNone: () => Option.some({ part: ref, outcome: "done" as const }),
-    onSome: (now) =>
-      pipe(
-        outcomeIn(now, settling),
-        Option.map((outcome) => ({ part: ref, outcome, now: viewOf(now) })),
-      ),
-  });
-};
-
-const unsettled = (screen: Screen, { part, action }: Settling): AgentStepReport => {
-  const now = pipe(reached(screen, part), Option.map(viewOf), Option.getOrUndefined);
-  if (action.sets && !part.secret) {
-    return {
-      part: part.ref,
-      outcome: "refused",
-      reason: "the app received the request and kept the value as it was",
-      now,
-    };
-  }
-  return { part: part.ref, outcome: "sent", reason: "the app received the request", now };
-};
-
-const settled = (screen: Screen, settling: Settling): Effect.Effect<AgentStepReport> =>
-  Effect.gen(function* settle() {
-    for (const turn of Arr.range(ZERO, WAIT_TURNS)) {
-      yield* Effect.sleep(Math.min(turn, ONE) * WAIT_MILLIS);
-      const report = settledIn(screen, settling);
-      if (Option.isSome(report)) {
-        return report.value;
-      }
-    }
-    return unsettled(screen, settling);
-  });
 
 const confirmedBy = (
   screen: Screen,
@@ -182,11 +94,15 @@ const permitted = (
   part: FoundPart,
   ask: AgentAsk,
 ): Effect.Effect<Option.Option<AgentStepReport>> => {
+  const kept = keptBack(part, ask);
+  if (Option.isSome(kept)) {
+    return Effect.succeedSome({ part: part.ref, ...kept.value });
+  }
   const permission: AgentPermission = {
     part: viewOf(part),
     action: ask.action,
     value: ask.value,
-    confirm: pipe(confirmOf(part.element), Option.getOrUndefined),
+    confirm: pipe(questionFor(part, ask), Option.getOrUndefined),
   };
   return pipe(
     screen.allow(permission),
@@ -265,7 +181,7 @@ const checked = (part: FoundPart, expected: unknown): AgentStepReport => {
   if (part.secret) {
     return { part: part.ref, outcome: "unmatched", reason: "the value is secret", now };
   }
-  if (matches(part.description.face.value, valueFor(part, expected))) {
+  if (matches(valueShown(part), valueFor(part, expected))) {
     return { part: part.ref, outcome: "matched", now };
   }
   return { part: part.ref, outcome: "unmatched", reason: "the value differs", now };

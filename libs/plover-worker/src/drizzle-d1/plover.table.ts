@@ -1,4 +1,4 @@
-import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /**
  * @hime5 plover.drizzle-d1.flow-steps
@@ -14,6 +14,12 @@ export const ploverFlowSteps = sqliteTable(
   (table) => [primaryKey({ columns: [table.flow, table.subject] })],
 );
 
+/** @hime5 plover.drizzle-d1.unclaimed */
+const UNCLAIMED = 0;
+
+/** @hime5 plover.drizzle-d1.nobody */
+const NOBODY = "";
+
 /**
  * @hime5 plover.drizzle-d1.outbox
  * @stability experimental
@@ -22,7 +28,25 @@ export const ploverOutbox = sqliteTable("plover_outbox", {
   id: integer().primaryKey({ autoIncrement: true }),
   topic: text().notNull(),
   body: text().notNull(),
+  messageId: text("message_id"),
+  claimedUntil: integer("claimed_until").notNull().default(UNCLAIMED),
+  claimedBy: text("claimed_by").notNull().default(NOBODY),
 });
+
+/**
+ * @hime5 plover.drizzle-d1.once
+ * @stability experimental
+ */
+export const ploverOnce = sqliteTable(
+  "plover_once",
+  {
+    mark: text().primaryKey(),
+    holder: text().notNull(),
+    record: text(),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (table) => [index("plover_once_expires_at_idx").on(table.expiresAt)],
+);
 
 /**
  * @hime5 plover.drizzle-d1.audit-log
@@ -64,6 +88,7 @@ const TABLES = {
   ploverDeletionReceipts,
   ploverErasures,
   ploverFlowSteps,
+  ploverOnce,
   ploverOutbox,
 };
 

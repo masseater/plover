@@ -1,13 +1,14 @@
 import { Array as Arr, Effect, Predicate, Queue, Result, Schema, Stream, pipe } from "effect";
 
 import { heardBy } from "#/describe-part/index.ts";
-import type { AgentChange, AgentOption } from "#/describe-part/index.ts";
+import type { AgentChange } from "#/describe-part/index.ts";
 import { ZERO } from "#/numbers.ts";
 
-import { AgentStep, stepped } from "./act.ts";
-import { foundPart, located } from "./find.ts";
+import { AgentStep } from "./act.ts";
+import { foundPart, located, shownPart } from "./find.ts";
 import { kindsOf, optionsMatching, viewOf } from "./look.ts";
 import type { AgentKinds, AgentPartView } from "./look.ts";
+import { steppedInside } from "./open-first.ts";
 import { hasWords, makeRefs, partsIn, wordsOf } from "./parts.ts";
 import type { FoundPart } from "./parts.ts";
 import { isSuccess } from "./report.ts";
@@ -58,7 +59,7 @@ export interface AgentSnapshot {
  * @stability experimental
  */
 export interface AgentQueryResult extends AgentSnapshot {
-  readonly options?: readonly AgentOption[] | undefined;
+  readonly options?: AgentPartView["options"];
   readonly optionCount?: number | undefined;
   readonly reason?: string | undefined;
 }
@@ -136,16 +137,13 @@ const optionsIn = (
   };
 };
 
-const queried = (
-  screen: Screen,
-  input: typeof AgentQueryInput.Type,
-): Effect.Effect<AgentQueryResult> => {
+const queried = (screen: Screen, input: typeof AgentQueryInput.Type): AgentQueryResult => {
   const { part, from = ZERO } = input;
   if (Predicate.isUndefined(part)) {
-    return Effect.sync(() => listed(seenFor(screen, input), from));
+    return listed(seenFor(screen, input), from);
   }
-  return Effect.map(
-    foundPart(screen, part),
+  return pipe(
+    shownPart(screen, part),
     Result.match({
       onFailure: ({ reason }) => ({ ...listed(located(screen, part), ZERO), reason }),
       onSuccess: (found) => optionsIn(found, input),
@@ -158,7 +156,7 @@ const taken = (screen: Screen, step: typeof AgentStep.Type): Effect.Effect<Agent
     foundPart(screen, step.part),
     Result.match({
       onFailure: (report) => Effect.succeed(report),
-      onSuccess: (part) => stepped(screen, part, step),
+      onSuccess: (part) => steppedInside(screen, part, step),
     }),
   );
 
@@ -229,7 +227,7 @@ export const makeAgent = (options: AgentOptions = {}): Agent => {
   };
   return {
     snapshot: ({ from = ZERO } = {}) => Effect.sync(() => listed(screen.parts(), from)),
-    query: (input) => queried(screen, input),
+    query: (input) => Effect.sync(() => queried(screen, input)),
     act: (input) => performedAll(screen, input),
     changes,
   };

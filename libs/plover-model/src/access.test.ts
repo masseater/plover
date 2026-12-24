@@ -23,7 +23,7 @@ interface Unkeyed {
 const anonymous = Principals.cases.Anonymous.make({});
 
 /** @hime5 plover.access.test.person */
-const person = Principals.cases.Person.make({ email: "someone@example.com" });
+const person = Principals.cases.Person.make({ user: "someone", email: "someone@example.com" });
 
 /** @hime5 plover.access.test.owner */
 const owner = Principals.cases.Owner.make({ via: "access" });

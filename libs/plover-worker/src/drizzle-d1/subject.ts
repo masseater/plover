@@ -22,9 +22,9 @@ const OWNER_SUBJECT = "owner";
 
 const subjectOf = (principal: SignedIn): Authorized => {
   if (Principals.guards.Owner(principal)) {
-    return AuthorizedSubject.make(OWNER_SUBJECT);
+    return AuthorizedSubject.make(principal.user ?? OWNER_SUBJECT);
   }
-  return AuthorizedSubject.make(principal.email);
+  return AuthorizedSubject.make(principal.user);
 };
 
 /**

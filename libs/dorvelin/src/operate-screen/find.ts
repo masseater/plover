@@ -125,7 +125,8 @@ const closedDoors = (parts: readonly FoundPart[], path: string): readonly Opened
   ];
 };
 
-const latest = (screen: Screen, part: FoundPart): FoundPart => {
+/** @internal */
+export const latest = (screen: Screen, part: FoundPart): FoundPart => {
   const parts = screen.parts();
   return pipe(
     parts,
@@ -152,6 +153,9 @@ const DOORS_DEEP = 3;
 /** @hime5 dorvelin.operate-screen.rendered */
 const RENDERED_MILLIS = 50;
 
+/** @internal */
+export const rendered: Effect.Effect<void> = Effect.sleep(RENDERED_MILLIS);
+
 /**
  * @hime5 dorvelin.operate-screen.search
  * @internal
@@ -173,7 +177,7 @@ const entered = (
     if (!(yield* through(screen, part, door.open))) {
       return [];
     }
-    yield* Effect.sleep(RENDERED_MILLIS);
+    yield* rendered;
     const found = yield* look;
     if (Arr.isReadonlyArrayEmpty(found)) {
       yield* through(screen, part, door.close);
@@ -215,20 +219,35 @@ const ambiguous = (path: string, found: readonly FoundPart[]): AgentStepReport =
   )}`,
 });
 
-const missing = (path: string): AgentStepReport => ({
-  part: path,
-  outcome: "not-found",
-  reason: "no part on the screen has this name, not even behind closed tabs, menus and dialogs",
-});
+/** @hime5 dorvelin.operate-screen.missing */
+const MISSING = {
+  everywhere: "no part on the screen has this name, not even behind closed tabs, menus and dialogs",
+  shown:
+    "no part on the screen has this name now; to look behind a closed tab, menu or dialog, open it with screen_act first",
+} as const;
+
+const oneOf = (
+  found: readonly FoundPart[],
+  { path, reason }: Readonly<{ path: string; reason: string }>,
+): Result.Result<FoundPart, AgentStepReport> => {
+  if (Arr.length(found) >= TWO) {
+    return Result.fail(ambiguous(path, found));
+  }
+  return Result.fromOption(Arr.head(found), () => ({ part: path, outcome: "not-found", reason }));
+};
+
+/** @internal */
+export const shownPart = (
+  screen: Screen,
+  path: string,
+): Result.Result<FoundPart, AgentStepReport> =>
+  oneOf(located(screen, path), { path, reason: MISSING.shown });
 
 /** @internal */
 export const foundPart = (
   screen: Screen,
   path: string,
 ): Effect.Effect<Result.Result<FoundPart, AgentStepReport>> =>
-  Effect.map(searched(screen, { path, deep: DOORS_DEEP, seen: new Set<string>() }), (found) => {
-    if (Arr.length(found) >= TWO) {
-      return Result.fail(ambiguous(path, found));
-    }
-    return Result.fromOption(Arr.head(found), () => missing(path));
-  });
+  Effect.map(searched(screen, { path, deep: DOORS_DEEP, seen: new Set<string>() }), (found) =>
+    oneOf(found, { path, reason: MISSING.everywhere }),
+  );

@@ -1,7 +1,7 @@
 import { makeD1 } from "@r_masseater/kelvorin";
 import { guarded, publicAccess } from "@r_masseater/plover-model/access.ts";
 import { Add, Greeter, implementations } from "@r_masseater/plover-model/doubles/index.ts";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import { HttpRouter } from "effect/http";
 import { expect, test } from "vite-plus/test";
 
@@ -33,6 +33,7 @@ const auditedIn = (database: Database): Layer.Layer<never> =>
       eraseData: () => Effect.void,
       purgeAfterDays: 30,
     },
+    login: Option.none(),
   });
 
 const appOn = (database: Database): Layer.Layer<never, never, HttpRouter.HttpRouter> =>

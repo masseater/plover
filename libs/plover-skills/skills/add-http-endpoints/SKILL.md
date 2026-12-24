@@ -84,17 +84,37 @@ yield *
 
 ## Verify a webhook
 
-`verifiedWebhook({ secret })` reads the body of a Standard Webhooks request and fails with `WebhookRefused` unless `webhook-signature` signs `webhook-id.webhook-timestamp.body` with the `whsec_` secret and the timestamp is within five minutes. Decode the body it returns with the schema.
+`verifiedWebhook({ secret })(handle)` is the whole handler of a route that receives Standard Webhooks. It runs `handle({ id, body })` only when `webhook-signature` signs `webhook-id.webhook-timestamp.body` with the `whsec_` secret and the timestamp is within five minutes. Decode `body` with the schema.
 
 ```ts no-check
 import { verifiedWebhook } from "@r_masseater/plover/security";
 
-const body = yield * verifiedWebhook({ secret: yield * Config.redacted("HOOK_SECRET") });
+const secret = yield * Config.redacted("HOOK_SECRET");
+
+yield *
+  router.add(
+    "POST",
+    "/hooks/stripe",
+    verifiedWebhook({ secret })(({ id, body }) =>
+      decodeEvent(body).pipe(Effect.flatMap((event) => recordPayment(id, event))),
+    ).pipe(Effect.orDie),
+  );
 ```
+
+The sender repeats a webhook until it gets a 2xx answer. plover marks each id in `PLOVER_STATE` for 30 days and answers for you:
+
+| Status | When                                                                     |
+| ------ | ------------------------------------------------------------------------ |
+| 204    | `handle` succeeded, now or for an earlier delivery of the same id        |
+| 400    | A header is missing, the timestamp is too old, or the signature is wrong |
+| 409    | An earlier delivery of the same id is still being handled                |
+| 503    | The mark could not be written, so `handle` did not run                   |
+
+A failing `handle` leaves no mark, so the next delivery runs it again. `handle` has 30 seconds; put longer work into a queue or a workflow. When Cloudflare stops the Worker in the middle, the next delivery after a minute runs `handle` again, so write to D1 through `atomicallyOnce(drizzle)(id, writes)` where a second write would do harm.
 
 ## Call another service
 
-Server code that calls another service provides `safeHttpClient({ timeout, maxBytes, hosts })` over `FetchHttpClient.layer`. `hosts` lists the hosts it may call, or is `"user-supplied"` when a caller or a stored row gives the URL. It refuses plain http, loopback, private, link-local and cloud metadata hosts, unlisted hosts, redirects, answers that declare more than `maxBytes`, and answers slower than `timeout`. After five failures in a row, a 5xx or a refused answer, it stops calling that host for 30 seconds and fails at once.
+Server code that calls another service provides `safeHttpClient({ timeout, maxBytes, hosts })` over `FetchHttpClient.layer`. `hosts` lists the hosts it may call, or is `"user-supplied"` when a caller or a stored row gives the URL. It refuses plain http, loopback, private, link-local and cloud metadata hosts, IPv6 addresses that stand for an IPv4 one, address ranges kept for tests and protocols, unlisted hosts, redirects, answers that declare more than `maxBytes`, and answers slower than `timeout`. After five failures in a row, a 5xx or a refused answer, it stops calling that host for 30 seconds and fails at once. Then one request tries the host again, and the others go on only after it succeeds.
 
 `<base>_subprocessors.json` lists every outside origin the pages load, from `csp`, and every host a `safeHttpClient` lists, for the privacy page.
 

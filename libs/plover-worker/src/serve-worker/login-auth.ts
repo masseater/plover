@@ -15,7 +15,8 @@ import {
 } from "effect";
 
 import { base, service } from "#/remotes/index.ts";
-import { workerEnv } from "#/worker-env.ts";
+import { D1Binding, workerEnv } from "#/worker-env.ts";
+import type { D1 } from "#/worker-env.ts";
 
 /** @hime5 plover.login-auth.client-ip-header */
 const CLIENT_IP_HEADER = "cf-connecting-ip";
@@ -56,12 +57,6 @@ export const LOGIN_BINDINGS = {
   from: "PLOVER_LOGIN_FROM",
 } as const;
 
-/** @hime5 plover.login-auth.d1 */
-const D1 = Schema.declare(
-  (input: unknown): input is D1Database =>
-    typeof input === "object" && input !== null && "prepare" in input && "batch" in input,
-);
-
 /** @hime5 plover.login-auth.mail */
 const Mail = Schema.declare(
   (input: unknown): input is SendEmail =>
@@ -70,7 +65,7 @@ const Mail = Schema.declare(
 
 /** @hime5 plover.login-auth.bindings */
 const Bindings = Schema.Struct({
-  [LOGIN_BINDINGS.db]: D1,
+  [LOGIN_BINDINGS.db]: D1Binding,
   [LOGIN_BINDINGS.mail]: Mail,
   [LOGIN_BINDINGS.secret]: Schema.NonEmptyString,
   [LOGIN_BINDINGS.emails]: Schema.NonEmptyString,
@@ -82,7 +77,7 @@ const Bindings = Schema.Struct({
  * @internal
  */
 export interface LoginSettings {
-  readonly db: D1Database;
+  readonly db: D1;
   readonly mail: SendEmail;
   readonly secret: string;
   readonly allowed: readonly string[];
@@ -140,7 +135,7 @@ export interface LoginOptions {
   [option: string]: unknown;
   baseURL: string;
   basePath: string;
-  database: D1Database;
+  database: D1;
   secret: string;
   plugins: [ReturnType<typeof passkey>, ReturnType<typeof magicLink>];
 }

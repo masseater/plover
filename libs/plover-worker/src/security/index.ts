@@ -7,5 +7,5 @@ export {
   verifiedUploadSchema,
 } from "./upload.ts";
 export type { MediaType, UploadRules, VerifiedUpload } from "./upload.ts";
-export { WebhookRefused, retiring, verifiedWebhook } from "./webhook.ts";
-export type { Retirement, WebhookRules } from "./webhook.ts";
+export { retiring, verifiedWebhook } from "./webhook.ts";
+export type { Retirement, WebhookNotice, WebhookRules } from "./webhook.ts";

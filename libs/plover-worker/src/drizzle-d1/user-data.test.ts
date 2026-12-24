@@ -22,10 +22,12 @@ class PeopleDb extends Context.Service<PeopleDb, ScopedD1>()(
 ) {}
 
 /** @hime5 plover.drizzle-d1.user-data.test.ann */
-const ANN = "ann@example.com";
+const ANN = "ann";
 
 /** @hime5 plover.drizzle-d1.user-data.test.signed-in */
-const SIGNED_IN = Option.some(Principals.cases.Person.make({ email: ANN }));
+const SIGNED_IN = Option.some(
+  Principals.cases.Person.make({ user: ANN, email: "ann@example.com" }),
+);
 
 /** @hime5 plover.drizzle-d1.user-data.test.erased */
 const erased = MutableRef.make<readonly string[]>([]);
@@ -47,7 +49,12 @@ const runWith =
   (effect) =>
     testD1.database.pipe(
       Effect.flatMap((database) => {
-        const layer = scopedD1Layer(PeopleDb, { binding: database, config: {}, lifecycle: lived });
+        const layer = scopedD1Layer(PeopleDb, {
+          binding: database,
+          config: {},
+          lifecycle: lived,
+          login: Option.none(),
+        });
         return Layer.build(layer).pipe(
           Effect.flatMap((context) => Effect.provideContext(effect, context)),
           Effect.provideService(AuthorizedPrincipal, principal),
@@ -97,7 +104,7 @@ test("a subject exports its data, and after asking to be erased is refused until
   }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise));
 
 /** @hime5 plover.drizzle-d1.user-data.test.bob */
-const BOB = "bob@example.com";
+const BOB = "bob";
 
 /** @hime5 plover.drizzle-d1.user-data.test.failing-for-ann */
 const failingForAnn: UserDataLifecycle = {
@@ -113,7 +120,9 @@ test("a subject whose data cannot be erased does not keep the purge from erasing
   Effect.gen(function* others() {
     MutableRef.set(erased, []);
     const requested = db((scoped) => scoped.requestErasure);
-    const asBob = Option.some(Principals.cases.Person.make({ email: BOB }));
+    const asBob = Option.some(
+      Principals.cases.Person.make({ user: BOB, email: "bob@example.com" }),
+    );
     yield* run(requested);
     yield* runWith(lifecycle, asBob)(requested);
     yield* TestClock.adjust("31 days");
@@ -124,6 +133,16 @@ test("a subject whose data cannot be erased does not keep the purge from erasing
       erased: [BOB],
     });
   }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise));
+
+test("a purge that would not wait a day is refused, because a running command could write after it", () =>
+  Effect.gen(function* tooSoon() {
+    const hasty = yield* runWith(
+      { ...lifecycle, purgeAfterDays: 0 },
+      SIGNED_IN,
+    )(subject).pipe(Effect.sandbox, Effect.flip);
+
+    expect(hasty.toString()).toContain("Set it to 1 or more");
+  }).pipe(Effect.runPromise));
 
 /** @hime5 plover.drizzle-d1.user-data.test.entry */
 const ENTRY = {

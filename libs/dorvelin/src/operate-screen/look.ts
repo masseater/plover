@@ -1,15 +1,13 @@
-import { Array as Arr, DateTime, Option, Predicate, Record as Rec, Redacted, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
-import { OPTION_ATTRIBUTE } from "#/describe-part/index.ts";
-import type { AgentAction, AgentFace, AgentOption } from "#/describe-part/index.ts";
+import type { AgentAction, AgentFace } from "#/describe-part/index.ts";
 
 import { confirmOf } from "./marks.ts";
-import { errorOf, textOf } from "./name.ts";
+import { errorOf } from "./name.ts";
+import { REDACTED, isUndrawn, optionsOf, valueShown } from "./options.ts";
+import type { AgentOptionView } from "./options.ts";
 import { hasWords, wordsOf } from "./parts.ts";
 import type { FoundPart } from "./parts.ts";
-
-/** @hime5 dorvelin.operate-screen.redacted */
-const REDACTED = "[redacted]";
 
 /** @hime5 dorvelin.operate-screen.options-in-list */
 const OPTIONS_IN_LIST = 20;
@@ -18,10 +16,11 @@ const OPTIONS_IN_LIST = 20;
  * @hime5 dorvelin.operate-screen.part-view
  * @stability experimental
  */
-export interface AgentPartView extends Omit<AgentFace, "secret" | "more"> {
+export interface AgentPartView extends Omit<AgentFace, "secret" | "more" | "options"> {
   readonly ref: string;
   readonly kind: string;
   readonly name: string;
+  readonly options?: readonly AgentOptionView[] | undefined;
   readonly optionCount?: number | undefined;
   readonly moreOptions?: boolean | undefined;
   readonly error?: string | undefined;
@@ -33,52 +32,10 @@ export interface AgentPartView extends Omit<AgentFace, "secret" | "more"> {
 const flagged = (flag: boolean | undefined): boolean | undefined =>
   pipe(Option.fromUndefinedOr(flag), Option.filter(Boolean), Option.getOrUndefined);
 
-const optionTexts = (part: FoundPart): ReadonlyMap<string, string> =>
-  pipe(
-    part.anchors,
-    Arr.flatMap((anchor) => Arr.fromIterable(anchor.querySelectorAll(`[${OPTION_ATTRIBUTE}]`))),
-    Arr.map((option): readonly [string, string] => [
-      option.getAttribute(OPTION_ATTRIBUTE) ?? "",
-      textOf(option),
-    ]),
-    (entries) => new Map(entries),
-  );
-
-/** @internal */
-export const optionsOf = (part: FoundPart): readonly AgentOption[] => {
-  const texts = optionTexts(part);
-  return pipe(
-    part.description.face.options ?? [],
-    Arr.map((option) => ({
-      ...option,
-      label: option.label ?? texts.get(option.value),
-      disabled: flagged(option.disabled),
-    })),
-  );
-};
-
-/** @internal */
-export const plain = (value: unknown): unknown => {
-  if (DateTime.isDateTime(value)) {
-    return DateTime.formatIso(value);
-  }
-  if (Redacted.isRedacted(value)) {
-    return REDACTED;
-  }
-  if (Arr.isArray(value)) {
-    return pipe(value, Arr.map(plain));
-  }
-  return value;
-};
-
-const hiddenValue = (part: FoundPart, value: unknown): unknown => {
-  if (part.secret && Predicate.isNotUndefined(value)) {
-    return REDACTED;
-  }
-  return plain(value);
-};
-
 const shownOptions = (part: FoundPart): Partial<AgentPartView> => {
+  if (!part.secret && isUndrawn(part)) {
+    return { moreOptions: true };
+  }
   const options = optionsOf(part);
   if (part.secret || Arr.isReadonlyArrayEmpty(options)) {
     return {};
@@ -116,7 +73,7 @@ export const viewOf = (part: FoundPart): AgentPartView => {
     ref: part.ref,
     kind,
     name: part.name,
-    value: hiddenValue(part, face.value),
+    value: valueShown(part),
     text: shownText(part),
     open: face.open,
     ...shownOptions(part),
@@ -139,7 +96,7 @@ export const viewOf = (part: FoundPart): AgentPartView => {
 };
 
 /** @internal */
-export const optionsMatching = (part: FoundPart, text: string): readonly AgentOption[] => {
+export const optionsMatching = (part: FoundPart, text: string): readonly AgentOptionView[] => {
   const words = wordsOf(text);
   return pipe(
     optionsOf(part),

@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     isolate: false,
     include: ["src/**/*.test.ts"],
+    setupFiles: ["src/vitest.setup.ts"],
     alias: [
       { find: "#/remotes/index.ts", replacement: "@r_masseater/plover-model/doubles/index.ts" },
     ],

@@ -2,6 +2,8 @@ import { AccessDenied } from "@r_masseater/plover-model/access.ts";
 import { InternalLimitKinds, LimitExceeded } from "@r_masseater/plover-model/limit-errors.ts";
 import { Array as Arr, Cause, Effect, Option, Schema, Stream, pipe } from "effect";
 
+import { RepeatRefused } from "./repeat-refused.ts";
+
 /**
  * @hime5 plover.defects.internal
  * @internal
@@ -17,12 +19,13 @@ const died = (cause: Cause.Cause<unknown>): Effect.Effect<never> =>
  * @hime5 plover.defects.refusal
  * @internal
  */
-export type Refusal = AccessDenied | LimitExceeded;
+export type Refusal = AccessDenied | LimitExceeded | RepeatRefused;
 
 const isInternalLimit = Schema.is(InternalLimitKinds);
 
 const isRefusal = (defect: unknown): defect is Refusal =>
   Schema.is(AccessDenied)(defect) ||
+  Schema.is(RepeatRefused)(defect) ||
   (Schema.is(LimitExceeded)(defect) && !isInternalLimit(defect.kind));
 
 const refusalIn = (reason: Cause.Reason<unknown>): Option.Option<Refusal> =>

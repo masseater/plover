@@ -44,7 +44,7 @@ export const agentTools = (agent: Agent): readonly AgentTool[] => [
     {
       name: "screen_search",
       description:
-        "Find parts by the words of their name or options, or search the options of one part. Give part (a ref or a name, or place > name) with text and from to page through its options.",
+        "Find parts that are on the screen now by the words of their name or options, or search the options of one part. Give part (a ref or a name, or place > name) with text and from to page through its options. It opens nothing: open a tab, menu or dialog with screen_act to look inside.",
       reads: true,
     },
     AgentQueryInput,
@@ -54,7 +54,7 @@ export const agentTools = (agent: Agent): readonly AgentTool[] => [
     {
       name: "screen_act",
       description:
-        "Operate parts in order, stopping at the first step that fails. Each step names a part by ref, name or place > name, an action (the first of the part when left out) and its value. Give expect to check the value afterwards, or alone to only check it. Parts behind closed tabs, menus and dialogs are opened by name. The app may refuse a change, and the step then says so.",
+        "Operate parts in order, stopping at the first step that fails. Each step names a part by ref, name or place > name, an action (the first of the part when left out) and its value. Give expect to check the value afterwards, or alone to only check it. Parts behind closed tabs, menus and dialogs are opened by name. A step that ends unchanged still shows the old value: the app refused it or is still working, so look again before you repeat it.",
       reads: false,
     },
     AgentActInput,

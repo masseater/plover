@@ -7,6 +7,7 @@ import { HttpServerResponse } from "effect/http";
 
 import { INTERNAL, refusalOf } from "./defects.ts";
 import type { Refusal } from "./defects.ts";
+import { RepeatRefused } from "./repeat-refused.ts";
 
 /**
  * @hime5 plover.problem-details.problem-type
@@ -26,6 +27,7 @@ const TITLES: Readonly<Record<string, string>> = {
   "422": "Unprocessable Content",
   "429": "Too Many Requests",
   "500": "Internal Server Error",
+  "503": "Service Unavailable",
   "504": "Gateway Timeout",
 };
 
@@ -122,6 +124,21 @@ const REFUSALS = {
   time: { status: 504, detail: "The service did not answer in time", headers: {} },
   items: { status: DEFECT, detail: INTERNAL, headers: {} },
   queries: { status: DEFECT, detail: INTERNAL, headers: {} },
+  mismatch: {
+    status: 422,
+    detail: "The Idempotency-Key was already used for a call with other arguments",
+    headers: {},
+  },
+  unmarked: {
+    status: 503,
+    detail: "The command did not run, because the Worker could not mark it. Send it again",
+    headers: {},
+  },
+  unrepeatable: {
+    status: DEFECT,
+    detail: "The command ran once, but its answer is too large to be sent again",
+    headers: {},
+  },
 } as const satisfies Readonly<Record<string, Answer>>;
 
 /** @hime5 plover.problem-details.too-many */
@@ -133,6 +150,9 @@ const SOON = 1;
 const answerOf = (refusal: Refusal): Answer => {
   if (Schema.is(AccessDenied)(refusal)) {
     return REFUSALS[refusal.verdict];
+  }
+  if (Schema.is(RepeatRefused)(refusal)) {
+    return REFUSALS[refusal.reason];
   }
   if (refusal.kind === "rate") {
     const seconds = `${refusal.retryAfterSeconds ?? SOON}`;
