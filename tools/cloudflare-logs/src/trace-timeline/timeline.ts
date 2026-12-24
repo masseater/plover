@@ -139,6 +139,14 @@ const rayOfRow = (row: LogRowType): Option.Option<string> => {
 };
 
 /** @internal */
+export const spanTraceIdsOf = (rows: readonly SpanRowType[]): readonly string[] =>
+  pipe(
+    rows,
+    Arr.flatMap((row) => Option.toArray(textAt(row.attributes, "traceId"))),
+    Arr.dedupe,
+  );
+
+/** @internal */
 export const raysOf = (rows: readonly LogRowType[]): readonly string[] =>
   pipe(
     rows,

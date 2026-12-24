@@ -24,6 +24,8 @@ import {
   raysOf,
   spanEntryOf,
   spansOfRays,
+  spansOfTraces,
+  spanTraceIdsOf,
   timelineOf,
   traceIdsOf,
   wideEventsOfRay,
@@ -86,6 +88,14 @@ const queryOfIds = (
 ): Option.Option<string> =>
   Option.map(Option.liftPredicate(ids, Arr.isReadonlyArrayNonEmpty), query);
 
+const spansOfRayTraces = Effect.fn(function* spansOfRayTraces(
+  window: Window,
+  rays: readonly string[],
+) {
+  const roots = yield* rowsOf(window, queryOfIds(rays, spansOfRays), SpanRow);
+  return yield* rowsOf(window, queryOfIds(spanTraceIdsOf(roots), spansOfTraces), SpanRow);
+});
+
 const traceIdsOfStart = Effect.fn(function* traceIdsOfStart({ window, traceId, rayId }: Start) {
   if (Option.isSome(traceId)) {
     return [traceId.value];
@@ -119,7 +129,7 @@ const traceTimeline = Effect.gen(function* traceTimeline() {
   const traceIds = yield* traceIdsOfStart({ window, traceId, rayId });
   const logs = yield* rowsOf(window, queryOfIds(traceIds, logsOfTrace), LogRow);
   const rays = Arr.dedupe([...raysOf(logs), ...Option.toArray(rayId)]);
-  const spans = yield* rowsOf(window, queryOfIds(rays, spansOfRays), SpanRow);
+  const spans = yield* spansOfRayTraces(window, rays);
   const logEntries = pipe(logs, Arr.map(logEntryOf), Arr.getSomes);
   const spanEntries = pipe(spans, Arr.map(spanEntryOf), Arr.getSomes);
   yield* printTimeline({
