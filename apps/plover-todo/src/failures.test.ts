@@ -89,6 +89,9 @@ const THROWN_PATH = new URL("./failures/thrown.ts", import.meta.url).pathname;
 /** @hime5 plover-todo.failures.test.server-file */
 const SERVER_FILE = sourceOf("./failures.server.ts");
 
+/** @hime5 plover-todo.failures.test.server-path */
+const SERVER_PATH = new URL("./failures.server.ts", import.meta.url).pathname;
+
 /** @hime5 plover-todo.failures.test.first-line */
 const FIRST_LINE = 1;
 
@@ -440,19 +443,22 @@ const summaryOf = (issue: Issue): IssueSummary => ({
 /** @hime5 plover-todo.failures.test.by-text */
 const BY_TEXT = Order.mapInput(Str.Order, textOf);
 
-const thrownPlace = (source: string, statement: string): string =>
+/** @hime5 plover-todo.failures.test.source */
+type Source = Readonly<{ file: string; text: string }>;
+
+const placeIn = ({ file, text }: Source, statement: string): string =>
   pipe(
-    source,
+    text,
     Str.split("\n"),
     Arr.findFirstIndex(Str.includes(statement)),
     Option.getOrThrow,
-    (index) => `${THROWN_FILE}:${String(index + FIRST_LINE)}`,
+    (index) => `${file}:${String(index + FIRST_LINE)}`,
   );
 
-const thrownIssues = (source: string): readonly IssueSummary[] => [
+const thrownIssues = (source: Source): readonly IssueSummary[] => [
   {
     type: "TypeError",
-    place: thrownPlace(source, TYPE_ERROR_STATEMENT),
+    place: placeIn(source, TYPE_ERROR_STATEMENT),
     count: 5,
     suppressed: 2,
     messages: [
@@ -463,19 +469,43 @@ const thrownIssues = (source: string): readonly IssueSummary[] => [
   },
   {
     type: "Error",
-    place: thrownPlace(source, DIED_STATEMENT),
+    place: placeIn(source, DIED_STATEMENT),
     count: 3,
     suppressed: 0,
     messages: ["3 the browser command died"],
   },
   {
     type: "Error",
-    place: thrownPlace(source, GONE_STATEMENT),
+    place: placeIn(source, GONE_STATEMENT),
     count: 2,
     suppressed: 0,
     messages: ["1 todo 1 is gone", "1 todo 2 is gone"],
   },
 ];
+
+/** @hime5 plover-todo.failures.test.server-deaths */
+const SERVER_DEATHS = [
+  {
+    message: "the todos could not be synced",
+    statement: 'new Error("the todos could not be synced"',
+  },
+  {
+    message: "the collapse command died",
+    statement: 'new Error("the collapse command died")',
+  },
+  { message: "the fragile query died", statement: "if (collapsed) {" },
+  { message: "the ticks stopped", statement: 'new Error("the ticks stopped")' },
+] as const;
+
+const diedOnServer =
+  (server: Source) =>
+  ({ message, statement }: (typeof SERVER_DEATHS)[number]): IssueSummary => ({
+    type: "Error",
+    place: placeIn(server, statement),
+    count: 1,
+    suppressed: 0,
+    messages: [`1 ${message}`],
+  });
 
 /** @hime5 plover-todo.failures.test.fixed-issues */
 const FIXED_ISSUES: readonly IssueSummary[] = [
@@ -485,27 +515,6 @@ const FIXED_ISSUES: readonly IssueSummary[] = [
     count: 2,
     suppressed: 0,
     messages: ["2 HTTP 502 Ping"],
-  },
-  {
-    type: "Error",
-    place: `${SERVER_FILE}:32`,
-    count: 1,
-    suppressed: 0,
-    messages: ["1 the todos could not be synced"],
-  },
-  {
-    type: "Error",
-    place: `${SERVER_FILE}:18`,
-    count: 1,
-    suppressed: 0,
-    messages: ["1 the collapse command died"],
-  },
-  {
-    type: "Error",
-    place: `${SERVER_FILE}:58`,
-    count: 1,
-    suppressed: 0,
-    messages: ["1 the fragile query died"],
   },
   {
     type: "PloverServerRejected",
@@ -522,13 +531,6 @@ const FIXED_ISSUES: readonly IssueSummary[] = [
     messages: ["1 HTTP 400 AddTodo"],
   },
   {
-    type: "Error",
-    place: `${SERVER_FILE}:85`,
-    count: 1,
-    suppressed: 0,
-    messages: ["1 the ticks stopped"],
-  },
-  {
     type: "PloverServerDenied",
     place: "message",
     count: 1,
@@ -537,8 +539,14 @@ const FIXED_ISSUES: readonly IssueSummary[] = [
   },
 ];
 
-const expectedIssues = (source: string): readonly IssueSummary[] =>
-  Arr.sort(Arr.appendAll(thrownIssues(source), FIXED_ISSUES), BY_TEXT);
+/** @hime5 plover-todo.failures.test.sources */
+type Sources = Readonly<{ thrown: Source; server: Source }>;
+
+const expectedIssues = (sources: Sources): readonly IssueSummary[] => {
+  const died = diedOnServer(sources.server);
+  const onServer = pipe(SERVER_DEATHS, Arr.map(died));
+  return Arr.sort([...thrownIssues(sources.thrown), ...onServer, ...FIXED_ISSUES], BY_TEXT);
+};
 
 const contextHolds = (issue: Issue): boolean =>
   Option.exists(Option.all({ context: issue.context, place: issue.place }), ({ context, place }) =>
@@ -680,8 +688,14 @@ test.each(VARIANTS)(
   (_name, variant) =>
     Effect.gen(function* failures() {
       const fs = yield* FileSystem.FileSystem;
-      const source = yield* fs.readFileString(THROWN_PATH);
-      const expected = expectedIssues(source);
+      const texts = yield* Effect.all(
+        { thrown: fs.readFileString(THROWN_PATH), server: fs.readFileString(SERVER_PATH) },
+        { concurrency: 1 },
+      );
+      const expected = expectedIssues({
+        thrown: { file: THROWN_FILE, text: texts.thrown },
+        server: { file: SERVER_FILE, text: texts.server },
+      });
       const run = yield* runAll(variant, isExpected(variant, expected));
 
       expect(observedOf(run, variant)).toStrictEqual(EXPECTED_OBSERVED);
