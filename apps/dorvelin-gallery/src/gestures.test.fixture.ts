@@ -28,7 +28,8 @@ export const PULLS: Readonly<Record<string, Pull>> = {
     rests: 400,
     shows: "output:text-matches('^([4-9]|[1-9][0-9]+)$')",
   },
-  resizableBox: { from: "button", dx: 20, dy: 10, shows: "[style*='width:100px;height:50px']" },
+  resizableBox: { from: "button", dx: 20, dy: 10, shows: "[style*='width: 100px; height: 50px']" },
+  sharedTooltip: { from: "#replace", dx: 0, dy: 0, shows: "#replace[data-popup-open]" },
   spans: { from: "[data-span-grip=end]", dx: 80, dy: 0, shows: "[data-value='20% 70%']" },
   swipe: { from: "text=Message", dx: -90, dy: 0, shows: "[data-opened=trailing]" },
   treeDrag: { from: "text=three", dx: 0, dy: -70, shows: "[data-order='three one(one-a) two']" },
@@ -67,7 +68,7 @@ export const PRESSES: Readonly<Record<string, Press>> = {
   movable: { focus: "button", keys: ["ArrowRight"], shows: "[style*='left: 30px']" },
   preview: { focus: "button >> nth=1", keys: ["Enter"], shows: "[data-value^=blue]" },
   recall: { focus: "input", keys: ["ArrowUp"], shows: "input" },
-  resizableBox: { focus: "button", keys: ["ArrowDown"], shows: "[style*='height:50px']" },
+  resizableBox: { focus: "button", keys: ["ArrowDown"], shows: "[style*='height: 50px']" },
   spans: { focus: "[data-span-grip=end]", keys: ["ArrowRight"], shows: "[data-value='20% 60%']" },
   spatialFocus: {
     focus: "button",

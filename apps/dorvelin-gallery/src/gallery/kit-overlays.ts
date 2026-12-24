@@ -16,6 +16,7 @@ import {
   MenuEvents,
   PopoverEvents,
   PreviewCardEvents,
+  TooltipEvents,
 } from "effect/ui/kit";
 
 import type { Built } from "#/gallery/built.ts";
@@ -212,6 +213,33 @@ const tooltip = scene({
     }),
 });
 
+/** @hime5 dorvelin-gallery.shared-tooltip-state */
+interface SharedTooltipState {
+  readonly open: boolean;
+  readonly triggerId: string | null;
+}
+
+/** @hime5 dorvelin-gallery.shared-tooltip */
+const sharedTooltip = scene<SharedTooltipState>({
+  init: { open: false, triggerId: "find" },
+  view: (html, { open, triggerId }, set) =>
+    Tooltip(html, {
+      props: { open, triggerId, toggle: true, delay: 60_000 },
+      onEmit: TooltipEvents.match({
+        RequestedOpen: (asked) => set({ open: true, triggerId: asked.triggerId }),
+        RequestedClose: () => set({ open: false }),
+      }),
+      view: (parts) => {
+        const popup = parts.popup(html.div.children("Edit"));
+        return html.div.children(
+          parts.trigger(html.button.attr("id", "find").children("Find")),
+          parts.trigger(html.button.attr("id", "replace").children("Replace")),
+          parts.positioner(html.div.children(popup)),
+        );
+      },
+    }),
+});
+
 /** @hime5 dorvelin-gallery.kit-overlays */
 export const KIT_OVERLAYS = {
   dialog,
@@ -222,4 +250,5 @@ export const KIT_OVERLAYS = {
   menu,
   contextMenu,
   tooltip,
+  sharedTooltip,
 } as const;
