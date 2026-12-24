@@ -19,7 +19,7 @@ test("zone が足した Server-Timing の cfRay から Ray ID を読む", () => 
       {
         serverTiming: [
           { name: "cfCacheStatus", description: "HIT" },
-          { name: "cfRay", description: RAY },
+          { name: "cfRay", description: `${RAY}-IAD` },
         ],
       },
     ]),

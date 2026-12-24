@@ -1,5 +1,5 @@
 export { querySql } from "./sql.ts";
-export { logsOfTrace, spansOfRays, wideEventsOfRay } from "./queries.ts";
+export { logsOfTrace, spansOfRays, spansOfTraces, wideEventsOfRay } from "./queries.ts";
 export {
   HexId,
   LogRow,
@@ -8,6 +8,7 @@ export {
   logEntryOf,
   raysOf,
   spanEntryOf,
+  spanTraceIdsOf,
   timelineOf,
   traceIdsOf,
 } from "./timeline.ts";

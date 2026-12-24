@@ -3,7 +3,14 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, DateTime, Option, Record as Rec, String as Str, pipe } from "effect";
 import { array, constantFrom, integer, record } from "fast-check";
 
-import { logEntryOf, msOfSqlTime, raysOf, spanEntryOf, timelineOf } from "./timeline.ts";
+import {
+  logEntryOf,
+  msOfSqlTime,
+  raysOf,
+  spanEntryOf,
+  spanTraceIdsOf,
+  timelineOf,
+} from "./timeline.ts";
 import type { Entry } from "./timeline.ts";
 
 /** @hime5 cloudflare-logs.trace-timeline.test.runs */
@@ -448,6 +455,63 @@ oracleProperty({
       observations,
       checkpoint: "entry",
       law: "a log row becomes the entry of its layer or none",
+      expected,
+    }),
+});
+
+/** @hime5 cloudflare-logs.trace-timeline.test.trace-ids */
+const TRACE_IDS: readonly string[] = [
+  "b2f494705f17ec3ab6177087b1f0ade8",
+  "d4051d539c8324518e2e2c74e6d299eb",
+  "",
+];
+
+/** @hime5 cloudflare-logs.trace-timeline.test.trace-attributes */
+const traceAttributesArb = record({ traceId: constantFrom(...TRACE_IDS) }, { requiredKeys: [] });
+
+/** @hime5 cloudflare-logs.trace-timeline.test.span-trace-plan */
+const spanTracePlanArb = array(traceAttributesArb, { maxLength: MAX_ENTRIES });
+
+const expectedTraceIds = (plan: readonly Readonly<{ traceId?: string }>[]): readonly string[] => {
+  const ids: string[] = [];
+  for (const { traceId = "" } of plan) {
+    if (traceId !== "" && !ids.includes(traceId)) {
+      ids.push(traceId);
+    }
+  }
+  return ids;
+};
+
+oracleProperty({
+  id: "cloudflare-logs.trace-timeline.span-trace-ids-of",
+  owns: ["src/trace-timeline/timeline.ts#spanTraceIdsOf"],
+  law: {
+    statement:
+      "spanTraceIdsOf lists the non-empty traceId of each span of logs.traces once, in the order first seen, so the spans that carry a Ray ID lead to every span of their traces.",
+    authority: AUTHORITY,
+    limits: "Evaluated on generated spans with, without and with an empty traceId.",
+  },
+  histories: { arbitrary: spanTracePlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
+  model: expectedTraceIds,
+  driver: (plan, observe) => {
+    const rows = pipe(
+      plan,
+      Arr.map((attributes) => ({
+        spanName: "cloudflare_request",
+        serviceName: "edge_processing",
+        startTime: "2026-12-24 01:18:02.381",
+        durationMs: ZERO,
+        url: "",
+        attributes,
+      })),
+    );
+    observe("traceIds", spanTraceIdsOf(rows));
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "traceIds",
+      law: "trace IDs of the spans, each once",
       expected,
     }),
 });

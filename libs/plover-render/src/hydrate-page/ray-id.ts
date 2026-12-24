@@ -44,8 +44,7 @@ export const rayOfTimings = (entries: readonly TimedEntry[]): Option.Option<stri
     entries,
     Arr.flatMap(({ serverTiming }) => serverTiming),
     Arr.findLast(({ name }) => name === SERVER_TIMING_NAME),
-    Option.map(({ description }) => description),
-    Option.filter(Str.isNonEmpty),
+    Option.flatMap(({ description }) => rayOfHeader(description)),
   );
 
 const isTimed = (entry: PerformanceEntry): entry is PerformanceResourceTiming =>
