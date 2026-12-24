@@ -310,8 +310,8 @@ catalogs:
       specifier: 0.2.1
       version: 0.2.1
     '@r_masseater/injection-bisect':
-      specifier: 0.19.0
-      version: 0.19.0
+      specifier: 0.19.1
+      version: 0.19.1
     '@r_masseater/msch':
       specifier: 0.201.1
       version: 0.201.1
@@ -521,7 +521,7 @@ importers:
     dependencies:
       '@r_masseater/injection-bisect':
         specifier: 'catalog:'
-        version: 0.19.0(bb84a81ee3fce860b546f3ed4e28c48b)
+        version: 0.19.1(bb84a81ee3fce860b546f3ed4e28c48b)
       '@r_masseater/plover':
         specifier: workspace:*
         version: link:../../libs/plover
@@ -3485,8 +3485,8 @@ packages:
       tsrs: '>=7.1.0-beta.tsrs7'
       vite-plus: '>=1.10.0'
 
-  '@r_masseater/injection-bisect@0.19.0':
-    resolution: {integrity: sha512-0o54hhLiqWeXiVFIUJUkgZm8DJ4EgC2jNUAE2/huPM7hV/usFd6HP+8CBFJFj1dJ91sitTjd7AuIHyZ1oCrr1A==}
+  '@r_masseater/injection-bisect@0.19.1':
+    resolution: {integrity: sha512-IPhx9oK/r7LMOIfquCtMp14CPZFVaVMM2LWVr8Dto+3tHCzM14pQbtesuYJWL3ON/bRCYrl0HtQGQFgaHDIwfQ==}
     engines: {node: '>=26.13.1'}
     hasBin: true
     peerDependencies:
@@ -10158,7 +10158,7 @@ snapshots:
       tsrs: 7.1.0
       vite-plus: 1.11.1(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
 
-  '@r_masseater/injection-bisect@0.19.0(bb84a81ee3fce860b546f3ed4e28c48b)':
+  '@r_masseater/injection-bisect@0.19.1(bb84a81ee3fce860b546f3ed4e28c48b)':
     dependencies:
       '@effect/ai-openrouter': 4.2.1(effect@4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba))
       '@effect/platform-node-shared': 4.2.1(effect@4.2.1(patch_hash=e1f4ed6752d5cc413dcc76dec32effc295f7f44d1825c4e1bc273bf43ba5d3ba))
