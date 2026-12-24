@@ -1,4 +1,4 @@
-import { Effect, Layer, Logger, References, Schema } from "effect";
+import { Array as Arr, Effect, Layer, Logger, References, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 import { expect, test } from "vite-plus/test";
 
@@ -21,6 +21,16 @@ const violation = {
   user_agent: "test",
   body: { blockedURL: "https://evil.example/x.js", effectiveDirective: "script-src-elem" },
 };
+
+/** @hime5 plover.browser-reports.test.blocked-font */
+const blockedFont = {
+  type: "csp-violation",
+  url: `${SITE}/`,
+  body: { blockedURL: "data", disposition: "enforce", effectiveDirective: "font-src" },
+};
+
+/** @hime5 plover.browser-reports.test.too-many */
+const TOO_MANY = 257;
 
 const encode = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
@@ -68,10 +78,26 @@ test("a report the browser sends, such as a CSP violation, is logged with its ty
     ]);
   }).pipe(Effect.runPromise));
 
-test("a body that is not a list of reports is refused", () =>
-  Effect.gen(function* refused() {
-    const { status, logged } = yield* posted({});
+test("a violation that Safari sends as a single report instead of a list is logged too", () =>
+  Effect.gen(function* reportedAlone() {
+    const { status, logged } = yield* posted(blockedFont);
 
-    expect(status).toBe(BAD);
-    expect(logged).toStrictEqual([]);
+    expect(status).toBe(NO_CONTENT);
+    expect(logged).toMatchObject([
+      {
+        message: ["browser.report"],
+        annotations: { type: "csp-violation", url: `${SITE}/`, body: blockedFont.body },
+      },
+    ]);
+  }).pipe(Effect.runPromise));
+
+test("a body that holds no report, or more reports than a browser sends at once, is refused", () =>
+  Effect.gen(function* refused() {
+    const empty = yield* posted({});
+    const flood = yield* posted(Arr.replicate(violation, TOO_MANY));
+
+    expect([empty, flood]).toStrictEqual([
+      { status: BAD, logged: [] },
+      { status: BAD, logged: [] },
+    ]);
   }).pipe(Effect.runPromise));

@@ -6,6 +6,14 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## plover serves every asset as a file
+
+Vite writes an asset under 4 KiB into the CSS or JS as a `data:` URL, and the Content Security Policy of plover's pages refuses a font written that way, so its characters showed in another font. plover now sets `build.assetsInlineLimit` to 0 itself.
+
+1. Remove `assetsInlineLimit: 0` from `build` in the app's `vite.config.ts`, and `build` too when nothing else is left in it.
+
+Find it with `grep -rn "assetsInlineLimit" --include=vite.config.ts`.
+
 ## The app installs the fonts of its theme
 
 plover no longer installs the font packages. Its install loses about 190 MB, and an app installs only the packages of the fonts that `src/theme.ts` picks. An app on `system` fonts changes nothing. The build now also writes a file per face and weight with only the characters of the app, so a page loads far fewer font files.

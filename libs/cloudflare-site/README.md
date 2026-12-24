@@ -30,7 +30,7 @@ Install the `@r_masseater/*` peers at the exact versions that `peerDependencies`
 | `/japan`               | the location hints and placement for Japan                                                                   |
 | `/japan-database`      | `japanDatabase`, a protected D1 database in Japan                                                            |
 | `/japan-bucket`        | `japanBucket`, a protected R2 bucket in Japan                                                                |
-| `/portfolio`           | `portfolio`, the name, links and sections of masseater.dev, and `browserRuntime` that sends browser traces   |
+| `/portfolio`           | `portfolio` and `sectionUrl`, the name, links and sections of masseater.dev                                  |
 
 ```ts
 import { ploverPathSite } from "@r_masseater/cloudflare-site/path-site";

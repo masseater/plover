@@ -1,5 +1,7 @@
 import { Array as Arr, Config, Context, Effect, Layer, MutableRef, Option } from "effect";
 
+import { unsampled } from "#/unsampled.ts";
+
 /**
  * @hime5 plover.outbound-notice.notice-body
  * @stability experimental
@@ -81,6 +83,7 @@ export const heldNotices = (): readonly Notice[] => MutableRef.get(held);
 const heldSink: SendNotice = (notice) =>
   Effect.logInfo("plover.notice.held").pipe(
     Effect.annotateLogs({ kind: notice.kind, subject: notice.subject }),
+    unsampled,
     Effect.andThen(Effect.sync(() => MutableRef.update(held, Arr.append(notice)))),
   );
 

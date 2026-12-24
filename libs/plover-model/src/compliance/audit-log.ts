@@ -4,6 +4,7 @@ import type { Schema } from "effect";
 import { Principals } from "#/access.ts";
 import type { Principal } from "#/access.ts";
 import { redactBySchema } from "#/data-class.ts";
+import { unsampled } from "#/unsampled.ts";
 
 /**
  * @hime5 plover.audit-log.audit-entry
@@ -93,7 +94,7 @@ export const audited =
       Effect.onExit((exit) =>
         entryOf(call)(exit).pipe(
           Effect.tap((entry) =>
-            Effect.logInfo("plover.audit").pipe(Effect.annotateLogs({ ...entry })),
+            Effect.logInfo("plover.audit").pipe(Effect.annotateLogs({ ...entry }), unsampled),
           ),
           Effect.flatMap((entry) =>
             Effect.gen(function* recorded() {
