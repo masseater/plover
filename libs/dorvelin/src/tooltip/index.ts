@@ -1,5 +1,5 @@
 import { Option, Schema, pipe } from "effect";
-import { UiSchema } from "effect/ui";
+import { UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
   Tooltip as KitTooltip,
@@ -7,7 +7,7 @@ import {
   TooltipProps as KitTooltipProps,
 } from "effect/ui/kit";
 
-import { openFace, opens } from "#/describe-choices/index.ts";
+import { NO_TRIGGER, openFace, opens } from "#/describe-choices/index.ts";
 import { describePart } from "#/describe-part/index.ts";
 import { only, stateless } from "#/flag.ts";
 import { Shortcut, shortcutAttribute, shortcutText } from "#/shortcut/index.ts";
@@ -25,8 +25,20 @@ export const TooltipProps = Schema.Struct({
 /** @hime5 dorvelin.tooltip.message */
 const TooltipMessage = UiSchema.TaggedEnum({
   Asked: { event: KitTooltipEvents },
-  Pressed: {},
+  Pressed: { triggerId: Schema.NullOr(Schema.String) },
 });
+
+/** @hime5 dorvelin.tooltip.identified */
+const Identified = Schema.Struct({ elementAttrs: Schema.Struct({ id: Schema.NonEmptyString }) });
+
+const decodeIdentified = Schema.decodeUnknownOption(Identified);
+
+const triggerIdOf = (trigger: unknown): string | null =>
+  pipe(
+    decodeIdentified(trigger),
+    Option.map(({ elementAttrs }) => elementAttrs.id),
+    Option.getOrNull,
+  );
 
 /** @hime5 dorvelin.tooltip.headless */
 const Headless = Html.component({
@@ -40,11 +52,11 @@ const Headless = Html.component({
   init: stateless,
   update: {
     Asked: (step, { event }) => step.emit(event),
-    Pressed: (step) => {
+    Pressed: (step, { triggerId }) => {
       if (step.props.open) {
         return step.emit(KitTooltipEvents.RequestedClose());
       }
-      return step.emit(KitTooltipEvents.RequestedOpen());
+      return step.emit(KitTooltipEvents.RequestedOpen({ triggerId }));
     },
   },
   parts: (part) => {
@@ -55,17 +67,26 @@ const Headless = Html.component({
       onEmit: (event) => TooltipMessage.Asked({ event }),
       parts: (tooltip) => ({
         ...tooltip,
-        trigger: part.part(tooltip.trigger, (element) =>
-          element
-            .attr(
-              "aria-keyshortcuts",
-              pipe(
-                keys,
-                Option.map((pressed) => shortcutAttribute(pressed)),
-                Option.getOrUndefined,
-              ),
-            )
-            .on("click", () => only(toggle, TooltipMessage.Pressed())),
+        trigger: View.wrapPart(
+          tooltip.trigger,
+          <Builder extends View.PartTarget<"a" | "button">>(
+            trigger: Builder,
+          ): ReturnType<Builder["attr"]> => {
+            const triggerId = triggerIdOf(trigger);
+            const pressable = part.part(tooltip.trigger, (element) =>
+              element
+                .attr(
+                  "aria-keyshortcuts",
+                  pipe(
+                    keys,
+                    Option.map((pressed) => shortcutAttribute(pressed)),
+                    Option.getOrUndefined,
+                  ),
+                )
+                .on("click", () => only(toggle, TooltipMessage.Pressed({ triggerId }))),
+            );
+            return pressable(trigger);
+          },
         ),
         shortcut: part.part("kbd", (element) =>
           element.children(
@@ -88,7 +109,7 @@ export const Tooltip = describePart(Headless, {
   face: openFace,
   actions: {
     set: opens(
-      () => KitTooltipEvents.RequestedOpen(),
+      ({ triggerId = NO_TRIGGER }) => KitTooltipEvents.RequestedOpen({ triggerId }),
       () => KitTooltipEvents.RequestedClose(),
     ),
   },
