@@ -4,6 +4,7 @@
   "private": true,
   "description": "Reads the run logs of Cloudflare Workers.",
   "bin": {
+    "trace-timeline": "./bin/trace-timeline.ts",
     "worker-logs": "./bin/worker-logs.ts"
   },
   "type": "module",
