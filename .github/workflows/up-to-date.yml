@@ -11,7 +11,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: masseater/ecosystems/.github/workflows/up-to-date.yml@0a3fff60eaf83b44e905aa10fe452ed1a88aadf4
+    uses: masseater/ecosystems/.github/workflows/up-to-date.yml@47d7e440b682d470d49ab648e42d4ec72c378074
     with:
       full-check: false
     secrets:
