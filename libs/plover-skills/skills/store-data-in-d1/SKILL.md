@@ -104,9 +104,9 @@ export const publish = (id: number, title: string) =>
 
 ## Keep each person's rows apart
 
-A table whose rows belong to a person is reached through `scopedD1Layer` instead of `drizzleD1Layer`. Its `within(run)` hands `run` the database together with `subject`, the email of the person the service's access policy admitted or `owner`. Outside a service behind `signedInAccess()`, `ownerAccess()` or `accessPolicy`, `within` is a defect, so a public query cannot read those rows. Filter and stamp every row with `subject`.
+A table whose rows belong to a person is reached through `scopedD1Layer` instead of `drizzleD1Layer`. Its `within(run)` hands `run` the database together with `subject`: the id that plover's login gave the person whom the service's access policy admitted, or `owner` for a request that came through Cloudflare Access or from `localhost`. The id stays the same when the address changes, and two allowed people never share one. Outside a service behind `signedInAccess()`, `ownerAccess()` or `accessPolicy`, `within` is a defect, so a public query cannot read those rows. Filter and stamp every row with `subject`.
 
-`scopedD1Layer` takes `lifecycle`, and the type check fails without it. `exportData` returns everything the app keeps about the subject, `eraseData` deletes it, and `purgeAfterDays` is how long a request to be forgotten waits before the purge. The service then gives `exportUserData`, `requestErasure`, which refuses every later `within` of that subject, and `purgeDue`, which erases each subject whose wait is over and writes a receipt that holds only a digest of the subject. A subject whose `eraseData` fails stays for the next run, and `purgeDue` fails after it has erased the others. Call `purgeDue` from a cron task.
+`scopedD1Layer` takes `lifecycle`, and the type check fails without it. `exportData` returns everything the app keeps about the subject, `eraseData` deletes it, and `purgeAfterDays` is how long a request to be forgotten waits before the purge. It is 1 or more, because a command that was already running could otherwise write after the purge, and the Worker does not start with less. `login` is the database of plover's login in an option, or `Option.none()` in an app without it. The service then gives `exportUserData`, `requestErasure`, which refuses every later `within` of that subject, and `purgeDue`, which erases each subject whose wait is over, deletes their account with its address, sessions and passkeys from the login database, and writes a receipt that holds only a digest of the subject. The audit log names people by id, so no address is left in it. A subject whose `eraseData` fails stays for the next run, and `purgeDue` fails after it has erased the others. Call `purgeDue` from a cron task.
 
 ```ts no-check
 export class NotesDb extends Context.Service<NotesDb, ScopedD1>()("app/NotesDb") {}
@@ -119,6 +119,7 @@ export const notesDbLayer = scopedD1Layer(NotesDb, {
     eraseData: ({ db, subject }) => db.delete(notes).where(eq(notes.owner, subject)),
     purgeAfterDays: 30,
   },
+  login: Option.some(env.PLOVER_LOGIN_DB),
 });
 
 const mine = (yield * NotesDb).within(({ db, subject }) =>
@@ -134,7 +135,16 @@ The same layer writes the audit entry of every command to `plover_audit_log`, wh
 
 ## Send queue messages with the writes that cause them
 
-`d1Outbox(drizzle, topic, schema)` gives `put(messages)`, the inserts to pass to `atomically` with the writes, as in `atomically([write, ...inserts])`, so the messages exist exactly when the writes do, and `drain(queue)`, which sends the oldest hundred to the queue in batches that Queues accepts and deletes each batch once it is sent. A message can reach the queue twice, so the consumer accepts a repeat. Call `drain` through `waitUntil` after the request and again from a cron task, so a failed send is retried. Export `ploverOutbox` of `ploverTables()` from a `*.table.ts` file so that drizzle-kit writes its table.
+`d1Outbox(drizzle, topic, schema)` gives `put(messages)`, the inserts to pass to `atomically` with the writes, as in `atomically([write, ...inserts])`, so the messages exist exactly when the writes do, and `drain(queue)`, which sends the oldest hundred to the queue in batches that Queues accepts and deletes each batch once it is sent. Two drains at the same time never take the same message. Call `drain` through `waitUntil` after the request and again from a cron task, so a failed send is retried. `put` fails with `OutboxMessageTooLarge` for a message that does not fit the 128 KB of a queue. A waiting message that the schema no longer reads is set aside for an hour with an error log, and the others go on.
+
+Each queue message is `{ id, message }`, and `outboxMessage(schema)` is its schema. Queues can deliver one message twice, and so can a Worker that stops between the send and the delete, so the consumer writes through `atomicallyOnce(drizzle)(mark, writes)`. It runs the writes and marks `mark` in one batch, and returns `false` without writing when the mark is already there. A mark is kept for 30 days.
+
+```ts no-check
+const { id, message } = yield * decodeJob(queued.body);
+const isFirst = yield * atomicallyOnce(drizzle)(id, [drizzle.db.insert(notes).values(message)]);
+```
+
+Export `ploverOutbox` and `ploverOnce` of `ploverTables()` from a `*.table.ts` file so that drizzle-kit writes their tables. The consumer's database needs `ploverOnce`.
 
 ## Test it
 

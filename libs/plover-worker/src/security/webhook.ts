@@ -1,18 +1,24 @@
+import { LONGEST_COMMAND } from "@r_masseater/plover-model/limits.ts";
 import {
   Array as Arr,
   Clock,
   DateTime,
   Duration,
   Effect,
+  Exit,
   Number as Num,
   Option,
   Redacted,
+  Result,
   Schema,
   String as Str,
   pipe,
 } from "effect";
 import { Base64 } from "effect/encoding";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
+
+import { markOf, runOnce } from "#/run-once/index.ts";
+import type { MarksLost, Turn } from "#/run-once/index.ts";
 
 /**
  * @hime5 plover.webhook.webhook-rules
@@ -23,15 +29,18 @@ export interface WebhookRules {
   readonly tolerance?: Duration.Input;
 }
 
-const taggedError = Schema.TaggedError;
-
 /**
+ * @hime5 plover.webhook.webhook-notice
  * @stability experimental
  */
-export class WebhookRefused extends taggedError<
-  WebhookRefused,
-  { readonly brand: unique symbol }
->()(
+export interface WebhookNotice {
+  readonly id: string;
+  readonly body: string;
+}
+
+const taggedError = Schema.TaggedError;
+
+class WebhookRefused extends taggedError<WebhookRefused, { readonly brand: unique symbol }>()(
   "WebhookRefused",
   { reason: Schema.Literals(["missing", "stale", "signature"]) },
   { identifier: "WebhookRefused" },
@@ -114,13 +123,14 @@ const fresh = (timestamp: string, tolerance: Duration.Input): Effect.Effect<void
     }),
   );
 
-/**
- * @stability experimental
- */
-export const verifiedWebhook = Effect.fnUntraced(function* verifiedWebhook({
+const noticeOf = Effect.fnUntraced(function* noticeOf({
   secret,
   tolerance = DEFAULT_TOLERANCE,
-}: WebhookRules): Effect.fn.Return<string, WebhookRefused, HttpServerRequest.HttpServerRequest> {
+}: WebhookRules): Effect.fn.Return<
+  WebhookNotice,
+  WebhookRefused,
+  HttpServerRequest.HttpServerRequest
+> {
   const request = yield* HttpServerRequest.HttpServerRequest;
   const header = headerOf(request);
   const id = yield* header("webhook-id");
@@ -131,8 +141,82 @@ export const verifiedWebhook = Effect.fnUntraced(function* verifiedWebhook({
   if (!(yield* signedBy(secret, `${id}.${timestamp}.${body}`)(signature))) {
     return yield* refused("signature");
   }
-  return body;
+  return { id, body };
 });
+
+/** @hime5 plover.webhook.status */
+const STATUS = { finished: 204, refused: 400, running: 409, unmarked: 503 } as const;
+
+const answered = (status: number): HttpServerResponse.HttpServerResponse =>
+  HttpServerResponse.empty({ status });
+
+/** @hime5 plover.webhook.once */
+const ONCE = {
+  lease: Duration.fromInputUnsafe("1 minute"),
+  keep: Duration.fromInputUnsafe("30 days"),
+  recordOf: (exit: Exit.Exit<unknown, unknown>): Effect.Effect<Option.Option<string>> =>
+    Effect.succeed(Option.liftPredicate("handled", () => Exit.isSuccess(exit))),
+};
+
+/** @hime5 plover.webhook.unmarked */
+const UNMARKED = "plover could not mark a webhook as received, so it did not handle it";
+
+/** @hime5 plover.webhook.too-long */
+const TOO_LONG =
+  "A webhook handler took over 30 seconds. Put the work into a queue or a workflow and return.";
+
+const answerTo = <Failure>(
+  turn: Result.Result<Turn<unknown, Failure>, MarksLost>,
+): Effect.Effect<HttpServerResponse.HttpServerResponse, Failure> => {
+  if (Result.isFailure(turn)) {
+    return Effect.logError(UNMARKED, turn.failure).pipe(Effect.as(answered(STATUS.unmarked)));
+  }
+  if (turn.success.status === "started") {
+    return turn.success.answer.pipe(Effect.as(answered(STATUS.finished)));
+  }
+  return Effect.succeed(answered(STATUS[turn.success.status]));
+};
+
+const handledOnce =
+  <Failure, Needs>(
+    secret: Redacted.Redacted,
+    handle: (notice: WebhookNotice) => Effect.Effect<unknown, Failure, Needs>,
+  ) =>
+  (notice: WebhookNotice): Effect.Effect<HttpServerResponse.HttpServerResponse, Failure, Needs> => {
+    const run = handle(notice).pipe(
+      Effect.timeoutOrElse({
+        duration: LONGEST_COMMAND,
+        orElse: () => Effect.die(new Error(TOO_LONG)),
+      }),
+    );
+    return markOf("webhook", [Redacted.value(secret), notice.id]).pipe(
+      Effect.flatMap((mark) =>
+        run.pipe(runOnce<unknown, Failure>({ ...ONCE, mark }), Effect.result),
+      ),
+      Effect.flatMap(answerTo),
+    );
+  };
+
+/** @stability experimental */
+export const verifiedWebhook =
+  (rules: WebhookRules) =>
+  <Failure, Needs>(
+    handle: (notice: WebhookNotice) => Effect.Effect<unknown, Failure, Needs>,
+  ): Effect.Effect<
+    HttpServerResponse.HttpServerResponse,
+    Failure,
+    Needs | HttpServerRequest.HttpServerRequest
+  > =>
+    noticeOf(rules).pipe(
+      Effect.matchEffect({
+        onFailure: ({ reason }) =>
+          Effect.logWarning("plover refused a webhook").pipe(
+            Effect.annotateLogs({ reason }),
+            Effect.as(HttpServerResponse.text(reason, { status: STATUS.refused })),
+          ),
+        onSuccess: handledOnce(rules.secret, handle),
+      }),
+    );
 
 /**
  * @hime5 plover.webhook.retirement

@@ -1,5 +1,14 @@
 import { lostOr } from "@r_masseater/plover-model/server-failures/index.ts";
-import { Array as Arr, Effect, MutableRef, Result, Schedule } from "effect";
+import {
+  Array as Arr,
+  Clock,
+  Duration,
+  Effect,
+  MutableRef,
+  Option,
+  Result,
+  Schedule,
+} from "effect";
 import { Headers } from "effect/http";
 import type {
   HttpClient,
@@ -12,9 +21,6 @@ import { retried as retriedTimes } from "./framework-metrics.ts";
 
 /** @hime5 plover.retry.retries */
 const RETRIES = 3;
-
-/** @hime5 plover.retry.no-attempts */
-const NO_ATTEMPTS = 0;
 
 /** @hime5 plover.retry.first-attempt */
 const FIRST_ATTEMPT = 1;
@@ -58,23 +64,43 @@ const settled = (attempt: Attempt): boolean =>
     onSuccess: (answer) => !Arr.contains(TRANSIENT, answer.status),
   });
 
+/** @hime5 plover.retry.last-retry-after */
+const LAST_RETRY_AFTER = Duration.toMillis(Duration.fromInputUnsafe("10 minutes"));
+
+const triedUntil = (
+  lastAt: number,
+  execute: Effect.Effect<Attempt>,
+  tried: MutableRef.MutableRef<readonly Attempt[]>,
+): Effect.Effect<Attempt> =>
+  Clock.currentTimeMillis.pipe(
+    Effect.flatMap((now) => {
+      const last = tried.pipe(MutableRef.get, Arr.last);
+      if (Option.isSome(last) && now > lastAt) {
+        return Effect.succeed(last.value);
+      }
+      return execute.pipe(
+        Effect.tap((attempt) => Effect.sync(() => MutableRef.update(tried, Arr.append(attempt)))),
+      );
+    }),
+  );
+
 const retried = (
   client: HttpClient.HttpClient,
   request: HttpClientRequest.HttpClientRequest,
   key: string,
 ): Effect.Effect<Answer> =>
   Effect.gen(function* attempted() {
-    const attempts = MutableRef.make(NO_ATTEMPTS);
-    const attempt = yield* client.execute(request).pipe(
-      Effect.result,
-      Effect.tap(() => Effect.sync(() => MutableRef.increment(attempts))),
+    const tried = MutableRef.make<readonly Attempt[]>([]);
+    const now = yield* Clock.currentTimeMillis;
+    const execute = client.execute(request).pipe(Effect.result);
+    const attempt = yield* triedUntil(now + LAST_RETRY_AFTER, execute, tried).pipe(
       Effect.repeat({
         until: settled,
         times: RETRIES,
         schedule: Schedule.exponential(FIRST_RETRY),
       }),
     );
-    yield* retriedTimes(MutableRef.get(attempts) - FIRST_ATTEMPT, request.method);
+    yield* retriedTimes(MutableRef.get(tried).length - FIRST_ATTEMPT, request.method);
     return yield* Effect.fromResult(attempt).pipe(Effect.mapError(lostOr(key)), Effect.orDie);
   });
 

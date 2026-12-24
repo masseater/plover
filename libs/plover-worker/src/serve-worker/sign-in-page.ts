@@ -37,10 +37,19 @@ export const requestUrl = (request: HttpServerRequest.HttpServerRequest): Effect
     Effect.orElseSucceed(() => new URL(request.url, "http://localhost")),
   );
 
+/**
+ * @hime5 plover.sign-in-page.signed-in-person
+ * @internal
+ */
+export interface SignedInPerson {
+  readonly user: string;
+  readonly email: string;
+}
+
 /** @internal */
-export const sessionEmail =
+export const signedInPerson =
   (request: HttpServerRequest.HttpServerRequest, url: URL) =>
-  (settings: LoginSettings): Effect.Effect<Option.Option<string>> =>
+  (settings: LoginSettings): Effect.Effect<Option.Option<SignedInPerson>> =>
     Effect.tryPromise({
       try: () =>
         authFor(settings, url.origin).api.getSession({ headers: new Headers(request.headers) }),
@@ -49,7 +58,8 @@ export const sessionEmail =
       Effect.map((session) =>
         pipe(
           Option.fromNullishOr(session),
-          Option.map(({ user }) => user.email),
+          Option.map(({ user: { id, email } }) => ({ user: id, email })),
+          Option.filter(({ email }) => isAllowed(settings.allowed)(email)),
         ),
       ),
       Effect.orElseSucceed(Option.none),
@@ -59,10 +69,8 @@ export const sessionEmail =
 /** @internal */
 export const signedIn =
   (request: HttpServerRequest.HttpServerRequest, url: URL) =>
-  (settings: LoginSettings): Effect.Effect<boolean> => {
-    const allowed = Option.exists<string>(isAllowed(settings.allowed));
-    return sessionEmail(request, url)(settings).pipe(Effect.map(allowed));
-  };
+  (settings: LoginSettings): Effect.Effect<boolean> =>
+    signedInPerson(request, url)(settings).pipe(Effect.map(Option.isSome));
 
 const isSignInPage = (
   request: HttpServerRequest.HttpServerRequest,

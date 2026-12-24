@@ -1,16 +1,18 @@
-import type { D1Client } from "@effect/sql-d1";
-import { AuditSink } from "@r_masseater/plover-model/compliance/index.ts";
 import { drizzleD1Layer } from "@r_masseater/tarnivel";
 import type { AnyRelations, EmptyRelations } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import type { EffectDrizzleSQLiteD1Config } from "drizzle-orm/effect-d1";
 import { Context, Effect, Layer } from "effect";
+import type { Option } from "effect";
 
+import type { D1 } from "#/worker-env.ts";
+
+import { auditSinkLayer } from "./audit-sink.ts";
 import type { D1Drizzle } from "./connection.ts";
 import { currentSubject } from "./subject.ts";
 import type { Within } from "./subject.ts";
-import { d1AuditSink, erasurePending, erasureRequested, purgedDue } from "./user-data.ts";
-import type { UserDataLifecycle } from "./user-data.ts";
+import { erasurePending, erasureRequested, purgedDue, waitingLongEnough } from "./user-data.ts";
+import type { Purging, UserDataLifecycle } from "./user-data.ts";
 
 /** @stability experimental */
 export interface ScopedD1<Relations extends AnyRelations = EmptyRelations> {
@@ -26,13 +28,14 @@ export interface ScopedD1<Relations extends AnyRelations = EmptyRelations> {
  * @stability experimental
  */
 export interface ScopedD1Options<Relations extends AnyRelations = EmptyRelations> {
-  readonly binding: D1Client.D1ClientConfig["db"];
+  readonly binding: D1;
   readonly config: EffectDrizzleSQLiteD1Config<Relations>;
   readonly lifecycle: UserDataLifecycle<Relations>;
+  readonly login: Option.Option<D1>;
 }
 
 const scopedOf =
-  <Relations extends AnyRelations>(lifecycle: UserDataLifecycle<Relations>) =>
+  <Relations extends AnyRelations>(purging: Omit<Purging<Relations>, "drizzle">) =>
   (drizzle: D1Drizzle<Relations>): ScopedD1<Relations> => {
     const within: ScopedD1<Relations>["within"] = (run) =>
       currentSubject.pipe(
@@ -41,9 +44,9 @@ const scopedOf =
       );
     return {
       within,
-      exportUserData: within(lifecycle.exportData),
+      exportUserData: within(purging.lifecycle.exportData),
       requestErasure: within(({ subject }) => erasureRequested(drizzle)(subject)),
-      purgeDue: purgedDue(drizzle, lifecycle),
+      purgeDue: purgedDue({ ...purging, drizzle }),
     };
   };
 
@@ -52,13 +55,13 @@ const scopedOf =
  */
 export const scopedD1Layer = <Identifier, Relations extends AnyRelations = EmptyRelations>(
   service: Context.Key<Identifier, ScopedD1<Relations>>,
-  { binding, config, lifecycle }: ScopedD1Options<Relations>,
+  { binding, config, lifecycle, login }: ScopedD1Options<Relations>,
 ): Layer.Layer<Identifier> => {
+  const purging = { lifecycle: waitingLongEnough(lifecycle), login };
   class Connection extends Context.Service<Connection, D1Drizzle<Relations>>()(
     "@r_masseater/plover-worker/drizzle-d1/scoped/Connection",
   ) {}
-  const scoped = Connection.pipe(Effect.map(scopedOf(lifecycle)));
-  const auditSink = Connection.pipe(Effect.map((drizzle) => d1AuditSink(drizzle)));
-  const layers = Layer.mergeAll(Layer.effect(service, scoped), Layer.effect(AuditSink, auditSink));
+  const scoped = Connection.pipe(Effect.map(scopedOf(purging)));
+  const layers = Layer.mergeAll(Layer.effect(service, scoped), auditSinkLayer(Connection));
   return layers.pipe(Layer.provide(drizzleD1Layer(Connection, binding, config)));
 };

@@ -1,5 +1,6 @@
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
-import { Hex } from "effect/encoding";
+
+import { hasBrand, isMedia, isMp3Frame, riff, startsWith } from "./file-start.ts";
 
 /** @hime5 plover.upload.media-types */
 const MEDIA_TYPES = [
@@ -20,30 +21,24 @@ const MEDIA_TYPES = [
  */
 export type MediaType = (typeof MEDIA_TYPES)[number];
 
-/** @hime5 plover.upload.signature */
-interface Signature {
-  readonly offset: number;
-  readonly hex: string;
-}
+const isAvif = hasBrand(["avif", "avis"]);
 
-/** @hime5 plover.upload.signatures */
-const SIGNATURES: Readonly<Record<MediaType, readonly Signature[]>> = {
-  "image/png": [{ offset: 0, hex: "89504e470d0a1a0a" }],
-  "image/jpeg": [{ offset: 0, hex: "ffd8ff" }],
-  "image/gif": [{ offset: 0, hex: "47494638" }],
-  "image/webp": [
-    { offset: 0, hex: "52494646" },
-    { offset: 8, hex: "57454250" },
-  ],
-  "image/avif": [{ offset: 4, hex: "6674797061766966" }],
-  "application/pdf": [{ offset: 0, hex: "255044462d" }],
-  "application/zip": [{ offset: 0, hex: "504b0304" }],
-  "audio/mpeg": [{ offset: 0, hex: "494433" }],
-  "audio/wav": [
-    { offset: 0, hex: "52494646" },
-    { offset: 8, hex: "57415645" },
-  ],
-  "video/mp4": [{ offset: 4, hex: "66747970" }],
+const isStill = hasBrand(["avif", "avis", "mif1", "msf1", "heic", "heix", "hevc", "hevx"]);
+
+const isId3 = startsWith("494433");
+
+/** @hime5 plover.upload.begins */
+const BEGINS: Readonly<Record<MediaType, (bytes: Uint8Array) => boolean>> = {
+  "image/png": startsWith("89504e470d0a1a0a"),
+  "image/jpeg": startsWith("ffd8ff"),
+  "image/gif": startsWith("47494638"),
+  "image/webp": riff("WEBP"),
+  "image/avif": isAvif,
+  "application/pdf": startsWith("255044462d"),
+  "application/zip": startsWith("504b0304"),
+  "audio/mpeg": (bytes) => isId3(bytes) || isMp3Frame(bytes),
+  "audio/wav": riff("WAVE"),
+  "video/mp4": (bytes) => isMedia(bytes) && !isStill(bytes),
 };
 
 /**
@@ -81,18 +76,10 @@ export class UploadRefused extends taggedError<UploadRefused, { readonly brand: 
   { identifier: "UploadRefused" },
 ) {}
 
-/** @hime5 plover.upload.hex-digits-per-byte */
-const HEX_DIGITS_PER_BYTE = 2;
-
-const matches =
-  (bytes: Uint8Array) =>
-  ({ offset, hex }: Signature): boolean =>
-    Hex.encode(bytes.subarray(offset, offset + hex.length / HEX_DIGITS_PER_BYTE)) === hex;
-
 const typeOf = (bytes: Uint8Array): Option.Option<MediaType> =>
   pipe(
     MEDIA_TYPES,
-    Arr.findFirst((type) => pipe(SIGNATURES[type], Arr.every(matches(bytes)))),
+    Arr.findFirst((type) => BEGINS[type](bytes)),
   );
 
 const verified = (type: MediaType, bytes: Uint8Array): VerifiedUpload =>

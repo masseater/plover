@@ -1,45 +1,19 @@
-import {
-  Array as Arr,
-  Cause,
-  Effect,
-  Exit,
-  Layer,
-  Option,
-  Predicate,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Cause, Effect, Exit, Layer, Option, String as Str, pipe } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
+import { TestClock } from "effect/testing";
 import { expect, test } from "vite-plus/test";
 
-import { isPrivateHost, safeHttpClient } from "./safe-http.ts";
-
-/** @hime5 plover.safe-http.test.private-hosts */
-const PRIVATE_HOSTS = [
-  "localhost",
-  "app.localhost",
-  "localhost.",
-  "127.0.0.1",
-  "10.1.2.3",
-  "172.20.0.1",
-  "192.168.1.1",
-  "169.254.169.254",
-  "metadata.google.internal",
-  "metadata.google.internal.",
-  "[::1]",
-  "[fd00::1]",
-  "[::ffff:127.0.0.1]",
-];
-
-test("loopback, private, link-local and metadata hosts are private, public ones are not", () => {
-  const leaked = pipe(PRIVATE_HOSTS, Arr.filter(Predicate.not(isPrivateHost)));
-  const publicHosts = pipe(["example.com", "172.32.0.1"], Arr.filter(isPrivateHost));
-
-  expect({ leaked, publicHosts }).toStrictEqual({ leaked: [], publicHosts: [] });
-});
+import { safeHttpClient } from "./safe-http.ts";
 
 /** @hime5 plover.safe-http.test.hosts */
-const HOSTS = ["example.com", "down.example", "moved.example", "silent.example", "169.254.169.254"];
+const HOSTS = [
+  "example.com",
+  "down.example",
+  "moved.example",
+  "silent.example",
+  "back.example",
+  "169.254.169.254",
+];
 
 /** @hime5 plover.safe-http.test.answer */
 type Answer = Effect.Effect<Response>;
@@ -146,3 +120,43 @@ test("a host that keeps failing, moving or staying silent is not called again un
       },
     });
   }).pipe(Effect.runPromise));
+
+/** @hime5 plover.safe-http.test.crowd */
+const CROWD = 4;
+
+/** @hime5 plover.safe-http.test.back */
+const BACK = "https://back.example/a";
+
+/** @hime5 plover.safe-http.test.open */
+const OPEN = "Transport: plover refused the request: open (GET https://back.example/a)";
+
+/** @hime5 plover.safe-http.test.later */
+const LATER = Effect.promise(() => Promise.resolve(new Response("hi")));
+
+const crowdOf = (answer: Answer): Effect.Effect<readonly string[]> =>
+  Effect.all(
+    Arr.makeBy(CROWD, () => fetched(BACK, answer)),
+    { concurrency: "unbounded" },
+  );
+
+test("after the cooldown one request tries the host, and the others wait for what it finds", () =>
+  Effect.gen(function* halfOpen() {
+    yield* Effect.all(
+      Arr.makeBy(TRIPS_AFTER, () => fetched(BACK, BROKEN)),
+      { concurrency: 1 },
+    );
+    yield* TestClock.adjust("31 seconds");
+    const stillDown = yield* crowdOf(BROKEN);
+    yield* TestClock.adjust("29 seconds");
+    const cooling = yield* fetched(BACK, OK);
+    yield* TestClock.adjust("2 seconds");
+    const recovered = yield* crowdOf(LATER);
+    const closed = yield* fetched(BACK, OK);
+
+    expect({ stillDown, cooling, recovered, closed }).toStrictEqual({
+      stillDown: ["503", OPEN, OPEN, OPEN],
+      cooling: OPEN,
+      recovered: ["200", OPEN, OPEN, OPEN],
+      closed: "200",
+    });
+  }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise));

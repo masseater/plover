@@ -5,13 +5,11 @@ import {
   MutableRef,
   pipe,
   Option,
-  Path,
   Queue,
   Record as Rec,
-  String as Str,
   Array as Arr,
 } from "effect";
-import type { Scope, PlatformError } from "effect";
+import type { Scope, PlatformError, Path } from "effect";
 import { Log, Miniflare } from "miniflare";
 import type { LogLevel } from "miniflare";
 import type { Browser, Page } from "playwright-core";
@@ -23,7 +21,7 @@ import { app } from "./app.ts";
 /** @hime5 plover-todo.login.test.sign-in */
 const SIGN_IN = Option.getOrThrow(Option.fromUndefinedOr(app.login)).path;
 
-const { appRoot, built, appWorker, running } = ploverTodo;
+const { built, appWorker, migrated, running } = ploverTodo;
 
 type AppWorker = Effect.Success<typeof ploverTodo.appWorker>;
 
@@ -188,7 +186,8 @@ const started =
           config: {
             ...worker.config,
             env: {
-              PLOVER_LOGIN_DB: { type: "d1", id: "PLOVER_LOGIN_DB" },
+              PLOVER_LOGIN_DB: { type: "d1", id: "login" },
+              PLOVER_STATE: { type: "d1", id: "state" },
               PLOVER_LOGIN_MAIL: { type: "send-email" },
               PLOVER_LOGIN_SECRET: {
                 type: "text",
@@ -203,39 +202,19 @@ const started =
       log: mail.log,
     });
 
-/** @hime5 plover-todo.login.test.migration */
-const MIGRATION = [
-  "node_modules",
-  "@r_masseater",
-  "plover",
-  "migrations",
-  "login",
-  "0001_login.sql",
-];
+/** @hime5 plover-todo.login.test.login-database */
+const LOGIN_DATABASE = {
+  name: "PLOVER_LOGIN_DB",
+  worker: "app",
+  migration: ["login", "0001_login.sql"],
+};
 
-const statementsOf = (sql: string): readonly string[] =>
-  pipe(sql, Str.split(";"), Arr.map(Str.trim), Arr.filter(Str.isNonEmpty));
-
-/** @hime5 plover-todo.login.test.database */
-interface Database {
-  readonly prepare: (statement: string) => Readonly<{ run: () => Promise<unknown> }>;
-}
-
-const ran =
-  (db: Database) =>
-  (statement: string): Effect.Effect<void> =>
-    Effect.promise(() => db.prepare(statement).run()).pipe(Effect.asVoid);
-
-const migrated = (
-  miniflare: Miniflare,
-): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* migrate() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const sql = yield* fs.readFileString(path.join(appRoot, ...MIGRATION));
-    const db = yield* Effect.promise(() => miniflare.getD1Database("PLOVER_LOGIN_DB"));
-    yield* pipe(statementsOf(sql), Effect.forEach(ran(db), { concurrency: 1, discard: true }));
-  });
+/** @hime5 plover-todo.login.test.state-database */
+const STATE_DATABASE = {
+  name: "PLOVER_STATE",
+  worker: "app",
+  migration: ["state", "0001_state", "migration.sql"],
+};
 
 /** @hime5 plover-todo.login.test.with-login */
 const withLogin: Effect.Effect<
@@ -247,7 +226,8 @@ const withLogin: Effect.Effect<
   const start = started(mail);
   const miniflare = yield* running(appWorker.pipe(Effect.map(start)));
   const ready = yield* Effect.promise(() => miniflare.ready);
-  yield* migrated(miniflare);
+  yield* migrated(miniflare, LOGIN_DATABASE);
+  yield* migrated(miniflare, STATE_DATABASE);
   return { mail, url: new URL(`http://${HOST}:${ready.port}/`) };
 });
 

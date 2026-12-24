@@ -1,3 +1,4 @@
+import { Duration, Predicate } from "effect";
 import type { Schema } from "effect";
 import { Command as EffectCommand } from "effect/ui";
 import type { Component } from "effect/ui";
@@ -7,6 +8,7 @@ import type { AccessPolicy } from "./access.ts";
 import type { Confirmation } from "./confirmation.ts";
 import { keyed } from "./keyed.ts";
 import type { NoArgs } from "./keyed.ts";
+import { LONGEST_COMMAND, timeoutOf } from "./limits.ts";
 import type { Limits } from "./limits.ts";
 
 /**
@@ -34,6 +36,29 @@ export type GuardedOptions<
   readonly limits?: Limits | undefined;
   readonly invalidates: Invalidates<In, Success, Error, Group>;
 };
+
+/** @hime5 plover.command.lasting */
+interface Lasting {
+  readonly limits?: Limits | undefined;
+  readonly stream?: boolean | undefined;
+}
+
+const finishing =
+  <Options extends Lasting>(made: (key: unknown, options: Options) => unknown) =>
+  (key: unknown, options: Options): unknown => {
+    const service = made(key, options);
+    const { limits, stream } = options;
+    const isTooLong =
+      stream !== true &&
+      Predicate.isNotUndefined(limits) &&
+      Duration.isGreaterThan(timeoutOf(limits), LONGEST_COMMAND);
+    if (isTooLong) {
+      throw new TypeError(
+        `${String(key)} is a command with a timeout over 30 seconds. Cloudflare stops a Worker 30 seconds after the browser leaves, so the command could end halfway. Start a workflow or send a queue message in the command, and let a query show how far it is.`,
+      );
+    }
+    return service;
+  };
 
 /** @stability experimental */
 export function commandService<Self>(): {
@@ -74,5 +99,6 @@ export function commandService<Self>(): {
   ): EffectCommand.Service<Self, string, EffectCommand.ArgsOf<In>, Success, true, Error, Group>;
 };
 export function commandService<Self>(): (...given: readonly never[]) => unknown {
-  return guarded(keyed("commandService", EffectCommand.Service<Self>()));
+  const make = EffectCommand.Service<Self>();
+  return finishing(guarded(keyed("commandService", make)));
 }

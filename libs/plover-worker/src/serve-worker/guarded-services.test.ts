@@ -209,16 +209,8 @@ test("a command sent again with the same Idempotency-Key gets the first answer i
 
     expect({
       statuses: [first.status, again.status, other.status],
-      replayed: [
-        first.headers.has("idempotent-replayed"),
-        again.headers.get("idempotent-replayed"),
-      ],
       same: firstBody === againBody,
-    }).toStrictEqual({
-      statuses: [OK, OK, MISMATCH],
-      replayed: [false, "true"],
-      same: true,
-    });
+    }).toStrictEqual({ statuses: [OK, OK, MISMATCH], same: true });
   }).pipe(Effect.runPromise));
 
 test("every finished command leaves an audit entry with its caller, redacted args and outcome", () =>

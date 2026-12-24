@@ -1,13 +1,19 @@
 import { makeD1 } from "@r_masseater/kelvorin";
-import { publicAccess, AuthorizedPrincipal, Principals } from "@r_masseater/plover-model/access.ts";
+import {
+  AuthorizedPrincipal,
+  CurrentClient,
+  Principals,
+  publicAccess,
+} from "@r_masseater/plover-model/access.ts";
 import { LimitExceeded } from "@r_masseater/plover-model/limit-errors.ts";
 import { Array as Arr, Context, Effect, Exit, Layer, Option } from "effect";
+import { TestClock } from "effect/testing";
 import { beforeEach, expect, test } from "vite-plus/test";
 
 import { scopedD1Layer } from "#/drizzle-d1/index.ts";
 import type { ScopedD1, UserDataLifecycle } from "#/drizzle-d1/index.ts";
 
-import { queriesLimited } from "./limited.ts";
+import { queriesLimited, rateLimited } from "./limited.ts";
 
 /** @hime5 plover.limited.test.test-d1 */
 const testD1 = makeD1({
@@ -29,14 +35,18 @@ const lifecycle: UserDataLifecycle = {
 };
 
 /** @hime5 plover.limited.test.signed-in */
-const SIGNED_IN = Option.some(Principals.cases.Person.make({ email: "ann@example.com" }));
+const SIGNED_IN = Option.some(
+  Principals.cases.Person.make({ user: "ann", email: "ann@example.com" }),
+);
 
 const run = <Success, Failure>(
   effect: Effect.Effect<Success, Failure, NotesDb>,
 ): Effect.Effect<Exit.Exit<Success, Failure>> =>
   testD1.database.pipe(
     Effect.flatMap((database) =>
-      Layer.build(scopedD1Layer(NotesDb, { binding: database, config: {}, lifecycle })).pipe(
+      Layer.build(
+        scopedD1Layer(NotesDb, { binding: database, config: {}, lifecycle, login: Option.none() }),
+      ).pipe(
         Effect.flatMap((context) => Effect.provideContext(effect, context)),
         Effect.provideService(AuthorizedPrincipal, SIGNED_IN),
         Effect.scoped,
@@ -70,3 +80,35 @@ test("a service that runs more D1 statements than its query budget dies instead 
       over: Exit.die(LimitExceeded.make({ kind: "queries" })),
     });
   }).pipe(Effect.runPromise));
+
+/** @hime5 plover.limited.test.first */
+const FIRST = 1;
+
+/** @hime5 plover.limited.test.crowd */
+const CROWD = 12_000;
+
+const calledBy = (client: string): Effect.Effect<boolean> =>
+  rateLimited("notes/AddNote", {
+    access: publicAccess(),
+    limits: { rateLimit: { requests: 1, window: "1 minute" } },
+  }).pipe(Effect.provideService(CurrentClient, client), Effect.exit, Effect.map(Exit.isSuccess));
+
+test("a client over its rate stays refused while thousands of others arrive, until its window ends", () =>
+  Effect.gen(function* crowded() {
+    const first = yield* calledBy("192.0.2.1");
+    const second = yield* calledBy("192.0.2.1");
+    yield* Effect.forEach(Arr.range(FIRST, CROWD), (nth) => calledBy(`crowd ${nth}`), {
+      concurrency: 1,
+      discard: true,
+    });
+    const during = yield* calledBy("192.0.2.1");
+    yield* TestClock.adjust("1 minute");
+    const after = yield* calledBy("192.0.2.1");
+
+    expect({ first, second, during, after }).toStrictEqual({
+      first: true,
+      second: false,
+      during: false,
+      after: true,
+    });
+  }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise));

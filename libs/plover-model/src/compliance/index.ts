@@ -1,4 +1,4 @@
-export { AuditSink, audited } from "./audit-log.ts";
+export { AuditSink, actorOf, audited, refusalAudited } from "./audit-log.ts";
 export type { AuditEntry } from "./audit-log.ts";
 export {
   Notifier,

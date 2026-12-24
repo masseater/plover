@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { launchedBrowser } from "@r_masseater/plover/harness";
 import { compatibility } from "@r_masseater/plover/stack";
 import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
-import { Array as Arr, Effect, FileSystem, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, FileSystem, Path, Record as Rec, String as Str, pipe } from "effect";
 import type { PlatformError, Scope } from "effect";
 import { Miniflare } from "miniflare";
 import type { MiniflareOptions } from "miniflare";
@@ -104,12 +104,44 @@ const withTracedMiniflare = running(
   ),
 );
 
+/** @hime5 plover-todo.vitest-setup.migrations */
+const MIGRATIONS = ["node_modules", "@r_masseater", "plover", "migrations"];
+
+const statementsOf = (sql: string): readonly string[] =>
+  pipe(sql, Str.split(";"), Arr.map(Str.trim), Arr.filter(Str.isNonEmpty));
+
+/** @hime5 plover-todo.vitest-setup.database */
+interface Database {
+  readonly prepare: (statement: string) => Readonly<{ run: () => Promise<unknown> }>;
+}
+
+const ran =
+  (db: Database) =>
+  (statement: string): Effect.Effect<void> =>
+    Effect.promise(() => db.prepare(statement).run()).pipe(Effect.asVoid);
+
+/** @hime5 plover-todo.vitest-setup.binding */
+type Binding = Readonly<{ name: string; worker: string; migration: readonly string[] }>;
+
+const migrated = (
+  miniflare: Miniflare,
+  { name, worker, migration }: Binding,
+): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
+  Effect.gen(function* migrate() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const sql = yield* fs.readFileString(path.join(ROOT, ...MIGRATIONS, ...migration));
+    const db = yield* Effect.promise(() => miniflare.getD1Database(name, worker));
+    yield* pipe(statementsOf(sql), Effect.forEach(ran(db), { concurrency: 1, discard: true }));
+  });
+
 /** @hime5 plover-todo.vitest-setup.plover-todo */
 const environment = {
   appRoot: ROOT,
   built,
   appWorker,
   running,
+  migrated,
   withMiniflare,
   withTracedMiniflare,
   withBrowser: launchedBrowser,

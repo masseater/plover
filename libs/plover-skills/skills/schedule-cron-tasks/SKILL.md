@@ -42,7 +42,7 @@ Cloudflare reads every expression in UTC. `0 18 * * *` is 03:00 the next day in 
 ## Rules
 
 - A failing handler does not crash the Worker. The event source catches it, so log or report the failure inside the handler.
-- Make the task safe to run twice. A fire can be delivered again.
+- Make the task safe to run twice. A fire can be delivered again. Where a second write to D1 would do harm, write through `atomicallyOnce(drizzle)(mark, writes)` of `@r_masseater/plover/d1` with `controller.scheduledTime` in the mark.
 - The finest granularity is one minute.
 - For a long or crash-safe job, start a workflow from the cron instead of doing the work in the handler.
 

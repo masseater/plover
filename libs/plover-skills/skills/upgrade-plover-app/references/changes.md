@@ -6,6 +6,106 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## Nothing runs twice, and people are kept apart by id
+
+plover now marks what it ran in D1. A command, a webhook and an outbox message run or arrive once even when the repeat reaches another isolate or comes from another network. `website()` creates the database for the marks by itself, so the next deploy adds `<id>State` to the stack.
+
+A person's rows, audit entries and marks now go by the id that plover's login gave them, not by their address.
+
+### Generate a migration
+
+An app that uses `d1Outbox` or `atomicallyOnce` exports the new table and runs `drizzle-kit generate`, which also adds three columns to `plover_outbox`.
+
+```ts no-check
+export const { ploverOnce, ploverOutbox } = ploverTables();
+```
+
+Find it with `grep -rn "ploverTables()"`.
+
+### `scopedD1Layer` takes `login`, and `subject` is an id
+
+Old form:
+
+```ts no-check
+scopedD1Layer(NotesDb, { binding: env.DB, config: {}, lifecycle });
+```
+
+New form:
+
+```ts no-check
+scopedD1Layer(NotesDb, {
+  binding: env.DB,
+  config: {},
+  lifecycle,
+  login: Option.some(env.PLOVER_LOGIN_DB),
+});
+```
+
+1. Pass the login database, or `Option.none()` in an app without plover's login.
+2. Set `purgeAfterDays` to 1 or more. The Worker does not start with 0.
+3. Rows of someone who signed in with plover's login were stored under `owner`, and rows written behind an older `signedInAccess()` under their address. Move them to the `id` of that person in the `user` table of the login database with one `UPDATE` for each table. Rows written through Cloudflare Access stay under `owner`.
+4. Old audit entries still hold addresses, because the table is append-only. Nothing needs to change unless someone asks to be erased.
+
+Find it with `grep -rnE "scopedD1Layer\(|purgeAfterDays"`.
+
+### The queue receives `{ id, message }`
+
+Old form:
+
+```ts no-check
+const job = yield * Schema.decodeUnknownEffect(Job)(queued.body);
+yield * drizzle.db.insert(notes).values(job);
+```
+
+New form:
+
+```ts no-check
+const { id, message } = yield * Schema.decodeUnknownEffect(outboxMessage(Job))(queued.body);
+yield * atomicallyOnce(drizzle)(id, [drizzle.db.insert(notes).values(message)]);
+```
+
+`put` can now fail with `OutboxMessageTooLarge`. Deploy the consumer first and let it accept both forms until the old messages are gone.
+
+Find it with `grep -rn "d1Outbox("`.
+
+### `verifiedWebhook` handles the whole route
+
+Old form:
+
+```ts no-check
+const body = yield * verifiedWebhook({ secret });
+yield * record(body);
+return HttpServerResponse.empty({ status: 204 });
+```
+
+New form:
+
+```ts no-check
+return yield * verifiedWebhook({ secret })(({ id, body }) => record(id, body));
+```
+
+It answers the sender itself, so remove the code that catches `WebhookRefused`.
+
+Find it with `grep -rn "verifiedWebhook("`.
+
+### A command ends within 30 seconds
+
+A `commandService` with `limits.timeout` over 30 seconds throws when its module loads. Start a workflow or send a queue message in the command, and let a query show how far it is. A repeat of a command that timed out now gets the real answer instead of another 504, and the answer no longer carries `idempotent-replayed`.
+
+Find it with `grep -rnE "timeout: \"[0-9]+ minutes?\"|idempotent-replayed"`.
+
+### The principal and the audit entry
+
+`Person` of `accessPolicy` has a `user` field next to `email`. The `actor` of an audit entry is `user:<id>`, `owner user:<id>` or `owner`, and `outcome` can also be `refused`.
+
+Find readers with `grep -rnE "plover_audit_log|AuditSink|_tag: \"Person\""`.
+
+### An agent on the screen
+
+`screen_search` no longer opens tabs, menus or dialogs. A step whose value stays as it was ends as `unchanged` instead of `refused`. `agentMarks` on the item of a menu or a list now counts for that item.
+
+Find readers with `grep -rnE "\"refused\"|screen_search"`.
+
 ## The outbox gives a list of inserts
 
 `put` of `d1Outbox` returns the inserts as a list, because D1 takes 100 values in one statement and an outbox of more than 50 messages needs several.

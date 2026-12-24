@@ -58,7 +58,7 @@ html.main.children(MagicLinkLogin(html), LoginButton(html, { props: { action: "p
 
 On an `https` origin the session lives in `__Host-plover.*` cookies, which are `Secure`, `HttpOnly`, `SameSite=Lax` and bound to the host, and signing out answers with `Clear-Site-Data: "cache", "cookies", "storage"`.
 
-A person first signs in with an email link, then adds a passkey on a page that shows `LoginButton` with `"add-passkey"`. Only addresses in `PLOVER_LOGIN_EMAILS` receive a link or pass the guard.
+A person first signs in with an email link, then adds a passkey on a page that shows `LoginButton` with `"add-passkey"`. Only addresses in `PLOVER_LOGIN_EMAILS` receive a link or pass the guard. Every allowed person passes `ownerAccess()`, and each has an id of their own, which the audit log records and `scopedD1Layer` keeps their rows under. Someone whose address leaves the list is signed out everywhere at the next request, `signedInAccess()` included.
 
 Bind the login in the stack with `loginBindings`. It takes a D1 database migrated with `loginMigrations()`, the sender address and the allowed addresses as a redacted, comma-separated list, and adds a generated secret and the `send_email` binding of Cloudflare Email Service. The sender's domain must be onboarded to Email Service, and sending to any address needs Workers Paid.
 

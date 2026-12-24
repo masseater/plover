@@ -1,13 +1,16 @@
 import { AccessDenied } from "@r_masseater/plover-model/access.ts";
-import type { AuditEntry } from "@r_masseater/plover-model/compliance/index.ts";
 import { eq, lte } from "drizzle-orm";
 import type { AnyRelations, EmptyRelations } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
-import { Array as Arr, Clock, Duration, Effect, Exit, Schema } from "effect";
+import type { Option } from "effect";
+import { Array as Arr, Clock, Duration, Effect, Exit } from "effect";
 import { Hex } from "effect/encoding";
 
+import type { D1 } from "#/worker-env.ts";
+
 import type { D1Drizzle } from "./connection.ts";
-import { ploverAuditLog, ploverDeletionReceipts, ploverErasures } from "./plover.table.ts";
+import { loginErased } from "./login-erased.ts";
+import { ploverDeletionReceipts, ploverErasures } from "./plover.table.ts";
 import { AuthorizedSubject } from "./subject.ts";
 import type { Authorized, Within } from "./subject.ts";
 
@@ -21,6 +24,28 @@ export interface UserDataLifecycle<Relations extends AnyRelations = EmptyRelatio
   readonly eraseData: (scope: Within<Relations>) => Effect.Effect<void, EffectDrizzleQueryError>;
   readonly purgeAfterDays: number;
 }
+
+/** @internal */
+export interface Purging<Relations extends AnyRelations> {
+  readonly drizzle: D1Drizzle<Relations>;
+  readonly lifecycle: UserDataLifecycle<Relations>;
+  readonly login: Option.Option<D1>;
+}
+
+/** @hime5 plover.drizzle-d1.shortest-wait */
+const SHORTEST_WAIT = 1;
+
+/** @internal */
+export const waitingLongEnough = <Relations extends AnyRelations>(
+  lifecycle: UserDataLifecycle<Relations>,
+): UserDataLifecycle<Relations> => {
+  if (lifecycle.purgeAfterDays >= SHORTEST_WAIT) {
+    return lifecycle;
+  }
+  throw new TypeError(
+    `scopedD1Layer got purgeAfterDays: ${lifecycle.purgeAfterDays}. Set it to 1 or more, because a command that was already running when a person asked to be erased could otherwise write their data after the purge.`,
+  );
+};
 
 /** @internal */
 export const erasurePending =
@@ -60,8 +85,7 @@ const digestOf = (subject: string): Effect.Effect<string> =>
 
 const purgedOne =
   <Relations extends AnyRelations>(
-    drizzle: D1Drizzle<Relations>,
-    lifecycle: UserDataLifecycle<Relations>,
+    { drizzle, lifecycle, login }: Purging<Relations>,
     now: number,
   ) =>
   ({
@@ -70,6 +94,7 @@ const purgedOne =
   }: typeof ploverErasures.$inferSelect): Effect.Effect<void, EffectDrizzleQueryError> =>
     Effect.gen(function* purge() {
       yield* lifecycle.eraseData({ ...drizzle, subject: AuthorizedSubject.make(subject) });
+      yield* loginErased(login, subject);
       const subjectDigest = yield* digestOf(subject);
       yield* drizzle.atomically([
         drizzle.db
@@ -81,33 +106,20 @@ const purgedOne =
 
 /** @internal */
 export const purgedDue = <Relations extends AnyRelations>(
-  drizzle: D1Drizzle<Relations>,
-  lifecycle: UserDataLifecycle<Relations>,
+  purging: Purging<Relations>,
 ): Effect.Effect<number, EffectDrizzleQueryError> =>
   Effect.gen(function* due() {
+    const { drizzle, lifecycle } = purging;
     const now = yield* Clock.currentTimeMillis;
     const cutoff = now - Duration.toMillis(Duration.days(lifecycle.purgeAfterDays));
     const rows = yield* drizzle.db
       .select()
       .from(ploverErasures)
       .where(lte(ploverErasures.requestedAt, cutoff));
-    const purge = purgedOne(drizzle, lifecycle, now);
+    const purge = purgedOne(purging, now);
     const outcomes = yield* Effect.forEach(rows, (row) => Effect.exit(purge(row)), {
       concurrency: 1,
     });
     yield* Exit.asVoidAll(outcomes);
     return rows.length;
   });
-
-/** @hime5 plover.drizzle-d1.args-text */
-const ArgsText = Schema.Unknown.pipe(Schema.fromJsonString);
-
-/** @internal */
-export const d1AuditSink =
-  (drizzle: D1Drizzle<AnyRelations>) =>
-  (entry: AuditEntry): Effect.Effect<void> =>
-    Schema.encodeEffect(ArgsText)(entry.args).pipe(
-      Effect.flatMap((args) => drizzle.db.insert(ploverAuditLog).values({ ...entry, args })),
-      Effect.asVoid,
-      Effect.orDie,
-    );

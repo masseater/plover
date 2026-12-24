@@ -132,6 +132,7 @@ const Choice = Schema.Struct({ value: Schema.String });
 
 /** @hime5 dorvelin-gallery.view */
 const View = Schema.Struct({
+  options: pipe(Schema.Array(Choice), Schema.optional),
   ref: Schema.String,
   kind: Schema.String,
   name: Schema.String,
@@ -143,6 +144,7 @@ const View = Schema.Struct({
 const Listed = Schema.Struct({
   parts: Schema.Array(View),
   options: pipe(Schema.Array(Choice), Schema.optional),
+  reason: Schema.optional(Schema.String),
 });
 
 /** @hime5 dorvelin-gallery.decode-acted */
@@ -260,12 +262,88 @@ const waitsForPerson = Effect.gen(function* waitsForPerson() {
   ]);
 });
 
+/** @hime5 dorvelin-gallery.agent.menus */
+const MENUS = ["markedMenu", "markedMenuWhileOpen"] as const;
+
+/** @hime5 dorvelin-gallery.agent.asks-for-items */
+const asksForItems = Effect.forEach(
+  MENUS,
+  (scene) =>
+    Effect.gen(function* asksForItem() {
+      const page = yield* staged(scene);
+      const free = yield* acted(page, [{ part: "File", action: "pick", value: "Copy" }]);
+      const declined = yield* acted(page, [{ part: "File", action: "pick", value: "Remove" }]);
+      const kept = yield* Effect.promise(() => page.locator("output").textContent());
+      const closed = yield* acted(page, [{ part: "File", expect: false }]);
+      yield* told(page, "answers", [true]);
+      const confirmed = yield* acted(page, [{ part: "File", action: "pick", value: "Remove" }]);
+      const picked = yield* Effect.promise(() => page.locator("output").textContent());
+
+      expect([free.ok, declined.steps, kept, closed.ok, confirmed.ok, picked]).toMatchObject([
+        true,
+        [{ outcome: "needs-person", reason: "This deletes the file" }],
+        "copy",
+        true,
+        true,
+        "remove",
+      ]);
+    }),
+  { concurrency: 1, discard: true },
+);
+
+/** @hime5 dorvelin-gallery.agent.hides-items */
+const hidesItems = Effect.forEach(
+  MENUS,
+  (scene) =>
+    Effect.gen(function* hidesItem() {
+      const page = yield* staged(scene);
+      const guessed = yield* acted(page, [{ part: "File", action: "pick", value: "audit" }]);
+      const { parts } = yield* listed(page);
+      const named = pipe(
+        parts,
+        Arr.flatMap(({ options: shown = [] }) => shown),
+        Arr.map(({ value }) => value),
+      );
+      yield* acted(page, [{ part: "File", action: "set", value: true }]);
+      const { options } = yield* searched(page, { part: "File" });
+
+      expect([guessed.steps, options]).toMatchObject([
+        [{ outcome: "invalid", reason: "no option audit" }],
+        [{ value: "copy" }, { value: "remove" }],
+      ]);
+      expect(named).not.toContain("audit");
+    }),
+  { concurrency: 1, discard: true },
+);
+
+/** @hime5 dorvelin-gallery.agent.keeps-hidden-choices */
+const keepsHiddenChoices = Effect.gen(function* keepsHiddenChoices() {
+  const page = yield* staged("markedList");
+  const { parts } = yield* listed(page);
+  const { steps } = yield* acted(page, [{ part: "Steps", value: ["copy"] }]);
+
+  expect([parts, steps]).toMatchObject([[{ value: ["[redacted]"] }], [{ outcome: "denied" }]]);
+});
+
+/** @hime5 dorvelin-gallery.agent.searches-without-opening */
+const searchesWithoutOpening = Effect.gen(function* searchesWithoutOpening() {
+  const page = yield* staged("enclosed");
+  const { parts, reason } = yield* searched(page, { part: "Settings > Wi-Fi" });
+  const still = yield* acted(page, [{ part: "Pages", expect: "general" }]);
+
+  expect([parts, reason, still.ok]).toStrictEqual([
+    [],
+    expect.stringContaining("open it with screen_act"),
+    true,
+  ]);
+});
+
 /** @hime5 dorvelin-gallery.agent.reports-refusal */
 const reportsRefusal = Effect.gen(function* reportsRefusal() {
   const page = yield* staged("marked");
   const { ok, steps } = yield* acted(page, [{ part: "Star", value: true }, { part: "Remove all" }]);
 
-  expect([ok, steps]).toMatchObject([false, [{ outcome: "refused" }]]);
+  expect([ok, steps]).toMatchObject([false, [{ outcome: "unchanged" }]]);
 });
 
 /** @hime5 dorvelin-gallery.agent.obeys-permission */
@@ -370,7 +448,11 @@ const LAWS = {
   "leaves out hidden parts": hidesMarked,
   "never reads a secret back": keepsSecrets,
   "waits for a person where the app asks for one": waitsForPerson,
-  "reports what the app refused and stops": reportsRefusal,
+  "asks a person before an item marked for it, in an open or a closed menu": asksForItems,
+  "neither lists nor picks a hidden item": hidesItems,
+  "does not drop a hidden choice": keepsHiddenChoices,
+  "searches the screen without opening anything": searchesWithoutOpening,
+  "says that a value did not change and stops": reportsRefusal,
   "obeys the permissions of the app": obeysPermission,
   "opens tabs and dialogs to reach a part by name": opensDoors,
   "checks values between steps": checksMidway,

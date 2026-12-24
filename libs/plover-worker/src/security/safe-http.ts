@@ -9,11 +9,12 @@ import {
   Number as Num,
   Option,
   Schema,
-  String as Str,
   pipe,
 } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientError } from "effect/http";
 import type { HttpClientRequest, HttpClientResponse } from "effect/http";
+
+import { isPrivateHost, rootless } from "./private-host.ts";
 
 /**
  * @hime5 plover.safe-http.safe-http-options
@@ -42,44 +43,10 @@ export class UnsafeDestination extends taggedError<
   { identifier: "UnsafeDestination" },
 ) {}
 
-/** @hime5 plover.safe-http.blocked-names */
-const BLOCKED_NAMES: ReadonlySet<string> = new Set([
-  "localhost",
-  "metadata.google.internal",
-  "metadata",
-  "instance-data",
-]);
-
-/** @hime5 plover.safe-http.blocked-suffixes */
-const BLOCKED_SUFFIXES = [".localhost", ".internal", ".local"];
-
-/** @hime5 plover.safe-http.private-v4 */
-const PRIVATE_V4 =
-  /^(?:0|10|127)\.|^169\.254\.|^172\.(?:1[6-9]|2\d|3[01])\.|^192\.168\.|^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|^(?:22[4-9]|2[3-5]\d)\./u;
-
-/** @hime5 plover.safe-http.private-v6 */
-const PRIVATE_V6 = /^\[(?:::1?|f[cd]|fe[89ab]|::ffff:)/iu;
-
 /** @hime5 plover.safe-http.https */
 const HTTPS = "https:";
 
-const rootless = (hostname: string): string => Str.replace(/\.+$/u, "")(Str.toLowerCase(hostname));
-
 const hostOf = ({ hostname }: URL): string => rootless(hostname);
-
-/** @internal */
-export const isPrivateHost = (hostname: string): boolean => {
-  const name = rootless(hostname);
-  return (
-    BLOCKED_NAMES.has(name) ||
-    pipe(
-      BLOCKED_SUFFIXES,
-      Arr.some((suffix) => Str.endsWith(suffix)(name)),
-    ) ||
-    PRIVATE_V4.test(name) ||
-    PRIVATE_V6.test(name)
-  );
-};
 
 type Reason = UnsafeDestination["reason"];
 
@@ -142,9 +109,16 @@ const breakerOf = (host: string): Breaker =>
     Option.getOrElse(() => CLOSED),
   );
 
-const isOpen = (host: string, now: number): boolean => {
+const refusedWhileOpen = (host: string, now: number): boolean => {
   const { failures, openedAt } = breakerOf(host);
-  return failures >= TRIP_AFTER && now - openedAt < COOLDOWN;
+  if (failures < TRIP_AFTER) {
+    return false;
+  }
+  if (now - openedAt < COOLDOWN) {
+    return true;
+  }
+  MutableHashMap.set(breakers, host, { failures, openedAt: now });
+  return false;
 };
 
 const recorded =
@@ -165,7 +139,9 @@ const recorded =
 
 const breakerReason = (url: URL): Effect.Effect<Option.Option<Reason>> =>
   Clock.currentTimeMillis.pipe(
-    Effect.map((now) => Option.liftPredicate("open" as const, () => isOpen(hostOf(url), now))),
+    Effect.map((now) =>
+      Option.liftPredicate("open" as const, () => refusedWhileOpen(hostOf(url), now)),
+    ),
   );
 
 const declaredBytes = (response: HttpClientResponse.HttpClientResponse): Option.Option<number> =>

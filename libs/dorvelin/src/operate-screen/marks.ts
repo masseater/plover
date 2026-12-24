@@ -53,7 +53,8 @@ export const confirmOf = (element: Element): Option.Option<string> =>
     Option.flatMap((marked) => Option.fromNullOr(marked.getAttribute(CONFIRM))),
   );
 
-const isMarkedSecret = (element: Element): boolean =>
+/** @internal */
+export const isMarkedSecret = (element: Element): boolean =>
   Option.isSome(Option.fromNullOr(element.closest(`[${SECRET}]`)));
 
 /** @internal */

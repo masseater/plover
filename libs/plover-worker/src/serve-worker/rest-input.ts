@@ -9,8 +9,8 @@ import { BadArgs, decoded } from "./endpoint.ts";
 import type { Endpoint, Input } from "./endpoint.ts";
 
 export { inputRefused } from "./body-limit.ts";
-export { idempotent } from "./idempotency.ts";
 export { sameOriginOnly } from "./same-origin.ts";
+export { sentWith } from "./sent-command.ts";
 
 /** @hime5 plover.rest-input.no-args */
 const NO_ARGS = "{}";
