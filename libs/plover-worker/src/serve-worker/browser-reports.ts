@@ -1,3 +1,4 @@
+import { unsampled } from "@r_masseater/plover-model/unsampled.ts";
 import type { Layer } from "effect";
 import { Effect, Schema } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -15,10 +16,15 @@ const Report = Schema.Struct({
   body: Schema.optional(Schema.Unknown),
 });
 
-const decodeReports = Schema.decodeUnknownEffect(Schema.Array(Report));
+/** @hime5 plover.browser-reports.max-reports */
+const MAX_REPORTS = 256;
+
+const decodeReports = Schema.decodeUnknownEffect(
+  Schema.ArrayEnsure(Report).check(Schema.isMaxLength(MAX_REPORTS)),
+);
 
 const logged = ({ type, url, body }: typeof Report.Type): Effect.Effect<void> =>
-  Effect.logWarning("browser.report").pipe(Effect.annotateLogs({ type, url, body }));
+  Effect.logWarning("browser.report").pipe(Effect.annotateLogs({ type, url, body }), unsampled);
 
 /** @hime5 plover.browser-reports.receive */
 const receive: Effect.Effect<

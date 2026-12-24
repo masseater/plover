@@ -1,7 +1,8 @@
+import { UnsampledLoggers } from "@r_masseater/plover-model/unsampled.ts";
 import { writeRequestMetric } from "@r_masseater/workers-otel/analytics-engine";
 import { verifyMarkerIn, withTailSampling } from "@r_masseater/workers-otel/workers-tracing/effect";
 import type { formatWideEvent } from "@r_masseater/workers-otel/workers-tracing/effect";
-import { Clock, Effect, Exit, Option, Predicate, Schema } from "effect";
+import { Clock, Effect, Exit, Option, Predicate, References, Schema } from "effect";
 import type { Scope } from "effect";
 import { HttpServerRequest } from "effect/http";
 import type { HttpServerError, HttpServerResponse } from "effect/http";
@@ -139,10 +140,12 @@ export const sampledFetch = (
     );
     const dataset = resolveDataset(options);
     const startedAt = yield* Clock.currentTimeMillis;
+    const loggers = yield* References.CurrentLoggers;
     return yield* inner.pipe(
       Effect.onExit((exit) =>
         recordRequestMetric({ route, botCategory, startedAt, dataset }, exit),
       ),
+      Effect.provideService(UnsampledLoggers, Option.some(loggers)),
       withTailSampling({
         service,
         route,

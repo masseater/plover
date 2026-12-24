@@ -293,6 +293,9 @@ const workerAnswers = (
 /** @hime5 plover-todo.todos.test.not-found */
 const NOT_FOUND = 404;
 
+/** @hime5 plover-todo.todos.test.no-content */
+const NO_CONTENT = 204;
+
 /** @hime5 plover-todo.todos.test.page-policy */
 const PAGE_POLICY = `${
   serverPageHeaders({
@@ -313,7 +316,7 @@ const TRACE_CONTEXT = "http.request.header.traceparent";
 /** @hime5 plover-todo.todos.test.wait-error */
 type WaitError = Effect.Error<ReturnType<typeof waitForSpans>> | Cause.NoSuchElementError;
 
-const fromBrowser = (
+const workerLog = (
   message: string,
   where: (annotations: Annotations) => boolean,
 ): Effect.Effect<Annotations, WaitError> =>
@@ -334,19 +337,19 @@ const browserSpan = (
   name: string,
   where: (annotations: Annotations) => boolean,
 ): Effect.Effect<Annotations, WaitError> =>
-  fromBrowser("otlp.span", (annotations) => annotations["spanName"] === name && where(annotations));
+  workerLog("otlp.span", (annotations) => annotations["spanName"] === name && where(annotations));
 
 const browserEvent = (
   name: string,
   where: (annotations: Annotations) => boolean,
 ): Effect.Effect<Annotations, WaitError> =>
-  fromBrowser("otlp.log", (annotations) => annotations["eventName"] === name && where(annotations));
+  workerLog("otlp.log", (annotations) => annotations["eventName"] === name && where(annotations));
 
 const metric = (
   name: string,
   where: (annotations: Annotations) => boolean,
 ): Effect.Effect<Annotations, WaitError> =>
-  fromBrowser(
+  workerLog(
     "otlp.metric",
     (annotations) => annotations["metricName"] === name && where(annotations),
   );
@@ -576,63 +579,18 @@ test("each request sends only the metric updates it made itself", () =>
     expect(values).toStrictEqual(Arr.replicate(ONE_ADDED, ADDS));
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
 
-/** @hime5 plover-todo.todos.test.request-log */
-const RequestLog = Schema.Struct({
-  message: Schema.String,
-  annotations: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
-});
-
-const decodeRequestLogs = Schema.decodeUnknownOption(Schema.Array(RequestLog));
-
-const auditOf = (annotations: Annotations): Option.Option<Annotations> =>
-  pipe(
-    decodeRequestLogs(annotations["logs"]),
-    Option.flatMap(Arr.findFirst((log) => pipe(log.message, Str.includes("plover.audit")))),
-    Option.flatMap(({ annotations: found }) => Option.fromUndefinedOr(found)),
-  );
-
-const heldNoticeOf = (annotations: Annotations): Option.Option<Annotations> =>
-  pipe(
-    decodeRequestLogs(annotations["logs"]),
-    Option.flatMap(Arr.findFirst((log) => pipe(log.message, Str.includes("plover.notice.held")))),
-    Option.flatMap(({ annotations: found }) => Option.fromUndefinedOr(found)),
-  );
-
 /** @hime5 plover-todo.todos.test.audited */
-const audited = waitForLogs({
-  where: ({ body }) =>
-    pipe(
-      decodeLine(body),
-      Option.exists(
-        (line) => line.message === "wide_event" && Option.isSome(auditOf(line.annotations)),
-      ),
-    ),
-  timeout: BROWSER_EXPORT,
-}).pipe(
-  Effect.map(Arr.flatMap(({ body }) => Option.toArray(decodeLine(body)))),
-  Effect.flatMap((lines) => Effect.fromOption(Arr.head(lines))),
-  Effect.flatMap(({ annotations }) =>
-    Effect.fromOption(
-      Option.all({ entry: auditOf(annotations), notice: heldNoticeOf(annotations) }),
-    ),
-  ),
-  Effect.map(({ entry, notice }) => ({
+const audited = Effect.gen(function* auditTrailOf() {
+  const entry = yield* workerLog("plover.audit", () => true);
+  const notice = yield* workerLog("plover.notice.held", () => true);
+  return {
     command: entry["command"],
     outcome: entry["outcome"],
     args: entry["args"],
     traced: Predicate.isString(entry["traceId"]),
     notice,
-  })),
-);
-
-const verifiedAdd = (miniflare: Miniflare, url: URL): Effect.Effect<void> =>
-  Effect.promise(() =>
-    miniflare.dispatchFetch(new URL("/_api/AddTodo", url), {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-trace-verify": "true" },
-      body: '{"title":"audited"}',
-    }),
-  ).pipe(Effect.flatMap(textOf), Effect.asVoid);
+  };
+});
 
 test("plover writes an audit log entry for each command without app code and holds notices outside production", () =>
   Effect.gen(function* auditTrail() {
@@ -640,16 +598,63 @@ test("plover writes an audit log entry for each command without app code and hol
     const miniflare = yield* withTracedMiniflare;
     const url = yield* Effect.promise(() => miniflare.ready);
     yield* clearTelemetry;
-    yield* verifiedAdd(miniflare, url);
+    yield* addedOverRest(miniflare, url);
     const entry = yield* audited;
 
     expect(entry).toStrictEqual({
       command: "AddTodo",
       outcome: "succeeded",
-      args: { title: "audited" },
+      args: { title: "over rest" },
       traced: true,
       notice: { kind: "transactional", subject: "Todo added" },
     });
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
+/** @hime5 plover-todo.todos.test.blocked */
+const BLOCKED = "csp-violation";
+
+const reported = (miniflare: Miniflare, url: URL, body: string): Effect.Effect<number> =>
+  Effect.promise(() =>
+    miniflare.dispatchFetch(new URL("/_reports", url), {
+      method: "POST",
+      headers: { "content-type": "application/reports+json" },
+      body,
+    }),
+  ).pipe(Effect.map(({ status }) => status));
+
+const violationOf = (directive: string): Effect.Effect<Annotations, WaitError> =>
+  workerLog("browser.report", ({ type, body }) =>
+    pipe(
+      decodeAttributes(body),
+      Option.exists((found) => type === BLOCKED && found["effectiveDirective"] === directive),
+    ),
+  );
+
+test("every report of a browser is logged, both the list that Chrome sends and the single report that Safari sends", () =>
+  Effect.gen(function* reportsKept() {
+    yield* built;
+    const miniflare = yield* withTracedMiniflare;
+    const url = yield* Effect.promise(() => miniflare.ready);
+    yield* clearTelemetry;
+    const listed = yield* reported(
+      miniflare,
+      url,
+      `[{"type":"${BLOCKED}","url":"${url.href}","body":{"effectiveDirective":"img-src"}}]`,
+    );
+    const alone = yield* reported(
+      miniflare,
+      url,
+      `{"type":"${BLOCKED}","url":"${url.href}","body":{"effectiveDirective":"font-src"}}`,
+    );
+    const logged = yield* Effect.all([violationOf("img-src"), violationOf("font-src")], {
+      concurrency: 1,
+    });
+
+    expect([listed, alone]).toStrictEqual([NO_CONTENT, NO_CONTENT]);
+    expect(logged).toMatchObject([
+      { url: url.href, body: { effectiveDirective: "img-src" } },
+      { url: url.href, body: { effectiveDirective: "font-src" } },
+    ]);
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
 
 test("plover traces its own build: the prerender of each page and the size of each output file", () =>

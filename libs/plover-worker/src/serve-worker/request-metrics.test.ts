@@ -1,6 +1,7 @@
+import { unsampled } from "@r_masseater/plover-model/unsampled.ts";
 import type { toAnalyticsDataPoint } from "@r_masseater/workers-otel/analytics-engine";
 import type { formatWideEvent } from "@r_masseater/workers-otel/workers-tracing/effect";
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, Logger, Option, References, pipe } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { expect, test } from "vite-plus/test";
 
@@ -157,4 +158,28 @@ test("force-flushes wide_event with child spans on x-trace-verify header or 500 
       route: "/fail",
       statusCode: HTTP_INTERNAL_ERROR,
     });
+  }).pipe(Effect.runPromise));
+
+test("a log written as unsampled is kept when the other logs of its request are dropped", () =>
+  Effect.gen(function* keepsUnsampled() {
+    const kept: unknown[] = [];
+    const recorded = Logger.make(({ message }) => {
+      kept.push(message);
+    });
+    const request = new Request("https://masseater.dev/_reports", { method: "POST" });
+    const always = unsampled(Effect.logInfo("kept"));
+    const response = Effect.logInfo("dropped").pipe(
+      Effect.andThen(always),
+      Effect.as(HttpServerResponse.text("ok", { status: HTTP_OK })),
+    );
+    yield* sampledFetch(response, { sampleRoll: () => UNSAMPLED_ROLL }).pipe(
+      Effect.provideService(
+        HttpServerRequest.HttpServerRequest,
+        HttpServerRequest.fromWeb(request),
+      ),
+      Effect.provideService(References.CurrentLoggers, new Set([recorded])),
+      Effect.scoped,
+    );
+
+    expect(kept).toStrictEqual([["kept"]]);
   }).pipe(Effect.runPromise));

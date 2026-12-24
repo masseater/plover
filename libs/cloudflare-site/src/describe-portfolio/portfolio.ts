@@ -32,14 +32,10 @@ const PORTFOLIO = {
     "ai-produced": "AI Produced",
   },
   externalSections: EXTERNAL_SECTIONS,
-  traces: { path: "/otlp/v1/traces", service: "masseater-dev-web" },
 } as const;
 
 /** @stability experimental */
 export const portfolio = (): typeof PORTFOLIO => PORTFOLIO;
-
-/** @stability experimental */
-export const tracesUrl = (page: string): string => new URL(PORTFOLIO.traces.path, page).href;
 
 /** @stability experimental */
 export const sectionUrl = (category: string): string =>

@@ -37,6 +37,7 @@ export const appConfig = (config: UserConfig): UserConfig => {
   return {
     appType: "custom",
     define: { [RUNTIME_FLAG]: "true" },
+    build: { assetsInlineLimit: 0 },
     builder: {},
     environments: {
       [CLIENT]: {

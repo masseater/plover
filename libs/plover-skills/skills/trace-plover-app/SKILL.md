@@ -20,6 +20,7 @@ On the Worker:
 - A span for each request, with `http.route` and the response status.
 - A span for each query and command call, named by its key, under the request span of `<base>_api/<key>`.
 - A span for each query and command run, as a child of the page request or of the call.
+- A `plover.audit` log for each command and a `plover.notice.held` log for each notice that `Notifier` holds back.
 - Every Effect `Metric` the app updates in server code, such as `Metric.counter("todo.added")` in a command. plover exports them after each response as delta values, so the app adds no exporter and no wrapper around `Metric`.
 
 In the browser:
@@ -31,7 +32,7 @@ In the browser:
 - The Effect UI span of each query and command run. The HTTP call that a command makes is a child of that span, in the same trace.
 - plover's own metrics: `plover.command` by `plover.outcome`, `plover.command.duration`, `plover.command.rollback` for optimistic commands that failed, `plover.request.retry`, `plover.list.wait` for infinite lists, and `plover.navigation` by whether link intent prefetched the page (`plover.prefetch`). A `Metric` the app updates in a component goes the same way.
 - Each change of visibility as `browser.page.visibility`, a page restored from the back/forward cache as `browser.page.restored`, and leaving the page as `browser.page.hide` with how long it was visible (`browser.page.visible_duration`) and whether it went into the cache (`browser.page.persisted`).
-- Deprecation, intervention and crash reports from the Reporting API, and network errors through NEL. The `Reporting-Endpoints`, `Report-To` and `NEL` headers of `@r_masseater/workers-otel/security-headers` send them to `/_reports`.
+- Content Security Policy violations, deprecation, intervention and crash reports from the Reporting API, and network errors through NEL. The `Reporting-Endpoints`, `Report-To` and `NEL` headers of `@r_masseater/workers-otel/security-headers` send them to `/_reports`, and the Worker logs each one as `browser.report` with its `type`, `url` and `body`.
 
 Every span and log of the browser carries the app's `service.name`, which is the `name` in the app's `package.json`, and the device and network it ran on: `browser.connection.*` (effective type, RTT, downlink, save-data), `browser.device_memory`, `browser.hardware_concurrency`, `browser.screen.*` and `browser.viewport.*`. A browser that does not expose a value leaves its attribute out.
 
@@ -60,6 +61,8 @@ export default Stack(
   app,
 );
 ```
+
+The other logs of a request go into its one `wide_event`, which the Worker writes for every request that failed, answered 400 or more, or took a second or longer, and for 1% of the rest. So an `Effect.logInfo` in server code is missing for most requests, while every `plover.audit`, `plover.notice.held` and `browser.report` is written on its own.
 
 After a deploy, check that spans really arrive. The sink check of `@r_masseater/workers-otel/workers-tracing` does this. Traces are kept only on the Workers Paid plan.
 
@@ -101,6 +104,7 @@ The end-to-end test of the sample app is the guard. It builds the sample app, ru
 - The browser's spans and logs carry the device attributes, and closing the page records `browser.page.hide` with the visible time.
 - The build records `plover.build`, a `plover.prerender` span and a `plover.build.file` span with their sizes.
 - The Worker's `traceparent` header holds the browser command's trace ID.
+- A command's `plover.audit` and `plover.notice.held`, and the `browser.report` of both the list that Chrome sends and the single report that Safari sends, arrive from requests without the `x-trace-verify` header.
 - A metric the app updates in a command (`todo.added`) and plover's `plover.command` with `plover.outcome` `success` both arrive as `otlp.metric` lines.
 
 A second test, `failures.test.ts` of the sample app, builds the app with and without a base, makes every kind of failure in Chrome, Firefox and WebKit, and asserts that the logs the Worker receives group into one issue per kind at the line that threw.
