@@ -29,7 +29,7 @@ jobs:
         with:
           persist-credentials: false
       - id: setup
-        uses: masseater/ecosystems/.github/shared-actions/setup@a1ff7634b2cb881f063a27d764b03c981986b2c2
+        uses: masseater/ecosystems/.github/shared-actions/setup@0a3fff60eaf83b44e905aa10fe452ed1a88aadf4
         with:
           cache: "true"
           toolchain: tools
@@ -42,7 +42,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-webkit-firefox
       - working-directory: ${{ steps.setup.outputs.root }}/apps/plover-todo
         run: vp exec playwright-core install --with-deps webkit firefox
-      - uses: masseater/ecosystems/.github/shared-actions/verify@a1ff7634b2cb881f063a27d764b03c981986b2c2
+      - uses: masseater/ecosystems/.github/shared-actions/verify@0a3fff60eaf83b44e905aa10fe452ed1a88aadf4
         timeout-minutes: 30
         with:
           full-history: "true"
@@ -51,7 +51,7 @@ jobs:
           shard: "0"
           shards: "1"
       - if: always()
-        uses: masseater/ecosystems/.github/shared-actions/telemetry-files@a1ff7634b2cb881f063a27d764b03c981986b2c2
+        uses: masseater/ecosystems/.github/shared-actions/telemetry-files@0a3fff60eaf83b44e905aa10fe452ed1a88aadf4
         with:
           suffix: ""
 
@@ -69,10 +69,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: masseater/ecosystems/.github/shared-actions/credentials@a1ff7634b2cb881f063a27d764b03c981986b2c2
+      - uses: masseater/ecosystems/.github/shared-actions/credentials@0a3fff60eaf83b44e905aa10fe452ed1a88aadf4
         with:
           only: ""
-      - uses: masseater/ecosystems/.github/shared-actions/setup@a1ff7634b2cb881f063a27d764b03c981986b2c2
+      - uses: masseater/ecosystems/.github/shared-actions/setup@0a3fff60eaf83b44e905aa10fe452ed1a88aadf4
         with:
           cache: "true"
           toolchain: none
@@ -96,4 +96,4 @@ jobs:
     permissions:
       actions: read
       contents: read
-    uses: masseater/ecosystems/.github/workflows/finished.yml@a1ff7634b2cb881f063a27d764b03c981986b2c2
+    uses: masseater/ecosystems/.github/workflows/finished.yml@0a3fff60eaf83b44e905aa10fe452ed1a88aadf4
