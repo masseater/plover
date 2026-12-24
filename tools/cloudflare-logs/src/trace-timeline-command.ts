@@ -28,7 +28,7 @@ import {
   traceIdsOf,
   wideEventsOfRay,
 } from "#/trace-timeline/index.ts";
-import type { TimeRange } from "#/window/index.ts";
+import type { Entry, Window } from "#/trace-timeline/index.ts";
 
 /** @hime5 cloudflare-logs.trace-timeline-command.minute */
 const MINUTE = 60_000;
@@ -54,39 +54,50 @@ const readConfig = Effect.all(
   { concurrency: 1 },
 );
 
-const traceIdsOfStart = Effect.fn(function* traceIdsOfStart(
-  accountId: string,
-  range: TimeRange,
-  traceId: Option.Option<string>,
-  rayId: Option.Option<string>,
+/** @hime5 cloudflare-logs.trace-timeline-command.start */
+interface Start {
+  readonly window: Window;
+  readonly traceId: Option.Option<string>;
+  readonly rayId: Option.Option<string>;
+}
+
+/** @hime5 cloudflare-logs.trace-timeline-command.printed */
+interface Printed {
+  readonly traceIds: readonly string[];
+  readonly rays: readonly string[];
+  readonly entries: readonly Entry[];
+  readonly to: number;
+}
+
+const rowsOf = Effect.fn(function* rowsOf<Row extends Schema.Top>(
+  window: Window,
+  query: Option.Option<string>,
+  row: Row,
 ) {
+  if (Option.isNone(query)) {
+    return [];
+  }
+  return yield* querySql(window, query.value, row);
+});
+
+const queryOfIds = (
+  ids: readonly string[],
+  query: (ids: readonly string[]) => string,
+): Option.Option<string> =>
+  Option.map(Option.liftPredicate(ids, Arr.isReadonlyArrayNonEmpty), query);
+
+const traceIdsOfStart = Effect.fn(function* traceIdsOfStart({ window, traceId, rayId }: Start) {
   if (Option.isSome(traceId)) {
     return [traceId.value];
   }
   if (Option.isSome(rayId)) {
-    const wide = yield* querySql(accountId, wideEventsOfRay(rayId.value), range, LogRow);
+    const wide = yield* querySql(window, wideEventsOfRay(rayId.value), LogRow);
     return traceIdsOf(wide);
   }
-  return yield* Effect.fail(NoTraceGiven.make({ message: "Set TRACE_ID or RAY_ID." }));
+  return yield* NoTraceGiven.make({ message: "Set TRACE_ID or RAY_ID." });
 });
 
-/** @hime5 cloudflare-logs.trace-timeline-command.trace-timeline */
-const traceTimeline = Effect.gen(function* traceTimeline() {
-  const { accountId, traceId, rayId, minutes } = yield* readConfig;
-  const to = yield* DateTime.now.pipe(Effect.map(DateTime.toEpochMillis));
-  const range = { from: to - minutes * MINUTE, to };
-  const traceIds = yield* traceIdsOfStart(accountId, range, traceId, rayId);
-  const logs = Arr.isReadonlyArrayNonEmpty(traceIds)
-    ? yield* querySql(accountId, logsOfTrace(traceIds), range, LogRow)
-    : [];
-  const rays = Arr.dedupe([...raysOf(logs), ...Option.toArray(rayId)]);
-  const spans = Arr.isReadonlyArrayNonEmpty(rays)
-    ? yield* querySql(accountId, spansOfRays(rays), range, SpanRow)
-    : [];
-  const entries = timelineOf([
-    ...Arr.getSomes(Arr.map(logs, logEntryOf)),
-    ...Arr.getSomes(Arr.map(spans, spanEntryOf)),
-  ]);
+const printTimeline = Effect.fn(function* printTimeline({ traceIds, rays, entries, to }: Printed) {
   yield* Console.log(
     `trace ${Arr.join(traceIds, ",")} rays ${Arr.join(rays, ",")} entries ${String(entries.length)}`,
   );
@@ -95,7 +106,27 @@ const traceTimeline = Effect.gen(function* traceTimeline() {
     Option.match({ onNone: () => to, onSome: ({ startMs }) => startMs }),
   );
   yield* Effect.forEach(entries, (entry) => Console.log(lineOf(origin)(entry)), {
+    concurrency: 1,
     discard: true,
+  });
+});
+
+/** @hime5 cloudflare-logs.trace-timeline-command.trace-timeline */
+const traceTimeline = Effect.gen(function* traceTimeline() {
+  const { accountId, traceId, rayId, minutes } = yield* readConfig;
+  const to = yield* DateTime.now.pipe(Effect.map(DateTime.toEpochMillis));
+  const window = { accountId, range: { from: to - minutes * MINUTE, to } };
+  const traceIds = yield* traceIdsOfStart({ window, traceId, rayId });
+  const logs = yield* rowsOf(window, queryOfIds(traceIds, logsOfTrace), LogRow);
+  const rays = Arr.dedupe([...raysOf(logs), ...Option.toArray(rayId)]);
+  const spans = yield* rowsOf(window, queryOfIds(rays, spansOfRays), SpanRow);
+  const logEntries = pipe(logs, Arr.map(logEntryOf), Arr.getSomes);
+  const spanEntries = pipe(spans, Arr.map(spanEntryOf), Arr.getSomes);
+  yield* printTimeline({
+    traceIds,
+    rays,
+    to,
+    entries: timelineOf([...logEntries, ...spanEntries]),
   });
 });
 

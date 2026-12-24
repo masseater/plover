@@ -2,7 +2,6 @@ import {
   Array as Arr,
   Number as Num,
   Option,
-  Order,
   Predicate,
   Record as Rec,
   Schema,
@@ -100,6 +99,9 @@ const textAt = (
 ): Option.Option<string> =>
   pipe(Rec.get(attributes, key), Option.filter(Predicate.isString), Option.filter(Str.isNonEmpty));
 
+const parsedNumber = (value: unknown): Option.Option<number> =>
+  Option.flatMap(Option.liftPredicate(value, Predicate.isString), Num.parse);
+
 const numberAt = (
   attributes: Readonly<Record<string, unknown>>,
   key: string,
@@ -107,9 +109,7 @@ const numberAt = (
   pipe(
     Rec.get(attributes, key),
     Option.flatMap((value) =>
-      Predicate.isNumber(value)
-        ? Option.some(value)
-        : Option.flatMap(Option.liftPredicate(value, Predicate.isString), Num.parse),
+      Option.orElse(Option.liftPredicate(value, Predicate.isNumber), () => parsedNumber(value)),
     ),
   );
 
@@ -131,15 +131,18 @@ export const msOfSqlTime = (time: string): Option.Option<number> =>
     Option.liftPredicate(Number.isFinite),
   );
 
+const rayOfRow = (row: LogRowType): Option.Option<string> => {
+  if (row.message === WIDE_EVENT) {
+    return Option.liftPredicate(row.rayId, Str.isNonEmpty);
+  }
+  return textAt(row.attributes, BROWSER_RAY);
+};
+
 /** @internal */
 export const raysOf = (rows: readonly LogRowType[]): readonly string[] =>
   pipe(
     rows,
-    Arr.flatMap((row) =>
-      row.message === WIDE_EVENT
-        ? pipe(Option.liftPredicate(row.rayId, Str.isNonEmpty), Option.toArray)
-        : Option.toArray(textAt(row.attributes, BROWSER_RAY)),
-    ),
+    Arr.flatMap((row) => Option.toArray(rayOfRow(row))),
     Arr.dedupe,
   );
 
@@ -211,24 +214,30 @@ export const logEntryOf = (row: LogRowType): Option.Option<Entry> => {
   return Option.none();
 };
 
+const layerOfSpan = (row: SpanRowType): Layer =>
+  Option.match(textAt(row.attributes, SCRIPT_ATTRIBUTE), {
+    onNone: () => "edge",
+    onSome: () => "worker",
+  });
+
 /** @internal */
 export const spanEntryOf = (row: SpanRowType): Option.Option<Entry> =>
   msOfSqlTime(row.startTime).pipe(
     Option.map((startMs) => ({
-      layer: Option.isSome(textAt(row.attributes, SCRIPT_ATTRIBUTE)) ? "worker" : "edge",
-      name: Str.isNonEmpty(row.url) ? `${row.spanName} ${row.url}` : row.spanName,
+      layer: layerOfSpan(row),
+      name: Option.match(Option.liftPredicate(row.url, Str.isNonEmpty), {
+        onNone: () => row.spanName,
+        onSome: (url) => `${row.spanName} ${url}`,
+      }),
       startMs,
       durationMs: row.durationMs,
       ray: textAt(row.attributes, RAY_ATTRIBUTE),
     })),
   );
 
-/** @hime5 cloudflare-logs.trace-timeline.by-start */
-const BY_START: Order.Order<Entry> = Order.mapInput(Num.Order, ({ startMs }: Entry) => startMs);
-
 /** @internal */
 export const timelineOf = (entries: readonly Entry[]): readonly Entry[] =>
-  Arr.sort(entries, BY_START);
+  Arr.sortWith(entries, ({ startMs }) => startMs, Num.Order);
 
 /** @internal */
 export const lineOf =
@@ -240,7 +249,11 @@ export const lineOf =
         `${String(Math.round(durationMs))}ms`,
         layer,
         name,
-        ...Option.toArray(Option.map(ray, (id) => `ray=${id}`)),
+        ...pipe(
+          ray,
+          Option.map((id) => `ray=${id}`),
+          Option.toArray,
+        ),
       ],
       Arr.join(" "),
     );

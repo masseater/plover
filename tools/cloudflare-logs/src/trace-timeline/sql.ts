@@ -1,5 +1,5 @@
 import { Credentials, formatHeaders } from "@distilled.cloud/cloudflare/Credentials";
-import { Effect, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import type { TimeRange } from "#/window/index.ts";
@@ -9,11 +9,21 @@ const Answer = Schema.Struct({
   result: Schema.Struct({ data: Schema.Array(Schema.Unknown) }),
 });
 
+/**
+ * @hime5 cloudflare-logs.trace-timeline.sql.window
+ * @internal
+ */
+export interface Window {
+  readonly accountId: string;
+  readonly range: TimeRange;
+}
+
+const isoOf = (ms: number): string => DateTime.formatIso(DateTime.makeUnsafe(ms));
+
 /** @internal */
 export const querySql = Effect.fn(function* querySql<Row extends Schema.Top>(
-  accountId: string,
+  { accountId, range }: Window,
   query: string,
-  range: TimeRange,
   row: Row,
 ) {
   const credentials = yield* yield* Credentials;
@@ -24,8 +34,8 @@ export const querySql = Effect.fn(function* querySql<Row extends Schema.Top>(
     HttpClientRequest.bodyJsonUnsafe({
       query,
       time_range: {
-        start: new Date(range.from).toISOString(),
-        end: new Date(range.to).toISOString(),
+        start: isoOf(range.from),
+        end: isoOf(range.to),
       },
     }),
   );
@@ -33,5 +43,5 @@ export const querySql = Effect.fn(function* querySql<Row extends Schema.Top>(
   const { result } = yield* HttpClientResponse.filterStatusOk(response).pipe(
     Effect.flatMap(HttpClientResponse.schemaBodyJson(Answer)),
   );
-  return yield* Schema.decodeUnknownEffect(Schema.Array(row))(result.data);
+  return yield* Schema.decodeEffect(Schema.Array(row))(result.data);
 });

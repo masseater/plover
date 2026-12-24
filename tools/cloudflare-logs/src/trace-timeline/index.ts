@@ -12,3 +12,4 @@ export {
   traceIdsOf,
 } from "./timeline.ts";
 export type { Entry } from "./timeline.ts";
+export type { Window } from "./sql.ts";

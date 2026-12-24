@@ -9,7 +9,7 @@ const RAY = "a6eb13971e81e762";
 test("cf-ray の末尾のデータセンターを除き、Cloudflare の span と同じ形にする", () => {
   expect(rayOfHeader(`${RAY}-IAD`)).toStrictEqual(Option.some(RAY));
   expect(rayOfHeader(RAY)).toStrictEqual(Option.some(RAY));
-  expect(rayOfHeader(null)).toStrictEqual(Option.none());
+  expect(rayOfHeader(new Headers().get("cf-ray"))).toStrictEqual(Option.none());
   expect(rayOfHeader("")).toStrictEqual(Option.none());
 });
 
