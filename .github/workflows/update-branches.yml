@@ -11,4 +11,4 @@ jobs:
       actions: read
       contents: read
       id-token: write
-    uses: masseater/ecosystems/.github/workflows/update-branches.yml@e21a701dfdca8c4f53532f0a2d61673f5e8e77d4
+    uses: masseater/ecosystems/.github/workflows/update-branches.yml@490c00a8acccd5b6ada25d874eb9d3363b2a56f4
