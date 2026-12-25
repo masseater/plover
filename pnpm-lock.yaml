@@ -815,6 +815,9 @@ importers:
       '@effect/sql-sqlite-node':
         specifier: 'catalog:'
         version: 4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
+      '@expo-google-fonts/biz-udpgothic':
+        specifier: 'catalog:'
+        version: 0.4.2
       '@jridgewell/trace-mapping':
         specifier: 'catalog:'
         version: 0.3.31
@@ -930,9 +933,6 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(vitest@5.1.2)
-      '@expo-google-fonts/biz-udpgothic':
-        specifier: 'catalog:'
-        version: 0.4.2
       '@expo-google-fonts/dela-gothic-one':
         specifier: 'catalog:'
         version: 0.4.1

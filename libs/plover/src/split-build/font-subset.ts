@@ -27,7 +27,8 @@ export class SubsetFailed extends taggedError<SubsetFailed, { readonly brand: un
 export const fontOf = (bytes: Uint8Array): Effect.Effect<Buffer> =>
   Effect.promise(() => buffer(new Blob([Uint8Array.from(bytes)]).stream()));
 
-const openedFont = (font: Readonly<Buffer>): Option.Option<Font> => {
+/** @internal */
+export const openedFont = (font: Readonly<Buffer>): Option.Option<Font> => {
   const opened = create(font);
   if (opened.isCollection) {
     return Option.none();
