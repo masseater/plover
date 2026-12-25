@@ -89,7 +89,7 @@
   "peerDependencies": {
     "@alchemy.run/cloudflare": "^2.0.0-beta.88",
     "@alchemy.run/cloudflare-runtime": "^2.0.0-beta.88",
-    "@distilled.cloud/cloudflare": ">=1.0.0-rc.23 <1.0.0-rc.24",
+    "@distilled.cloud/cloudflare": ">=1.0.0-rc.23 <1.0.0",
     "@fontsource-variable/roboto-flex": "^5.3.1",
     "@r_masseater/og-card": "workspace:*",
     "@r_masseater/plover": "workspace:*",

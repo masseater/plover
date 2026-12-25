@@ -169,7 +169,7 @@
   "peerDependencies": {
     "@alchemy.run/cloudflare": "^2.0.0-beta.88",
     "@alchemy.run/cloudflare-runtime": "^2.0.0-beta.88",
-    "@distilled.cloud/cloudflare": ">=1.0.0-rc.23 <1.0.0-rc.24",
+    "@distilled.cloud/cloudflare": ">=1.0.0-rc.23 <1.0.0",
     "@expo-google-fonts/dela-gothic-one": "^0.4.1",
     "@expo-google-fonts/dotgothic16": "^0.4.2",
     "@expo-google-fonts/ibm-plex-mono": "^0.4.2",
