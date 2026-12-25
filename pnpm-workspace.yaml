@@ -61,8 +61,8 @@ catalog:
   "@r_masseater/workers-otel": 0.20.2
   "@resvg/resvg-js": 2.6.2
   "@rolldown/pluginutils": 1.1.2
-  "@sentry/browser": 11.28.0
-  "@tanstack/oracles": 0.0.7
+  "@sentry/browser": 11.29.0
+  "@tanstack/oracles": 0.0.8
   "@types/node": 26.6.12
   "@types/react": 19.3.4
   "@types/subset-font": 2.3.0
@@ -74,10 +74,10 @@ catalog:
   happy-dom: 21.0.4
   jose: 6.3.1
   lightningcss: 1.33.0
-  lucide: 1.94.0
-  miniflare: 5.20261216.0
-  minimatch: 11.0.20
-  oxfmt: 0.83.0
+  lucide: 1.95.0
+  miniflare: 5.20261217.1
+  minimatch: 11.0.21
+  oxfmt: 0.84.0
   oxlint-tsgolint: 7.1.2000
   parse5: 8.1.1
   playwright-core: 1.66.1
