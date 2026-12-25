@@ -88,3 +88,14 @@ export const RENAMED_EXPORT: Mistake = {
   remove: [],
   replace: { "src/app.ts": ["export const app =", "export const App ="] },
 };
+
+/** @hime5 plover.skill-tasks-fixture.public-page */
+export const PUBLIC_PAGE: Mistake = {
+  remove: [],
+  replace: {
+    "src/app.ts": [
+      'visibility: "private"',
+      'visibility: { origin: "https://example.com", image: "/og.png", indexed: false, routes: ["/"] },\n  prerender: ["/"]',
+    ],
+  },
+};

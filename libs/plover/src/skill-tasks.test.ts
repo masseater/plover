@@ -15,14 +15,16 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import type { Layer } from "effect";
+import type { Layer, Scope } from "effect";
 import { createBuilder } from "vite-plus";
 import { expect } from "vite-plus/test";
 
 import { nodeServices } from "#/node-services.ts";
 import { probeSources, traceMapOf } from "#/sourcemaps.ts";
+import manifest from "#package.json" with { type: "json" };
 
 import {
+  PUBLIC_PAGE,
   RENAMED_EXPORT,
   START_PLOVER_APP_REFERENCE,
   WITHOUT_ICON,
@@ -41,9 +43,6 @@ const PACKAGE_ROOT = fileURLToPath(new URL("../", import.meta.url));
 
 /** @hime5 plover.test.skill-tasks.installed-packages */
 const INSTALLED_PACKAGES = ["plover", "dorvelin", "tarnivel"] as const;
-
-/** @hime5 plover.test.skill-tasks.work-folder */
-const WORK_FOLDER = ["node_modules", ".cache", "skill-tasks", "start-plover-app"] as const;
 
 /** @hime5 plover.test.skill-tasks.published-code */
 const PUBLISHED_CODE = "/@r_masseater/plover/dist/";
@@ -100,15 +99,38 @@ const installed = Effect.fn(function* installed(scope: string, name: string) {
   yield* run("tar", ["-xzf", tarball, "-C", target, "--strip-components=1"]);
 });
 
+const namesIn = (section: Readonly<Record<string, unknown>>): readonly string[] =>
+  Rec.keys(section);
+
+const installedAlong = (): readonly string[] => {
+  const packed = pipe(
+    INSTALLED_PACKAGES,
+    Arr.map((name) => `@r_masseater/${name}`),
+  );
+  return pipe(
+    namesIn(manifest.dependencies),
+    Arr.appendAll(namesIn(manifest.peerDependencies)),
+    Arr.difference(namesIn(manifest.peerDependenciesMeta)),
+    Arr.difference(packed),
+  );
+};
+
+const linked = Effect.fn(function* linked(modules: string, name: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const target = path.join(modules, name);
+  const directory = yield* fileSystem.realPath(path.join(PACKAGE_ROOT, "node_modules", name));
+  yield* fileSystem.makeDirectory(path.dirname(target), { recursive: true });
+  yield* fileSystem.symlink(directory, target);
+});
+
 const written = (
-  name: string,
   files: Readonly<Record<string, string>>,
-): Effect.Effect<string, GradeError, Services> =>
+): Effect.Effect<string, GradeError, Services | Scope.Scope> =>
   Effect.gen(function* writeApp() {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const root = path.join(PACKAGE_ROOT, ...WORK_FOLDER, name);
-    yield* fileSystem.remove(root, { recursive: true, force: true });
+    const root = yield* fileSystem.makeTempDirectoryScoped();
     yield* Effect.forEach(
       Rec.toEntries(files),
       ([file, text]) => {
@@ -119,8 +141,13 @@ const written = (
       },
       { concurrency: 1, discard: true },
     );
-    const scope = path.join(root, "node_modules", "@r_masseater");
+    const modules = path.join(root, "node_modules");
+    const scope = path.join(modules, "@r_masseater");
     yield* Effect.forEach(INSTALLED_PACKAGES, (installing) => installed(scope, installing), {
+      concurrency: 1,
+      discard: true,
+    });
+    yield* Effect.forEach(installedAlong(), (name) => linked(modules, name), {
       concurrency: 1,
       discard: true,
     });
@@ -168,9 +195,9 @@ const messageOf = <Requirements>(
   );
 
 const gradeFiles = (
-  name: string,
   files: Readonly<Record<string, string>>,
-): Effect.Effect<void, GradeError, Services> => written(name, files).pipe(Effect.flatMap(built));
+): Effect.Effect<void, GradeError, Services | Scope.Scope> =>
+  written(files).pipe(Effect.flatMap(built));
 
 const tracedSources = Effect.fn(function* tracedSources(root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -198,7 +225,7 @@ const candidate = Config.option(Config.String(CANDIDATE_VARIABLE)).pipe(
 layer(nodeServices)("skill task: start-plover-app", (it) => {
   it.effect(
     "accepts the app of the use case",
-    () => gradeFiles("reference", START_PLOVER_APP_REFERENCE),
+    () => gradeFiles(START_PLOVER_APP_REFERENCE),
     TIMEOUT,
   );
 
@@ -214,7 +241,7 @@ layer(nodeServices)("skill task: start-plover-app", (it) => {
     () =>
       Effect.gen(function* withoutIcon() {
         const message = yield* messageOf(
-          gradeFiles("without-icon", mistaken(START_PLOVER_APP_REFERENCE, WITHOUT_ICON)),
+          gradeFiles(mistaken(START_PLOVER_APP_REFERENCE, WITHOUT_ICON)),
         );
 
         expect(message).toContain("src/icon.svg");
@@ -227,7 +254,7 @@ layer(nodeServices)("skill task: start-plover-app", (it) => {
     () =>
       Effect.gen(function* renamedExport() {
         const message = yield* messageOf(
-          gradeFiles("renamed-export", mistaken(START_PLOVER_APP_REFERENCE, RENAMED_EXPORT)),
+          gradeFiles(mistaken(START_PLOVER_APP_REFERENCE, RENAMED_EXPORT)),
         );
 
         expect(message).toContain('"app" is not exported');
@@ -238,10 +265,27 @@ layer(nodeServices)("skill task: start-plover-app", (it) => {
 
 layer(nodeServices)("an app that installs plover from npm", (it) => {
   it.effect(
+    "gets the image its public page is shared with, without installing a font for it",
+    () =>
+      Effect.gen(function* shared() {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* written(mistaken(START_PLOVER_APP_REFERENCE, PUBLIC_PAGE));
+        yield* built(root);
+        const drawn = yield* fileSystem.exists(
+          path.join(root, "dist", "client", "_og", "index.png"),
+        );
+
+        expect(drawn).toBe(true);
+      }),
+    TIMEOUT,
+  );
+
+  it.effect(
     "traces plover's code back to plover's sources, so worker-logs tells the errors of the probe from the app's",
     () =>
       Effect.gen(function* traced() {
-        const root = yield* written("traced", START_PLOVER_APP_REFERENCE);
+        const root = yield* written(START_PLOVER_APP_REFERENCE);
         yield* built(root);
         const sources = yield* tracedSources(root);
 

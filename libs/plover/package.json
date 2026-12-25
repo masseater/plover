@@ -91,6 +91,7 @@
     "@effect/platform-node-shared": "catalog:",
     "@effect/sql-d1": "catalog:",
     "@effect/sql-sqlite-node": "catalog:",
+    "@expo-google-fonts/biz-udpgothic": "catalog:",
     "@jridgewell/trace-mapping": "catalog:",
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/browser-instrumentation": "catalog:",
@@ -131,7 +132,6 @@
     "@distilled.cloud/cloudflare": "catalog:stack",
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
-    "@expo-google-fonts/biz-udpgothic": "catalog:",
     "@expo-google-fonts/dela-gothic-one": "catalog:",
     "@expo-google-fonts/dotgothic16": "catalog:",
     "@expo-google-fonts/ibm-plex-mono": "catalog:",
@@ -170,7 +170,6 @@
     "@alchemy.run/cloudflare": "^2.0.0-beta.88",
     "@alchemy.run/cloudflare-runtime": "^2.0.0-beta.88",
     "@distilled.cloud/cloudflare": ">=1.0.0-rc.23 <1.0.0-rc.24",
-    "@expo-google-fonts/biz-udpgothic": "^0.4.2",
     "@expo-google-fonts/dela-gothic-one": "^0.4.1",
     "@expo-google-fonts/dotgothic16": "^0.4.2",
     "@expo-google-fonts/ibm-plex-mono": "^0.4.2",
@@ -196,9 +195,6 @@
     "vite-plus": "^1.11.1"
   },
   "peerDependenciesMeta": {
-    "@expo-google-fonts/biz-udpgothic": {
-      "optional": true
-    },
     "@expo-google-fonts/dela-gothic-one": {
       "optional": true
     },
@@ -254,9 +250,6 @@
       "optional": true
     },
     "playwright-core": {
-      "optional": true
-    },
-    "vite": {
       "optional": true
     }
   },

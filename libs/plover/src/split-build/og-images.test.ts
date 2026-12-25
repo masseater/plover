@@ -29,6 +29,17 @@ test("a page's OGP image carries its title and description, drawn on worker thre
     expect(page.length).toBeGreaterThan(blank.length);
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
 
+test("a character the image's font lacks leaves the rest of its line readable", () =>
+  Effect.gen(function* rendered() {
+    const render = yield* ogRenderer;
+    const [arrival, farewell] = yield* Effect.all(
+      [render("<title>🎉 新着</title>"), render("<title>🎉 終了</title>")],
+      { concurrency: "unbounded" },
+    );
+
+    expect(arrival).not.toStrictEqual(farewell);
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
 /** @hime5 plover.og-images.test.one-more */
 const ONE_MORE = 1;
 
