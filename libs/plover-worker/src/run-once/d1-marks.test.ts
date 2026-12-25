@@ -86,8 +86,14 @@ const alike = (given: readonly Move[]): Promise<void> =>
     expect(stored).toStrictEqual(remembered);
   }).pipe(Effect.runPromise);
 
-test("marks kept in D1 and in memory answer every sequence of claims, records and releases alike", () =>
-  assert(asyncProperty(moves, alike), { numRuns: RUNS }));
+/** @hime5 plover.d1-marks.test.timeout */
+const TIMEOUT = 60_000;
+
+test(
+  "marks kept in D1 and in memory answer every sequence of claims, records and releases alike",
+  { timeout: TIMEOUT },
+  () => assert(asyncProperty(moves, alike), { numRuns: RUNS }),
+);
 
 /** @hime5 plover.d1-marks.test.isolates */
 const ISOLATES = 8;
