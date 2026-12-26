@@ -54,15 +54,15 @@ catalog:
   "@opentelemetry/sdk-trace": 3.2.0
   "@paper-design/shaders": 0.0.84
   "@r_masseater/glossary": 0.2.1
-  "@r_masseater/injection-bisect": 0.19.3
+  "@r_masseater/injection-bisect": 0.19.6
   "@r_masseater/msch": 0.205.0
   "@r_masseater/node-repo": 0.20.1
   "@r_masseater/quinvaro": 0.5.1
-  "@r_masseater/workers-otel": 0.20.2
+  "@r_masseater/workers-otel": 0.20.3
   "@resvg/resvg-js": 2.6.2
   "@rolldown/pluginutils": 1.1.2
   "@sentry/browser": 11.29.0
-  "@tanstack/oracles": 0.0.8
+  "@tanstack/oracles": 0.0.9
   "@types/node": 26.6.12
   "@types/react": 19.3.4
   "@types/subset-font": 2.3.0
@@ -74,9 +74,9 @@ catalog:
   happy-dom: 21.0.4
   jose: 6.3.1
   lightningcss: 1.33.0
-  lucide: 1.95.0
+  lucide: 1.96.0
   miniflare: 5.20261217.1
-  minimatch: 11.0.21
+  minimatch: 11.0.22
   oxfmt: 0.84.0
   oxlint-tsgolint: 7.1.2000
   parse5: 8.1.1
