@@ -23,7 +23,7 @@
     "vite-plus": "catalog:stack"
   },
   "peerDependencies": {
-    "@r_masseater/workers-otel": "0.20.2",
+    "@r_masseater/workers-otel": "0.20.3",
     "effect": "^4.2.1"
   },
   "peerDependenciesMeta": {
