@@ -53,11 +53,11 @@ catalog:
   "@opentelemetry/sdk-logs": 3.2.0
   "@opentelemetry/sdk-trace": 3.2.0
   "@paper-design/shaders": 0.0.84
-  "@r_masseater/glossary": 0.2.1
+  "@r_masseater/glossary": 0.2.2
   "@r_masseater/injection-bisect": 0.19.3
-  "@r_masseater/msch": 0.205.0
-  "@r_masseater/node-repo": 0.20.1
-  "@r_masseater/quinvaro": 0.5.1
+  "@r_masseater/msch": 0.205.3
+  "@r_masseater/node-repo": 0.20.4
+  "@r_masseater/quinvaro": 0.5.3
   "@r_masseater/workers-otel": 0.20.2
   "@resvg/resvg-js": 2.6.2
   "@rolldown/pluginutils": 1.1.2
