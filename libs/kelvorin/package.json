@@ -46,7 +46,7 @@
     "provenance": true
   },
   "dependencies": {
-    "@r_masseater/workers-otel": "catalog:"
+    "@r_masseater/workers-otel": "workspace:*"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:stack",

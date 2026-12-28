@@ -21,7 +21,7 @@
     "@expo-google-fonts/noto-sans-jp": "catalog:",
     "@fontsource-variable/noto-sans-jp": "catalog:",
     "@r_masseater/node-repo": "catalog:",
-    "@r_masseater/workers-otel": "catalog:",
+    "@r_masseater/workers-otel": "workspace:*",
     "@types/node": "catalog:",
     "alchemy": "catalog:stack",
     "axe-core": "catalog:",
