@@ -1,6 +1,5 @@
 import { Array as Arr, Option, pipe } from "effect";
 
-import { HEADING_WEIGHTS } from "./define-theme.ts";
 import type { FontName, Theme } from "./define-theme.ts";
 import { knownFamilyOf } from "./font-stacks.ts";
 
@@ -188,7 +187,5 @@ export const knownFaces = (theme: Theme): readonly KnownFace[] =>
         ),
       );
     }),
-    Arr.filter(
-      ({ weight }) => weight !== LIGHT || theme.headingWeight === Arr.headNonEmpty(HEADING_WEIGHTS),
-    ),
+    Arr.filter(({ weight }) => weight !== LIGHT || theme.headingWeight === "light"),
   );

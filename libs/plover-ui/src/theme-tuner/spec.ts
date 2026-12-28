@@ -1,12 +1,12 @@
 import {
-  DENSITIES,
-  HEADING_WEIGHTS,
   MODES,
-  RADII,
+  densities,
+  headingWeights,
   pairedTokens,
   defaultTheme,
   defineTheme,
   palettesFromSeed,
+  radii,
   themeVariables,
 } from "@r_masseater/plover-theme/index.ts";
 import type {
@@ -81,9 +81,9 @@ export type Side = (typeof SIDES)[number];
 export const Spec = Schema.Struct({
   primaryHue: Schema.Finite,
   neutralHue: Schema.Finite,
-  radius: Schema.Literals(RADII),
-  density: Schema.Literals(DENSITIES),
-  headingWeight: Schema.Literals(HEADING_WEIGHTS),
+  radius: Schema.Literals(radii()),
+  density: Schema.Literals(densities()),
+  headingWeight: Schema.Literals(headingWeights()),
   body: Schema.String,
   display: Schema.String,
   light: Palette,
@@ -242,9 +242,9 @@ type Changed = typeof ChangedColor.Type;
 export const Pick = Schema.Struct({
   primaryHue: Schema.Finite,
   neutralHue: Schema.Finite,
-  radius: Schema.Literals(RADII),
-  density: Schema.Literals(DENSITIES),
-  headingWeight: Schema.Literals(HEADING_WEIGHTS),
+  radius: Schema.Literals(radii()),
+  density: Schema.Literals(densities()),
+  headingWeight: Schema.Literals(headingWeights()),
   fonts: Schema.Struct({ body: Schema.String, display: Schema.String }),
   colorsBesidesSeed: Schema.Array(ChangedColor),
 });
