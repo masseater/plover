@@ -53,6 +53,18 @@ const WRITTEN_BY_THE_APP_BUILD: readonly string[] = [
   "remotes/index.mjs",
 ];
 
+/** @hime5 plover.test.skill-tasks.kit-folder */
+const KIT_FOLDER = "/effect/dist/ui/kit/";
+
+/** @hime5 plover.test.skill-tasks.parts-of-every-page */
+const PARTS_OF_EVERY_PAGE: readonly string[] = [
+  "Button.js",
+  "Dialog.js",
+  "DirectionProvider.js",
+  "Toast.js",
+  "Toaster.js",
+];
+
 type Services = Layer.Success<typeof nodeServices>;
 
 /** @hime5 plover.test.skill-tasks.timeout */
@@ -199,10 +211,9 @@ const gradeFiles = (
 ): Effect.Effect<void, GradeError, Services | Scope.Scope> =>
   written(files).pipe(Effect.flatMap(built));
 
-const tracedSources = Effect.fn(function* tracedSources(root: string) {
+const tracedSources = Effect.fn(function* tracedSources(output: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const output = path.join(root, "dist");
   const files = yield* fileSystem.readDirectory(output, { recursive: true });
   const maps = pipe(files, Arr.filter(Str.endsWith(".map")));
   const texts = yield* Effect.forEach(
@@ -285,9 +296,10 @@ layer(nodeServices)("an app that installs plover from npm", (it) => {
     "traces plover's code back to plover's sources, so worker-logs tells the errors of the probe from the app's",
     () =>
       Effect.gen(function* traced() {
+        const path = yield* Path.Path;
         const root = yield* written(START_PLOVER_APP_REFERENCE);
         yield* built(root);
-        const sources = yield* tracedSources(root);
+        const sources = yield* tracedSources(path.join(root, "dist"));
 
         const published = Arr.sort(
           pipe(
@@ -304,6 +316,32 @@ layer(nodeServices)("an app that installs plover from npm", (it) => {
 
         expect(published).toStrictEqual(WRITTEN_BY_THE_APP_BUILD);
         expect(probes).toStrictEqual(probeSources());
+      }),
+    TIMEOUT,
+  );
+});
+
+layer(nodeServices)("the pages of an app that installs plover from npm", (it) => {
+  it.effect(
+    "load only the parts they use",
+    () =>
+      Effect.gen(function* used() {
+        const path = yield* Path.Path;
+        const root = yield* written(START_PLOVER_APP_REFERENCE);
+        yield* built(root);
+        const sources = yield* tracedSources(path.join(root, "dist", "sourcemaps", "client"));
+
+        const parts = Arr.sort(
+          pipe(
+            sources,
+            Arr.flatMap((source) => Arr.tailNonEmpty(Str.split(source, KIT_FOLDER))),
+            Arr.filter((part) => !Str.includes("/")(part)),
+            Arr.dedupe,
+          ),
+          Str.Order,
+        );
+
+        expect(parts).toStrictEqual(PARTS_OF_EVERY_PAGE);
       }),
     TIMEOUT,
   );

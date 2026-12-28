@@ -33,13 +33,10 @@ jobs:
         with:
           cache: "true"
           toolchain: tools
-      - id: playwright
-        working-directory: ${{ steps.setup.outputs.root }}/apps/plover-todo
-        run: echo "version=$(vp exec playwright-core --version)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-webkit-firefox
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json') }}-webkit-firefox
       - working-directory: ${{ steps.setup.outputs.root }}/apps/plover-todo
         run: vp exec playwright-core install --with-deps webkit firefox
       - uses: masseater/ecosystems/.github/shared-actions/verify@c5575a651f42958103a80f01b224b2ae95cadcbf

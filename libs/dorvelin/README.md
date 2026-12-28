@@ -20,6 +20,8 @@ vp add @r_masseater/dorvelin
 
 The parts work like those of `effect/ui/kit`. Your component keeps the state, passes it in as props and decides what to do with the event that a part emits. A part returns no look of its own, so each element is yours to style.
 
+Import as many parts as you like from the one entry. A production build keeps the parts your pages use, with the pieces of `effect/ui/kit` they are built from, and drops the others.
+
 ```ts
 import { Select, valuesIn } from "@r_masseater/dorvelin";
 import { Array as Arr, Effect, Layer, Schema, pipe } from "effect";

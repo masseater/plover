@@ -40,11 +40,14 @@ jobs:
       - uses: masseater/ecosystems/.github/shared-actions/credentials@c5575a651f42958103a80f01b224b2ae95cadcbf
         with:
           only: ""
+      - if: inputs.settings != ''
+        run: tr -s ' ' '\n' <<< "$SETTINGS" >> "$GITHUB_ENV"
+        env:
+          SETTINGS: ${{ inputs.settings }}
       - working-directory: ${{ steps.setup.outputs.root }}
-        run: env -S "$SETTINGS" vp run -r "$TASK"
+        run: vp run -r "$TASK"
         env:
           TASK: ${{ inputs.task }}
-          SETTINGS: ${{ inputs.settings }}
 
   finished:
     needs: [run]
