@@ -6,6 +6,31 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## `ApiKeyInput` draws its label
+
+`ApiKeyInput` now shows its label above the field. Its `label` is a message only, no longer the control of a `Field`, and what it returns takes no attributes.
+
+Old form:
+
+```ts no-check
+Field(html, {
+  label: messages.text("apiKey"),
+  description: Option.none(),
+  error: Option.none(),
+  control: (control) => ApiKeyInput(html, { label: control, apiKey, onChange }),
+});
+```
+
+New form:
+
+```ts no-check
+ApiKeyInput(html, { label: messages.text("apiKey"), apiKey, onChange });
+```
+
+A `Cluster` that holds the field next to a button takes `align: "end"`, so that the button lines up with the field and not with the label.
+
+Find it with `grep -rn "ApiKeyInput("`.
+
 ## Nothing runs twice, and people are kept apart by id
 
 plover now marks what it ran in D1. A command, a webhook and an outbox message run or arrive once even when the repeat reaches another isolate or comes from another network. `website()` creates the database for the marks by itself, so the next deploy adds `<id>State` to the stack.

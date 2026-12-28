@@ -489,10 +489,13 @@ text[data-text] {
   }
 }
 
-[data-visually-hidden] {
+:root [data-visually-hidden] {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -2283,7 +2286,17 @@ pre[data-slot="code"] {
   view-transition-name: top-bar;
 }
 [data-slot="top-bar"] > nav {
-  flex-basis: 100%;
+  flex-basis: calc(100% + 2 * var(--ds-space-md));
+  min-inline-size: 0;
+  margin-inline: calc(-1 * var(--ds-space-md));
+  padding: 0.5625rem var(--ds-space-md);
+  overflow: auto hidden;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+[data-slot="top-bar"] > nav > * {
+  inline-size: max-content;
+  min-inline-size: 100%;
 }
 @media (width >= 40rem) {
   [data-slot="top-bar"] {

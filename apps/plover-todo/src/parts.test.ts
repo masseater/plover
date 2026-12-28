@@ -153,3 +153,44 @@ test("an agent operates the parts of a plover page next to the tools of the serv
     expect(changed).toMatchObject({ ok: true });
     expect(refused.steps).toMatchObject([{ outcome: "needs-person", reason: "Clear everything?" }]);
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
+/** @hime5 plover-todo.parts.test.narrow */
+const NARROW = { width: 390, height: 844 };
+
+/** @hime5 plover-todo.parts.test.laid-out */
+const LAID_OUT = `
+(() => {
+  const bar = document.querySelector("header").getBoundingClientRect();
+  const inBar = [...document.querySelectorAll("header a")].filter((link) => {
+    const { top, bottom } = link.getBoundingClientRect();
+    return link.getClientRects().length === 1 && top >= bar.top && bottom <= bar.bottom;
+  });
+  return {
+    beyondScreen: document.documentElement.scrollWidth - innerWidth,
+    linksInBar: inBar.map((link) => link.textContent),
+    keyLabels: [...document.querySelector("main input[type=password]").labels].map((label) => label.textContent),
+  };
+})()
+`;
+
+test("on a phone the page is as wide as the screen, the top bar holds every link and the key field shows its label", () =>
+  Effect.gen(function* fits() {
+    const { browser, url } = yield* opened;
+    const page = yield* openPage(browser, url, "light");
+    yield* promised(() => page.setViewportSize(NARROW));
+    const laidOut = yield* promised(() => page.evaluate(LAID_OUT));
+
+    expect(laidOut).toStrictEqual({
+      beyondScreen: 0,
+      linksInBar: [
+        "Todo",
+        "Projects",
+        "Notebooks",
+        "Photographs",
+        "Recordings",
+        "Sketches",
+        "About us",
+      ],
+      keyLabels: ["Service key"],
+    });
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));

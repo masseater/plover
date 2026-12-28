@@ -38,7 +38,7 @@ const sourceBar = ({ html, model }: Part): ReturnType<Html.H<InspectMsg>["div"][
   );
 
 const runBar = ({ html, model }: Part): ReturnType<Html.H<InspectMsg>["div"]["attr"]> =>
-  Cluster(html.div, { gap: "sm" }).children(
+  Cluster(html.div, { gap: "sm", align: "end" }).children(
     ModelField({
       html,
       model: model.model,

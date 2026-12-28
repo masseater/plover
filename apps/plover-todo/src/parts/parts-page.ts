@@ -8,6 +8,7 @@ import { Html } from "effect/ui/html";
 import { messages } from "#/messages.ts";
 
 import { ClearEverything, PartMessage, clearing } from "./clear-everything.ts";
+import { KeyAndFile, LongTopBar } from "./narrow-parts.ts";
 
 /** @hime5 plover-todo.parts.moving */
 const MOVING = "A lane that moves under the button";
@@ -30,12 +31,15 @@ const DrawnParts = Html.component({
     const moving = Marquee(html.div)
       .attr("aria-hidden", "true")
       .children(html.span.children(verbatim(MOVING)), html.span.children(verbatim(MOVING)));
-    return Main(html).children(
-      Heading(html, { level: 1 }).children(messages.text("parts")),
+    const title = messages.text("parts");
+    const main = Main(html).children(
+      Heading(html, { level: 1 }).children(title),
+      KeyAndFile(html),
       Specimen(html, {}),
       Layers(html.div).children(moving, html.div.children(clear)),
       html.output.attr("id", "said").children(verbatim(said)),
     );
+    return html.div.children(LongTopBar(html), main);
   },
 });
 
