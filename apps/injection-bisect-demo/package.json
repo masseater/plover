@@ -10,7 +10,7 @@
   "dependencies": {
     "@r_masseater/injection-bisect": "catalog:",
     "@r_masseater/plover": "workspace:*",
-    "@r_masseater/workers-otel": "catalog:",
+    "@r_masseater/workers-otel": "workspace:*",
     "effect": "catalog:stack",
     "lucide": "catalog:"
   },

@@ -32,7 +32,7 @@
           "@r_masseater/node-repo",
           "@r_masseater/dorvelin",
           "@r_masseater/plover",
-          "@r_masseater/workers-otel/security-headers",
+          "@r_masseater/workers-otel",
           "dorvelin-gallery",
           "effect/ui",
           "injection-bisect-demo",

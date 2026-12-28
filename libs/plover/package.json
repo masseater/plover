@@ -112,7 +112,7 @@
     "@r_masseater/node-repo": "catalog:",
     "@r_masseater/quinvaro": "catalog:",
     "@r_masseater/tarnivel": "workspace:*",
-    "@r_masseater/workers-otel": "catalog:",
+    "@r_masseater/workers-otel": "workspace:*",
     "@resvg/resvg-js": "catalog:",
     "@rolldown/pluginutils": "catalog:",
     "@sentry/browser": "catalog:",

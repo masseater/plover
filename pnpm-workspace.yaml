@@ -13,6 +13,7 @@ catalogMode: prefer
 
 catalog:
   "@better-auth/passkey": 1.7.32
+  "@bufbuild/buf": 1.76.0
   "@bufbuild/protobuf": 2.17.0
   "@capsizecss/core": 4.1.4
   "@capsizecss/metrics": 4.5.0
@@ -55,14 +56,15 @@ catalog:
   "@opentelemetry/exporter-trace-otlp-http": 0.303.0
   "@opentelemetry/otlp-transformer": 0.303.0
   "@opentelemetry/sdk-logs": 3.2.0
+  "@opentelemetry/sdk-node": 0.303.0
   "@opentelemetry/sdk-trace": 3.2.0
   "@paper-design/shaders": 0.0.84
   "@r_masseater/glossary": 0.2.1
   "@r_masseater/injection-bisect": 0.19.3
+  "@r_masseater/morvexa": 0.1.5
   "@r_masseater/msch": 0.207.3
   "@r_masseater/node-repo": 0.20.1
   "@r_masseater/quinvaro": 0.5.1
-  "@r_masseater/workers-otel": 0.20.5
   "@resvg/resvg-js": 2.6.2
   "@rolldown/pluginutils": 1.1.2
   "@sentry/browser": 11.29.0
@@ -86,6 +88,8 @@ catalog:
   playwright-core: 1.66.1
   publint: 0.3.25
   satori: 0.67.1
+  srvx: 1.0.11
+  string-width: 9.0.0
   subset-font: 2.10.0
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
 catalogs:
@@ -109,8 +113,10 @@ overrides:
   glob@>=9.0.0 <=14.0.5: ^14.0.6 # exit: unused
   "capnp-es>typescript": "-" # exit: npm:capnp-es drops typescript || npm:capnp-es allows typescript@>=7
 allowBuilds:
+  "@bufbuild/buf": true
   esbuild: true
   workerd: true
+  protobufjs: false
   tesseract.js: false
 permissions:
   "@r_masseater/cloudflare-site":
@@ -125,6 +131,8 @@ permissions:
     skills: true
   "@r_masseater/og-card":
     skills: true
+  "@r_masseater/morvexa":
+    skills: true
   "@r_masseater/msch":
     skills: true
   "@r_masseater/node-repo":
@@ -136,6 +144,8 @@ permissions:
   "@r_masseater/tarnivel":
     skills: true
   "@r_masseater/workers-otel":
+    skills: true
+  "@r_masseater/workers-tracing":
     skills: true
   "@tanstack/oracles":
     skills: true
