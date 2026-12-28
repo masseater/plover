@@ -1,7 +1,8 @@
+import { MODES, pairedTokens } from "@r_masseater/plover-theme/index.ts";
 import { Schema, Struct } from "effect";
 import { UiSchema } from "effect/ui";
 
-import { MODES, PAIRED, SIDES, SpecPatch } from "./spec.ts";
+import { SIDES, SpecPatch } from "./spec.ts";
 
 /**
  * @hime5 plover.theme-tuner.knob-tabs
@@ -13,7 +14,7 @@ export const KNOB_TABS = ["basic", "colors", "type"] as const;
  * @hime5 plover.theme-tuner.shown-schemes
  * @internal
  */
-export const SHOWN_SCHEMES = ["light", "dark", "both"] as const;
+export const SHOWN_SCHEMES = [...MODES, "both"] as const;
 
 /**
  * @hime5 plover.theme-tuner.preview-tabs
@@ -31,7 +32,7 @@ export const Looking = Schema.Struct({
   preview: Schema.Literals(PREVIEW_TABS),
   page: Schema.String,
   mode: Schema.Literals(MODES),
-  token: Schema.Literals(PAIRED),
+  token: Schema.Literals(pairedTokens()),
   side: Schema.Literals(SIDES),
 });
 

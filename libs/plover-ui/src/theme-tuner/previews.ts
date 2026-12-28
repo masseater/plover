@@ -1,5 +1,7 @@
 import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
 import type { LocalizedText } from "@r_masseater/plover-model/i18n/index.ts";
+import { MODES } from "@r_masseater/plover-theme/index.ts";
+import type { Mode } from "@r_masseater/plover-theme/index.ts";
 import { Array as Arr, Option, pipe } from "effect";
 import type { View } from "effect/ui";
 
@@ -46,13 +48,13 @@ const framed = (
   file: string,
   options: PreviewOptions,
 ): readonly View.Content<TunerMsg>[] => {
-  const shown = (scheme: "light" | "dark"): View.Content<TunerMsg> =>
+  const shown = (scheme: Mode): View.Content<TunerMsg> =>
     Frame(html.iframe, { ratio: "page" })
       .key(`${file}:${scheme}`)
       .attrs({ src: file, title: `${file} ${scheme}` })
       .onMount(TunedFrame({ css: options.css, scheme }));
   if (options.looking.scheme === "both") {
-    return [Grid(html.div, { columns: 2, gap: "sm" }).children(shown("light"), shown("dark"))];
+    return [Grid(html.div, { columns: 2, gap: "sm" }).children(...pipe(MODES, Arr.map(shown)))];
   }
   return [shown(options.looking.scheme)];
 };
@@ -87,7 +89,7 @@ const previewTabOf = (value: string): (typeof PREVIEW_TABS)[number] =>
   pipe(
     PREVIEW_TABS,
     Arr.findFirst((tab) => tab === value),
-    Option.getOrElse((): (typeof PREVIEW_TABS)[number] => "specimen"),
+    Option.getOrElse(() => Arr.headNonEmpty(PREVIEW_TABS)),
   );
 
 const panelOf = (
@@ -95,13 +97,14 @@ const panelOf = (
   tab: (typeof PREVIEW_TABS)[number],
   options: PreviewOptions,
 ): readonly View.Content<TunerMsg>[] => {
+  const [, pages, swatches] = PREVIEW_TABS;
   if (tab !== options.looking.preview) {
     return [];
   }
-  if (tab === "pages") {
+  if (tab === pages) {
     return [pagesPanel(html, options)];
   }
-  if (tab === "swatches") {
+  if (tab === swatches) {
     return framed(html, SWATCHES_FILE, options);
   }
   return framed(html, SPECIMEN_FILE, options);

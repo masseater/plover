@@ -1,6 +1,7 @@
 import type { LocalizedText } from "@r_masseater/plover-model/i18n/index.ts";
 import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
-import type { Theme } from "@r_masseater/plover-theme/index.ts";
+import { pairedTokens } from "@r_masseater/plover-theme/index.ts";
+import type { Density, HeadingWeight, Radius, Theme } from "@r_masseater/plover-theme/index.ts";
 import { Array as Arr, Option, pipe } from "effect";
 import type { View } from "effect/ui";
 
@@ -9,8 +10,8 @@ import { Stack, Tabs } from "#/design-system/index.ts";
 import { dial, listed, segments } from "./controls.ts";
 import type { Choice, TunerHtml } from "./controls.ts";
 import { tunerMessages } from "./messages.ts";
-import { PAIRED, fontsOffered, pairIn, seededPalettes, withColor } from "./spec.ts";
-import type { PairedName, Side, TunedMode, TunedSpec, DENSITIES, RADII, WEIGHTS } from "./spec.ts";
+import { fontsOffered, pairIn, seededPalettes, withColor } from "./spec.ts";
+import type { PairedName, Side, TunedMode, TunedSpec } from "./spec.ts";
 import { KNOB_TABS, TunerMessage } from "./tuner-message.ts";
 import type { TunerLooking, TunerMsg } from "./tuner-message.ts";
 
@@ -25,20 +26,20 @@ const FINE_STEP = 0.005;
 
 const { text } = tunerMessages;
 
-const radiusChoices = (): readonly Choice<(typeof RADII)[number]>[] => [
+const radiusChoices = (): readonly Choice<Radius>[] => [
   { value: "none", label: text("none") },
   { value: "sm", label: text("small") },
   { value: "md", label: text("medium") },
   { value: "lg", label: text("large") },
 ];
 
-const densityChoices = (): readonly Choice<(typeof DENSITIES)[number]>[] => [
+const densityChoices = (): readonly Choice<Density>[] => [
   { value: "compact", label: text("compact") },
   { value: "default", label: text("normal") },
   { value: "comfortable", label: text("comfortable") },
 ];
 
-const weightChoices = (): readonly Choice<(typeof WEIGHTS)[number]>[] => [
+const weightChoices = (): readonly Choice<HeadingWeight>[] => [
   { value: "light", label: text("thin") },
   { value: "regular", label: text("regular") },
   { value: "bold", label: text("bold") },
@@ -56,7 +57,7 @@ const sideChoices = (): readonly Choice<Side>[] => [
 
 /** @hime5 plover.theme-tuner.token-choices */
 const TOKEN_CHOICES: readonly Choice<PairedName>[] = pipe(
-  PAIRED,
+  pairedTokens(),
   Arr.map((value) => ({ value, label: verbatim(value) })),
 );
 
@@ -211,7 +212,7 @@ const knobTabOf = (value: string): (typeof KNOB_TABS)[number] =>
   pipe(
     KNOB_TABS,
     Arr.findFirst((tab) => tab === value),
-    Option.getOrElse((): (typeof KNOB_TABS)[number] => "basic"),
+    Option.getOrElse(() => Arr.headNonEmpty(KNOB_TABS)),
   );
 
 /** @internal */

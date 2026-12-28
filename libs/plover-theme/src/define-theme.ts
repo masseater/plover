@@ -73,10 +73,22 @@ export interface SemanticPalette {
 }
 
 /**
- * @hime5 plover.theme.color-scheme
+ * @hime5 plover.theme.mode
  * @stability experimental
  */
-export type ColorScheme = "light" | "dark" | "light dark";
+export const MODES = ["light", "dark"] as const;
+
+/** @stability experimental */
+export type Mode = (typeof MODES)[number];
+
+/**
+ * @hime5 plover.theme.color-scheme
+ * @internal
+ */
+export const COLOR_SCHEMES = [...MODES, "light dark"] as const;
+
+/** @stability experimental */
+export type ColorScheme = (typeof COLOR_SCHEMES)[number];
 
 /** @stability experimental */
 export type Modes<Scheme extends ColorScheme, Value> = Scheme extends "light"
@@ -85,27 +97,33 @@ export type Modes<Scheme extends ColorScheme, Value> = Scheme extends "light"
     ? { readonly dark: Value }
     : { readonly light: Value; readonly dark: Value };
 
-/** @stability experimental */
-export type Mode = Exclude<ColorScheme, "light dark">;
-
 /**
  * @hime5 plover.theme.radius
  * @hime5-distinct corner radii of the theme follow their own scale, which has no extra small or extra large step
  * @stability experimental
  */
-export type Radius = "none" | "sm" | "md" | "lg";
+export const RADII = ["none", "sm", "md", "lg"] as const;
+
+/** @stability experimental */
+export type Radius = (typeof RADII)[number];
 
 /**
  * @hime5 plover.theme.density
  * @stability experimental
  */
-export type Density = "compact" | "default" | "comfortable";
+export const DENSITIES = ["compact", "default", "comfortable"] as const;
+
+/** @stability experimental */
+export type Density = (typeof DENSITIES)[number];
 
 /**
  * @hime5 plover.theme.heading-weight
  * @stability experimental
  */
-export type HeadingWeight = "light" | "regular" | "bold";
+export const HEADING_WEIGHTS = ["light", "regular", "bold"] as const;
+
+/** @stability experimental */
+export type HeadingWeight = (typeof HEADING_WEIGHTS)[number];
 
 /**
  * @hime5 plover.theme.font-name

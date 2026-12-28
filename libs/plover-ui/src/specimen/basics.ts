@@ -35,9 +35,6 @@ import {
 import { set } from "./part-state.ts";
 import type { Drawing, Message } from "./part-state.ts";
 
-/** @hime5 plover.specimen.variants */
-const VARIANTS = ["solid", "outline", "ghost"] as const;
-
 /** @hime5 plover.specimen.tones */
 const TONES = ["primary", "secondary", "muted", "accent", "destructive", "warning", "success"];
 
@@ -47,7 +44,7 @@ const SURFACES = ["card", "popover", "primary", "secondary", "muted", "accent"];
 /** @hime5 plover.specimen.formats */
 const FORMATS = ["markdown", "html", "plain"];
 
-/** @hime5 plover.specimen.views */
+/** @hime5 plover.specimen.basic-views */
 const VIEWS = [
   { value: "week", label: "Week", said: "Plans of the week" },
   { value: "month", label: "Month", said: "Plans of the month" },
@@ -70,13 +67,13 @@ const type: Drawing = (html) => {
 
 const buttons: Drawing = (html) => {
   const pressed = set({});
-  const variants = pipe(
-    VARIANTS,
-    Arr.map((variant) => {
-      const label = verbatim(variant);
-      return Button(html, { variant, onPress: pressed }).key(variant).children(label);
-    }),
-  );
+  const variants = [
+    Button(html, { variant: "solid", onPress: pressed }).key("solid").children(verbatim("solid")),
+    Button(html, { variant: "outline", onPress: pressed })
+      .key("outline")
+      .children(verbatim("outline")),
+    Button(html, { variant: "ghost", onPress: pressed }).key("ghost").children(verbatim("ghost")),
+  ];
   const small = Button(html, { size: "sm", onPress: pressed }).children(verbatim("Small"));
   const large = Button(html, { size: "lg", onPress: pressed }).children(verbatim("Large"));
   const deleting = verbatim("Delete");

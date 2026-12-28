@@ -30,7 +30,9 @@ const LINKED_ATTRIBUTES: ReadonlySet<string> = new Set(["src", "href", "poster"]
 /** @hime5 plover.tune-theme.policy */
 const POLICY = "content-security-policy";
 
+/** @hime5 plover.tune-theme.snapshot.element */
 type Element = DefaultTreeAdapterTypes.Element;
+/** @hime5 plover.tune-theme.snapshot.node */
 type Node = DefaultTreeAdapterTypes.Node;
 
 const elementsIn = (root: Node): readonly Element[] => {

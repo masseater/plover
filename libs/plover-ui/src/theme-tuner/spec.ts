@@ -1,10 +1,17 @@
 import {
+  DENSITIES,
+  HEADING_WEIGHTS,
+  MODES,
+  RADII,
+  pairedTokens,
   defaultTheme,
   defineTheme,
   palettesFromSeed,
   themeVariables,
 } from "@r_masseater/plover-theme/index.ts";
 import type {
+  Mode,
+  PairedToken,
   FontName,
   OklchColor,
   SemanticPalette,
@@ -47,50 +54,16 @@ const Palette = Schema.Struct({
 });
 
 /**
- * @hime5 plover.theme-tuner.radii
  * @internal
+ * @hime5 plover.plover-ui.src.theme-tuner.spec.tuned-mode
  */
-export const RADII = ["none", "sm", "md", "lg"] as const;
+export type TunedMode = Mode;
 
 /**
- * @hime5 plover.theme-tuner.densities
  * @internal
+ * @hime5 plover.plover-ui.src.theme-tuner.spec.paired-name
  */
-export const DENSITIES = ["compact", "default", "comfortable"] as const;
-
-/**
- * @hime5 plover.theme-tuner.weights
- * @internal
- */
-export const WEIGHTS = ["light", "regular", "bold"] as const;
-
-/**
- * @hime5 plover.theme-tuner.modes
- * @internal
- */
-export const MODES = ["light", "dark"] as const;
-
-/** @internal */
-export type TunedMode = (typeof MODES)[number];
-
-/**
- * @hime5 plover.theme-tuner.paired
- * @internal
- */
-export const PAIRED = [
-  "primary",
-  "secondary",
-  "accent",
-  "muted",
-  "card",
-  "popover",
-  "destructive",
-  "warning",
-  "success",
-] as const;
-
-/** @internal */
-export type PairedName = (typeof PAIRED)[number];
+export type PairedName = PairedToken;
 
 /**
  * @hime5 plover.theme-tuner.sides
@@ -110,7 +83,7 @@ export const Spec = Schema.Struct({
   neutralHue: Schema.Finite,
   radius: Schema.Literals(RADII),
   density: Schema.Literals(DENSITIES),
-  headingWeight: Schema.Literals(WEIGHTS),
+  headingWeight: Schema.Literals(HEADING_WEIGHTS),
   body: Schema.String,
   display: Schema.String,
   light: Palette,
@@ -255,12 +228,11 @@ export const withColor = (
 /** @hime5 plover.theme-tuner.changed-color */
 const ChangedColor = Schema.Struct({
   mode: Schema.Literals(MODES),
-  name: Schema.Literals(PAIRED),
+  name: Schema.Literals(pairedTokens()),
   side: Schema.Literals(SIDES),
   color: Color,
 });
 
-/** @hime5 plover.theme-tuner.changed */
 type Changed = typeof ChangedColor.Type;
 
 /**
@@ -272,7 +244,7 @@ export const Pick = Schema.Struct({
   neutralHue: Schema.Finite,
   radius: Schema.Literals(RADII),
   density: Schema.Literals(DENSITIES),
-  headingWeight: Schema.Literals(WEIGHTS),
+  headingWeight: Schema.Literals(HEADING_WEIGHTS),
   fonts: Schema.Struct({ body: Schema.String, display: Schema.String }),
   colorsBesidesSeed: Schema.Array(ChangedColor),
 });
@@ -286,7 +258,7 @@ const sameColor = (one: OklchColor, other: OklchColor): boolean =>
 const changesIn = (spec: TunedSpec, mode: TunedMode): readonly Changed[] => {
   const seeded = seededPalettes(spec)[mode];
   return pipe(
-    PAIRED,
+    pairedTokens(),
     Arr.flatMap((name) =>
       pipe(
         SIDES,

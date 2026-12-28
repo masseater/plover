@@ -27,20 +27,24 @@ const planChoices = (): readonly Choice<string>[] => [
   { value: PLOVER_PLAN, label: text("plover") },
 ];
 
-const unavailable = (steps: readonly TunedSpec[]): "true" | "false" => {
-  if (Arr.isReadonlyArrayEmpty(steps)) {
-    return "true";
-  }
-  return "false";
-};
+const unavailable = (
+  steps: readonly TunedSpec[],
+): Readonly<{ disabled: boolean; focusableWhenDisabled: boolean }> => ({
+  disabled: Arr.isReadonlyArrayEmpty(steps),
+  focusableWhenDisabled: true,
+});
 
 const actions = (html: TunerHtml, state: TunerState): readonly View.Content<TunerMsg>[] => [
-  Button(html, { variant: "ghost", onPress: TunerMessage.Undid() })
-    .attr("aria-disabled", unavailable(state.past))
-    .children(text("undo")),
-  Button(html, { variant: "ghost", onPress: TunerMessage.Redid() })
-    .attr("aria-disabled", unavailable(state.future))
-    .children(text("redo")),
+  Button(html, {
+    variant: "ghost",
+    props: unavailable(state.past),
+    onPress: TunerMessage.Undid(),
+  }).children(text("undo")),
+  Button(html, {
+    variant: "ghost",
+    props: unavailable(state.future),
+    onPress: TunerMessage.Redid(),
+  }).children(text("redo")),
   Button(html, { variant: "outline", onPress: TunerMessage.Reset() }).children(text("reset")),
   Button(html, { onPress: TunerMessage.Decided() })
     .attr("id", DECIDE_BUTTON)

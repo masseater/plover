@@ -1,12 +1,12 @@
-import { Array as Arr, Console, Effect, FileSystem, Path, Schema } from "effect";
+import { Array as Arr, Effect, FileSystem, Path, Schema } from "effect";
 import type { PlatformError } from "effect";
-import { Command } from "effect/cli";
 import { constVoid } from "effect/Function";
 
-import { builtApp, graphIn } from "#/harness/served-app.ts";
-import type { Files } from "#/harness/served-app.ts";
-import { appTheme } from "#/split-build/app-theme.ts";
-import type { BuildError } from "#/split-build/build-error.ts";
+import { builtApp, graphIn } from "#/harness/index.ts";
+import type { Files } from "#/harness/index.ts";
+import { nodeServices } from "#/node-services.ts";
+import { appTheme } from "#/split-build/index.ts";
+import type { BuildError } from "#/split-build/index.ts";
 
 import { stillPages } from "./app-pages.ts";
 import { copiedApp } from "./app-sheet.ts";
@@ -19,7 +19,7 @@ const SEED = 1;
 /** @hime5 plover.tune-theme.out-folder */
 const OUT_FOLDER = ["dist", "theme-tuner"] as const;
 
-/** @hime5 plover.tune-theme.tagged-error */
+/** @hime5 plover.tune-theme.no-app-error */
 const taggedError = Schema.TaggedError;
 
 /** @internal */
@@ -57,18 +57,11 @@ const tunerFor = (
     yield* builtTuner(root, out, { theme, pages });
   });
 
-/**
- * @hime5 plover.tune-theme.command
- * @internal
- */
-export const tuneTheme = Command.make(
-  "plover-tune-theme",
-  {},
-  Effect.fn(function* tuneTheme() {
+/** @stability experimental */
+export const buildThemeTuner = (root: string): Promise<string> =>
+  Effect.gen(function* built() {
     const path = yield* Path.Path;
-    const root = path.resolve(".");
     const out = path.join(root, ...OUT_FOLDER);
     yield* tunerFor(root, out);
-    yield* Console.log(path.join(out, "index.html"));
-  }),
-);
+    return path.join(out, "index.html");
+  }).pipe(Effect.provide(nodeServices), Effect.runPromise);

@@ -1,8 +1,8 @@
 import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
 import type { PlatformError, Scope } from "effect";
 
-import { servedApp, urlOf } from "#/harness/served-app.ts";
-import type { Files } from "#/harness/served-app.ts";
+import { servedApp, urlOf } from "#/harness/index.ts";
+import type { Files } from "#/harness/index.ts";
 import { visitedPages } from "#/sample-pages.ts";
 
 import { stillPage } from "./snapshot.ts";

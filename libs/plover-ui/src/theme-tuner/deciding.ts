@@ -1,4 +1,13 @@
-import { DateTime, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  DateTime,
+  Effect,
+  Option,
+  Predicate,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
 import type { Duration } from "effect";
 import { Command } from "effect/ui";
 
@@ -61,23 +70,33 @@ interface Comments {
   readonly sendToClaude: (comment: Readonly<{ anchor: unknown; text: string }>) => Promise<unknown>;
 }
 
-const isHost = (value: unknown): value is Host =>
-  Predicate.hasProperty(value, "use") && Predicate.isFunction(value.use);
+const hasMethods =
+  (names: readonly string[]) =>
+  (value: unknown): boolean =>
+    pipe(
+      names,
+      Arr.every((name) => Predicate.hasProperty(value, name) && Predicate.isFunction(value[name])),
+    );
 
-const isDb = (value: unknown): value is Db =>
-  Predicate.hasProperty(value, "doc") && Predicate.isFunction(value.doc);
+/** @hime5 plover.theme-tuner.host-methods */
+const HOST_METHODS = ["use"] as const;
 
-const isDoc = (value: unknown): value is Doc =>
-  Predicate.hasProperty(value, "set") && Predicate.isFunction(value.set);
+/** @hime5 plover.theme-tuner.db-methods */
+const DB_METHODS = ["doc"] as const;
 
-const isComments = (value: unknown): value is Comments =>
-  Predicate.hasProperty(value, "canSendToClaude") &&
-  Predicate.isFunction(value.canSendToClaude) &&
-  Predicate.hasProperty(value, "sendToClaude") &&
-  Predicate.isFunction(value.sendToClaude) &&
-  Predicate.hasProperty(value, "anchorFor") &&
-  Predicate.isFunction(value.anchorFor);
+/** @hime5 plover.theme-tuner.doc-methods */
+const DOC_METHODS = ["set"] as const;
 
+/** @hime5 plover.theme-tuner.comment-methods */
+const COMMENT_METHODS = ["canSendToClaude", "sendToClaude", "anchorFor"] as const;
+
+const isHost = (value: unknown): value is Host => hasMethods(HOST_METHODS)(value);
+
+const isDb = (value: unknown): value is Db => hasMethods(DB_METHODS)(value);
+
+const isDoc = (value: unknown): value is Doc => hasMethods(DOC_METHODS)(value);
+
+const isComments = (value: unknown): value is Comments => hasMethods(COMMENT_METHODS)(value);
 /** @hime5 plover.theme-tuner.byte-start */
 const BYTE_START = 0;
 

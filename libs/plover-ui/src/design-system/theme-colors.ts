@@ -1,3 +1,4 @@
+import { MODES } from "@r_masseater/plover-theme/index.ts";
 import type { Mode } from "@r_masseater/plover-theme/index.ts";
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 
@@ -41,18 +42,16 @@ export interface ThemeColors {
 const PROBE = "outline-color";
 
 const schemeOf = (node: Element): Mode => {
+  const [light, dark] = MODES;
   const declared = getComputedStyle(node).colorScheme;
   const words = Str.split(" ")(declared);
-  if (Arr.contains(words, "dark") && !Arr.contains(words, "light")) {
-    return "dark";
+  if (Arr.contains(words, dark) && !Arr.contains(words, light)) {
+    return dark;
   }
-  if (
-    Arr.contains(words, "dark") &&
-    globalThis.matchMedia("(prefers-color-scheme: dark)").matches
-  ) {
-    return "dark";
+  if (Arr.contains(words, dark) && globalThis.matchMedia("(prefers-color-scheme: dark)").matches) {
+    return dark;
   }
-  return "light";
+  return light;
 };
 
 /** @stability experimental */

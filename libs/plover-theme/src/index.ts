@@ -3,7 +3,7 @@ export { oklch } from "./color.ts";
 /** @stability experimental */
 export type { OklchColor } from "./color.ts";
 /** @stability experimental */
-export { tones, defineTheme } from "./define-theme.ts";
+export { DENSITIES, HEADING_WEIGHTS, MODES, RADII, tones, defineTheme } from "./define-theme.ts";
 /** @stability experimental */
 export type {
   ColorScheme,

@@ -17,11 +17,13 @@ import {
 import { TunerMessage } from "./tuner-message.ts";
 import type { TunerMsg } from "./tuner-message.ts";
 
-/** @internal */
+/**
+ * @internal
+ * @hime5 plover.plover-ui.src.theme-tuner.controls.tuner-html
+ */
 export type TunerHtml = Html.H<TunerMsg>;
 
 /**
- * @hime5 plover.theme-tuner.choice
  * @stability experimental
  */
 export interface Choice<Value extends string> {
@@ -72,7 +74,6 @@ export const dial = (html: TunerHtml, options: Dial): View.Content<TunerMsg> =>
     },
   });
 
-/** @hime5 plover.theme-tuner.segments */
 interface Segments<Value extends string> {
   readonly key: string;
   readonly label: LocalizedText;

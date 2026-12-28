@@ -1,17 +1,19 @@
+import { MODES } from "@r_masseater/plover-theme/index.ts";
+import type { Mode } from "@r_masseater/plover-theme/index.ts";
 import { Effect, Ref, Schema, Stream } from "effect";
 import { Component, Mount } from "effect/ui";
 
 /** @hime5 plover.theme-tuner.tuned-style */
 const TUNED_STYLE = "plover-tuned";
 
-/** @hime5 plover.theme-tuner.schemes */
-const SCHEMES = ["light", "dark"] as const;
-
 /** @hime5 plover.theme-tuner.painted */
-const Painted = { css: Schema.String, scheme: Schema.Literals(SCHEMES) };
+const Painted = { css: Schema.String, scheme: Schema.Literals(MODES) };
 
-/** @internal */
-export type Painting = Readonly<{ css: string; scheme: (typeof SCHEMES)[number] }>;
+/**
+ * @internal
+ * @hime5 plover.plover-ui.src.theme-tuner.tuned-frame.painting
+ */
+export type Painting = Readonly<{ css: string; scheme: Mode }>;
 
 const newStyle = (document: Document): Element =>
   Object.assign(document.createElement("style"), { id: TUNED_STYLE });
@@ -24,7 +26,7 @@ const paint = (frame: HTMLIFrameElement, painting: Painting): void => {
   const style = document.querySelector(`#${TUNED_STYLE}`) ?? newStyle(document);
   style.textContent = painting.css;
   document.head.insertBefore(style, null);
-  document.documentElement.classList.remove(...SCHEMES);
+  document.documentElement.classList.remove(...MODES);
   document.documentElement.classList.add(painting.scheme);
 };
 

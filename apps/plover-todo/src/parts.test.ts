@@ -1,7 +1,8 @@
 import { fileURLToPath } from "node:url";
 
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Schema, pipe } from "effect";
+import { palettesFromSeed } from "@r_masseater/plover/theme";
+import { Effect, FileSystem, Schema, Struct, pipe } from "effect";
 import type { Browser, Page } from "playwright-core";
 import { expect, test } from "vite-plus/test";
 
@@ -30,9 +31,6 @@ axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag2
     nodes.map(({ html, failureSummary }) => id + " " + html.slice(0, 200) + " " + failureSummary)))
 `;
 
-/** @hime5 plover-todo.parts.test.schemes */
-const SCHEMES = ["light", "dark"] as const;
-
 /** @hime5 plover-todo.parts.test.outcome */
 const Outcome = Schema.Struct({
   outcome: Schema.String,
@@ -53,7 +51,7 @@ const promised = <Value>(run: () => Promise<Value>): Effect.Effect<Value> => Eff
 const openPage = (
   browser: Browser,
   url: URL,
-  colorScheme: (typeof SCHEMES)[number],
+  colorScheme: keyof ReturnType<typeof palettesFromSeed>,
 ): Effect.Effect<Page> =>
   Effect.gen(function* opened() {
     const page = yield* promised(() => browser.newPage({ colorScheme }));
@@ -90,7 +88,7 @@ test("every part plover adds passes WCAG 2.2 AA with the theme of the app, in li
     const { browser, url } = yield* opened;
     const axe = yield* AXE;
     const found = yield* Effect.forEach(
-      SCHEMES,
+      Struct.keys(palettesFromSeed({ primaryHue: 0 })),
       (scheme) =>
         Effect.gen(function* inScheme() {
           const page = yield* openPage(browser, url, scheme);

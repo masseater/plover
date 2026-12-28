@@ -82,7 +82,7 @@ What plover itself provides:
 - An end-to-end test of the sample app on Miniflare and Chrome.
 - A seeded oracle, `verifyPloverApp`, run by every app with pages, with a seeded clock, time zone, `Random` and a faulty HTTP client for unit tests, from `@r_masseater/plover/harness`.
 - An app graph in `dist/plover-graph.json` and build failures as JSON lines.
-- A theme tuner built from the app by `plover-tune-theme`, where a person moves controls and watches the app's parts and pages repaint in light and dark, and a page of every part of the design system from `@r_masseater/plover/specimen`.
+- A theme tuner built from the app by `buildThemeTuner` of `@r_masseater/plover/harness`, where a person moves controls and watches the app's parts and pages repaint in light and dark, and a page of every part of the design system from `@r_masseater/plover/specimen`.
 
 What the skills teach with the official modules, used directly:
 
