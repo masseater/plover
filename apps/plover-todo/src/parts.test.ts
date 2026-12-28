@@ -113,6 +113,24 @@ const clearedByPerson = (page: Page): Effect.Effect<typeof Acted.Type, Schema.Sc
     return refused;
   });
 
+/** @hime5 plover-todo.parts.test.on-top */
+const ON_TOP = `
+[...document.querySelectorAll("#clear")].map((button) => {
+  const { x, y, width, height } = button.getBoundingClientRect();
+  return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+})
+`;
+
+test("a layer covers the moving layer before it, so its button takes the click", () =>
+  Effect.gen(function* covered() {
+    const { browser, url } = yield* opened;
+    const page = yield* openPage(browser, url, "light");
+    yield* promised(() => page.locator("#clear").scrollIntoViewIfNeeded());
+    const onTop = yield* promised(() => page.evaluate(ON_TOP));
+
+    expect(onTop).toStrictEqual([true]);
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
 /** @hime5 plover-todo.parts.test.changes */
 const CHANGES = [
   { part: "Colors", value: ["green"] },

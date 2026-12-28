@@ -1,6 +1,6 @@
 import { verbatim } from "@r_masseater/plover";
 import { Specimen } from "@r_masseater/plover/specimen";
-import { Button, Heading, Main } from "@r_masseater/plover/ui";
+import { Button, Heading, Layers, Main, Marquee } from "@r_masseater/plover/ui";
 import { Schema } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -8,6 +8,9 @@ import { Html } from "effect/ui/html";
 import { messages } from "#/messages.ts";
 
 import { ClearEverything, PartMessage, clearing } from "./clear-everything.ts";
+
+/** @hime5 plover-todo.parts.moving */
+const MOVING = "A lane that moves under the button";
 
 /** @hime5 plover-todo.parts.page */
 const DrawnParts = Html.component({
@@ -24,10 +27,13 @@ const DrawnParts = Html.component({
     const clear = Button(html, { onPress: PartMessage.AskedClear() })
       .attr("id", "clear")
       .children(verbatim("Clear everything"));
+    const moving = Marquee(html.div)
+      .attr("aria-hidden", "true")
+      .children(html.span.children(verbatim(MOVING)), html.span.children(verbatim(MOVING)));
     return Main(html).children(
       Heading(html, { level: 1 }).children(messages.text("parts")),
       Specimen(html, {}),
-      html.div.children(clear),
+      Layers(html.div).children(moving, html.div.children(clear)),
       html.output.attr("id", "said").children(verbatim(said)),
     );
   },
