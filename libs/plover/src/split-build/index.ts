@@ -7,7 +7,9 @@ export { accessibilityProblems } from "./accessibility.ts";
 /** @internal */
 export { PloverDiagnostic, diagnosticsText } from "./build-error.ts";
 /** @internal */
-export type { Check } from "./build-error.ts";
+export type { BuildError, Check } from "./build-error.ts";
+/** @internal */
+export { appTheme } from "./app-theme.ts";
 /** @internal */
 export { GRAPH_FILE } from "./graph-file.ts";
 /** @internal */

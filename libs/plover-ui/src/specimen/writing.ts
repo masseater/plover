@@ -5,14 +5,15 @@ import {
   tokenPut,
   triggerMenuEvents,
 } from "@r_masseater/dorvelin";
-import { verbatim } from "@r_masseater/plover";
-import { PasswordInput, TextInput, TokenInput, TriggerMenu } from "@r_masseater/plover/ui";
+import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
 import { Array as Arr, pipe } from "effect";
+
+import { PasswordInput, TextInput, TokenInput, TriggerMenu } from "#/design-system/index.ts";
 
 import { set, unheard } from "./part-state.ts";
 import type { Drawing } from "./part-state.ts";
 
-/** @hime5 plover-todo.parts.mentioned */
+/** @hime5 plover.specimen.mentioned */
 const MENTIONED = [
   { value: "ada", label: "Ada" },
   { value: "bob", label: "Bob" },
@@ -80,7 +81,7 @@ const reply: Drawing = (html, state) =>
   });
 
 /**
- * @hime5 plover-todo.parts.writing
+ * @hime5 plover.specimen.writing
  * @internal
  */
 export const WRITING = { note, password, reply } as const;

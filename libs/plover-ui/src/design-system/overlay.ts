@@ -18,7 +18,7 @@ export type OverlayPlace =
  * @hime5 plover.design-system.frame-ratio
  * @stability experimental
  */
-export type FrameRatio = "video" | "square" | "wide";
+export type FrameRatio = "video" | "square" | "wide" | "page";
 
 /** @stability experimental */
 export const Fullscreen = <Out>(element: Attributed<Out>): Out => styled(element, "fullscreen");

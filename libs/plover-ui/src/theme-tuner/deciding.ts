@@ -1,0 +1,202 @@
+import {
+  Array as Arr,
+  DateTime,
+  Effect,
+  Option,
+  Predicate,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
+import type { Duration } from "effect";
+import { Command } from "effect/ui";
+
+import { HostFailed } from "./host-failed.ts";
+import { tunerMessages } from "./messages.ts";
+import { Pick } from "./spec.ts";
+import type { TunedPick } from "./spec.ts";
+import { TunerMessage } from "./tuner-message.ts";
+import type { TunerMsg } from "./tuner-message.ts";
+
+/**
+ * @hime5 plover.theme-tuner.decide-button
+ * @internal
+ */
+export const DECIDE_BUTTON = "decide";
+
+/** @hime5 plover.theme-tuner.ability-wait */
+const ABILITY_WAIT = "12 seconds";
+
+/** @hime5 plover.theme-tuner.comment-wait */
+const COMMENT_WAIT = "1 second";
+
+/** @hime5 plover.theme-tuner.comment-bytes */
+const COMMENT_BYTES = 3900;
+
+/** @hime5 plover.theme-tuner.available */
+const AVAILABLE = "available";
+
+/** @hime5 plover.theme-tuner.decided-pick */
+const DecidedPick = Schema.Struct({ at: Schema.String, pick: Pick });
+
+/** @hime5 plover.theme-tuner.decided-json */
+const DecidedJson = Schema.fromJsonString(DecidedPick);
+
+/** @internal */
+export class DecideTheme extends Command.Service<DecideTheme>()("plover/theme-tuner/decide", {
+  args: { pick: Pick },
+  success: TunerMessage,
+}) {}
+
+/** @hime5 plover.theme-tuner.host */
+interface Host {
+  readonly use: (name: string) => Promise<unknown>;
+}
+
+/** @hime5 plover.theme-tuner.db */
+interface Db {
+  readonly doc: (path: string) => unknown;
+}
+
+/** @hime5 plover.theme-tuner.doc */
+interface Doc {
+  readonly set: (value: unknown) => Promise<unknown>;
+}
+
+/** @hime5 plover.theme-tuner.comments */
+interface Comments {
+  readonly canSendToClaude: () => Promise<unknown>;
+  readonly anchorFor: (element: Element | null) => Promise<unknown>;
+  readonly sendToClaude: (comment: Readonly<{ anchor: unknown; text: string }>) => Promise<unknown>;
+}
+
+const hasMethods =
+  (names: readonly string[]) =>
+  (value: unknown): boolean =>
+    pipe(
+      names,
+      Arr.every((name) => Predicate.hasProperty(value, name) && Predicate.isFunction(value[name])),
+    );
+
+/** @hime5 plover.theme-tuner.host-methods */
+const HOST_METHODS = ["use"] as const;
+
+/** @hime5 plover.theme-tuner.db-methods */
+const DB_METHODS = ["doc"] as const;
+
+/** @hime5 plover.theme-tuner.doc-methods */
+const DOC_METHODS = ["set"] as const;
+
+/** @hime5 plover.theme-tuner.comment-methods */
+const COMMENT_METHODS = ["canSendToClaude", "sendToClaude", "anchorFor"] as const;
+
+const isHost = (value: unknown): value is Host => hasMethods(HOST_METHODS)(value);
+
+const isDb = (value: unknown): value is Db => hasMethods(DB_METHODS)(value);
+
+const isDoc = (value: unknown): value is Doc => hasMethods(DOC_METHODS)(value);
+
+const isComments = (value: unknown): value is Comments => hasMethods(COMMENT_METHODS)(value);
+/** @hime5 plover.theme-tuner.byte-start */
+const BYTE_START = 0;
+
+const promised = <Value>(run: () => Promise<Value>): Effect.Effect<Option.Option<Value>> =>
+  Effect.tryPromise({ try: run, catch: () => HostFailed.make({}) }).pipe(Effect.option);
+
+const hostOf = (): Option.Option<Host> => {
+  const scope: unknown = globalThis;
+  if (Predicate.hasProperty(scope, "claude") && isHost(scope.claude)) {
+    return Option.some(scope.claude);
+  }
+  return Option.none();
+};
+
+const ability = (name: string, wait: Duration.Input): Effect.Effect<Option.Option<unknown>> =>
+  Option.match(hostOf(), {
+    onNone: () => Effect.succeedNone,
+    onSome: (host) =>
+      promised(() => host.use(name)).pipe(Effect.timeoutOption(wait), Effect.map(Option.flatten)),
+  });
+
+const saved = (id: string, decided: typeof DecidedPick.Type): Effect.Effect<boolean> =>
+  Effect.gen(function* save() {
+    const db = yield* ability("db", ABILITY_WAIT);
+    const doc = pipe(
+      db,
+      Option.filter(isDb),
+      Option.map((found) => found.doc(`picks/${id}`)),
+      Option.filter(isDoc),
+    );
+    if (Option.isNone(doc)) {
+      return false;
+    }
+    const kept = doc.value;
+    const done = yield* promised(() => kept.set(decided));
+    return Option.isSome(done);
+  });
+
+const brief = (text: string): string => {
+  const bytes = new TextEncoder().encode(text);
+  if (bytes.length <= COMMENT_BYTES) {
+    return text;
+  }
+  const cut = new TextDecoder().decode(bytes.subarray(BYTE_START, COMMENT_BYTES));
+  return `${cut}…`;
+};
+
+const sent = (comments: Comments, text: string): Effect.Effect<boolean> =>
+  Effect.gen(function* send() {
+    const open = yield* promised(() => comments.canSendToClaude());
+    if (!Option.contains(open, AVAILABLE)) {
+      return false;
+    }
+    const button = document.querySelector(`#${DECIDE_BUTTON}`);
+    const anchor = yield* promised(() => comments.anchorFor(button));
+    const posted = yield* promised(() =>
+      comments.sendToClaude({ anchor: Option.getOrUndefined(anchor), text }),
+    );
+    return Option.isSome(posted);
+  });
+
+const told = (id: string, json: string): Effect.Effect<boolean> =>
+  Effect.gen(function* tell() {
+    const found = yield* ability("comments", COMMENT_WAIT);
+    const comments = pipe(found, Option.filter(isComments));
+    if (Option.isNone(comments)) {
+      return false;
+    }
+    const text = brief(`この値に決めた（db の picks/${id}）。theme.ts へ入れて。\n${json}`);
+    return yield* sent(comments.value, text);
+  });
+
+const answered = (json: string, outcome: readonly [boolean, boolean]): TunerMsg => {
+  const [sentToClaude, kept] = outcome;
+  if (sentToClaude) {
+    return TunerMessage.Answered({ said: String(tunerMessages.text("told")) });
+  }
+  if (kept) {
+    return TunerMessage.Answered({ said: String(tunerMessages.text("kept")) });
+  }
+  return TunerMessage.Answered({ said: `${String(tunerMessages.text("paste"))}\n${json}` });
+};
+
+const decidedWith = (pick: TunedPick): Effect.Effect<TunerMsg> =>
+  Effect.gen(function* decided() {
+    const now = yield* DateTime.now;
+    const at = DateTime.formatIso(now);
+    const id = pipe(at, Str.replaceAll(/\D/gu, ""));
+    const dated = { at, pick };
+    const json = yield* Schema.encodeEffect(DecidedJson)(dated).pipe(Effect.orDie);
+    const outcome = yield* Effect.all([told(id, json), saved(id, dated)], {
+      concurrency: "unbounded",
+    });
+    return answered(json, outcome);
+  });
+
+/**
+ * @hime5 plover.theme-tuner.deciding
+ * @internal
+ */
+export const deciding = DecideTheme.toLayer(
+  Effect.succeed(({ pick }): Effect.Effect<TunerMsg> => decidedWith(pick)),
+);

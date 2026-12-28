@@ -6,7 +6,9 @@ import {
   treeFromPaths,
   valuesIn,
 } from "@r_masseater/dorvelin";
-import { verbatim } from "@r_masseater/plover";
+import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
+import { Array as Arr, Boolean as Bool, pipe } from "effect";
+
 import {
   CommandPalette,
   Listbox,
@@ -14,14 +16,13 @@ import {
   SearchSelect,
   SegmentedControl,
   Tree,
-} from "@r_masseater/plover/ui";
-import { Array as Arr, Boolean as Bool, pipe } from "effect";
+} from "#/design-system/index.ts";
 
 import { opened, set, unheard } from "./part-state.ts";
 import type { Drawing } from "./part-state.ts";
 import { twist } from "./twist.ts";
 
-/** @hime5 plover-todo.parts.files */
+/** @hime5 plover.specimen.files */
 const FILES = treeFromPaths(["docs/plan.md", "docs/notes.md", "README.md"]);
 
 const switched = (values: readonly string[], value: string, on: boolean): readonly string[] =>
@@ -30,7 +31,7 @@ const switched = (values: readonly string[], value: string, on: boolean): readon
     onTrue: () => pipe(values, Arr.append(value)),
   });
 
-/** @hime5 plover-todo.parts.ticks */
+/** @hime5 plover.specimen.ticks */
 const TICKS = { true: "☑", false: "☐", mixed: "▣", all: "☑", none: "☐", some: "▣" } as const;
 
 const files: Drawing = (html, { checked, expanded }) =>
@@ -62,7 +63,7 @@ const files: Drawing = (html, { checked, expanded }) =>
       ),
   });
 
-/** @hime5 plover-todo.parts.colors */
+/** @hime5 plover.specimen.colors */
 const COLORS = [
   { value: "red", label: "Red" },
   { value: "green", label: "Green" },
@@ -83,7 +84,7 @@ const colors: Drawing = (html, state) =>
       ),
   });
 
-/** @hime5 plover-todo.parts.people */
+/** @hime5 plover.specimen.people */
 const PEOPLE = [
   { value: "ada", label: "Ada" },
   { value: "bob", label: "Bob" },
@@ -120,7 +121,7 @@ const owner: Drawing = (html, state) =>
     },
   });
 
-/** @hime5 plover-todo.parts.views */
+/** @hime5 plover.specimen.views */
 const VIEWS = [
   { value: "day", label: "Day" },
   { value: "week", label: "Week" },
@@ -156,7 +157,7 @@ const stars: Drawing = (html, state) =>
       ),
   });
 
-/** @hime5 plover-todo.parts.commands */
+/** @hime5 plover.specimen.commands */
 const COMMANDS = [
   { value: "open", label: "Open file", group: "File", shortcut: { key: "o", mod: true } },
   { value: "theme", label: "Theme", group: "View" },
@@ -194,7 +195,7 @@ const commands: Drawing = (html, { commandPath }) =>
   });
 
 /**
- * @hime5 plover-todo.parts.choosing
+ * @hime5 plover.specimen.choosing
  * @internal
  */
 export const CHOOSING = { files, colors, owner, view, stars, commands } as const;

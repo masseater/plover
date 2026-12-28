@@ -4,23 +4,29 @@ import { UiSchema } from "effect/ui";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-/** @hime5 plover-todo.parts.stay */
+/** @hime5 plover.specimen.stay */
 const Stay = Schema.Struct({
   start: Schema.DateTimeUtcFromString,
   end: Schema.DateTimeUtcFromString,
 });
 
-/** @hime5 plover-todo.parts.texts */
+/** @hime5 plover.specimen.texts */
 const Texts = Schema.Array(Schema.String);
 
-/** @hime5 plover-todo.parts.written */
+/** @hime5 plover.specimen.written */
 const Written = Schema.Array(textSegmentSchema());
 
 /**
- * @hime5 plover-todo.parts.state
+ * @hime5 plover.specimen.state
  * @internal
  */
 export const PartState = Schema.Struct({
+  agreed: Schema.Boolean,
+  alerts: Schema.Boolean,
+  format: Schema.String,
+  story: Schema.String,
+  tab: Schema.String,
+  title: Schema.String,
   checked: Texts,
   color: Schema.String,
   colors: Texts,
@@ -51,13 +57,11 @@ export const PartState = Schema.Struct({
 export type State = typeof PartState.Type;
 
 /**
- * @hime5 plover-todo.parts.message
+ * @hime5 plover.specimen.message
  * @internal
  */
 export const PartMessage = UiSchema.TaggedEnum({
   Changed: { patch: PartState.mapFields(Struct.map(Schema.optionalKey)) },
-  AskedClear: {},
-  Answered: { said: Schema.String },
 });
 
 /** @internal */
@@ -67,19 +71,25 @@ export type Message = typeof PartMessage.Type;
 export const set = (patch: Partial<State>): Message => PartMessage.Changed({ patch });
 
 /**
- * @hime5 plover-todo.parts.drawing
+ * @hime5 plover.specimen.drawing
  * @internal
  */
 export type Drawing = (html: Html.H<Message>, state: State) => View.Content<Message>;
 
-/** @hime5 plover-todo.parts.month */
+/** @hime5 plover.specimen.month */
 const MONTH = DateTime.makeUnsafe("2026-11-01T00:00:00Z");
 
-/** @hime5 plover-todo.parts.even */
+/** @hime5 plover.specimen.even */
 const EVEN = { list: 40, detail: 60 } as const;
 
 /** @internal */
 export const initial = (): State => ({
+  agreed: false,
+  alerts: true,
+  format: "markdown",
+  story: "",
+  tab: "week",
+  title: "",
   checked: ["docs/plan.md"],
   color: "#3366cc",
   colors: ["red"],
@@ -114,7 +124,7 @@ export const opened = (
   RequestedClose: () => set({ open: "" }),
 });
 
-/** @hime5 plover-todo.parts.silence */
+/** @hime5 plover.specimen.silence */
 const SILENCE: { readonly message?: undefined } = {};
 
 /** @internal */

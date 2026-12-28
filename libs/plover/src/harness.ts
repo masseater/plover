@@ -11,3 +11,4 @@ export {
   verifyPloverApp,
 } from "#/harness/index.ts";
 export { liveMarker } from "@r_masseater/plover-ui/live-marker.ts";
+export { buildThemeTuner } from "#/tune-theme/index.ts";

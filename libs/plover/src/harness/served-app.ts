@@ -14,7 +14,6 @@ import {
 import type { PlatformError, Scope } from "effect";
 import { Miniflare } from "miniflare";
 import type { WorkerOptions } from "miniflare";
-import { chromium } from "playwright-core";
 import type { Browser } from "playwright-core";
 import { createBuilder } from "vite-plus";
 
@@ -111,7 +110,9 @@ export const servedApp = (
 
 /** @stability experimental */
 export const launchedBrowser: Effect.Effect<Browser, never, Scope.Scope> = Effect.acquireRelease(
-  Effect.promise(() => chromium.launch({ channel: "chrome" })),
+  Effect.promise(() => import("playwright-core")).pipe(
+    Effect.flatMap(({ chromium }) => Effect.promise(() => chromium.launch({ channel: "chrome" }))),
+  ),
   (browser) => Effect.promise(() => browser.close()),
 );
 

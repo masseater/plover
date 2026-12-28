@@ -1,7 +1,8 @@
 import { carouselEvents } from "@r_masseater/dorvelin";
-import { verbatim } from "@r_masseater/plover";
-import { Carousel, ColorPicker, ImageCropper, Resizable, Stack } from "@r_masseater/plover/ui";
+import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
 import { Array as Arr, pipe } from "effect";
+
+import { Carousel, ColorPicker, ImageCropper, Resizable, Stack } from "#/design-system/index.ts";
 
 import { set } from "./part-state.ts";
 import type { Drawing } from "./part-state.ts";
@@ -28,7 +29,7 @@ const color: Drawing = (html, state) =>
       ),
   });
 
-/** @hime5 plover-todo.parts.quarter */
+/** @hime5 plover.specimen.quarter */
 const QUARTER = 90;
 
 const portrait: Drawing = (html, { crop }) =>
@@ -58,13 +59,13 @@ const portrait: Drawing = (html, { crop }) =>
     },
   });
 
-/** @hime5 plover-todo.parts.panels */
+/** @hime5 plover.specimen.panels */
 const PANELS = [
   { value: "list", label: "List", min: 20, collapsible: true, size: 40 },
   { value: "detail", label: "Detail", min: 30, size: 60 },
 ] as const;
 
-/** @hime5 plover-todo.parts.first-handle */
+/** @hime5 plover.specimen.first-handle */
 const FIRST = 0;
 
 const panes: Drawing = (html, { sizes }) =>
@@ -84,7 +85,7 @@ const panes: Drawing = (html, { sizes }) =>
     },
   });
 
-/** @hime5 plover-todo.parts.slides */
+/** @hime5 plover.specimen.slides */
 const SLIDES = [
   { value: "one", label: "First" },
   { value: "two", label: "Second" },
@@ -119,7 +120,7 @@ const slides: Drawing = (html, { slide, playing }) =>
   });
 
 /**
- * @hime5 plover-todo.parts.arranging
+ * @hime5 plover.specimen.arranging
  * @internal
  */
 export const ARRANGING = { color, portrait, panes, slides } as const;

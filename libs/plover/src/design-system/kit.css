@@ -862,7 +862,25 @@ text[data-text] {
   border-radius: 999px;
   background: var(--t, var(--ds-primary));
 }
+[data-slot="slider-control"] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  block-size: 1.125rem;
+  touch-action: none;
+}
+[data-slot="slider-track"] {
+  flex: 1;
+}
+[data-slot="slider-indicator"] {
+  position: absolute;
+  left: var(--slider-indicator-start);
+  inline-size: var(--slider-indicator-size);
+}
 [data-slot="slider-thumb"] {
+  position: absolute;
+  left: var(--slider-thumb-position);
+  translate: -50% 0;
   inline-size: 1.125rem;
   block-size: 1.125rem;
   border: 2px solid var(--ds-primary);
@@ -2028,6 +2046,11 @@ pre[data-slot="code"] {
 }
 [data-slot="frame"][data-ratio="wide"] {
   aspect-ratio: 21 / 9;
+}
+[data-slot="frame"][data-ratio="page"] {
+  aspect-ratio: auto;
+  block-size: 80vh;
+  border: 1px solid var(--ds-border);
 }
 [data-slot="frame"]:not(canvas, img, iframe, video) {
   position: relative;
