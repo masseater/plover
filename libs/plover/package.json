@@ -15,6 +15,9 @@
     "url": "git+https://github.com/masseater/plover.git",
     "directory": "libs/plover"
   },
+  "bin": {
+    "plover-tune-theme": "./src/tune-theme/bin.ts"
+  },
   "files": [
     "LICENSE",
     "dist",
@@ -51,6 +54,7 @@
     "./ui": "./src/ui.ts",
     "./theme": "./src/theme.ts",
     "./specimen": "./src/specimen.ts",
+    "./theme-tuner": "./src/theme-tuner.ts",
     "./kit.css": "./src/design-system/kit.css",
     "./harness": "./src/harness.ts",
     "./oxlint-plugin": "./src/oxlint-plugin.ts"
@@ -78,6 +82,7 @@
       "./ui": "./dist/ui.mjs",
       "./theme": "./dist/theme.mjs",
       "./specimen": "./dist/specimen.mjs",
+      "./theme-tuner": "./dist/theme-tuner.mjs",
       "./kit.css": "./src/design-system/kit.css",
       "./harness": "./dist/harness.mjs",
       "./oxlint-plugin": "./dist/oxlint-plugin.mjs"
