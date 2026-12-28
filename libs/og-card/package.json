@@ -60,13 +60,17 @@
   "peerDependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "effect": "^4.2.1",
-    "satori": "^0.67.0"
+    "satori": "^0.67.0",
+    "vite-plus": "^1.11.1"
   },
   "peerDependenciesMeta": {
     "@resvg/resvg-js": {
       "optional": true
     },
     "satori": {
+      "optional": true
+    },
+    "vite-plus": {
       "optional": true
     }
   },
