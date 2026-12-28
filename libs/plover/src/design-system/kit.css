@@ -2194,6 +2194,7 @@ pre[data-slot="code"] {
 }
 [data-slot="layers"] > * {
   grid-area: 1 / 1;
+  isolation: isolate;
   min-inline-size: 0;
 }
 [data-slot="marquee"] > * {
