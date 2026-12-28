@@ -51,10 +51,8 @@
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@resvg/resvg-js": "catalog:",
-    "@types/react": "catalog:",
     "effect": "catalog:stack",
     "publint": "catalog:",
-    "react": "catalog:",
     "satori": "catalog:",
     "typescript": "catalog:stack",
     "vite-plus": "catalog:stack"
@@ -62,14 +60,10 @@
   "peerDependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "effect": "^4.2.1",
-    "react": "^19.0.0",
     "satori": "^0.67.0"
   },
   "peerDependenciesMeta": {
     "@resvg/resvg-js": {
-      "optional": true
-    },
-    "react": {
       "optional": true
     },
     "satori": {

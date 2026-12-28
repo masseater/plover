@@ -14,10 +14,10 @@ This skill exists to let an AI give a static site a link preview image that is d
 ## Setup
 
 ```sh
-vp add -D @r_masseater/og-card satori @resvg/resvg-js react
+vp add -D @r_masseater/og-card satori @resvg/resvg-js
 ```
 
-`satori`, `@resvg/resvg-js` and `react` are optional peers that only the `/vite` and `/render` entries load. A page that imports only `/head` needs none of them.
+`satori` and `@resvg/resvg-js` are optional peers that only the `/vite` and `/render` entries load. A page that imports only `/head` needs none of them.
 
 ## Core patterns
 
@@ -70,4 +70,4 @@ A site served at `https://masseater.dev/notes` that gives `https://masseater.dev
 
 ### MEDIUM: Importing the render entries without the peers
 
-`/vite` and `/render` load `satori`, `@resvg/resvg-js` and `react`. Without them the build fails at the first import, so install the three together with the package.
+`/vite` and `/render` load `satori` and `@resvg/resvg-js`. Without them the build fails at the first import, so install the two together with the package.
