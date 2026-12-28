@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/dorvelin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Unstyled UI parts for Effect UI apps: every part of effect/ui/kit plus trees, command palettes, carousels, croppers and the features UI SDK has, and a bridge that lets an AI agent read and operate all of them on the live page.",
   "keywords": [
     "ai-agent",
