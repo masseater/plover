@@ -1,6 +1,7 @@
 import { verbatim } from "@r_masseater/plover";
 import { ApiKeyInput, Cluster, FileButton, Link, Text, TopBar } from "@r_masseater/plover/ui";
-import { Array as Arr, Option, Redacted, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
+import type { Redacted } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -24,12 +25,15 @@ export const LongTopBar = (html: Html.H<Message>): View.Content<Message> => {
 };
 
 /** @internal */
-export const KeyAndFile = (html: Html.H<Message>): View.Content<Message> =>
+export const KeyAndFile = (
+  html: Html.H<Message>,
+  apiKey: Redacted.Redacted,
+): View.Content<Message> =>
   Cluster(html.div, { align: "end" }).children(
     ApiKeyInput(html, {
       label: verbatim("Service key"),
-      apiKey: Redacted.make(""),
-      onChange: () => PartMessage.Answered({ said: "typed" }),
+      apiKey,
+      onChange: (typed) => PartMessage.TypedKey({ apiKey: typed }),
     }),
     FileButton(html, {
       label: verbatim("Open a file"),

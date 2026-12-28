@@ -10,6 +10,7 @@ import { Toaster } from "effect/ui/kit";
 export const PartMessage = UiSchema.TaggedEnum({
   AskedClear: {},
   Answered: { said: Schema.String },
+  TypedKey: { apiKey: Schema.Redacted(Schema.String) },
 });
 
 /** @internal */
