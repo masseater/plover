@@ -12,11 +12,11 @@ fetchRetryMaxtimeout: 120000
 catalogMode: prefer
 
 catalog:
-  "@better-auth/passkey": 1.7.31
+  "@better-auth/passkey": 1.7.32
   "@bufbuild/protobuf": 2.17.0
   "@capsizecss/core": 4.1.4
   "@capsizecss/metrics": 4.5.0
-  "@cloudflare/workers-types": 5.20261217.1
+  "@cloudflare/workers-types": 5.20261223.1
   "@effect/opentelemetry": 4.2.2
   "@effect/platform-node": 4.2.2
   "@effect/platform-node-shared": 4.2.2
@@ -62,20 +62,20 @@ catalog:
   "@resvg/resvg-js": 2.6.2
   "@rolldown/pluginutils": 1.1.2
   "@sentry/browser": 11.29.0
-  "@tanstack/oracles": 0.0.8
+  "@tanstack/oracles": 0.0.11
   "@types/node": 26.6.12
   "@types/subset-font": 2.3.0
   axe-core: 4.14.1
-  better-auth: 1.7.31
+  better-auth: 1.7.32
   fast-check: 4.11.1
   fontaine: 1.1.1
   fontkitten: 1.0.3
   happy-dom: 21.0.4
   jose: 6.3.1
   lightningcss: 1.33.0
-  lucide: 1.95.0
+  lucide: 1.96.0
   miniflare: 5.20261217.1
-  minimatch: 11.0.21
+  minimatch: 11.0.23
   oxfmt: 0.84.0
   oxlint-tsgolint: 7.1.2000
   parse5: 8.1.1
@@ -100,7 +100,7 @@ catalogs:
     typescript: 7.1.2
     vite-plus: 1.12.0
 overrides:
-  workerd: 1.20261217.1 # exit: npm:@alchemy.run/cloudflare-runtime requires workerd@>=1.20261208.1
+  workerd: 1.20261223.1 # exit: npm:@alchemy.run/cloudflare-runtime requires workerd@>=1.20261208.1
   vite@*: "catalog:" # exit: unused
   glob@>=9.0.0 <=14.0.5: ^14.0.6 # exit: unused
   "capnp-es>typescript": "-" # exit: npm:capnp-es drops typescript || npm:capnp-es allows typescript@>=7
