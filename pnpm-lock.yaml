@@ -228,6 +228,9 @@ catalogs:
     '@expo-google-fonts/ibm-plex-mono':
       specifier: 0.4.2
       version: 0.4.2
+    '@expo-google-fonts/jetbrains-mono':
+      specifier: 0.4.1
+      version: 0.4.1
     '@expo-google-fonts/m-plus-rounded-1c':
       specifier: 0.4.4
       version: 0.4.4
@@ -238,6 +241,9 @@ catalogs:
       specifier: 0.4.1
       version: 0.4.1
     '@expo-google-fonts/zen-kaku-gothic-new':
+      specifier: 0.4.2
+      version: 0.4.2
+    '@expo-google-fonts/zen-maru-gothic':
       specifier: 0.4.2
       version: 0.4.2
     '@fontsource-variable/noto-sans-jp':
@@ -258,6 +264,9 @@ catalogs:
     '@fontsource/ibm-plex-mono':
       specifier: 5.3.2
       version: 5.3.2
+    '@fontsource/jetbrains-mono':
+      specifier: 5.3.1
+      version: 5.3.1
     '@fontsource/m-plus-rounded-1c':
       specifier: 5.3.1
       version: 5.3.1
@@ -271,6 +280,9 @@ catalogs:
       specifier: 5.3.1
       version: 5.3.1
     '@fontsource/zen-kaku-gothic-new':
+      specifier: 5.3.2
+      version: 5.3.2
+    '@fontsource/zen-maru-gothic':
       specifier: 5.3.2
       version: 5.3.2
     '@jridgewell/trace-mapping':
@@ -322,8 +334,8 @@ catalogs:
       specifier: 0.5.1
       version: 0.5.1
     '@r_masseater/workers-otel':
-      specifier: 0.20.2
-      version: 0.20.2
+      specifier: 0.20.5
+      version: 0.20.5
     '@resvg/resvg-js':
       specifier: 2.6.2
       version: 2.6.2
@@ -521,7 +533,7 @@ importers:
         version: link:../../libs/plover
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
-        version: 0.20.2(4feebf8602be3f52fdd2456afb250841)
+        version: 0.20.5(4feebf8602be3f52fdd2456afb250841)
       effect:
         specifier: catalog:stack
         version: 4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)
@@ -601,7 +613,7 @@ importers:
         version: 0.20.1(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.23))(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(string-width@9.0.0)
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
-        version: 0.20.2(4feebf8602be3f52fdd2456afb250841)
+        version: 0.20.5(4feebf8602be3f52fdd2456afb250841)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -662,7 +674,7 @@ importers:
         version: link:../plover
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
-        version: 0.20.2(4feebf8602be3f52fdd2456afb250841)
+        version: 0.20.5(4feebf8602be3f52fdd2456afb250841)
       '@resvg/resvg-js':
         specifier: 'catalog:'
         version: 2.6.2
@@ -713,7 +725,7 @@ importers:
     dependencies:
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
-        version: 0.20.2(4feebf8602be3f52fdd2456afb250841)
+        version: 0.20.5(4feebf8602be3f52fdd2456afb250841)
     devDependencies:
       '@alchemy.run/cloudflare':
         specifier: catalog:stack
@@ -853,7 +865,7 @@ importers:
         version: link:../tarnivel
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
-        version: 0.20.2(4feebf8602be3f52fdd2456afb250841)
+        version: 0.20.5(4feebf8602be3f52fdd2456afb250841)
       '@resvg/resvg-js':
         specifier: 'catalog:'
         version: 2.6.2
@@ -927,6 +939,9 @@ importers:
       '@expo-google-fonts/ibm-plex-mono':
         specifier: 'catalog:'
         version: 0.4.2
+      '@expo-google-fonts/jetbrains-mono':
+        specifier: 'catalog:'
+        version: 0.4.1
       '@expo-google-fonts/m-plus-rounded-1c':
         specifier: 'catalog:'
         version: 0.4.4
@@ -937,6 +952,9 @@ importers:
         specifier: 'catalog:'
         version: 0.4.1
       '@expo-google-fonts/zen-kaku-gothic-new':
+        specifier: 'catalog:'
+        version: 0.4.2
+      '@expo-google-fonts/zen-maru-gothic':
         specifier: 'catalog:'
         version: 0.4.2
       '@fontsource-variable/noto-sans-jp':
@@ -957,6 +975,9 @@ importers:
       '@fontsource/ibm-plex-mono':
         specifier: 'catalog:'
         version: 5.3.2
+      '@fontsource/jetbrains-mono':
+        specifier: 'catalog:'
+        version: 5.3.1
       '@fontsource/m-plus-rounded-1c':
         specifier: 'catalog:'
         version: 5.3.1
@@ -964,6 +985,9 @@ importers:
         specifier: 'catalog:'
         version: 5.3.1
       '@fontsource/zen-kaku-gothic-new':
+        specifier: 'catalog:'
+        version: 5.3.2
+      '@fontsource/zen-maru-gothic':
         specifier: 'catalog:'
         version: 5.3.2
       '@r_masseater/plover-model':
@@ -1031,7 +1055,7 @@ importers:
         version: link:../plover-theme
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
-        version: 0.20.2(4feebf8602be3f52fdd2456afb250841)
+        version: 0.20.5(4feebf8602be3f52fdd2456afb250841)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -1195,7 +1219,7 @@ importers:
         version: link:../tarnivel
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
-        version: 0.20.2(4feebf8602be3f52fdd2456afb250841)
+        version: 0.20.5(4feebf8602be3f52fdd2456afb250841)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -1857,6 +1881,9 @@ packages:
   '@expo-google-fonts/ibm-plex-mono@0.4.2':
     resolution: {integrity: sha512-Dlk7pBVjH13tNo2urBUcYpHnpGayEs8Uz06tKT3Gl+AenXzzbjtyzmx4PWi7HCJHsrIFvMWd79+W78NBbyrNKQ==}
 
+  '@expo-google-fonts/jetbrains-mono@0.4.1':
+    resolution: {integrity: sha512-CslACrtMOcRwoWXCO7OMEI+9w3fukWSoBtvNz46OqPoogEuuoY0tkDY1O8sFumk8t0pC6Cx0Xr95O0TOQhpkug==}
+
   '@expo-google-fonts/m-plus-rounded-1c@0.4.4':
     resolution: {integrity: sha512-qGl+hIQLzVL73svgaTktKN8AyQYjYxBG3W2axoxhpVo/KmcICrnVlgFGfuc0r3flQ4KJlnv1UKzmYoRV7sPRpA==}
 
@@ -1868,6 +1895,9 @@ packages:
 
   '@expo-google-fonts/zen-kaku-gothic-new@0.4.2':
     resolution: {integrity: sha512-1iK8BZTAat1kcvYwZgVRtudDSvAKu+mt8ZC1ifA8phzSEICPkF0XtP7wbI+oQjOCcUFDQ+3cQ9IKKHkqey6krQ==}
+
+  '@expo-google-fonts/zen-maru-gothic@0.4.2':
+    resolution: {integrity: sha512-Vwb2z+DjCfx1HlT9ij/fbSSu7z3rloiyKAR0N+iWRYkFG1S24VPKHCJKf+jrPvS9x1sMKR2HjdFvE1In1bFhnA==}
 
   '@fallow-cli/darwin-arm64@3.59.1':
     resolution: {integrity: sha512-LZQbKcyifqFCsJQztkI4YVZ5ULl7d/UcuEpBIZTWMbrhimHiN0H0yrX+sKN6gdeD7yN6v+ZC/GKb4UjjiIV/PA==}
@@ -1931,6 +1961,9 @@ packages:
   '@fontsource/ibm-plex-mono@5.3.2':
     resolution: {integrity: sha512-FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w==}
 
+  '@fontsource/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-3OfoLKmS/+uhTMWUhJRlrzkw/1L0fFQ76nMa6KEa4XooF2vI1h8kFIf2G7LOt9GMiYnXWHBfFKwDjrpjqy/5bQ==}
+
   '@fontsource/m-plus-rounded-1c@5.3.1':
     resolution: {integrity: sha512-G6Ta2plpcS/OD2h2djA3kpxeuyhd36b8WEdNpb1poyhKF7PMTFC2jTuWGb250Ds6QeIZm7hB0ztlVITgZ5E/Pw==}
 
@@ -1945,6 +1978,9 @@ packages:
 
   '@fontsource/zen-kaku-gothic-new@5.3.2':
     resolution: {integrity: sha512-D4UUDvElaDcuuMmVooVkwfYOOsEl56T/W2DG7hj0YhM8telEXJVULVIzAg3ZEMkTHfN4QOVEvfrn47GOeSsmpQ==}
+
+  '@fontsource/zen-maru-gothic@5.3.2':
+    resolution: {integrity: sha512-BNKQgqMbC8MMmmCOM1yNXteK4LgMVrA8XE1I201ZS2lTrkmcJT7AsyyM5/rNkCLGYphxlMS2uaVBtpP4m4Od7g==}
 
   '@gar/promise-retry@1.0.3':
     resolution: {integrity: sha512-GmzA9ckNokPypTg10pgpeHNQe7ph+iIKKmhKu3Ob9ANkswreCx7R3cKmY781K8QK3AqVL3xVh9A42JvIAbkkSA==}
@@ -3851,8 +3887,8 @@ packages:
       vite: '*'
       vite-plus: '>=1.10.0'
 
-  '@r_masseater/workers-otel@0.20.2':
-    resolution: {integrity: sha512-MGMyckbo8aKQc1g5Z/d9B/Dopj/tAk6HZX9catHQ4MntE5NYnSIlqI1nBx6Ao5uNt9TIWb4bEw7UQ3lUP54ZqA==}
+  '@r_masseater/workers-otel@0.20.5':
+    resolution: {integrity: sha512-3+O6X5Gm+vvZ4PIVBAIWIznV96hf3OGnkXERx5ZSd9sjsp4koKnKFIJyNh3+sWHZV/EFqUs5FFVEfO3XbVKDww==}
     engines: {node: '>=26.13.1'}
     peerDependencies:
       '@alchemy.run/cloudflare': ^2.0.0-beta.88
@@ -8671,6 +8707,8 @@ snapshots:
 
   '@expo-google-fonts/ibm-plex-mono@0.4.2': {}
 
+  '@expo-google-fonts/jetbrains-mono@0.4.1': {}
+
   '@expo-google-fonts/m-plus-rounded-1c@0.4.4': {}
 
   '@expo-google-fonts/noto-sans-jp@0.4.4': {}
@@ -8678,6 +8716,8 @@ snapshots:
   '@expo-google-fonts/shippori-mincho-b1@0.4.1': {}
 
   '@expo-google-fonts/zen-kaku-gothic-new@0.4.2': {}
+
+  '@expo-google-fonts/zen-maru-gothic@0.4.2': {}
 
   '@fallow-cli/darwin-arm64@3.59.1':
     optional: true
@@ -8715,6 +8755,8 @@ snapshots:
 
   '@fontsource/ibm-plex-mono@5.3.2': {}
 
+  '@fontsource/jetbrains-mono@5.3.1': {}
+
   '@fontsource/m-plus-rounded-1c@5.3.1': {}
 
   '@fontsource/noto-sans-jp@5.3.2': {}
@@ -8724,6 +8766,8 @@ snapshots:
   '@fontsource/shippori-mincho-b1@5.3.1': {}
 
   '@fontsource/zen-kaku-gothic-new@5.3.2': {}
+
+  '@fontsource/zen-maru-gothic@5.3.2': {}
 
   '@gar/promise-retry@1.0.3': {}
 
@@ -10495,7 +10539,7 @@ snapshots:
       '@r_masseater/wism-linux-x64-gnu': 0.25.2
       '@r_masseater/wism-win32-x64-msvc': 0.25.2
 
-  '@r_masseater/workers-otel@0.20.2(4feebf8602be3f52fdd2456afb250841)':
+  '@r_masseater/workers-otel@0.20.5(4feebf8602be3f52fdd2456afb250841)':
     dependencies:
       effect: 4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)
     optionalDependencies:

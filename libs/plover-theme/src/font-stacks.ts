@@ -16,12 +16,14 @@ interface WebFont {
 type Metrics =
   | "notoSansJP"
   | "zenKakuGothicNew"
+  | "zenMaruGothic"
   | "bIZUDPGothic"
   | "mPLUSRounded1c"
   | "shipporiMinchoB1"
   | "delaGothicOne"
   | "dotGothic16"
   | "iBMPlexMono"
+  | "jetBrainsMono"
   | "robotoFlex"
   | "arial"
   | "timesNewRoman"
@@ -47,6 +49,12 @@ const WEB_FONTS: Readonly<Record<Exclude<FontName, "system">, WebFont>> = {
   "zen-kaku-gothic-new": {
     family: "Zen Kaku Gothic New",
     metrics: "zenKakuGothicNew",
+    fallback: "arial",
+    generic: SANS,
+  },
+  "zen-maru-gothic": {
+    family: "Zen Maru Gothic",
+    metrics: "zenMaruGothic",
     fallback: "arial",
     generic: SANS,
   },
@@ -78,6 +86,12 @@ const WEB_FONTS: Readonly<Record<Exclude<FontName, "system">, WebFont>> = {
   "ibm-plex-mono": {
     family: "IBM Plex Mono",
     metrics: "iBMPlexMono",
+    fallback: "courierNew",
+    generic: "ui-monospace, monospace",
+  },
+  "jetbrains-mono": {
+    family: "JetBrains Mono",
+    metrics: "jetBrainsMono",
     fallback: "courierNew",
     generic: "ui-monospace, monospace",
   },
