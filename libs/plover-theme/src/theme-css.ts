@@ -1,4 +1,12 @@
-import { Array as Arr, Number as Num, Option, Predicate, Record as Rec, pipe } from "effect";
+import {
+  Array as Arr,
+  Number as Num,
+  Option,
+  Predicate,
+  Record as Rec,
+  Struct,
+  pipe,
+} from "effect";
 
 import { cssOf, hexOf } from "./color.ts";
 import type { OklchColor } from "./color.ts";
@@ -24,12 +32,18 @@ const RADIUS: Readonly<Record<Radius, string>> = {
   lg: "0.875rem",
 };
 
+/** @internal */
+export const radii = (): readonly Radius[] => Struct.keys(RADIUS);
+
 /** @hime5 plover.theme-css.heading-weights */
 const WEIGHTS: Readonly<Record<HeadingWeight, string>> = {
   light: "300",
   regular: "400",
   bold: "700",
 };
+
+/** @internal */
+export const headingWeights = (): readonly HeadingWeight[] => Struct.keys(WEIGHTS);
 
 const SIZES: readonly Size[] = ["xs", "sm", "md", "lg", "xl"];
 
@@ -39,6 +53,9 @@ const SPACING: Readonly<Record<Density, readonly string[]>> = {
   default: ["0.25rem", "0.5rem", "1rem", "1.5rem", "2.5rem"],
   comfortable: ["0.375rem", "0.75rem", "1.25rem", "2rem", "3.25rem"],
 };
+
+/** @internal */
+export const densities = (): readonly Density[] => Struct.keys(SPACING);
 
 /** @hime5 plover.theme-css.mono-stack */
 const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";

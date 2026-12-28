@@ -102,28 +102,19 @@ export type Modes<Scheme extends ColorScheme, Value> = Scheme extends "light"
  * @hime5-distinct corner radii of the theme follow their own scale, which has no extra small or extra large step
  * @stability experimental
  */
-export const RADII = ["none", "sm", "md", "lg"] as const;
-
-/** @stability experimental */
-export type Radius = (typeof RADII)[number];
+export type Radius = "none" | "sm" | "md" | "lg";
 
 /**
  * @hime5 plover.theme.density
  * @stability experimental
  */
-export const DENSITIES = ["compact", "default", "comfortable"] as const;
-
-/** @stability experimental */
-export type Density = (typeof DENSITIES)[number];
+export type Density = "compact" | "default" | "comfortable";
 
 /**
  * @hime5 plover.theme.heading-weight
  * @stability experimental
  */
-export const HEADING_WEIGHTS = ["light", "regular", "bold"] as const;
-
-/** @stability experimental */
-export type HeadingWeight = (typeof HEADING_WEIGHTS)[number];
+export type HeadingWeight = "light" | "regular" | "bold";
 
 /**
  * @hime5 plover.theme.font-name

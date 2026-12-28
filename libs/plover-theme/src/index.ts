@@ -3,7 +3,7 @@ export { oklch } from "./color.ts";
 /** @stability experimental */
 export type { OklchColor } from "./color.ts";
 /** @stability experimental */
-export { DENSITIES, HEADING_WEIGHTS, MODES, RADII, tones, defineTheme } from "./define-theme.ts";
+export { MODES, tones, defineTheme } from "./define-theme.ts";
 /** @stability experimental */
 export type {
   ColorScheme,
@@ -36,6 +36,8 @@ export { pairedTokens } from "./define-theme.ts";
 export { backgroundOf } from "./define-theme.ts";
 /** @stability experimental */
 export { themeVariables } from "./theme-css.ts";
+/** @internal */
+export { densities, headingWeights, radii } from "./theme-css.ts";
 /** @internal */
 export { fontPackages, fontSlices, knownFaces } from "./font-files.ts";
 /** @internal */
