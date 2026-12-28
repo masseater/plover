@@ -1,9 +1,9 @@
 import { Array as Arr, pipe } from "effect";
-import { createElement } from "react";
-import type { ReactNode } from "react";
 
 import { OG_IMAGE } from "#/config/index.ts";
 import { BOLD, JAPANESE, LATIN, REGULAR, SERIF_JAPANESE, SERIF_LATIN } from "#/fonts.ts";
+import { block } from "#/png.ts";
+import type { Block, Style } from "#/png.ts";
 
 /** @hime5 og-card.card.face */
 export type Face = "sans" | "serif";
@@ -83,8 +83,8 @@ const families = {
   serif: `${SERIF_LATIN}, ${SERIF_JAPANESE}`,
 } as const satisfies Record<Face, string>;
 
-const text = (content: string, style: Readonly<Record<string, string | number>>): ReactNode =>
-  createElement("div", { style: { display: "flex", ...style } }, content);
+const text = (content: string, style: Style): Block =>
+  block({ display: "flex", ...style }, content);
 
 const barHeight = (index: number): number => {
   const swell =
@@ -93,71 +93,48 @@ const barHeight = (index: number): number => {
   return Math.round(BAR_MIN + swell * (BAR_MAX - BAR_MIN));
 };
 
-const bars = ({ ink }: SiteCard): ReactNode =>
-  createElement(
-    "div",
-    {
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: BAR_GAP,
-        height: BAR_MAX,
-      },
-    },
+const bars = ({ ink }: SiteCard): Block =>
+  block(
+    { display: "flex", alignItems: "center", gap: BAR_GAP, height: BAR_MAX },
     ...pipe(
       Arr.makeBy(BARS, (index) => index),
       Arr.map((index) =>
-        createElement("div", {
-          key: index,
-          style: {
-            width: BAR_WIDTH,
-            height: barHeight(index),
-            borderRadius: BAR_WIDTH,
-            backgroundColor: ink,
-          },
+        block({
+          width: BAR_WIDTH,
+          height: barHeight(index),
+          borderRadius: BAR_WIDTH,
+          backgroundColor: ink,
         }),
       ),
     ),
   );
 
-const rule = ({ ink }: SiteCard): ReactNode =>
-  createElement(
-    "div",
-    { style: { display: "flex", flexDirection: "column", gap: RULE_GAP } },
-    createElement("div", { style: { display: "flex", height: RULE_THICK, backgroundColor: ink } }),
-    createElement("div", { style: { display: "flex", height: RULE_THIN, backgroundColor: ink } }),
+const rule = ({ ink }: SiteCard): Block =>
+  block(
+    { display: "flex", flexDirection: "column", gap: RULE_GAP },
+    block({ display: "flex", height: RULE_THICK, backgroundColor: ink }),
+    block({ display: "flex", height: RULE_THIN, backgroundColor: ink }),
   );
 
-const frame = ({ ink }: SiteCard): ReactNode =>
-  createElement("div", {
-    style: {
-      position: "absolute",
-      top: FRAME_INSET,
-      left: FRAME_INSET,
-      width: OG_IMAGE.width - FRAME_SPAN,
-      height: OG_IMAGE.height - FRAME_SPAN,
-      border: `${FRAME_WIDTH}px solid ${ink}`,
-    },
+const frame = ({ ink }: SiteCard): Block =>
+  block({
+    position: "absolute",
+    top: FRAME_INSET,
+    left: FRAME_INSET,
+    width: OG_IMAGE.width - FRAME_SPAN,
+    height: OG_IMAGE.height - FRAME_SPAN,
+    border: `${FRAME_WIDTH}px solid ${ink}`,
   });
 
 /** @hime5 og-card.card.ornaments */
 const ornaments = { bars, rule, frame } as const satisfies Record<
   Ornament,
-  (card: SiteCard) => ReactNode
+  (card: SiteCard) => Block
 >;
 
-const heading = ({ name, description, ink, subtle }: SiteCard): ReactNode =>
-  createElement(
-    "div",
-    {
-      style: {
-        display: "flex",
-        flexDirection: "column",
-        flexGrow: 1,
-        justifyContent: "center",
-        gap: 28,
-      },
-    },
+const heading = ({ name, description, ink, subtle }: SiteCard): Block =>
+  block(
+    { display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center", gap: 28 },
     text(name, { fontSize: NAME_SIZE, fontWeight: BOLD, lineHeight: 1.05, color: ink }),
     text(description, {
       fontSize: DESCRIPTION_SIZE,
@@ -167,22 +144,19 @@ const heading = ({ name, description, ink, subtle }: SiteCard): ReactNode =>
     }),
   );
 
-export const siteCardElement = (card: SiteCard): ReactNode =>
-  createElement(
-    "div",
+export const siteCardElement = (card: SiteCard): Block =>
+  block(
     {
-      style: {
-        position: "relative",
-        boxSizing: "border-box",
-        display: "flex",
-        flexDirection: "column",
-        width: OG_IMAGE.width,
-        height: OG_IMAGE.height,
-        padding: PADDING,
-        backgroundColor: card.paper,
-        color: card.ink,
-        fontFamily: families[card.face],
-      },
+      position: "relative",
+      boxSizing: "border-box",
+      display: "flex",
+      flexDirection: "column",
+      width: OG_IMAGE.width,
+      height: OG_IMAGE.height,
+      padding: PADDING,
+      backgroundColor: card.paper,
+      color: card.ink,
+      fontFamily: families[card.face],
     },
     text(card.host, {
       fontSize: HOST_SIZE,
