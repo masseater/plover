@@ -44,7 +44,7 @@ export const RunTrigger = Html.component({
   },
   view: (html, model) => {
     const label = messages.text("apiKey");
-    return Cluster(html.div, { gap: "sm" }).children(
+    return Cluster(html.div, { gap: "sm", align: "end" }).children(
       ApiKeyInput(html, {
         label,
         apiKey: model.apiKey,

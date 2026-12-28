@@ -5,9 +5,8 @@ import type { Html } from "effect/ui/html";
 import { FileUp } from "lucide";
 
 import { flagged, styled } from "./attributed.ts";
-import type { HtmlElement, VoidHtmlElement } from "./element.ts";
-import { Input } from "./field.ts";
-import type { Labelled } from "./field.ts";
+import type { HtmlElement } from "./element.ts";
+import { Field, Input } from "./field.ts";
 import { Icon } from "./icon.ts";
 import { Form } from "./kit.ts";
 
@@ -65,15 +64,21 @@ export const FileButton = <Msg>(
 export const ApiKeyInput = <Msg>(
   html: Html.H<Msg>,
   options: Readonly<{
-    label: Labelled;
+    label: LocalizedText;
     apiKey: Redacted.Redacted;
     onChange: (apiKey: Redacted.Redacted) => Msg;
   }>,
-): VoidHtmlElement<Msg, "input"> =>
-  Input(html, {
+): View.Content<Msg> =>
+  Field(html, {
     label: options.label,
-    kind: "password",
-    autocomplete: "off",
-    value: Redacted.value(options.apiKey),
-    onUpdate: (value) => options.onChange(Redacted.make(value)),
+    description: Option.none(),
+    error: Option.none(),
+    control: (control) =>
+      Input(html, {
+        label: control,
+        kind: "password",
+        autocomplete: "off",
+        value: Redacted.value(options.apiKey),
+        onUpdate: (value) => options.onChange(Redacted.make(value)),
+      }),
   });
