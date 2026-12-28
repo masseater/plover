@@ -111,7 +111,7 @@
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/exporter-trace-otlp-http": "catalog:",
     "@opentelemetry/sdk-node": "catalog:",
-    "@r_masseater/morvexa": "catalog:",
+    "@r_masseater/local-rpc-server": "catalog:",
     "@r_masseater/quinvaro": "catalog:",
     "@tanstack/oracles": "catalog:",
     "@types/node": "catalog:",
