@@ -39,6 +39,9 @@ const notoSansJp = wholeOf("noto-sans-jp", "NotoSansJP");
 /** @hime5 plover.font-files.zen-kaku-gothic-new */
 const zenKakuGothicNew = wholeOf("zen-kaku-gothic-new", "ZenKakuGothicNew");
 
+/** @hime5 plover.font-files.zen-maru-gothic */
+const zenMaruGothic = wholeOf("zen-maru-gothic", "ZenMaruGothic");
+
 /** @hime5 plover.font-files.biz-udpgothic */
 const bizUdpgothic = wholeOf("biz-udpgothic", "BIZUDPGothic");
 
@@ -50,6 +53,9 @@ const shipporiMinchoB1 = wholeOf("shippori-mincho-b1", "ShipporiMinchoB1");
 
 /** @hime5 plover.font-files.ibm-plex-mono */
 const ibmPlexMono = wholeOf("ibm-plex-mono", "IBMPlexMono");
+
+/** @hime5 plover.font-files.jetbrains-mono */
+const jetbrainsMono = wholeOf("jetbrains-mono", "JetBrainsMono");
 
 /** @hime5 plover.font-files.roboto-flex-alphabets */
 const ROBOTO_FLEX_ALPHABETS = [
@@ -79,6 +85,11 @@ const FONT_FILES: Readonly<Record<FontName, FontFiles>> = {
     packages: ["@fontsource/zen-kaku-gothic-new", "@expo-google-fonts/zen-kaku-gothic-new"],
     slices: ["@fontsource/zen-kaku-gothic-new/400.css", "@fontsource/zen-kaku-gothic-new/700.css"],
     sources: [zenKakuGothicNew("400", "Regular"), zenKakuGothicNew("700", "Bold")],
+  },
+  "zen-maru-gothic": {
+    packages: ["@fontsource/zen-maru-gothic", "@expo-google-fonts/zen-maru-gothic"],
+    slices: ["@fontsource/zen-maru-gothic/400.css", "@fontsource/zen-maru-gothic/700.css"],
+    sources: [zenMaruGothic("400", "Regular"), zenMaruGothic("700", "Bold")],
   },
   "biz-udpgothic": {
     packages: ["@fontsource/biz-udpgothic", "@expo-google-fonts/biz-udpgothic"],
@@ -117,6 +128,11 @@ const FONT_FILES: Readonly<Record<FontName, FontFiles>> = {
     packages: ["@fontsource/ibm-plex-mono", "@expo-google-fonts/ibm-plex-mono"],
     slices: ["@fontsource/ibm-plex-mono/400.css", "@fontsource/ibm-plex-mono/700.css"],
     sources: [ibmPlexMono("400", "Regular"), ibmPlexMono("700", "Bold")],
+  },
+  "jetbrains-mono": {
+    packages: ["@fontsource/jetbrains-mono", "@expo-google-fonts/jetbrains-mono"],
+    slices: ["@fontsource/jetbrains-mono/400.css", "@fontsource/jetbrains-mono/700.css"],
+    sources: [jetbrainsMono("400", "Regular"), jetbrainsMono("700", "Bold")],
   },
   "roboto-flex": {
     packages: ["@fontsource-variable/roboto-flex"],

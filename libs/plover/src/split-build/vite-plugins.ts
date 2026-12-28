@@ -4,13 +4,12 @@ import { Array as Arr, Config, Effect, Predicate, pipe } from "effect";
 import type { Plugin, PluginOption, UserConfig } from "vite-plus";
 
 import { toolingCompatibility } from "#/compatibility.ts";
-import { nodeServices } from "#/node-services.ts";
 
 import { gates } from "./gates.ts";
 import { clientGuard, keys, plover } from "./plugin.ts";
 import { publishedMaps } from "./published-maps.ts";
-import { serviceNameOf } from "./sources.ts";
 import { themeSheet } from "./theme-sheet.ts";
+import { rootNamed } from "./worker-name.ts";
 
 /** @hime5 plover.vite-plugins.plover-options */
 export interface PloverOptions {
@@ -33,15 +32,17 @@ const injected = Config.String(ALCHEMY_INJECTED).pipe(
   Config.withDefault(false),
 );
 
-const workerPlugins = (options: PloverOptions, alchemy: boolean, name: string): PluginOption[] => {
+const workerPlugins = (options: PloverOptions, alchemy: boolean): PluginOption[] => {
   if (alchemy) {
     return [];
   }
+  const named = rootNamed({ bindings: [], assets: { runWorkerFirst: WORKER_PATHS } });
   return [
+    named.plugin,
     cloudflare({
       compatibilityDate: toolingCompatibility.date,
       compatibilityFlags: [...toolingCompatibility.flags],
-      worker: { name, bindings: [], assets: { runWorkerFirst: WORKER_PATHS } },
+      worker: named.worker,
       ...options.cloudflare,
     }),
   ];
@@ -93,17 +94,15 @@ const publishedPackage = (): Plugin => ({
 export const plugin = (options: PloverOptions = {}): Promise<Plugin[]> =>
   Effect.runPromise(
     Effect.gen(function* load() {
-      const root = process.cwd();
       const alchemy = yield* injected;
-      const name = yield* serviceNameOf(root);
       const found = yield* flattened([
         themeSheet(),
         plover(options.browserSampleRate ?? ALL_SAMPLED),
         publishedMaps(),
         clientGuard(),
         ...gates(),
-        ...workerPlugins(options, alchemy, name),
+        ...workerPlugins(options, alchemy),
       ]);
       return [keys(), publishedPackage(), ...pipe(found, Arr.map(outsideTests))];
-    }).pipe(Effect.provide(nodeServices)),
+    }),
   );

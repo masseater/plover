@@ -36,4 +36,4 @@ export const routerOf = (
   BrowserRouter.layer({
     routes: Bool.match(published, { onTrue: () => thisPage(routes), onFalse: () => routes }),
     base,
-  }).pipe(Layer.merge(leavingPage));
+  }).pipe(Layer.merge(leavingPage(routes)));

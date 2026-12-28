@@ -23,12 +23,14 @@ const ROOT = fileURLToPath(PACKAGE_URL);
 const WEB_FONTS = [
   "noto-sans-jp",
   "zen-kaku-gothic-new",
+  "zen-maru-gothic",
   "biz-udpgothic",
   "m-plus-rounded-1c",
   "shippori-mincho-b1",
   "dela-gothic-one",
   "dotgothic16",
   "ibm-plex-mono",
+  "jetbrains-mono",
   "roboto-flex",
 ] as const;
 

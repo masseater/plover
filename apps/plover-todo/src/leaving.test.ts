@@ -27,29 +27,57 @@ const CHANGE_OF_MIND = `
 })()
 `;
 
+const live = (page: Page): Effect.Effect<unknown> =>
+  Effect.promise(() => page.waitForSelector(`html[${liveMarker()}]`, { state: "attached" }));
+
 const leave = (page: Page): Effect.Effect<void> =>
-  Effect.promise(() => page.waitForSelector(`html[${liveMarker()}]`, { state: "attached" })).pipe(
+  live(page).pipe(
     Effect.andThen(Effect.promise(() => page.evaluate(CHANGE_OF_MIND)).pipe(Effect.ignoreCause)),
     Effect.andThen(Effect.promise(() => page.waitForLoadState("load"))),
   );
 
+/** @hime5 plover-todo.leaving.test.opened */
+const opened = Effect.gen(function* opened() {
+  yield* built;
+  const miniflare = yield* withMiniflare;
+  const url = yield* Effect.promise(() => miniflare.ready);
+  const browser = yield* withBrowser;
+  const page = yield* Effect.promise(() => browser.newPage());
+  const errors: string[] = [];
+  page.on("pageerror", (error) => {
+    errors.push(error.message);
+  });
+  yield* Effect.promise(() => page.goto(url.href));
+  return { errors, page };
+});
+
 test("a page left for one page and at once for another reports no error", () =>
   Effect.gen(function* left() {
-    yield* built;
-    const miniflare = yield* withMiniflare;
-    const url = yield* Effect.promise(() => miniflare.ready);
-    const browser = yield* withBrowser;
-    const page = yield* Effect.promise(() => browser.newPage());
-    const errors: string[] = [];
-    page.on("pageerror", (error) => {
-      errors.push(error.message);
-    });
-    yield* Effect.promise(() => page.goto(url.href));
+    const { errors, page } = yield* opened;
     yield* Effect.forEach(
       Arr.makeBy(VISITS, () => page),
       leave,
       { concurrency: 1 },
     );
+
+    expect(errors).toStrictEqual([]);
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
+/** @hime5 plover-todo.leaving.test.outside */
+const OUTSIDE = "/outside";
+
+test("a page left for a page of the same site that is not in the app reports no error", () =>
+  Effect.gen(function* outside() {
+    const { errors, page } = yield* opened;
+    yield* Effect.promise(() =>
+      page.route(`**${OUTSIDE}`, (route) =>
+        route.fulfill({ contentType: "text/html", body: "<!doctype html><h1>outside</h1>" }),
+      ),
+    );
+    yield* live(page);
+    yield* Effect.promise(() => page.evaluate(`location.assign("${OUTSIDE}")`));
+    yield* Effect.promise(() => page.waitForSelector("text=outside"));
+    yield* Effect.promise(() => page.evaluate("new Promise(requestAnimationFrame)"));
 
     expect(errors).toStrictEqual([]);
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
