@@ -1,7 +1,7 @@
 import { verbatim } from "@r_masseater/plover";
 import { Specimen } from "@r_masseater/plover/specimen";
 import { Button, Heading, Layers, Main, Marquee } from "@r_masseater/plover/ui";
-import { Schema } from "effect";
+import { Redacted, Schema } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -16,15 +16,16 @@ const MOVING = "A lane that moves under the button";
 /** @hime5 plover-todo.parts.page */
 const DrawnParts = Html.component({
   name: "PartsPage",
-  model: Schema.Struct({ said: Schema.String }),
+  model: Schema.Struct({ said: Schema.String, apiKey: Schema.Redacted(Schema.String) }),
   message: PartMessage,
 }).make({
-  init: () => ({ said: "" }),
+  init: () => ({ said: "", apiKey: Redacted.make("") }),
   update: {
     AskedClear: (step) => step.run(ClearEverything.make({})),
     Answered: (step, { said }) => step.evolve({ said }),
+    TypedKey: (step, { apiKey }) => step.evolve({ apiKey }),
   },
-  view: (html, { said }) => {
+  view: (html, { said, apiKey }) => {
     const clear = Button(html, { onPress: PartMessage.AskedClear() })
       .attr("id", "clear")
       .children(verbatim("Clear everything"));
@@ -34,7 +35,7 @@ const DrawnParts = Html.component({
     const title = messages.text("parts");
     const main = Main(html).children(
       Heading(html, { level: 1 }).children(title),
-      KeyAndFile(html),
+      KeyAndFile(html, apiKey),
       Specimen(html, {}),
       Layers(html.div).children(moving, html.div.children(clear)),
       html.output.attr("id", "said").children(verbatim(said)),
