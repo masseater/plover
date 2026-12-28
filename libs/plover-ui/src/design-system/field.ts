@@ -4,7 +4,7 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { CircleAlert } from "lucide";
 
-import { flagged } from "./attributed.ts";
+import { flagged, styled } from "./attributed.ts";
 import type { VoidHtmlElement } from "./element.ts";
 import { Icon } from "./icon.ts";
 import { FieldFrame, InputPart } from "./kit.ts";
@@ -67,7 +67,6 @@ export const Input = <Msg>(
     onUpdate?: ((value: string) => Msg) | undefined;
   }>,
 ): VoidHtmlElement<Msg, "input"> => {
-  const { onUpdate } = options;
   const element: VoidHtmlElement<Msg, "input"> = named(html.input, options.label).attrs({
     type: options.kind ?? "text",
     autocomplete: options.autocomplete,
@@ -75,10 +74,14 @@ export const Input = <Msg>(
     placeholder: options.placeholder,
     required: flagged(options.required),
   });
-  return InputPart(html, {
-    element,
-    props: { value: options.value },
-    onUpdate: onUpdate && (({ value }): Msg => onUpdate(value)),
+  return Option.match(Option.fromUndefinedOr(options.onUpdate), {
+    onNone: () => styled(element, "input", { value: options.value }),
+    onSome: (updated) =>
+      InputPart(html, {
+        element,
+        props: { value: options.value },
+        onUpdate: ({ value }): Msg => updated(value),
+      }),
   });
 };
 
