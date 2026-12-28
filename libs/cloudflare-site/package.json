@@ -80,7 +80,6 @@
     "alchemy": "catalog:stack",
     "effect": "catalog:stack",
     "publint": "catalog:",
-    "react": "catalog:",
     "satori": "catalog:",
     "typescript": "catalog:stack",
     "vite": "catalog:",
@@ -97,7 +96,6 @@
     "@resvg/resvg-js": "^2.6.2",
     "alchemy": "^2.0.0-beta.88",
     "effect": "^4.2.1",
-    "react": "^19.0.0",
     "satori": "^0.67.0",
     "vite": ">=8.4.0",
     "vite-plus": "^1.11.1"
@@ -119,9 +117,6 @@
       "optional": true
     },
     "@resvg/resvg-js": {
-      "optional": true
-    },
-    "react": {
       "optional": true
     },
     "satori": {
