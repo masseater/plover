@@ -1,5 +1,7 @@
 import { waterfallEvents } from "@r_masseater/dorvelin";
-import { verbatim } from "@r_masseater/plover";
+import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
+import { Array as Arr, DateTime, pipe } from "effect";
+
 import {
   CalendarMonths,
   DateRangePicker,
@@ -8,14 +10,13 @@ import {
   Pagination,
   Stepper,
   Waterfall,
-} from "@r_masseater/plover/ui";
-import { Array as Arr, DateTime, pipe } from "effect";
+} from "#/design-system/index.ts";
 
 import { opened, set } from "./part-state.ts";
 import type { Drawing } from "./part-state.ts";
 import { twist } from "./twist.ts";
 
-/** @hime5 plover-todo.parts.pages */
+/** @hime5 plover.specimen.pages */
 const PAGES = 12;
 
 const pages: Drawing = (html, { page }) =>
@@ -38,7 +39,7 @@ const pages: Drawing = (html, { page }) =>
       ),
   });
 
-/** @hime5 plover-todo.parts.steps */
+/** @hime5 plover.specimen.steps */
 const STEPS = [
   { value: "cart", label: "Cart", done: true },
   { value: "address", label: "Address" },
@@ -65,7 +66,7 @@ const steps: Drawing = (html, state) =>
     },
   });
 
-/** @hime5 plover-todo.parts.happenings */
+/** @hime5 plover.specimen.happenings */
 const HAPPENINGS = [
   { value: "made", label: "Order made" },
   { value: "sent", label: "Order sent" },
@@ -88,7 +89,7 @@ const order: Drawing = (html) =>
       ),
   });
 
-/** @hime5 plover-todo.parts.spans */
+/** @hime5 plover.specimen.spans */
 const SPANS = [
   { id: "request", label: "request", start: 0, end: 100 },
   { id: "query", label: "query", start: 10, end: 60, parent: "request" },
@@ -123,7 +124,7 @@ const trace: Drawing = (html, { span, spans }) =>
     },
   });
 
-/** @hime5 plover-todo.parts.today */
+/** @hime5 plover.specimen.today */
 const TODAY = DateTime.makeUnsafe("2026-11-26T00:00:00Z");
 
 const starts: Drawing = (html, state) =>
@@ -174,7 +175,7 @@ const stay: Drawing = (html, state) =>
   });
 
 /**
- * @hime5 plover-todo.parts.following
+ * @hime5 plover.specimen.following
  * @internal
  */
 export const FOLLOWING = { pages, steps, order, trace, starts, stay } as const;

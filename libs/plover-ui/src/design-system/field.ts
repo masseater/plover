@@ -116,10 +116,12 @@ export const Field = <Msg>(
     description: Option.Option<LocalizedText>;
     error: Option.Option<LocalizedText>;
     dirty?: boolean;
+    key?: string | undefined;
     control: (control: FieldControl) => View.Content<Msg>;
   }>,
 ): View.Content<Msg> =>
   FieldFrame(html, {
+    key: options.key,
     props: {
       invalid: Option.isSome(options.error),
       described: Option.isSome(options.description),

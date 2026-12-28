@@ -1,10 +1,19 @@
 import { Confirmer, trackedByToast } from "@r_masseater/dorvelin";
-import { Boolean as Bool, Effect, pipe } from "effect";
-import { Command } from "effect/ui";
+import { Boolean as Bool, Effect, Schema, pipe } from "effect";
+import { Command, UiSchema } from "effect/ui";
 import { Toaster } from "effect/ui/kit";
 
-import { PartMessage } from "./part-state.ts";
-import type { Message } from "./part-state.ts";
+/**
+ * @hime5 plover-todo.parts.message
+ * @internal
+ */
+export const PartMessage = UiSchema.TaggedEnum({
+  AskedClear: {},
+  Answered: { said: Schema.String },
+});
+
+/** @internal */
+export type Message = typeof PartMessage.Type;
 
 /** @internal */
 export class ClearEverything extends Command.Service<ClearEverything>()(

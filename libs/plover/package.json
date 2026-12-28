@@ -50,6 +50,7 @@
     "./sourcemaps": "./src/sourcemaps.ts",
     "./ui": "./src/ui.ts",
     "./theme": "./src/theme.ts",
+    "./specimen": "./src/specimen.ts",
     "./kit.css": "./src/design-system/kit.css",
     "./harness": "./src/harness.ts",
     "./oxlint-plugin": "./src/oxlint-plugin.ts"
@@ -76,6 +77,7 @@
       "./sourcemaps": "./dist/sourcemaps.mjs",
       "./ui": "./dist/ui.mjs",
       "./theme": "./dist/theme.mjs",
+      "./specimen": "./dist/specimen.mjs",
       "./kit.css": "./src/design-system/kit.css",
       "./harness": "./dist/harness.mjs",
       "./oxlint-plugin": "./dist/oxlint-plugin.mjs"
