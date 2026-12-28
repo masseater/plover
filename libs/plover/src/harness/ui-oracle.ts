@@ -34,6 +34,7 @@ interface Seen {
   readonly violations: readonly string[];
   readonly overflowing: string;
   readonly unsettled: readonly string[];
+  readonly erased: readonly string[];
 }
 
 /** @hime5 plover.harness.ui-oracle.narrowest */
@@ -59,6 +60,26 @@ const READ_OVERFLOW = `(() => {
   const wide = [...document.body.querySelectorAll("*")].filter((node) => node.getBoundingClientRect().right > root.clientWidth + 1 && !clipped(node));
   const innermost = wide.filter((node) => !wide.some((other) => other !== node && node.contains(other)));
   return innermost.slice(0, 3).map((node) => node.outerHTML.slice(0, 200)).join(", ") || "<html>";
+})()`;
+
+/** @hime5 plover.harness.ui-oracle.read-erased */
+const READ_ERASED = `(async () => {
+  const typable = 'textarea, input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"], [type="number"])';
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  const erased = [];
+  for (const field of document.querySelectorAll(typable)) {
+    if (!field.matches(":enabled:read-write") || !field.checkVisibility()) continue;
+    const before = field.value;
+    let typed = before;
+    field.addEventListener("input", () => { typed = field.value; }, { capture: true, once: true });
+    field.focus();
+    document.execCommand("insertText", false, "1");
+    await frame();
+    await frame();
+    await frame();
+    if (typed !== before && field.isConnected && field.value === before) erased.push(field.outerHTML.slice(0, 200));
+  }
+  return erased;
 })()`;
 
 /** @hime5 plover.harness.ui-oracle.root-base */
@@ -108,6 +129,13 @@ const LIVE_CHECK: Check = {
   invariantId: "plover:oracle/live",
   contract: "Every screen hydrates, and stops showing aria-busy once its data has loaded or failed",
   fix: "Draw each query with shown, which renders its loading and failed states",
+};
+
+/** @hime5 plover.harness.ui-oracle.typed-check */
+const TYPED_CHECK: Check = {
+  invariantId: "plover:oracle/typed",
+  contract: "Every text field keeps what a person types into it",
+  fix: "Keep the text of onUpdate in the model and pass it back as value, or leave onUpdate out of Input",
 };
 
 /** @hime5 plover.harness.ui-oracle.untranslated-check */
@@ -172,6 +200,18 @@ const SETTLED: Readonly<Record<State, (page: Page) => Effect.Effect<void, string
   failed: done,
 };
 
+const erasedIn = (page: Page): Effect.Effect<readonly string[]> =>
+  Effect.promise((): Promise<readonly string[]> => page.evaluate(READ_ERASED));
+
+const untouched = (): Effect.Effect<readonly string[]> => Effect.succeed([]);
+
+/** @hime5 plover.harness.ui-oracle.erased */
+const ERASED: Readonly<Record<State, (page: Page) => Effect.Effect<readonly string[]>>> = {
+  ready: erasedIn,
+  loading: untouched,
+  failed: untouched,
+};
+
 const urlOf = (site: URL, cell: Cell): string => {
   const url = new URL(pipe(cell.path, Str.slice(ROOT_BASE.length)), site);
   url.searchParams.set("lang", cell.lang);
@@ -194,8 +234,9 @@ const opened = (
 const seenIn = (context: BrowserContext, origin: URL, cell: Cell): Effect.Effect<Seen> =>
   Effect.gen(function* seen() {
     const { page, errors } = yield* opened(context);
-    yield* Effect.promise(() => page.addInitScript(COLLECT_VIOLATIONS));
-    yield* ROUTED[cell.state](page);
+    yield* Effect.promise(() => page.addInitScript(COLLECT_VIOLATIONS)).pipe(
+      Effect.andThen(ROUTED[cell.state](page)),
+    );
     yield* Effect.promise(() => page.goto(urlOf(origin, cell), { waitUntil: "domcontentloaded" }));
     const unsettled = yield* SETTLED[cell.state](page).pipe(
       Effect.match({ onFailure: Arr.of, onSuccess: (): readonly string[] => [] }),
@@ -205,8 +246,9 @@ const seenIn = (context: BrowserContext, origin: URL, cell: Cell): Effect.Effect
       page.evaluate(READ_VIOLATIONS),
     );
     const overflowing = yield* Effect.promise((): Promise<string> => page.evaluate(READ_OVERFLOW));
+    const erased = yield* ERASED[cell.state](page);
     yield* Effect.promise(() => page.close());
-    return { html, errors, violations, overflowing, unsettled };
+    return { html, errors, violations, overflowing, unsettled, erased };
   });
 
 const labelOf = (cell: Cell): string =>
@@ -224,6 +266,12 @@ const browserFindings = (label: string, seen: Seen): readonly Finding[] => [
     Arr.filter(Str.isNonEmpty),
     Arr.map((wide) =>
       findingOf(OVERFLOW_CHECK, label)(`${label} is wider than 320px because of ${wide}`),
+    ),
+  ),
+  ...pipe(
+    seen.erased,
+    Arr.map((field) =>
+      findingOf(TYPED_CHECK, label)(`${label} erases the text typed into ${field}`),
     ),
   ),
 ];
