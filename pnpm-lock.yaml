@@ -334,8 +334,8 @@ catalogs:
       specifier: 0.1.2
       version: 0.1.2
     '@r_masseater/msch':
-      specifier: 0.216.0
-      version: 0.216.0
+      specifier: 0.216.1
+      version: 0.216.1
     '@r_masseater/node-repo':
       specifier: 0.21.3
       version: 0.21.3
@@ -481,7 +481,7 @@ importers:
         version: 0.80.0
       '@r_masseater/msch':
         specifier: 'catalog:'
-        version: 0.216.0(a99e9cd9366871f22a46eff7038f824f)
+        version: 0.216.1(a99e9cd9366871f22a46eff7038f824f)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -3650,8 +3650,8 @@ packages:
       srvx:
         optional: true
 
-  '@r_masseater/msch@0.216.0':
-    resolution: {integrity: sha512-GwLBY0xTbHtS3f/yaK5BE9lCePhapttjcqx9+Pm1hvrdakvKGjef1qMsvt855+9fVf4Qff7TQpMltqwm0oI6CQ==}
+  '@r_masseater/msch@0.216.1':
+    resolution: {integrity: sha512-yOQ0ZMnSQ8HSknJ4Pq5y7EQJSFTgiGqzXm7/3pS+LhG/UtdVjVv2xwhldTHB1gLDDUl8U4EO8SvpxI7q03Jkjw==}
     engines: {node: '>=26.13.1'}
     hasBin: true
     peerDependencies:
@@ -3837,8 +3837,8 @@ packages:
       vite: '*'
       vite-plus: '>=1.10.0'
 
-  '@r_masseater/vpa-fallow@0.6.6':
-    resolution: {integrity: sha512-RJbEn9skwyCkXEMoYfndP22JidcPU24tdkLhUhF2xHCGlAt2ozDBpKMPwtEzTN7Cm5t5HxGBSECkhwKXBVIQrQ==}
+  '@r_masseater/vpa-fallow@0.6.7':
+    resolution: {integrity: sha512-g1JptXowTBRAvB5NubRGGtqWWaR12hM0chRc6UhFOvsTx0DSW0iGQkDpzv3ezgDsiy0/BSrYazTtmkNmk/KfCg==}
     engines: {node: '>=26.13.1'}
     hasBin: true
     peerDependencies:
@@ -10214,7 +10214,7 @@ snapshots:
       '@r_masseater/node-repo': 0.21.3(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@r_masseater/quinvaro@0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.28))(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(string-width@9.0.0)
       srvx: 1.0.11
 
-  '@r_masseater/msch@0.216.0(a99e9cd9366871f22a46eff7038f824f)':
+  '@r_masseater/msch@0.216.1(a99e9cd9366871f22a46eff7038f824f)':
     dependencies:
       '@commitlint/config-conventional': 21.3.0
       '@effect/platform-node-shared': 4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
@@ -10248,7 +10248,7 @@ snapshots:
       '@r_masseater/vpa-attw': 0.5.5(4e496b441422eeb153d43322782801d8)
       '@r_masseater/vpa-commitlint': 0.5.5(a6365ace4ab31190039d92ab76541d0d)
       '@r_masseater/vpa-dependencies': 0.6.5(d85bcda82932f85c7146262bd514772f)
-      '@r_masseater/vpa-fallow': 0.6.6(d85bcda82932f85c7146262bd514772f)
+      '@r_masseater/vpa-fallow': 0.6.7(d85bcda82932f85c7146262bd514772f)
       '@r_masseater/vpa-git-hooks': 0.5.5(5fc90069d5db074bf9a829e90358c895)
       '@r_masseater/vpa-lintframe': 0.15.3(5ec4b7c8afbf6e0c3abbc3004d82b734)
       '@r_masseater/vpa-skills': 0.6.5(2b2c1b1b3215a6cf41f4c3dd8add9e19)
@@ -10447,7 +10447,7 @@ snapshots:
       vite: '@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)'
       vite-plus: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
 
-  '@r_masseater/vpa-fallow@0.6.6(d85bcda82932f85c7146262bd514772f)':
+  '@r_masseater/vpa-fallow@0.6.7(d85bcda82932f85c7146262bd514772f)':
     dependencies:
       '@effect/platform-node-shared': 4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
       '@effect/sql-sqlite-node': 4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
