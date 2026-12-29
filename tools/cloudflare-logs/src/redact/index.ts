@@ -1,1 +1,1 @@
-export { redactValue } from "./redact.ts";
+export { redactLines, redactValue } from "./redact.ts";
