@@ -3,12 +3,16 @@ import {
   Array as Arr,
   Context,
   Effect,
+  Function,
   Layer,
+  Match,
+  MutableRef,
   Number as Num,
   Option,
   Record as Rec,
   Schedule,
   Schema,
+  String as Str,
   pipe,
 } from "effect";
 import type { Scope } from "effect";
@@ -22,6 +26,8 @@ import type { AskedStep } from "./asks.test.fixture.ts";
 import { SCENES } from "./gallery/index.ts";
 import { PRESSES, PULLS } from "./gestures.test.fixture.ts";
 import type { Pull } from "./gestures.test.fixture.ts";
+import { STORIES } from "./stories.test.fixture.ts";
+import type { StoryStep } from "./stories.test.fixture.ts";
 import { WALKS } from "./walks.test.fixture.ts";
 
 /** @hime5 dorvelin-gallery.root */
@@ -106,13 +112,21 @@ const served = (
   );
 };
 
-const staged = (scene: string): Effect.Effect<Page, never, StageBrowser | Scope.Scope> =>
+const staged = (
+  scene: string,
+  hears: (line: string) => void = Function.constVoid,
+): Effect.Effect<Page, never, StageBrowser | Scope.Scope> =>
   Effect.gen(function* stage() {
     const { browser, files } = yield* StageBrowser;
     const page = yield* Effect.acquireRelease(
       Effect.promise(() => browser.newPage()),
       (opened) => Effect.promise(() => opened.close()),
     );
+    page.on("console", (line) => {
+      if (!pipe(line.text(), Str.startsWith("[DOM]"))) {
+        hears(line.text());
+      }
+    });
     yield* Effect.promise(() =>
       page.route(`${ORIGIN}/**`, (route) => route.fulfill(served(files, route.request().url()))),
     );
@@ -517,18 +531,79 @@ const pulled = (
     yield* Effect.promise(() => mouse.up()).pipe(Effect.delay(rests));
   });
 
+/** @hime5 dorvelin-gallery.stories.place */
+interface Place {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** @hime5 dorvelin-gallery.stories.in-turn */
+const IN_TURN = { concurrency: 1, discard: true } as const;
+
+/** @hime5 dorvelin-gallery.stories.corner */
+const CORNER: Place = { x: 0, y: 0 };
+
+const atCorner = (): Place => CORNER;
+
+const kept = (from: Place, act: () => Promise<unknown>): Effect.Effect<Place> =>
+  Effect.as(Effect.promise(act), from);
+
+const pointed = (target: Locator): Effect.Effect<Place> =>
+  pipe(
+    Effect.promise(() => target.hover()),
+    Effect.andThen(centreOf(target)),
+  );
+
+const played = (page: Page, from: Place, step: StoryStep): Effect.Effect<Place> => {
+  const first = (at: string): Locator => page.locator(at).first();
+  return pipe(
+    Match.value(step),
+    Match.discriminatorsExhaustive("does")({
+      click: ({ at }) => kept(from, () => first(at).click()),
+      focus: ({ at }) => kept(from, () => first(at).focus()),
+      hover: ({ at }) => pointed(first(at)),
+      press: ({ key }) => Effect.as(pressedOne(page, key), from),
+      down: () => kept(from, () => page.mouse.down()),
+      up: () => kept(from, () => page.mouse.up()),
+      fire: ({ at, event, init }) => kept(from, () => first(at).dispatchEvent(event, init)),
+      wait: ({ millis }) => Effect.as(Effect.sleep(millis), from),
+      move: ({ dx, dy }) => {
+        const to = { x: from.x + dx, y: from.y + dy };
+        return kept(to, () => page.mouse.move(to.x, to.y, { steps: 4 }));
+      },
+    }),
+  );
+};
+
+/** @hime5 dorvelin-gallery.stories.still-for */
+const STILL_FOR = "900 millis";
+
+const staysStill = (page: Page, selector: string): Effect.Effect<void> => {
+  const drawn = Effect.promise(() => page.locator(selector).first().innerHTML());
+  return Effect.gen(function* watched() {
+    const before = yield* drawn;
+    yield* Effect.sleep(STILL_FOR);
+    const after = yield* drawn;
+
+    expect(after).toBe(before);
+  });
+};
+
 const passes = (
   scene: string,
   steps: readonly AskedStep[],
 ): Effect.Effect<void, never, StageBrowser | Scope.Scope> =>
   Effect.gen(function* draws() {
-    const page = yield* staged(scene);
+    const logged = MutableRef.make<readonly string[]>([]);
+    const page = yield* staged(scene, (line) => {
+      MutableRef.update(logged, Arr.append(line));
+    });
     const { ok } = yield* acted(page, steps);
     yield* Effect.sleep("60 millis");
 
     const broken = yield* lines(page, "violations");
 
-    expect([ok, broken]).toStrictEqual([true, []]);
+    expect([ok, broken, MutableRef.get(logged)]).toStrictEqual([true, [], []]);
   });
 
 layer(stageBrowser, { excludeTestServices: true, timeout: TOGETHER.timeout })("gallery", (it) => {
@@ -597,6 +672,27 @@ layer(stageBrowser, { excludeTestServices: true, timeout: TOGETHER.timeout })("g
         yield* pressed(page, press.keys);
 
         yield* shows(page, press.shows);
+      }),
+    TOGETHER,
+  );
+
+  it.effect.each(Rec.toEntries(STORIES))(
+    "%s",
+    ([, { scene, steps = [], asks = [], outcomes = [], shows: shown = "main", still = [] }]) =>
+      Effect.gen(function* tells() {
+        const page = yield* staged(scene);
+        yield* Effect.reduce(steps, atCorner, (from, step) => played(page, from, step));
+        yield* Effect.promise(() => page.evaluate(REDRAWN));
+        const result = yield* acted(page, asks);
+        const reported = pipe(
+          result.steps,
+          Arr.map(({ outcome }) => outcome),
+        );
+
+        expect(reported).toStrictEqual(outcomes);
+
+        yield* shows(page, shown);
+        yield* Effect.forEach(still, (selector) => staysStill(page, selector), IN_TURN);
       }),
     TOGETHER,
   );

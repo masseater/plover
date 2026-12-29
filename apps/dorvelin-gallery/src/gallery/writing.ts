@@ -32,13 +32,15 @@ const written = (): readonly ReturnType<typeof textSegmentSchema>["Type"][] => W
 
 /** @hime5 dorvelin-gallery.token-input */
 const tokenInput = scene({
-  init: { value: written(), sent: "" },
-  view: (html, { value, sent }, set) =>
+  init: { value: written(), sent: "", locked: false },
+  view: (html, { value, sent, locked }, set) =>
     TokenInput(html, {
       props: {
         value,
         label: "Message",
         name: "message",
+        submitKey: "enter",
+        readOnly: locked,
         history: [[textSegmentSchema().Words({ text: "Old" })]],
       },
       onEmit: (event) =>
@@ -47,7 +49,12 @@ const tokenInput = scene({
           Submitted: (kept) => set({ sent: plainText(kept.value), value: [] }),
         }),
       view: ({ field, hidden }) =>
-        html.div.children(field(html.div), hidden(html.input), html.output.children(sent)),
+        html.div.children(
+          field(html.div),
+          hidden(html.input),
+          html.output.children(sent),
+          html.button.on("click", set({ locked: true })).children("Lock"),
+        ),
     }),
 });
 
@@ -58,7 +65,7 @@ const triggerMenu = scene({
   init: { value: nothing() },
   view: (html, { value }, set) =>
     TokenInput(html, {
-      props: { value, label: "Reply", submitOn: "mod-enter" },
+      props: { value, label: "Reply", submitKey: "mod+enter" },
       onEmit: (event) =>
         tokenInputEvents().match(event, {
           Changed: (changed) => set({ value: changed.value }),
@@ -103,13 +110,14 @@ const searchSelect = scene({
   init: { open: false, value: valuesIn("ada") },
   view: (html, { open, value }, set) =>
     SearchSelect(html, {
-      props: { items: PEOPLE, open, value },
+      props: { items: PEOPLE, open, value, create: "Add" },
       onEmit: (event) =>
         searchSelectEvents().matchOrElse(
           event,
           {
             ...opening(set),
             Picked: (picked) => set({ value: valuesIn(picked.value), open: false }),
+            Created: ({ text }) => set({ value: [text], open: false }),
           },
           unheard,
         ),

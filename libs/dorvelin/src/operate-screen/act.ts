@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
+import { Array as Arr, Boolean as Bool, Effect, Option, Predicate, Schema, pipe } from "effect";
 
 import type { AgentAction, AgentAsk, AgentOption, Reply } from "#/describe-part/index.ts";
 
@@ -195,14 +195,17 @@ const acted = (
   Option.match(blockedBy(part), {
     onSome: (reason) =>
       Effect.succeed({ part: part.ref, outcome: "refused" as const, reason, now: viewOf(part) }),
-    onNone: () => {
-      const action = pipe(
-        actionOf(part, step),
-        Option.map(({ name }) => name),
-        Option.getOrElse(() => step.action ?? ""),
-      );
-      return performed(screen, part, { action, value: valueFor(part, step.value) });
-    },
+    onNone: () =>
+      Option.match(actionOf(part, step), {
+        onNone: () => performed(screen, part, { action: step.action ?? "", value: step.value }),
+        onSome: ({ name: action, writes }) => {
+          const value = Bool.match(writes, {
+            onTrue: () => step.value,
+            onFalse: () => valueFor(part, step.value),
+          });
+          return performed(screen, part, { action, value });
+        },
+      }),
   });
 
 const isCheck = (step: typeof AgentStep.Type): boolean =>

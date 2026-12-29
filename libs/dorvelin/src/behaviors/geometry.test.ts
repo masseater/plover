@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import { Effect, Layer, Option, Schema } from "effect";
+import { Array as Arr, Effect, Layer, Number as Num, Option, Schema } from "effect";
 import { expect } from "vite-plus/test";
 
 import {
@@ -23,7 +23,15 @@ const within = (minimum: number, maximum: number): Schema.Codec<number> =>
   Schema.Finite.check(Schema.isBetween({ minimum, maximum }));
 
 /** @hime5 dorvelin.behaviors.test.reach */
-const REACH = { least: -500, most: 500, zoomOut: 0.25, zoomIn: 4, digits: 6 };
+const REACH = {
+  least: -500,
+  most: 500,
+  zoomOut: 0.25,
+  zoomIn: 4,
+  digits: 6,
+  ratio: 2,
+  slack: 1e-9,
+};
 
 /** @hime5 dorvelin.behaviors.test.distance */
 const Distance = within(REACH.least, REACH.most);
@@ -36,6 +44,18 @@ const BOARD = { x: 0, y: 0, width: 400, height: 200 };
 
 /** @hime5 dorvelin.behaviors.test.card */
 const CARD = { x: 20, y: 20, width: 80, height: 40 };
+
+/** @hime5 dorvelin.behaviors.test.edges */
+const EDGES = [
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "top-left",
+  "top-right",
+  "bottom-left",
+  "bottom-right",
+] as const;
 
 /** @hime5 dorvelin.behaviors.test.nearest */
 const NEAREST = { index: 1 };
@@ -100,6 +120,20 @@ layer(Layer.empty)("geometry", (it) => {
 
     expect(x + width).toBeCloseTo(CARD.x + CARD.width, REACH.digits);
   });
+
+  it.prop(
+    "keeps a box resized in a ratio on the board",
+    [Schema.Literals(EDGES), Distance, Distance],
+    ([edge, dx, dy]) => {
+      const { ratio, digits } = REACH;
+      const resized = resizedBox(CARD, { edge, dx, dy }, { within: BOARD, ratio });
+      const { x, y, width, height } = resized;
+      const spare = Arr.make(x, y, BOARD.width - x - width, BOARD.height - y - height);
+
+      expect(Arr.min(spare, Num.Order)).toBeGreaterThanOrEqual(-REACH.slack);
+      expect(width / height).toBeCloseTo(ratio, digits);
+    },
+  );
 
   it.prop("keeps the point under the pointer while it zooms", [Distance, Zoom], ([x, zoom]) => {
     const camera = { x: 10, y: 20, zoom: 1 };
@@ -174,8 +208,11 @@ layer(Layer.empty)("moving rows", (it) => {
       const moved = movedInTree(PAGES, { id: "two", target: "one", place: "inside" });
       const kept = movedInTree(PAGES, { id: "one", target: "one-a", place: "inside" });
 
-      expect([moved, kept]).toStrictEqual([
+      const lost = movedInTree(PAGES, { id: "two", target: "gone", place: "after" });
+
+      expect([moved, kept, lost]).toStrictEqual([
         [{ value: "one", children: [{ value: "one-a" }, { value: "two" }] }],
+        PAGES,
         PAGES,
       ]);
     }),

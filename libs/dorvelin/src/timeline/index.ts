@@ -90,16 +90,15 @@ const timeOf = (props: Props, value: string): Option.Option<DateTime.DateTime> =
     Option.flatMap(({ at }) => Option.fromUndefinedOr(at)),
   );
 
+/** @hime5 dorvelin.timeline.medium */
+const MEDIUM: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
+
 const timeShown = (props: Props, value: string): string => {
-  const { locale, timeZone = "UTC" } = props;
-  const format = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone,
-  });
+  const { locale, timeZone = "UTC", format = MEDIUM } = props;
+  const drawn = new Intl.DateTimeFormat(locale, { ...format, timeZone });
   return pipe(
     timeOf(props, value),
-    Option.map((at) => format.format(DateTime.toDate(at))),
+    Option.map((at) => drawn.format(DateTime.toDate(at))),
     Option.getOrElse(() => ""),
   );
 };

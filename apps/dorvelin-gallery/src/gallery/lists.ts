@@ -84,6 +84,7 @@ interface TreeState {
   readonly items: readonly ReturnType<typeof treeFromPaths>[number][];
   readonly expanded: readonly string[];
   readonly checked: readonly string[];
+  readonly picked: string;
 }
 
 /** @hime5 dorvelin-gallery.tree-init */
@@ -91,19 +92,20 @@ const TREE: TreeState = {
   items: lazily(treeFromPaths(PATHS), false),
   expanded: ["src"],
   checked: ["src/index.ts"],
+  picked: "nothing",
 };
 
 /** @hime5 dorvelin-gallery.tree */
 const tree = scene({
   init: TREE,
-  view: (html, state, set) =>
+  view: (html, { picked, ...state }, set) =>
     Tree(html, {
       props: { ...state, label: "Files", movable: true },
       onEmit: (event) =>
         treeEvents().match(event, {
           Toggled: ({ value, open }) => set({ expanded: branched(state.expanded, value, open) }),
           RequestedChildren: () => set({ items: lazily(treeFromPaths(PATHS), true) }),
-          Picked: () => set({}),
+          Picked: ({ value }) => set({ picked: String(value) }),
           Checked: ({ checked }) => set({ checked }),
           Moved: (move) => set({ items: movedInTree(state.items, move) }),
         }),
@@ -117,7 +119,7 @@ const tree = scene({
             return row(html.div.style(indent).children(twisty, box, label), value);
           }),
         );
-        return root(html.div.children(...drawn));
+        return html.div.children(root(html.div.children(...drawn)), html.output.children(picked));
       },
     }),
 });

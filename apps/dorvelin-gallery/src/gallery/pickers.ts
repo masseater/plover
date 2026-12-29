@@ -116,7 +116,7 @@ const combobox = scene({
         return html.div.children(
           label,
           parts.input(html.input),
-          html.output.children(String(value)),
+          html.output.children(`${String(value)} | ${text}`),
           parts.positioner(html.div.children(popup)),
         );
       },

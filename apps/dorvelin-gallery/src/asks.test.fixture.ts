@@ -62,6 +62,7 @@ export const ASKS: Readonly<Record<string, readonly AskedStep[]>> = {
   form: [{ part: "Contact", action: "submit" }, { part: "Send" }],
   imageCropper: [{ part: "Portrait", value: { zoom: 2 } }],
   inlineEdit: [{ part: "Title", value: "Plan", expect: "Plan" }],
+  loadMore: [{ part: "load-more-1", action: "more" }],
   listbox: [{ part: "Colours", value: ["green", "cyan"], expect: ["green", "cyan"] }],
   menu: [{ part: "Actions", action: "pick", value: "Copy" }],
   navigationLinks: [{ part: "Main", action: "follow", value: "#docs" }],

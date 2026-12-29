@@ -124,7 +124,10 @@ const inlineEdit = scene({
           Arr.of(field),
           Arr.filter(() => editing),
         );
-        return html.div.children(parts.display(html.button.children(value)), ...shown);
+        const rename = html.button
+          .on("click", set({ value: "Renamed", editing: true }))
+          .children("Rename");
+        return html.div.children(parts.display(html.button.children(value)), rename, ...shown);
       },
     }),
 });

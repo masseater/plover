@@ -9,7 +9,7 @@ import {
   TrackWheelPicker,
   previewEvents,
 } from "@r_masseater/dorvelin/behaviors";
-import { Array as Arr, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 import { Mount } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -81,7 +81,9 @@ const hold = scene({
       Mount.map((next) => set({ told: `${told} ${next}` })),
     );
     const button = html.button.onMount(tracked).children("Hold");
-    return html.div.children(button, html.output.children(told));
+    return html.div
+      .on("click", set({ told: `${told} click` }))
+      .children(button, html.output.children(told));
   },
 });
 
@@ -125,17 +127,24 @@ const preview = scene({
 
 /** @hime5 dorvelin-gallery.recall */
 const recall = scene({
-  init: { value: "" },
-  view: (html, { value }, set) => {
+  init: { value: "", sent: "" },
+  view: (html, { value, sent }, set) => {
     const tracked = pipe(
       RecallInput({ entries: ["first", "second"] }),
       Mount.map((entry) => set({ value: entry })),
     );
-    return html.input
+    const field = html.input
       .attrs({ "aria-label": "Prompt" })
       .prop("value", value)
       .on("input", ({ value: typed }) => set({ value: typed }))
+      .on("keydown", ({ key }) =>
+        pipe(
+          Option.liftPredicate(set({ value: "", sent: value }), () => key === "Enter"),
+          Option.getOrUndefined,
+        ),
+      )
       .onMount(tracked);
+    return html.div.children(field, html.output.children(`${value} (${sent})`));
   },
 });
 

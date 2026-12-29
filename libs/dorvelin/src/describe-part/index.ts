@@ -1,6 +1,6 @@
 export { describeElement } from "./element.ts";
 export { describeAs, describePart } from "./wrap.ts";
-export { does, performs, sets, takes } from "./descriptor.ts";
+export { does, performs, sets, takes, writes } from "./descriptor.ts";
 export type { PartAction, PartDescriptor } from "./descriptor.ts";
 export {
   OPTION_ATTRIBUTE,

@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Schema, pipe } from "effect";
+import { Array as Arr, Schema, pipe } from "effect";
 import { UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
@@ -13,7 +13,7 @@ import { describePart, takes } from "#/describe-part/index.ts";
 import { flag, said, stateless, truth } from "#/flag.ts";
 import type { Keyed, PickedItem } from "#/keyed-item.ts";
 import { SheetBelow, SheetFields } from "#/sheet/index.ts";
-import { Shortcut, shortcutAttribute, shortcutText } from "#/shortcut/index.ts";
+import { Shortcut, shortcutOf } from "#/shortcut/index.ts";
 
 /**
  * @hime5 dorvelin.menu.item
@@ -46,27 +46,8 @@ interface ItemOptions<Element> extends PickedItem<Element> {
   readonly closeOnClick?: boolean | undefined;
 }
 
-const itemOf = (items: readonly Item[], value: string): Option.Option<Item> =>
-  pipe(
-    items,
-    Arr.findFirst((item) => item.value === value),
-  );
-
-const shortcutOf = (items: readonly Item[], value: string): Option.Option<typeof Shortcut.Type> =>
-  pipe(
-    itemOf(items, value),
-    Option.flatMap(({ shortcut }) => Option.fromUndefinedOr(shortcut)),
-  );
-
 /** @hime5 dorvelin.menu.shortcut-hint */
 const SHORTCUT_HINT = { "aria-hidden": truth(true), "data-shortcut": "" };
-
-const shortcutShown = (items: readonly Item[], value: string): string =>
-  pipe(
-    shortcutOf(items, value),
-    Option.map((shortcut) => shortcutText(shortcut)),
-    Option.getOrElse(() => ""),
-  );
 
 const itemAttributes = (
   items: readonly Item[],
@@ -77,16 +58,12 @@ const itemAttributes = (
   readonly "data-pending": "" | undefined;
 } => {
   const pending = pipe(
-    itemOf(items, value),
-    Option.exists((item) => item.pending === true),
+    items,
+    Arr.some((item) => item.value === value && item.pending === true),
   );
   return {
     "aria-busy": said(pending),
-    "aria-keyshortcuts": pipe(
-      shortcutOf(items, value),
-      Option.map((keys) => shortcutAttribute(keys)),
-      Option.getOrUndefined,
-    ),
+    "aria-keyshortcuts": shortcutOf(items, value).attribute,
     "data-pending": flag(pending),
   };
 };
@@ -122,7 +99,7 @@ const Headless = Html.component({
       element.attrs(itemAttributes(items, value)),
     );
     const keys = part.part("span", (element, value: string) =>
-      element.attrs(SHORTCUT_HINT).children(shortcutShown(items, value)),
+      element.attrs(SHORTCUT_HINT).children(shortcutOf(items, value).text),
     );
     return part.child(KitMenu, {
       props: { ...props, items: kitItems(items) },

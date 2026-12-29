@@ -30,7 +30,7 @@ import { Array as Arr, Option, Predicate, pipe } from "effect";
 import { Mount } from "effect/ui";
 
 import { said, stateless } from "#/flag.ts";
-import { HUNDRED, TWO, ZERO } from "#/numbers.ts";
+import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
 import { scene } from "#/scene.ts";
 
 /** @hime5 dorvelin-gallery.canvas */
@@ -81,11 +81,15 @@ const trackedBox = <Msg>(
 
 /** @hime5 dorvelin-gallery.movable */
 const movable = scene({
-  init: { box: placedBox(), from: placedBox() },
-  view: (html, { box, from }, set) => {
+  init: { box: placedBox(), from: placedBox(), clicks: 0 },
+  view: (html, { box, from, clicks }, set) => {
     const tracked = trackedBox((drag) => movedBox(from, drag, BOARD), set);
-    const card = html.button.attr("aria-label", "Card").style(placedAt(box)).onMount(tracked);
-    return html.div.style(CANVAS).children(card);
+    const card = html.button
+      .attr("aria-label", "Card")
+      .style(placedAt(box))
+      .on("click", set({ clicks: clicks + ONE }))
+      .onMount(tracked);
+    return html.div.style(CANVAS).children(card, html.output.children(`${clicks} clicks`));
   },
 });
 
@@ -156,7 +160,7 @@ const connect = scene({
     const tracked = pipe(
       TrackConnect({}),
       Mount.map((next) => {
-        if (next.phase === "end") {
+        if (isSettled(next.phase)) {
           return set({ link: noLink(), made: `${next.from} ${next.to ?? "nowhere"}` });
         }
         return set({ link: next });
@@ -279,7 +283,7 @@ interface Page {
 
 const pages = (): readonly Page[] => [
   { value: "one", children: [{ value: "one-a" }] },
-  { value: "two" },
+  { value: "two", children: [{ value: "two-a" }] },
   { value: "three" },
 ];
 
@@ -298,17 +302,33 @@ const drawnPages = (tree: readonly Page[]): string =>
     Arr.join(" "),
   );
 
+/** @hime5 dorvelin-gallery.leveled-page */
+interface LeveledPage {
+  readonly value: string;
+  readonly level: number;
+}
+
+const leveled = (tree: readonly Page[], level: number): readonly LeveledPage[] =>
+  pipe(
+    tree,
+    Arr.flatMap(({ value, children = [] }) => [
+      { value, level },
+      ...leveled(children, level + ONE),
+    ]),
+  );
+
 /** @hime5 dorvelin-gallery.tree-drag */
 const treeDrag = scene({
   init: { tree: pages() },
   view: (html, { tree }, set) => {
     const rows = pipe(
-      tree,
-      Arr.map((page) =>
+      leveled(tree, ONE),
+      Arr.map(({ value, level }) =>
         html.button
-          .attr("data-tree-row", page.value)
+          .key(value)
+          .attrs({ "data-tree-row": value, role: "treeitem", "aria-level": String(level) })
           .style({ display: "block", height: "30px" })
-          .children(page.value),
+          .children(value),
       ),
     );
     const tracked = pipe(
@@ -321,7 +341,7 @@ const treeDrag = scene({
       }),
     );
     return html.div
-      .attr("data-order", drawnPages(tree))
+      .attrs({ "data-order": drawnPages(tree), role: "tree", "aria-label": "Pages" })
       .onMount(tracked)
       .children(...rows);
   },

@@ -69,7 +69,11 @@ export const colorPickerEvents = (): typeof ColorPickerEvents => ColorPickerEven
  * @hime5 dorvelin.color-picker.model
  * @internal
  */
-export const PickerModel = Schema.Struct({ held: HsvSchema, typed: Schema.NullOr(Schema.String) });
+export const PickerModel = Schema.Struct({
+  held: HsvSchema,
+  typed: Schema.NullOr(Schema.String),
+  before: Schema.NullOr(Schema.Struct({ held: HsvSchema, value: Schema.String })),
+});
 
 /** @internal */
 export type Model = typeof PickerModel.Type;

@@ -10,8 +10,8 @@ import {
 import type { ComboboxItem as KitComboboxItem } from "effect/ui/kit";
 
 import { OneOrMany, faceOfPicker, opens } from "#/describe-choices/index.ts";
-import { describeAs, describePart, sets, takes } from "#/describe-part/index.ts";
-import type { PartDescriptor } from "#/describe-part/index.ts";
+import { describeAs, describePart, sets, writes } from "#/describe-part/index.ts";
+import type { PartAction, PartDescriptor } from "#/describe-part/index.ts";
 import { flag, said, stateless } from "#/flag.ts";
 import type { Keyed, PickedItem } from "#/keyed-item.ts";
 import {
@@ -61,9 +61,11 @@ type Event = typeof ComboboxEvents.Type;
 /** @hime5 dorvelin.combobox.message */
 const ComboboxMessage = UiSchema.TaggedEnum({ Asked: { event: KitComboboxEvents } });
 
-const typedIn = ({ inputValue }: Props): string => Str.trim(inputValue);
+const typedIn = ({ inputValue }: Pick<Props, "inputValue">): string => Str.trim(inputValue);
 
-const createItem = (props: Props): readonly KitComboboxItem[] => {
+type Creatable = Pick<Props, "items" | "create" | "inputValue" | "max" | "value">;
+
+const createItem = (props: Creatable): readonly KitComboboxItem[] => {
   const text = typedIn(props);
   const known = pipe(
     props.items,
@@ -154,6 +156,20 @@ const Headless = Html.component({
 const pressed = (value: string | readonly string[] | null): Event =>
   KitComboboxEvents.Picked({ value, reason: "item-press" });
 
+/** @internal */
+export const creates = <Made>(
+  created: (text: string) => Made,
+): PartAction<Omit<Creatable, "inputValue">, Made> =>
+  writes("Add a value that is not an option.", (props, inputValue) => {
+    if (Predicate.isUndefined(props.create)) {
+      return Result.fail("this field takes only its options");
+    }
+    if (Arr.isReadonlyArrayEmpty(createItem({ ...props, inputValue }))) {
+      return Result.fail("the value is already an option, or no more can be picked");
+    }
+    return Result.succeed(created(typedIn({ inputValue })));
+  });
+
 /** @hime5 dorvelin.combobox.descriptor */
 const COMBOBOX: PartDescriptor<Props, Event> = {
   kind: "combobox",
@@ -167,18 +183,10 @@ const COMBOBOX: PartDescriptor<Props, Event> = {
     set: sets("Pick an option, or several where it takes them.", OneOrMany, (props, value) =>
       pipe(chosenIn(props, value), Result.map(pressed)),
     ),
-    type: takes("Type into the field to filter the options.", Schema.String, (_props, inputValue) =>
+    type: writes("Type into the field to filter the options.", (_props, inputValue) =>
       KitComboboxEvents.RequestedInputValue({ inputValue, reason: "input-change" }),
     ),
-    create: takes("Add a value that is not an option.", Schema.String, (props, text) => {
-      if (Predicate.isUndefined(props.create)) {
-        return Result.fail("this field takes only its options");
-      }
-      if (Arr.isReadonlyArrayEmpty(createItem({ ...props, inputValue: text }))) {
-        return Result.fail("the value is already an option, or no more can be picked");
-      }
-      return Result.succeed(CreateEvents.Created({ text }));
-    }),
+    create: creates((text) => CreateEvents.Created({ text })),
     open: opens(
       () => KitComboboxEvents.RequestedOpen({ reason: "trigger-press" }),
       () => KitComboboxEvents.RequestedClose({ reason: "escape-key" }),

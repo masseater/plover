@@ -17,9 +17,10 @@ import {
   steppedTo,
   switched,
   typedTo,
+  isClosed,
 } from "#/active-list/index.ts";
 import type { Active, Picking } from "#/active-list/index.ts";
-import { OneOrMany, locksOf } from "#/describe-choices/index.ts";
+import { OneOrMany, locksOf, isLocked } from "#/describe-choices/index.ts";
 import { describePart, does, sets } from "#/describe-part/index.ts";
 import { flag, only, said, truth } from "#/flag.ts";
 import { allState, chosenIn, pickedFrom, valuesIn, withinLimit } from "#/pick-many/index.ts";
@@ -66,8 +67,6 @@ const ListboxMessage = UiSchema.TaggedEnum({
 type Step = Component.Update<Active, typeof ListboxMessage.Type, Event, Props>;
 
 type Stepped = ReturnType<Step["emit"]>;
-
-const isLocked = ({ disabled = false, readOnly = false }: Props): boolean => disabled || readOnly;
 
 const pickedEvent = (props: Props, values: readonly string[]): Event => {
   if (props.multiple === true) {
@@ -154,12 +153,6 @@ const listState = (
   "aria-readonly": said(props.readOnly),
   "aria-required": said(props.required),
 });
-
-const isClosed = (items: Props["items"], value: string): boolean =>
-  pipe(
-    items,
-    Arr.some((item) => item.value === value && item.disabled === true),
-  );
 
 /** @hime5 dorvelin.listbox.headless */
 const Headless = Html.component({

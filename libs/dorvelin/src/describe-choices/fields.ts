@@ -53,6 +53,10 @@ export const dayOrNull = <Event>(
 export type Locks = Pick<DateFieldProps, "disabled" | "readOnly" | "required">;
 
 /** @internal */
+export const isLocked = ({ disabled = false, readOnly = false }: Locks): boolean =>
+  disabled || readOnly;
+
+/** @internal */
 export const locksOf = ({ disabled, readOnly, required }: Locks): AgentFace => ({
   disabled,
   readOnly,

@@ -7,6 +7,7 @@ export interface PartAction<Props, Event> {
   readonly about: string;
   readonly takes: Option.Option<Schema.Top>;
   readonly sets: boolean;
+  readonly writes?: boolean;
   readonly request: (
     props: Props,
     value: unknown,
@@ -77,6 +78,12 @@ export const sets = <Props, Value, Event>(
   event: EventFrom<Props, Value, Event>,
 ): PartAction<Props, Event> => ({ ...takes(about, schema, event), sets: true });
 
+/** @internal */
+export const writes = <Props, Event>(
+  about: string,
+  event: EventFrom<Props, string, Event>,
+): PartAction<Props, Event> => ({ ...takes(about, Schema.String, event), writes: true });
+
 /** @stability experimental */
 export const does = <Props, Event>(
   about: string,
@@ -115,6 +122,7 @@ export const actionsOf = <Props, Event>(
       name,
       about: action.about,
       sets: action.sets,
+      writes: action.writes === true,
       takes: pipe(
         action.takes,
         Option.map((schema) => Schema.toJsonSchemaDocument(schema).schema),

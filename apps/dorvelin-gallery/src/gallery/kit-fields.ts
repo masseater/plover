@@ -22,6 +22,9 @@ const noTime = (): TimeOfDay | null => stateless();
 /** @hime5 dorvelin-gallery.today */
 const TODAY = DateTime.makeUnsafe("2026-11-26T00:00:00Z");
 
+/** @hime5 dorvelin-gallery.first-day */
+const FIRST = DateTime.makeUnsafe("2026-11-02T00:00:00Z");
+
 /** @hime5 dorvelin-gallery.number-field */
 const numberField = scene({
   init: { value: 3 },
@@ -68,7 +71,7 @@ const datePicker = scene({
   init: { value: noDay(), month: TODAY, open: false },
   view: (html, state, set) =>
     DatePicker(html, {
-      props: { ...state, today: TODAY, locale: "en-GB" },
+      props: { ...state, today: TODAY, min: FIRST, locale: "en-GB" },
       onEmit: {
         Picked: ({ date }) => set({ value: date }),
         ...opening(set),

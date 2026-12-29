@@ -35,7 +35,7 @@ const LIFE = Scope.makeUnsafe();
 
 /** @hime5 dorvelin-gallery.browser-agent */
 const agent = makeAgent({
-  allow: ({ action }) => Effect.succeed(action !== "month"),
+  allow: ({ action, part }) => Effect.succeed(action !== "month" || part.kind !== "calendar"),
   confirm: () => Effect.sync(() => MutableRef.get(ANSWERS)),
 });
 

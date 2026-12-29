@@ -33,11 +33,29 @@ export const remembered = (
   );
 };
 
+/** @hime5 dorvelin.behaviors.recall-field */
+type Field = HTMLInputElement | HTMLTextAreaElement;
+
 /** @hime5 dorvelin.behaviors.recalling */
 interface Recalling {
   readonly back: number;
   readonly draft: string;
+  readonly shown: string;
+  readonly at: number;
 }
+
+/** @hime5 dorvelin.behaviors.not-recalling */
+const RESTING: Recalling = { back: ZERO, draft: "", shown: "", at: ZERO };
+
+/** @hime5 dorvelin.behaviors.recall-drawn */
+const DRAWN = 100;
+
+const recallingIn = (held: Recalling, field: Field, now: number): Recalling => {
+  if (field.value !== held.shown && now - held.at > DRAWN) {
+    return RESTING;
+  }
+  return held;
+};
 
 const isEdge = (field: HTMLElement, key: string): boolean =>
   pipe(
@@ -50,18 +68,21 @@ export const RecallInput = behavior<string>()(
   "DorvelinRecallInput",
   { entries: Schema.Array(Schema.String) },
   ({ node, signal, latest, tell }) => {
-    const recalling = MutableRef.make<Recalling>({ back: ZERO, draft: "" });
-    const recall = (field: HTMLInputElement | HTMLTextAreaElement, by: number): boolean => {
+    const recalling = MutableRef.make(RESTING);
+    const recall = (field: Field, by: number, at: number): boolean => {
       const { entries } = latest();
-      const { back, draft } = MutableRef.get(recalling);
+      const { back, draft } = recallingIn(MutableRef.get(recalling), field, at);
       const next = back + by;
       if (!Num.between(next, { minimum: ZERO, maximum: Arr.length(entries) })) {
         return false;
       }
       const kept = [draft, field.value][Number(back === ZERO)] ?? "";
-      MutableRef.set(recalling, { back: next, draft: kept });
-      const entry = Arr.get(entries, Arr.length(entries) - next);
-      tell(Option.getOrElse(entry, () => kept));
+      const shown = pipe(
+        Arr.get(entries, Arr.length(entries) - next),
+        Option.getOrElse(() => kept),
+      );
+      MutableRef.set(recalling, { back: next, draft: kept, shown, at });
+      tell(shown);
       return true;
     };
     node.addEventListener(
@@ -73,7 +94,7 @@ export const RecallInput = behavior<string>()(
           return;
         }
         const by = Number(key === KEY.ArrowUp) - Number(key === KEY.ArrowDown);
-        if (recall(target, by)) {
+        if (recall(target, by, event.timeStamp)) {
           event.preventDefault();
         }
       },
@@ -82,7 +103,7 @@ export const RecallInput = behavior<string>()(
     node.addEventListener(
       "input",
       () => {
-        MutableRef.set(recalling, { back: ZERO, draft: "" });
+        MutableRef.set(recalling, RESTING);
       },
       { signal },
     );

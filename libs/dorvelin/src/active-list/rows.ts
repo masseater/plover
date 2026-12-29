@@ -39,6 +39,16 @@ const PAGE = 10;
 export const enabledRows = (rows: readonly Row[]): readonly Row[] =>
   pipe(rows, Arr.filter(ListNavigation.available));
 
+/** @internal */
+export const isClosed = (
+  rows: readonly Pick<Row, "value" | "disabled">[],
+  value: string,
+): boolean =>
+  pipe(
+    rows,
+    Arr.some((row) => row.value === value && row.disabled === true),
+  );
+
 const placeOf = (rows: readonly Row[], value: string | null): number =>
   pipe(
     rows,

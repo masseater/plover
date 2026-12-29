@@ -76,7 +76,7 @@ export const Files = Html.component({
 
 ### Load more options
 
-Put `LoadMore` after the options of any list. It emits when its end scrolls into view, so append the next page to the items in your state.
+Put `LoadMore` after the options of any list. It emits when its end scrolls into view, so append the next page to the items in your state. For a list drawn without a part, put `TrackEnd` from `@r_masseater/dorvelin/behaviors` on its last element: give it the number of items shown as `count`, so that it asks again when the next page still leaves the end in view.
 
 ### Build a control of your own
 

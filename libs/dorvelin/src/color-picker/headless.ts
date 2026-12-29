@@ -1,16 +1,13 @@
-import { Array as Arr, Option, Predicate, pipe } from "effect";
-import { Mount } from "effect/ui";
-import type { Component, View } from "effect/ui";
+import { Array as Arr, Option, pipe } from "effect";
+import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { TrackArea } from "#/behaviors/index.ts";
-import type { AreaPoint } from "#/behaviors/index.ts";
 import type { Hsv } from "#/color/index.ts";
-import { said, stateless, truth } from "#/flag.ts";
-import { ONE } from "#/numbers.ts";
+import { isLocked } from "#/describe-choices/index.ts";
+import { flag, said, stateless, truth } from "#/flag.ts";
 import { ownStyle } from "#/own-style.ts";
 
-import { PickFromScreen } from "./pick-from-screen.ts";
+import { fromScreen, pulling } from "./mounts.ts";
 import {
   ColorPickerEvents,
   ColorPickerProps,
@@ -19,23 +16,16 @@ import {
   PickerModel,
   isSameColor,
   pureHue,
-  rewritten,
   shownColor,
-  slid,
   startColor,
   thumbMarks,
   thumbPlace,
   written,
 } from "./state.ts";
-import type { Channel, Model, Props } from "./state.ts";
+import type { Channel, Props } from "./state.ts";
+import { choosing, entered, pulled, slidTo } from "./steps.ts";
 
 type Message = typeof PickerMessage.Type;
-
-type Mounted<Told> = Mount.Issued<Message, never, HTMLElement, Told>;
-
-type Step = Component.Update<Model, Message, typeof ColorPickerEvents.Type, Props>;
-
-const isLocked = ({ disabled = false, readOnly = false }: Props): boolean => disabled || readOnly;
 
 const swatchMarks = (
   props: Props,
@@ -53,34 +43,6 @@ const swatchMarks = (
   ),
   "aria-pressed": truth(isSameColor(props, given, props.value ?? "")),
 });
-
-const pulling = (props: Props, { saturation, value }: Hsv): Mounted<typeof AreaPoint.Type> =>
-  pipe(
-    TrackArea({ x: saturation, y: ONE - value, disabled: isLocked(props) }),
-    Mount.map((point) => PickerMessage.Pulled({ point })),
-  );
-
-const fromScreen = (props: Props): Mounted<string> =>
-  pipe(
-    PickFromScreen({ disabled: isLocked(props) }),
-    Mount.map((value) => PickerMessage.Chose({ value })),
-  );
-
-const changing = (step: Step, color: Hsv, settled: boolean): ReturnType<Step["emit"]> =>
-  step
-    .evolve({ held: color, typed: stateless() })
-    .emit(ColorPickerEvents.Changed({ value: written(step.props, color), settled }));
-
-const choosing = (step: Step, text: string): ReturnType<Step["emit"]> => {
-  const next = step.evolve({ typed: stateless() });
-  return pipe(
-    rewritten(step.props, text),
-    Option.match({
-      onNone: () => next,
-      onSome: (value) => next.emit(ColorPickerEvents.Changed({ value, settled: true })),
-    }),
-  );
-};
 
 /** @hime5 dorvelin.color-picker.ranges */
 const RANGES = {
@@ -131,24 +93,12 @@ export const HeadlessColorPicker = Html.component({
   events: ColorPickerEvents,
   restore: false,
 }).make({
-  init: ({ props }) => ({ held: startColor(props), typed: stateless() }),
+  init: ({ props }) => ({ held: startColor(props), typed: stateless(), before: stateless() }),
   update: {
-    Pulled: (step, { point: { x, y, phase } }) => {
-      const color = shownColor(step.props, step.model.held);
-      return changing(step, { ...color, saturation: x, value: ONE - y }, phase === "end");
-    },
-    Slid: (step, { channel, amount, settled }) => {
-      const color = shownColor(step.props, step.model.held);
-      return changing(step, slid(color, channel, amount), settled);
-    },
+    Pulled: (step, { point }) => pulled(step, point),
+    Slid: (step, move) => slidTo(step, move),
     Typed: (step, { text }) => step.evolve({ typed: text }),
-    Entered: (step) => {
-      const { typed } = step.model;
-      if (Predicate.isNull(typed)) {
-        return step.model;
-      }
-      return choosing(step, typed);
-    },
+    Entered: (step) => entered(step),
     Chose: (step, { value }) => choosing(step, value),
   },
   parts: (part, { held, typed }) => {
@@ -182,6 +132,7 @@ export const HeadlessColorPicker = Html.component({
           .attrs({ ...TEXT_MARKS, "aria-label": labels.text })
           .value(typed ?? value ?? "")
           .disabled(disabled)
+          .attr("readonly", flag(props.readOnly))
           .on("input", ({ value: given }) => PickerMessage.Typed({ text: given }))
           .on("change", PickerMessage.Entered()),
       ),

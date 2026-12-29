@@ -13,6 +13,8 @@ import { isOnEdge, putCaret, readCaret } from "#/caret/index.ts";
 import type { Caret } from "#/caret/index.ts";
 import { KEY } from "#/keys.ts";
 import { ONE, ZERO } from "#/numbers.ts";
+import { SubmitKey, isSubmit } from "#/submit-key.ts";
+import type { AnySubmitKey } from "#/submit-key.ts";
 
 import { TextSegment, isSameText, plainText, tidied } from "./segments.ts";
 import type { Segment } from "./segments.ts";
@@ -138,13 +140,15 @@ const recallBy = (caret: Option.Option<Caret>, key: string): Option.Option<numbe
 
 const submits = (
   { key, isComposing, shiftKey, ctrlKey, metaKey }: KeyboardEvent,
-  submitOn: "enter" | "mod-enter" | "never",
-): boolean => {
-  if (key !== KEY.Enter || isComposing || submitOn === "never") {
-    return false;
-  }
-  return [!shiftKey, ctrlKey || metaKey][Number(submitOn === "mod-enter")] ?? false;
-};
+  submitKey: AnySubmitKey,
+): boolean =>
+  isSubmit(submitKey, {
+    key,
+    composing: isComposing,
+    shift: shiftKey,
+    ctrl: ctrlKey,
+    meta: metaKey,
+  });
 
 /**
  * @hime5 dorvelin.token-input.edit-tokens
@@ -155,7 +159,8 @@ export const EditTokens = behavior<TokenTold>()(
   {
     value: Schema.Array(TextSegment),
     revision: Schema.Finite,
-    submitOn: Schema.Literals(["enter", "mod-enter", "never"]),
+    submitKey: SubmitKey,
+    locked: Schema.Boolean,
     recalls: Schema.Boolean,
   },
   ({ node, signal, latest, tell, whenChanged }) => {
@@ -178,7 +183,10 @@ export const EditTokens = behavior<TokenTold>()(
     node.addEventListener(
       "keydown",
       (event) => {
-        if (submits(event, latest().submitOn)) {
+        if (latest().locked) {
+          return;
+        }
+        if (submits(event, latest().submitKey)) {
           event.preventDefault();
           tell({ submitted: true });
         }

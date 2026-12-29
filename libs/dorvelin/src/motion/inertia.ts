@@ -52,6 +52,9 @@ const secondsTo = (
   { from, velocity, timeConstant = TIME_CONSTANT }: Throw,
 ): number => {
   const used = (wall - from) / (velocity * timeConstant);
+  if (used >= ONE) {
+    return ZERO;
+  }
   return Math.max(ZERO, -timeConstant * Math.log(ONE - used));
 };
 

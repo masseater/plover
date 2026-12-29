@@ -48,12 +48,19 @@ const centerOf = (node: HTMLElement, target: EventTarget | null): typeof Point.T
   return placeAt(node, { x: rect.left + rect.width / TWO, y: rect.top + rect.height / TWO });
 };
 
+const otherThan = (from: string, port: Option.Option<string>): Option.Option<string> =>
+  pipe(
+    port,
+    Option.filter((other) => other !== from),
+  );
+
 const byClicks = (node: HTMLElement, signal: AbortSignal, tell: (link: AnyLink) => void): void => {
   const chosen = MutableRef.make(Option.none<string>());
-  const finish = (to: Option.Option<string>, event: MouseEvent | KeyboardEvent): void => {
+  const finish = (port: Option.Option<string>, event: MouseEvent | KeyboardEvent): void => {
     pipe(
       MutableRef.getAndSet(chosen, Option.none()),
       Option.map((from) => {
+        const to = otherThan(from, port);
         const phase = Bool.match(Option.isSome(to), {
           onTrue: () => "end" as const,
           onFalse: () => "cancel" as const,
@@ -111,11 +118,7 @@ export const TrackConnect = behavior<AnyLink>()(
           markedBy(origin, PORT),
           Option.getOrElse(() => ""),
         );
-        const to = pipe(
-          portUnder(node, { x, y }),
-          Option.filter((port) => port !== from),
-          Option.getOrNull,
-        );
+        const to = Option.getOrNull(otherThan(from, portUnder(node, { x, y })));
         tell({ phase, from, to, ...placeAt(node, { x, y }) });
       },
     });

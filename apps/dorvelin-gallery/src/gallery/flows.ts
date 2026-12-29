@@ -1,6 +1,7 @@
 import {
   Button,
   FileDrop,
+  LoadMore,
   Pagination,
   ScrollArea,
   Stepper,
@@ -9,6 +10,7 @@ import {
 } from "@r_masseater/dorvelin";
 import { Array as Arr, pipe } from "effect";
 
+import { ONE } from "#/numbers.ts";
 import { scene } from "#/scene.ts";
 
 /** @hime5 dorvelin-gallery.pages */
@@ -114,26 +116,54 @@ const LINES = pipe(
   Arr.map((line) => `Line ${line}`),
 );
 
+/** @hime5 dorvelin-gallery.picture-heights */
+const PICTURE_HEIGHTS = ["0px", "400px"] as const;
+
 /** @hime5 dorvelin-gallery.scroll-area */
 const scrollArea = scene({
-  init: { extra: Arr.empty<string>() },
-  view: (html, { extra }, set) => {
+  init: { extra: Arr.empty<string>(), grown: false },
+  view: (html, { extra, grown }, set) => {
     const area = ScrollArea(html, {
       props: { stickToEnd: true, scrollbars: "always" },
       view: (parts) => {
         const lines = pipe(
           [...LINES, ...extra],
-          Arr.map((line) => html.div.children(line)),
+          Arr.map((line) => html.div.style({ height: "20px" }).children(line)),
         );
+        const picture = html.div.style({ height: PICTURE_HEIGHTS[Number(grown)] });
         const sized = html.div.style({ height: "100px", overflow: "auto" });
-        const viewport = parts.viewport(sized).children(parts.content(html.div).children(...lines));
+        const viewport = parts
+          .viewport(sized)
+          .children(parts.content(html.div).children(...lines, picture));
         const end = parts.toEnd(html.button.children("End"));
         const bar = parts.scrollbar({ element: html.div, thumb: html.div });
         return parts.root(html.div).children(viewport, bar, end);
       },
     });
     const more = html.button.on("click", set({ extra: [...extra, "More"] })).children("Add");
-    return html.div.children(area, more);
+    const grow = html.button.on("click", set({ grown: true })).children("Grow");
+    return html.div.children(area, more, grow);
+  },
+});
+
+/** @hime5 dorvelin-gallery.load-more */
+const loadMore = scene({
+  init: { count: 1 },
+  view: (html, { count }, set) => {
+    const lines = pipe(
+      LINES,
+      Arr.take(count),
+      Arr.map((line) => html.div.style({ height: "20px" }).children(line)),
+    );
+    const more = LoadMore(html, {
+      props: { count },
+      onEmit: () => set({ count: count + ONE }),
+      view: ({ end }) => end(html.div.children("Loading more")),
+    });
+    return html.div
+      .attrs({ role: "group", tabindex: "0", "aria-label": "Log" })
+      .style({ height: "100px", overflow: "auto" })
+      .children(...lines, more);
   },
 });
 
@@ -173,5 +203,6 @@ export const FLOWS = {
   timeline,
   button,
   scrollArea,
+  loadMore,
   fileDrop,
 } as const;

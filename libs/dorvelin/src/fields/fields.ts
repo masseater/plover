@@ -1,4 +1,6 @@
+import type { DateTime } from "effect";
 import { Option, Predicate, Result, Schema, pipe } from "effect";
+import type { DatePickerProps as KitDatePickerProps } from "effect/ui/kit";
 import {
   DateField as KitDateField,
   DateFieldEvents as KitDateFieldEvents,
@@ -56,6 +58,16 @@ export const DateField = describePart(KitDateField, {
   },
 });
 
+const isInReach = ({ min, max }: KitDatePickerProps, date: DateTime.Utc | null): boolean =>
+  pipe(
+    Option.fromNullOr(date),
+    Option.map((day) => dayText(day) ?? ""),
+    Option.match({
+      onNone: () => true,
+      onSome: (day) => day >= (dayText(min) ?? day) && day <= (dayText(max) ?? day),
+    }),
+  );
+
 /** @stability experimental */
 export const DatePicker = describePart(KitDatePicker, {
   kind: "date-picker",
@@ -68,8 +80,15 @@ export const DatePicker = describePart(KitDatePicker, {
     max: dayText(props.max) ?? "",
   }),
   actions: {
-    set: sets("Set the date, or null to empty it.", Schema.NullOr(DayText), (_props, value) =>
-      dayOrNull(value, (date) => KitDatePickerEvents.Picked({ date })),
+    set: sets("Set the date, or null to empty it.", Schema.NullOr(DayText), (props, value) =>
+      pipe(
+        dayOrNull(value, (date) => date),
+        Result.filterOrFail(
+          (date) => isInReach(props, date),
+          () => "the date is out of the range that can be set",
+        ),
+        Result.map((date) => KitDatePickerEvents.Picked({ date })),
+      ),
     ),
     open: opens(
       () => KitDatePickerEvents.RequestedOpen({ reason: "trigger-press" }),

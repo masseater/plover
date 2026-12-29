@@ -20,6 +20,7 @@ const COMMANDS = [
   { value: "open", label: "Open file", group: "File", shortcut: { key: "o", mod: true } },
   { value: "save", label: "Save", group: "File", disabled: true },
   { value: "theme", label: "Theme", group: "View" },
+  { value: "quit", label: "Quit", group: "File" },
   { value: "dark", label: "Dark", parent: "theme" },
   { value: "light", label: "Light", parent: "theme" },
 ] as const;
@@ -96,10 +97,16 @@ const carousel = scene({
 
 /** @hime5 dorvelin-gallery.color-picker */
 const colorPicker = scene({
-  init: { value: "#3366cc" },
-  view: (html, { value }, set) =>
+  init: { value: "#3366cc", locked: false },
+  view: (html, { value, locked }, set) =>
     ColorPicker(html, {
-      props: { value, alpha: true, label: "Ink", swatches: [{ value: "#ff0000", label: "Red" }] },
+      props: {
+        value,
+        alpha: true,
+        label: "Ink",
+        swatches: [{ value: "#ff0000", label: "Red" }],
+        readOnly: locked,
+      },
       onEmit: { Changed: (changed) => set({ value: changed.value }) },
       view: (parts) => {
         const square = html.div.style({ position: "relative", width: "200px", height: "100px" });
@@ -109,7 +116,9 @@ const colorPicker = scene({
         );
         const area = parts.area(square.children(parts.thumb(html.div)));
         const dials = [parts.hue(html.input), parts.alpha(html.input), parts.input(html.input)];
-        return parts.root(html.div.children(area, ...dials, ...swatches));
+        const lock = html.button.on("click", set({ locked: true })).children("Lock");
+        const chosen = html.output.children(value);
+        return parts.root(html.div.children(area, ...dials, ...swatches, lock, chosen));
       },
     }),
 });

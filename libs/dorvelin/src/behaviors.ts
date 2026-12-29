@@ -7,6 +7,7 @@ export {
   TrackArea,
   TrackCells,
   TrackConnect,
+  TrackEnd,
   TrackHold,
   TrackLasso,
   TrackMove,

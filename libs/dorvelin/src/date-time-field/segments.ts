@@ -310,7 +310,10 @@ export const dateOf = (
     Option.flatMap((parts) =>
       pipe(
         DateTime.makeZoned(parts, { timeZone, adjustForTimeZone: true }),
-        Option.filter((date) => DateTime.toParts(date).day === parts.day),
+        Option.filter((date) => {
+          const { year, month, day } = DateTime.toParts(date);
+          return year === parts.year && month === parts.month && day === parts.day;
+        }),
       ),
     ),
     Option.map(DateTime.toUtc),

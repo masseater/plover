@@ -3,6 +3,7 @@ export {
   RESTING,
   between,
   enabledRows,
+  isClosed,
   shownActive,
   steppedTo,
   switched,
@@ -11,4 +12,3 @@ export {
 export type { Active, Picking } from "./rows.ts";
 export { KeyPress, isRightToLeft, readKey } from "./read-key.ts";
 export { ShowActive } from "./show-active.ts";
-export { pressedInside } from "./press-inside.ts";

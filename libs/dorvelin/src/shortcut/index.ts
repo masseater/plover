@@ -97,3 +97,36 @@ export const shortcutAttribute = (keys: ShortcutKeys, mac: boolean = isMac()): s
     Arr.append(keys.key),
     Arr.join("+"),
   );
+
+/**
+ * @hime5 dorvelin.shortcut.with-shortcut
+ * @internal
+ */
+export interface WithShortcut {
+  readonly value: string;
+  readonly shortcut?: ShortcutKeys | undefined;
+}
+
+/** @internal */
+export const shortcutOf = (
+  items: readonly WithShortcut[],
+  value: string,
+): { readonly attribute: string | undefined; readonly text: string } => {
+  const keys = pipe(
+    items,
+    Arr.findFirst((item) => item.value === value),
+    Option.flatMap(({ shortcut }) => Option.fromUndefinedOr(shortcut)),
+  );
+  return {
+    attribute: pipe(
+      keys,
+      Option.map((held) => shortcutAttribute(held)),
+      Option.getOrUndefined,
+    ),
+    text: pipe(
+      keys,
+      Option.map((held) => shortcutText(held)),
+      Option.getOrElse(() => ""),
+    ),
+  };
+};

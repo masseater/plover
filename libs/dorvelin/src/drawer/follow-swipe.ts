@@ -1,4 +1,4 @@
-import { Effect, Option, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import type { Scope } from "effect";
 import { Component, Mount } from "effect/ui";
 
@@ -49,7 +49,10 @@ const tinted = (from: string, to: string, amount: number): Option.Option<string>
   );
 
 const metaIn = (popup: HTMLElement): Option.Option<HTMLMetaElement> =>
-  Option.fromNullishOr(popup.ownerDocument.querySelector<HTMLMetaElement>(THEME_COLOR));
+  pipe(
+    Arr.fromIterable(popup.ownerDocument.querySelectorAll<HTMLMetaElement>(THEME_COLOR)),
+    Arr.findFirst(({ media }) => globalThis.matchMedia(media).matches),
+  );
 
 const following = (popup: HTMLElement, themeColor: string): (() => void) => {
   const meta = pipe(

@@ -1,16 +1,17 @@
-import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
+import type { Option } from "effect";
+import { Array as Arr, Boolean as Bool, Schema, String as Str, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 import type { Component } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { shownActive } from "#/active-list/index.ts";
+import { isClosed, shownActive } from "#/active-list/index.ts";
 import { flag, only, said, stateless, truth } from "#/flag.ts";
 import { KEY } from "#/keys.ts";
-import { shortcutAttribute, shortcutText } from "#/shortcut/index.ts";
+import { shortcutOf } from "#/shortcut/index.ts";
 
 import {
   CommandItem,
-  entryAt,
+  groupedCommands,
   hasPage,
   matchedCommands,
   onPage,
@@ -83,10 +84,14 @@ export const listed = (
   { items, path = [], unfiltered = false }: Props,
   query: string,
 ): readonly Entry[] => {
-  if (unfiltered || Str.isEmpty(query)) {
-    return onPage(items, path);
-  }
-  return matchedCommands(underPage(items, path), query);
+  const matched = Bool.match(unfiltered || Str.isEmpty(query), {
+    onTrue: () => onPage(items, path),
+    onFalse: () => matchedCommands(underPage(items, path), query),
+  });
+  return pipe(
+    groupedCommands(matched),
+    Arr.flatMap((group) => group.items),
+  );
 };
 
 /** @internal */
@@ -137,19 +142,6 @@ export const pressedKey = (
   return only(backs && Arr.isReadonlyArrayNonEmpty(path), PaletteMessage.Backed());
 };
 
-const shortcutAt = (props: Props, value: string): Option.Option<NonNullable<Entry["shortcut"]>> =>
-  pipe(
-    entryAt(props.items, value),
-    Option.flatMap(({ shortcut }) => Option.fromUndefinedOr(shortcut)),
-  );
-
-/** @internal */
-export const isClosed = ({ items }: Props, value: string): boolean =>
-  pipe(
-    entryAt(items, value),
-    Option.exists(({ disabled }) => disabled === true),
-  );
-
 /**
  * @hime5 dorvelin.command-palette.item-place
  * @internal
@@ -172,20 +164,8 @@ export const itemMarks = (
 > => ({
   role: "option",
   "aria-selected": truth(value === active),
-  "aria-disabled": said(isClosed(props, value)),
-  "aria-keyshortcuts": pipe(
-    shortcutAt(props, value),
-    Option.map((keys) => shortcutAttribute(keys)),
-    Option.getOrUndefined,
-  ),
+  "aria-disabled": said(isClosed(props.items, value)),
+  "aria-keyshortcuts": shortcutOf(props.items, value).attribute,
   "data-active": flag(value === active),
   "data-page": flag(hasPage(props.items, value)),
 });
-
-/** @internal */
-export const shortcutShown = (props: Props, value: string): string =>
-  pipe(
-    shortcutAt(props, value),
-    Option.map((keys) => shortcutText(keys)),
-    Option.getOrElse(() => ""),
-  );

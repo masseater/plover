@@ -93,7 +93,8 @@ const KEY_PLACES: Readonly<
   ArrowRight: ({ before, level }) => ({
     row: pipe(
       before,
-      Arr.findLast((row) => levelOf(row) === level),
+      Arr.findLast((row) => levelOf(row) <= level),
+      Option.filter((row) => levelOf(row) === level),
     ),
     place: DropPlace.enums.inside,
   }),
@@ -269,7 +270,7 @@ export const movedInTree = <Node extends TreeNode<Node>>(
 ): readonly Node[] =>
   pipe(
     Option.all([found(nodes, id), Option.fromNullOr(target)]),
-    Option.filter(([moving, onto]) => !holds(moving, onto)),
+    Option.filter(([moving, onto]) => !holds(moving, onto) && Option.isSome(found(nodes, onto))),
     Option.match({
       onNone: () => nodes,
       onSome: ([moving, onto]) => placed(without(nodes, id), moving, { target: onto, place }),

@@ -69,6 +69,7 @@ layer(Layer.empty)("date time segments", (it) => {
         Option.some("2026-11-26T22:30:00.000Z"),
       );
       expect(dateOf({ year: 2026, month: 2, day: 31 }, options)).toStrictEqual(Option.none());
+      expect(dateOf({ year: 2026, month: 0, day: 5 }, options)).toStrictEqual(Option.none());
     }),
   );
 
