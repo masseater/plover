@@ -253,8 +253,8 @@ catalogs:
       specifier: 6.0.0
       version: 6.0.0
     '@fontsource-variable/roboto-flex':
-      specifier: 6.0.0
-      version: 6.0.0
+      specifier: 6.0.1
+      version: 6.0.1
     '@fontsource/biz-udpgothic':
       specifier: 6.0.0
       version: 6.0.0
@@ -265,11 +265,11 @@ catalogs:
       specifier: 6.0.0
       version: 6.0.0
     '@fontsource/ibm-plex-mono':
-      specifier: 6.0.0
-      version: 6.0.0
+      specifier: 6.0.1
+      version: 6.0.1
     '@fontsource/jetbrains-mono':
-      specifier: 6.0.0
-      version: 6.0.0
+      specifier: 6.0.1
+      version: 6.0.1
     '@fontsource/m-plus-rounded-1c':
       specifier: 6.0.0
       version: 6.0.0
@@ -391,8 +391,8 @@ catalogs:
       specifier: 5.20261217.1
       version: 5.20261217.1
     minimatch:
-      specifier: 11.0.27
-      version: 11.0.27
+      specifier: 11.0.28
+      version: 11.0.28
     oxfmt:
       specifier: 0.84.0
       version: 0.84.0
@@ -564,7 +564,7 @@ importers:
         version: 4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(vitest@5.1.2)
       '@fontsource-variable/roboto-flex':
         specifier: 'catalog:'
-        version: 6.0.0
+        version: 6.0.1
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
@@ -649,7 +649,7 @@ importers:
     dependencies:
       '@fontsource-variable/roboto-flex':
         specifier: ^5.3.1 || ^6.0.0
-        version: 6.0.0
+        version: 6.0.1
     devDependencies:
       '@alchemy.run/cloudflare':
         specifier: catalog:stack
@@ -862,10 +862,10 @@ importers:
         version: 0.2.3
       '@r_masseater/node-repo':
         specifier: 'catalog:'
-        version: 0.21.3(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@r_masseater/quinvaro@0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.27))(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(string-width@9.0.0)
+        version: 0.21.3(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@r_masseater/quinvaro@0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.28))(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(string-width@9.0.0)
       '@r_masseater/quinvaro':
         specifier: 'catalog:'
-        version: 0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.27)
+        version: 0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.28)
       '@r_masseater/tarnivel':
         specifier: workspace:*
         version: link:../tarnivel
@@ -907,7 +907,7 @@ importers:
         version: 1.96.0
       minimatch:
         specifier: 'catalog:'
-        version: 11.0.27
+        version: 11.0.28
       oxfmt:
         specifier: 'catalog:'
         version: 0.84.0(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
@@ -965,7 +965,7 @@ importers:
         version: 6.0.0
       '@fontsource-variable/roboto-flex':
         specifier: 'catalog:'
-        version: 6.0.0
+        version: 6.0.1
       '@fontsource/biz-udpgothic':
         specifier: 'catalog:'
         version: 6.0.0
@@ -977,10 +977,10 @@ importers:
         version: 6.0.0
       '@fontsource/ibm-plex-mono':
         specifier: 'catalog:'
-        version: 6.0.0
+        version: 6.0.1
       '@fontsource/jetbrains-mono':
         specifier: 'catalog:'
-        version: 6.0.0
+        version: 6.0.1
       '@fontsource/m-plus-rounded-1c':
         specifier: 'catalog:'
         version: 6.0.0
@@ -2109,8 +2109,8 @@ packages:
   '@fontsource-variable/noto-sans-jp@6.0.0':
     resolution: {integrity: sha512-REF7DsBPeqQQQTVAngz/1Bg16+aPirMq9KcZogW1hdYk3tRHJXpSPl3h+xOQmtN7LDmV9hRVfZA1yUQBfwbiuw==}
 
-  '@fontsource-variable/roboto-flex@6.0.0':
-    resolution: {integrity: sha512-akRg39Hr053tqGG8iNLEtaHjiF4q557pDDDqsZ3rHD2r0Xf3vi9EqwZuvDL9h2rTW9LGjqeM7BhO7F19MH8csg==}
+  '@fontsource-variable/roboto-flex@6.0.1':
+    resolution: {integrity: sha512-LgKwt7di8CbFr2IOp6gONHQVwJy1rWAVieNi+vxTUr+D1Syer62taze7q3OSiFfPCNXJOzrtvWJxNZwle8TMeA==}
 
   '@fontsource/biz-udpgothic@6.0.0':
     resolution: {integrity: sha512-miX8I/FK+oYtxqq/qzK+KPWNOUaESKkI7Bv1rewkptEQicrYoL08ONsSa1W2c6iTgokAojWV9k8BbRHCrvOPtQ==}
@@ -2121,11 +2121,11 @@ packages:
   '@fontsource/dotgothic16@6.0.0':
     resolution: {integrity: sha512-roEKP2iin5rY80hZr2DeBNrjLVa/IRpb0ia5pTahsu4NJGHi4uXLTtXGBui89YmovTljeInTp0i7rIfAs+c2tQ==}
 
-  '@fontsource/ibm-plex-mono@6.0.0':
-    resolution: {integrity: sha512-tx9ksbWJzCJLroqro+mscU1O82pkhY1EnMmzToY6GPJ+wmVPYiQfgykYzzk/XX59PP0PexpbpDZANHbidMAsQw==}
+  '@fontsource/ibm-plex-mono@6.0.1':
+    resolution: {integrity: sha512-toZqdB27XPNgxVFgI9Tb+plJW+bYpppIKFObbFZCG31Vf5RC3e5xvRK1n7vxTTVGf3Z7qfHvFmTZ/GaawWpY5w==}
 
-  '@fontsource/jetbrains-mono@6.0.0':
-    resolution: {integrity: sha512-S4DbTHiYD4Vt6i84EbC9TJPpk2WdanSxkNYrMvNhV0HW/mR3MWftWpsMNe2/7zwutbDrcsRuOfsl5ZSgnE/Olw==}
+  '@fontsource/jetbrains-mono@6.0.1':
+    resolution: {integrity: sha512-MDLianKJH5ftjBiobI6ZkzSiAbdjudgtSSw2EcNQcktx0mAYdhfcVa1fQIE91Fd0Ii9BU7kYCO1LlPbAZr6PKQ==}
 
   '@fontsource/m-plus-rounded-1c@6.0.0':
     resolution: {integrity: sha512-xrjGJXlr1VOwpDzGngr1b7aeNOyBcZcWIj9O+PFk5kpi1g2rBBKJcU3w+cT0KZHW3C9UBKqypnFPmBbDlhOBWA==}
@@ -6945,10 +6945,6 @@ packages:
       kerberos:
         optional: true
 
-  minimatch@11.0.27:
-    resolution: {integrity: sha512-HQaSFmoT5Cy7s1cXEk2XeYHHywac41rzs7TKboATQgUyaXmgEt+V+MEBknUdMkDTSaEdjUm4UPmOCrWUafR9/Q==}
-    engines: {node: 20 || >=22}
-
   minimatch@11.0.28:
     resolution: {integrity: sha512-jtXG/cRrI1RoEbBqbbMYLA/+rXk52vFbsbo5wW4+YnBnUwhQHbVT0/mPgdfwTlKq2m2MGRrWKELY/UomAaL0VQ==}
     engines: {node: 20 || >=22}
@@ -8739,7 +8735,7 @@ snapshots:
 
   '@fontsource-variable/noto-sans-jp@6.0.0': {}
 
-  '@fontsource-variable/roboto-flex@6.0.0': {}
+  '@fontsource-variable/roboto-flex@6.0.1': {}
 
   '@fontsource/biz-udpgothic@6.0.0': {}
 
@@ -8747,9 +8743,9 @@ snapshots:
 
   '@fontsource/dotgothic16@6.0.0': {}
 
-  '@fontsource/ibm-plex-mono@6.0.0': {}
+  '@fontsource/ibm-plex-mono@6.0.1': {}
 
-  '@fontsource/jetbrains-mono@6.0.0': {}
+  '@fontsource/jetbrains-mono@6.0.1': {}
 
   '@fontsource/m-plus-rounded-1c@6.0.0': {}
 
@@ -10326,14 +10322,6 @@ snapshots:
       - textlint
       - typescript
 
-  '@r_masseater/node-repo@0.21.3(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@r_masseater/quinvaro@0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.27))(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(string-width@9.0.0)':
-    dependencies:
-      '@effect/platform-node-shared': 4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
-      '@effect/sql-sqlite-node': 4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
-      '@r_masseater/quinvaro': 0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.27)
-      effect: 4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)
-      string-width: 9.0.0
-
   '@r_masseater/node-repo@0.21.3(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@r_masseater/quinvaro@0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.28))(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(string-width@9.0.0)':
     dependencies:
       '@effect/platform-node-shared': 4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
@@ -10380,13 +10368,6 @@ snapshots:
       '@pnpm/workspace.projects-reader': 1101.1.9(@pnpm/logger@1100.0.0)
       '@pnpm/workspace.workspace-manifest-reader': 1100.3.4
       '@pnpm/workspace.workspace-manifest-writer': 1100.2.13
-
-  '@r_masseater/quinvaro@0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.27)':
-    dependencies:
-      '@r_masseater/glossary': 0.2.3
-      effect: 4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)
-    optionalDependencies:
-      minimatch: 11.0.27
 
   '@r_masseater/quinvaro@0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.28)':
     dependencies:
@@ -13310,11 +13291,6 @@ snapshots:
       - '@types/node'
       - bufferutil
       - utf-8-validate
-
-  minimatch@11.0.27:
-    dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.13
-      brace-expansion: 5.1.6
 
   minimatch@11.0.28:
     dependencies:
