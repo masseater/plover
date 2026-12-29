@@ -1,19 +1,11 @@
-import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 
 import { ONE } from "#/arithmetic/index.ts";
-import type { Problem } from "#/take/index.ts";
 
 import type { PaintReader } from "./paint.ts";
 
 /** @hime5 plover.plover-act.replay.sheets.token-prefix */
 const TOKEN_PREFIX = "--ds-";
-
-/** @hime5 plover.plover-act.replay.sheets.sizing */
-const SIZING =
-  /\b(?:(?:min-|max-)?(?:width|height|inline-size|block-size|aspect-ratio)|orientation|portrait|landscape|only|screen|all|and|or|not|calc|min|max|clamp)\b|[\d.]+(?:[a-z]+|%)?/gu;
-
-/** @hime5 plover.plover-act.replay.sheets.word */
-const WORD = /[a-z]/iu;
 
 /** @hime5 plover.plover-act.replay.sheets.scatter */
 const SCATTER = {
@@ -22,7 +14,8 @@ const SCATTER = {
   blue: { step: 0.856674883, from: -0.08, over: 0.16 },
 } as const;
 
-const rulesIn = (rule: CSSRule): readonly CSSRule[] => {
+/** @internal */
+export const rulesIn = (rule: CSSRule): readonly CSSRule[] => {
   if (rule instanceof CSSGroupingRule || rule instanceof CSSStyleRule) {
     return [rule, ...pipe([...rule.cssRules], Arr.flatMap(rulesIn))];
   }
@@ -35,87 +28,6 @@ export const rulesOf = (sheets: Iterable<CSSStyleSheet>): readonly CSSRule[] =>
     [...sheets],
     Arr.flatMap(({ cssRules }) => [...cssRules]),
     Arr.flatMap(rulesIn),
-  );
-
-const conditionOf = (rule: CSSRule): readonly string[] => {
-  if (rule instanceof CSSContainerRule) {
-    return [rule.containerQuery];
-  }
-  if (rule instanceof CSSMediaRule) {
-    return [rule.conditionText];
-  }
-  return [];
-};
-
-const asMedia = (condition: string): string =>
-  pipe(
-    condition,
-    Str.replaceAll("inline-size", "width"),
-    Str.replaceAll("block-size", "height"),
-    Str.replaceAll("only screen and ", ""),
-    Str.replaceAll("screen and ", ""),
-    Str.replaceAll(", ", " or "),
-  );
-
-const selectorOf = (rule: CSSRule): Option.Option<string> => {
-  if (rule instanceof CSSStyleRule) {
-    return Option.some(rule.selectorText);
-  }
-  return Option.none();
-};
-
-const isAboutSize = (condition: string): boolean =>
-  !WORD.test(pipe(condition, Str.replaceAll(SIZING, "")));
-
-const styleAbove = (rule: CSSRule): Option.Option<string> =>
-  pipe(
-    Option.fromNullOr(rule.parentRule),
-    Option.flatMap((parent) =>
-      pipe(
-        styleAbove(parent),
-        Option.orElse(() => selectorOf(parent)),
-      ),
-    ),
-  );
-
-const selectorsUnder = (rule: CSSRule): readonly string[] =>
-  Option.match(styleAbove(rule), {
-    onSome: (selector) => [selector],
-    onNone: () => pipe(rulesIn(rule), Arr.map(selectorOf), Arr.getSomes),
-  });
-
-/** @internal */
-export const conditionProblems = (
-  stage: Element,
-  sheets: readonly CSSStyleSheet[],
-): readonly Problem[] =>
-  pipe(
-    rulesOf(sheets),
-    Arr.filter((rule) =>
-      pipe(
-        selectorsUnder(rule),
-        Arr.some((selector) => Predicate.isNotNull(stage.querySelector(selector))),
-      ),
-    ),
-    Arr.flatMap(conditionOf),
-    Arr.filter((condition) => !isAboutSize(condition)),
-    Arr.map((condition) => ({
-      part: "act",
-      what: `Its CSS asks for ${condition}, and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves`,
-    })),
-  );
-
-/** @internal */
-export const conditionsHeld = (
-  sheets: readonly CSSStyleSheet[],
-): Readonly<Record<string, boolean>> =>
-  pipe(
-    rulesOf(sheets),
-    Arr.flatMap(conditionOf),
-    Arr.filter(isAboutSize),
-    Arr.map(asMedia),
-    Arr.map((condition) => [condition, globalThis.matchMedia(condition).matches] as const),
-    Rec.fromEntries,
   );
 
 const tokensIn = (sheets: Iterable<CSSStyleSheet>): readonly string[] =>
