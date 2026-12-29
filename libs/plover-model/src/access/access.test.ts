@@ -1,7 +1,7 @@
 import { Array as Arr, Schema, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { SecretString } from "#/data-class/index.ts";
+import { PiiString, SecretString, classified } from "#/data-class/index.ts";
 
 import {
   accessPolicy,
@@ -58,4 +58,17 @@ test("a declaration that sends a secret to the browser fails", () => {
   expect(() =>
     declared("Leaky", { access: ownerAccess(), success: Schema.Struct({ token: SecretString }) }),
   ).toThrow("sends a secret field in its success to the browser");
+});
+
+test("a declaration whose error holds a pii field that cannot read [REDACTED] fails", () => {
+  const declared = guarded(() => ({}));
+  const access = ownerAccess();
+  const age = Schema.Finite.pipe(classified("pii"));
+
+  expect(() => declared("Aged", { access, error: Schema.Struct({ age }) })).toThrow(
+    "whose schema refuses the text [REDACTED]",
+  );
+  expect(() =>
+    declared("Named", { access, error: Schema.Struct({ name: PiiString }) }),
+  ).not.toThrow();
 });

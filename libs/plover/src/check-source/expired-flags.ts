@@ -1,4 +1,4 @@
-import { Array as Arr, DateTime, Option, Predicate, pipe } from "effect";
+import { Array as Arr, DateTime, Option, Predicate, String as Str, pipe } from "effect";
 import { Visitor } from "vite/rolldown/utils";
 import type { ESTree } from "vite/rolldown/utils";
 
@@ -37,6 +37,12 @@ const expiryOf = (node: ESTree.CallExpression): Option.Option<string> => {
   );
 };
 
+/** @hime5 plover.expired-flags.two-digits */
+const TWO_DIGITS = 2;
+
+const isoDayOf = (date: string): string =>
+  pipe(date, Str.split("-"), Arr.map(Str.padStart(TWO_DIGITS, "0")), Arr.join("-"));
+
 /** @internal */
 export const expiredFlagFindings =
   (today: string) =>
@@ -45,7 +51,7 @@ export const expiredFlagFindings =
     new Visitor({
       CallExpression: (node): void => {
         const expiry = expiryOf(node);
-        if (Option.isSome(expiry) && expiry.value < today) {
+        if (Option.isSome(expiry) && isoDayOf(expiry.value) < today) {
           found.push({
             invariantId: "plover/expired-flag",
             at: node.start,

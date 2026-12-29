@@ -8,4 +8,5 @@ export {
   redactBySchema,
   redactEncoded,
   secretStringSchema,
+  unredactable,
 } from "./data-class.ts";

@@ -5,7 +5,7 @@ import type { Bcp47Locale, ShownLocale } from "./locale.ts";
 import { localizedText } from "./localized-text.ts";
 import type { LocalizedText } from "./localized-text.ts";
 import { filled, templateOf } from "./message.ts";
-import type { CategoriesOf, Counted, Message, MessageArgs } from "./message.ts";
+import type { CategoriesOf, Counted, Filling, Message, MessageArgs } from "./message.ts";
 import { pseudoOf } from "./pseudo.ts";
 import { partsOf } from "./rich.ts";
 import type { RichPart } from "./rich.ts";
@@ -140,7 +140,8 @@ const NO_ARGS: Readonly<Record<string, unknown>> = {};
 
 /** @hime5 plover.catalog.raw */
 interface Raw {
-  readonly text: string;
+  readonly template: string;
+  readonly filling: Filling;
   readonly pseudo: boolean;
 }
 
@@ -158,10 +159,11 @@ const translated = (
     Option.getOrElse((): Message => ""),
   );
   const filling = { locale: shown, args };
-  return { text: filled(templateOf(message, filling), filling), pseudo: locale === PSEUDO_LOCALE };
+  return { template: templateOf(message, filling), filling, pseudo: locale === PSEUDO_LOCALE };
 };
 
-const shownOf = ({ text, pseudo }: Raw): LocalizedText => {
+const shownOf = ({ template, filling, pseudo }: Raw): LocalizedText => {
+  const text = filled(template, filling);
   if (pseudo) {
     return localizedText(pseudoOf(text));
   }
@@ -170,8 +172,8 @@ const shownOf = ({ text, pseudo }: Raw): LocalizedText => {
 
 const richOf = (raw: Raw): readonly RichPart<LocalizedText>[] =>
   pipe(
-    partsOf(raw.text),
-    Arr.map(({ text, tag }) => ({ text: shownOf({ text, pseudo: raw.pseudo }), tag })),
+    partsOf(raw.template),
+    Arr.map(({ text, tag }) => ({ text: shownOf({ ...raw, template: text }), tag })),
   );
 
 const translatorOf =

@@ -37,7 +37,7 @@ export class AddTodo extends commandService<AddTodo>()({
   impact: "reversible",
   args: { listId: Schema.String, title: Schema.String },
   success: Todo,
-  invalidates: ({ listId }) => [ListTodos.target({ listId })],
+  invalidates: ({ listId }) => [ListTodos.entry({ listId })],
   optimistic: ({ listId, title }) => [
     ListTodos.patch({ listId }, (todos) => [...todos, Todo.draft({ title })]),
   ],

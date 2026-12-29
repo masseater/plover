@@ -105,7 +105,7 @@ The end-to-end test of the sample app is the guard. It builds the sample app, ru
 - The build records `plover.build`, a `plover.prerender` span and a `plover.build.file` span with their sizes.
 - The Worker's `traceparent` header holds the browser command's trace ID.
 - A command's `plover.audit` and `plover.notice.held`, and the `browser.report` of both the list that Chrome sends and the single report that Safari sends, arrive from requests without the `x-trace-verify` header.
-- A metric the app updates in a command (`todo.added`) and plover's `plover.command` with `plover.outcome` `success` both arrive as `otlp.metric` lines.
+- A metric the app updates in a command (`todo.added`) and plover's `plover.command` with `plover.outcome` `succeeded` both arrive as `otlp.metric` lines.
 
 A second test, `failures.test.ts` of the sample app, builds the app with and without a base, makes every kind of failure in Chrome, Firefox and WebKit, and asserts that the logs the Worker receives group into one issue per kind at the line that threw.
 

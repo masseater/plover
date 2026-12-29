@@ -1,12 +1,15 @@
-import { Schema } from "effect";
+import { DateTime, Effect, Option, Schema } from "effect";
 import { expect, test } from "vite-plus/test";
 
 import {
   PiiString,
   SecretString,
+  classified,
+  dataClassesOf,
   holdsSecret,
   redactBySchema,
   redactEncoded,
+  unredactable,
 } from "./data-class.ts";
 
 /** @hime5 plover.data-class.test.person */
@@ -42,4 +45,73 @@ test("a schema holds a secret when any field inside it is classified secret", ()
   expect(holdsSecret(Schema.Struct({ token: SecretString }))).toBe(true);
   expect(holdsSecret(listed)).toBe(true);
   expect(holdsSecret(Person)).toBe(false);
+});
+
+/** @hime5 plover.data-class.test.one */
+const ONE = 1;
+
+/** @hime5 plover.data-class.test.filled */
+const filled = Schema.isMinLength(ONE);
+
+/** @hime5 plover.data-class.test.age */
+const Age = Schema.Finite.pipe(classified("pii"));
+
+/** @hime5 plover.data-class.test.shapes */
+const Shapes = Schema.Struct({
+  checked: PiiString.check(filled),
+  named: Schema.Record(Schema.String, PiiString),
+  maybe: Schema.Option(PiiString),
+  either: Schema.Union([Schema.String, PiiString]),
+  born: Schema.DateTimeUtcFromString.pipe(classified("pii")),
+  at: Schema.DateTimeUtcFromString,
+});
+
+/** @hime5 plover.data-class.test.shaped */
+const shaped = {
+  checked: "ann",
+  named: { first: "ann" },
+  maybe: Option.some("ann"),
+  either: "ann",
+  born: DateTime.makeUnsafe("2000-01-01T00:00:00.000Z"),
+  at: DateTime.makeUnsafe("2026-01-01T00:00:00.000Z"),
+};
+
+test("a checked field, a record, an Option, a union and a transformed field are redacted too", () =>
+  Effect.gen(function* shapes() {
+    const encoded = yield* Schema.encodeEffect(Schema.toCodecJson(Shapes))(shaped);
+    const hidden = {
+      checked: "[REDACTED]",
+      named: { first: "[REDACTED]" },
+      either: "[REDACTED]",
+      born: "[REDACTED]",
+    };
+
+    expect(redactBySchema(Shapes)(shaped)).toStrictEqual({
+      ...hidden,
+      maybe: "[REDACTED]",
+      at: shaped.at,
+    });
+    expect(redactEncoded(Shapes)(encoded)).toStrictEqual({
+      ...hidden,
+      maybe: { _tag: "Some", value: "[REDACTED]" },
+      at: "2026-01-01T00:00:00.000Z",
+    });
+  }).pipe(Effect.runPromise));
+
+test("a secret behind a check, a record or a transformation is still found", () => {
+  const checked = SecretString.check(filled);
+  const reclassified = checked.pipe(classified("internal"));
+
+  expect(holdsSecret(checked)).toBe(true);
+  expect(holdsSecret(Schema.Record(Schema.String, SecretString))).toBe(true);
+  expect(holdsSecret(Schema.Option(checked))).toBe(true);
+  expect(dataClassesOf(reclassified)).toStrictEqual(["internal"]);
+});
+
+test("a hidden field whose schema refuses the text [REDACTED] cannot be redacted", () => {
+  const short = PiiString.check(Schema.isMaxLength(ONE));
+
+  expect(unredactable(Person)).toBe(false);
+  expect(unredactable(Schema.Struct({ age: Age }))).toBe(true);
+  expect(unredactable(short)).toBe(true);
 });
