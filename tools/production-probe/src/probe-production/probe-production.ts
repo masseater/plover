@@ -14,13 +14,14 @@ const SITES: readonly string[] = ["https://med-db.masseater.dev/", "https://mass
 
 /** @hime5 production-probe.probe-production.engine */
 interface Engine {
+  readonly name: string;
   readonly opened: typeof inChrome;
   readonly device: BrowserContextOptions;
 }
 
 const ENGINES: readonly Engine[] = [
-  { opened: inChrome, device: {} },
-  { opened: inWebkit, device: devices["iPhone 15"] },
+  { name: "chrome", opened: inChrome, device: {} },
+  { name: "webkit", opened: inWebkit, device: devices["iPhone 15"] },
 ];
 
 const taggedError = Schema.TaggedError;
@@ -37,29 +38,30 @@ interface Probe {
 }
 
 const probed =
-  (browser: Browser, device: BrowserContextOptions, secret: string) =>
-  (site: string): Effect.Effect<void, string> => {
-    const engine = browser.browserType().name();
-    return walked(browser, (path) => new URL(path, site).href, {
+  (browser: Browser, { name, device }: Engine, secret: string) =>
+  (site: string): Effect.Effect<void, string> =>
+    walked(browser, (path) => new URL(path, site).href, {
       steps: probeSteps(),
       context: { ...device, extraHTTPHeaders: { [probeHeader()]: secret } },
     }).pipe(
       Effect.scoped,
       Effect.timeout(TIME_LIMIT),
-      Effect.catchCause((cause) => Effect.fail(`${site} in ${engine}: ${Cause.pretty(cause)}`)),
-      Effect.andThen(Effect.logInfo("probed", site, engine)),
+      Effect.catchCause((cause) => Effect.fail(`${site} in ${name}: ${Cause.pretty(cause)}`)),
+      Effect.andThen(Effect.logInfo("probed", site, name)),
     );
-  };
 
 const lostIn =
   ({ secret, sites }: Probe) =>
-  ({ opened, device }: Engine): Effect.Effect<readonly string[]> =>
-    opened.pipe(
+  (engine: Engine): Effect.Effect<readonly string[]> =>
+    engine.opened.pipe(
       Effect.flatMap((browser) =>
-        Effect.partition(sites, probed(browser, device, secret), { concurrency: 1 }),
+        Effect.partition(sites, probed(browser, engine, secret), { concurrency: 1 }),
       ),
       Effect.map(([, lost]) => lost),
       Effect.scoped,
+      Effect.catchCause((cause) =>
+        Effect.succeed([`${engine.name} did not run: ${Cause.pretty(cause)}`]),
+      ),
     );
 
 /** @internal */
