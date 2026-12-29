@@ -18,7 +18,7 @@ import {
 /** @hime5 workers-otel.app-name.app-named */
 export type AppNamed = Readonly<{
   prefix: string;
-  requireAppPrefix: Effect.Effect<readonly string[], never, Stack>;
+  requireAppPrefix: Effect.Effect<void, never, Stack>;
 }>;
 
 /** @hime5 workers-otel.app-name.cloudflare-namespace */
@@ -69,6 +69,11 @@ const describeUnprefixed = (
     Option.toArray,
   );
 
+const wronglyNamed = (appName: string, offenders: readonly string[]): Error =>
+  new Error(
+    `Alchemy のスタック名は "${appName}" か "${appName}-" で始まる名前、Cloudflare のリソース名は "${appName}-"（Rules.List は "${envPrefixOf(appName)}"、Zone と DNS レコードはドメイン、Access.Organization はチーム名そのもの）で始める: ${Arr.join(offenders, ", ")}`,
+  );
+
 export const appNamed = (appName: string): AppNamed => {
   const prefix = `${appName}-`;
   const requireAppPrefix = Effect.gen(function* requireAppPrefix() {
@@ -80,14 +85,10 @@ export const appNamed = (appName: string): AppNamed => {
         Arr.flatMap((resource) => describeUnprefixed(resource, appName)),
       ),
     ];
-    if (Arr.isReadonlyArrayNonEmpty(offenders)) {
-      return yield* Effect.die(
-        new Error(
-          `Alchemy のスタック名は "${appName}" か "${prefix}" で始まる名前、Cloudflare のリソース名は "${prefix}"（Rules.List は "${envPrefixOf(appName)}"、Zone と DNS レコードはドメイン、Access.Organization はチーム名そのもの）で始める: ${Arr.join(offenders, ", ")}`,
-        ),
-      );
-    }
-    return offenders;
+    yield* Arr.match(offenders, {
+      onEmpty: () => Effect.void,
+      onNonEmpty: (found) => Effect.die(wronglyNamed(appName, found)),
+    });
   });
   return { prefix, requireAppPrefix };
 };

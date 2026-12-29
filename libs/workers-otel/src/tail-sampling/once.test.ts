@@ -193,3 +193,24 @@ oracleProperty({
   check: (_plan, observations, expected) =>
     differs(CHECKPOINT, "the error is still there", valuesIn(observations), [expected]) ?? pass,
 });
+
+oracleProperty({
+  id: "workers-otel.tail-sampling.unencodable-entries",
+  owns: ["src/tail-sampling/buffer.ts#createTailSampleBuffer"],
+  law: {
+    statement: "An entry that JSON cannot encode counts against the limit like any other.",
+    authority: "Cloudflare cuts a log line at 256 KB, which would lose the end of the event.",
+    limits: "Entries annotated with a bigint.",
+  },
+  histories: { enumerated: [ENTRIES] },
+  model: () => true,
+  driver: (entries, observe) => {
+    const buffer = createTailSampleBuffer(LIMIT_BYTES);
+    for (const annotations of Arr.replicate({ total: BigInt(ALWAYS) }, entries)) {
+      buffer.recordLog({ ...entryAt("Info"), annotations });
+    }
+    observe(CHECKPOINT, buffer.droppedLogs() > NONE);
+  },
+  check: (_plan, observations, expected) =>
+    differs(CHECKPOINT, "the limit holds", valuesIn(observations), [expected]) ?? pass,
+});

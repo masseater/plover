@@ -78,7 +78,7 @@ Everything sent during a test file stays in the receiver until the next file sta
 
 ### Read files an OpenTelemetry Collector wrote
 
-`spansInFile`, `logsInFile` and `metricsInFile` from `@r_masseater/workers-otel/vitest-otlp/collector-files` take the text of a Collector `file` exporter (one OTLP JSON object per line) and return the same item shapes, as an Effect that fails with a `SchemaError` on a line that is not OTLP JSON.
+`spansInFile`, `logsInFile` and `metricsInFile` from `@r_masseater/workers-otel/vitest-otlp/collector-files` take the text of a Collector `file` exporter (one OTLP JSON object per line) and return the same item shapes, as an Effect that fails with a `SchemaError` on a line that is not OTLP JSON. `profilesInFile` does the same for profiles and returns one item per sample, with its value, unit, trace and frames.
 
 ## Common Mistakes
 

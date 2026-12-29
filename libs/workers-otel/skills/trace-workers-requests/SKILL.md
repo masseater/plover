@@ -35,7 +35,7 @@ export default Alchemy.Stack(
 );
 ```
 
-For each Worker this sets `observability.enabled`, persisted logs without invocation logs, persisted traces, and `issues`, and raises `compatibility.date` to at least `COMPATIBILITY_DATE` (exported from the same entry). Settings that the Worker writes itself under `observability.logs` or `observability.traces` win over these defaults. A Worker with `observability: { traces: { enabled: false } }` keeps traces off and only gets `issues`, and a version that has a `parent` is left alone.
+For each Worker this sets `observability.enabled`, persisted logs without invocation logs, persisted traces, and `issues`, and raises `compatibility.date` to at least `COMPATIBILITY_DATE`. Settings that the Worker writes itself under `observability.logs` or `observability.traces` win over these defaults. A Worker with `observability: { traces: { enabled: false } }` keeps traces off and only gets `issues`, and a version that has a `parent` is left alone.
 
 Options of `withWorkersTracing(options)`:
 

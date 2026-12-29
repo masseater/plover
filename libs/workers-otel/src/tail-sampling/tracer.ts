@@ -1,5 +1,7 @@
 import { Exit, Option, Predicate, Record as Rec, Tracer, pipe } from "effect";
 
+import { failures } from "#/failure.ts";
+
 import type { TailSampleBuffer, TailSampleSpanSummary } from "./decision.ts";
 
 /** @hime5 workers-otel.tail-sampling.tracer.zero */
@@ -9,7 +11,7 @@ const ZERO = 0;
 const NANOS_PER_MS = 1_000_000;
 
 const spanStatusOf = (exit: Exit.Exit<unknown, unknown>): TailSampleSpanSummary["status"] => {
-  if (Exit.isFailure(exit)) {
+  if (Exit.isFailure(exit) && Option.isSome(exit.cause.pipe(failures))) {
     return "error";
   }
   return "ok";

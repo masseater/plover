@@ -91,7 +91,7 @@ const Advice = Schema.Struct({
 
 type Finding = typeof Advice.Type;
 
-const decodeAdvice = Schema.decodeUnknownOption(Advice);
+const decodeAdvice = Schema.decodeUnknownEffect(Advice);
 
 const checkFailed = (cause: unknown): SemconvCheckFailed =>
   SemconvCheckFailed.make({ message: globalThis.String(cause) });
@@ -138,14 +138,14 @@ const describeFinding = (finding: Finding): string =>
 
 const failingFindings =
   (failOn: SemconvLevel) =>
-  (report: unknown): readonly string[] =>
-    pipe(
-      adviceIn(report),
-      Array.map((advice) => decodeAdvice(advice)),
-      Array.getSomes,
-      Array.filter(atLeast(failOn)),
-      Array.map(describeFinding),
-      Array.dedupe,
+  (report: unknown): Effect.Effect<readonly string[], SemconvCheckFailed> =>
+    Effect.forEach(adviceIn(report), (advice) => decodeAdvice(advice), { concurrency: 1 }).pipe(
+      Effect.mapBoth({
+        onFailure: (error) =>
+          checkFailed(`weaver wrote advice that cannot be read: ${error.message}`),
+        onSuccess: (findings) =>
+          pipe(findings, Array.filter(atLeast(failOn)), Array.map(describeFinding), Array.dedupe),
+      }),
     );
 
 /** @hime5 workers-otel.vitest-otlp-semconv.listening */
@@ -221,10 +221,12 @@ const startWeaver = (
       Stream.runForEach((text) => Effect.sync(() => MutableRef.update(log, String.concat(text)))),
       Effect.forkScoped,
     );
+    const exited = handle.exitCode.pipe(Effect.flatMap((code) => Effect.fail(code)));
     yield* HttpClient.get(`${weaver.admin}/health`).pipe(
       Effect.flatMap(HttpClientResponse.filterStatusOk),
       Effect.retry(READY_POLL),
       Effect.timeout(READY_TIMEOUT),
+      Effect.raceFirst(exited),
       Effect.mapError(() => checkFailed(`weaver did not start:\n${MutableRef.get(log)}`)),
     );
     return weaver;
@@ -244,18 +246,22 @@ const reportOf = (
 const judge =
   (semconv: ResolvedSemconv) =>
   (report: unknown): Effect.Effect<void, SemconvCheckFailed> =>
-    Array.match(failingFindings(semconv.failOn)(report), {
-      onEmpty: () => Effect.void,
-      onNonEmpty: (findings) =>
-        Effect.fail(
-          checkFailed(
-            Array.join(
-              ["Telemetry does not follow the semantic conventions:", ...findings],
-              REPORT_INDENT,
+    failingFindings(semconv.failOn)(report).pipe(
+      Effect.flatMap(
+        Array.match({
+          onEmpty: () => Effect.void,
+          onNonEmpty: (findings) =>
+            Effect.fail(
+              checkFailed(
+                Array.join(
+                  ["Telemetry does not follow the semantic conventions:", ...findings],
+                  REPORT_INDENT,
+                ),
+              ),
             ),
-          ),
-        ),
-    });
+        }),
+      ),
+    );
 
 /** @hime5 workers-otel.vitest-otlp-semconv.node-services */
 const nodeServices = Layer.provideMerge(
@@ -297,6 +303,7 @@ const checkedRun = (
           runtime.runPromise(finish(weaver)),
     ),
     Scopes.provide(scope),
+    Effect.onError(() => Scopes.close(scope, Exit.void)),
   );
 };
 

@@ -94,6 +94,7 @@ const logPayload = (durationMs: number): Readonly<Record<string, unknown>> => ({
             {
               traceId: TRACE_ID,
               spanId: SPAN_ID,
+              severityNumber: 17,
               body: { stringValue: "rule ran" },
               attributes: [{ key: "duration_ms", value: { intValue: String(durationMs) } }],
             },
@@ -126,6 +127,7 @@ oracleProperty({
     logCount: ONE,
     ruleId,
     durationMs,
+    severity: "SEVERITY_NUMBER_ERROR",
   }),
   driver: ({ ruleId, durationMs }, observe) =>
     Effect.gen(function* parseFiles() {
@@ -147,6 +149,11 @@ oracleProperty({
           firstLog,
           Option.map((log) => log.attributes["duration_ms"]),
           Option.getOrElse(() => ZERO),
+        ),
+        severity: pipe(
+          firstLog,
+          Option.map((log) => log.severityNumber),
+          Option.getOrElse(() => ""),
         ),
       });
     }).pipe(Effect.runPromise),

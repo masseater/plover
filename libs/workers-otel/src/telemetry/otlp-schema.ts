@@ -69,7 +69,7 @@ const SpanSchema = Schema.Struct({
 const LogRecordSchema = Schema.Struct({
   timeUnixNano: OptionalString,
   observedTimeUnixNano: OptionalString,
-  severityNumber: Schema.optionalKey(Schema.Union([Schema.Finite, Schema.String])),
+  severityNumber: OptionalString,
   severityText: OptionalString,
   body: Schema.optionalKey(Schema.Unknown),
   attributes: orEmpty(AttributesSchema, {}),

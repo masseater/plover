@@ -2,19 +2,25 @@ import type { Logger } from "effect";
 import {
   Context,
   Effect,
+  MutableRef,
   Option,
   Predicate,
   References,
   Stream,
-  String as Str,
   Tracer,
   pipe,
 } from "effect";
 import { HttpBody, HttpEffect, HttpServerResponse } from "effect/http";
 
-import { passOnAfterFlush } from "./after-flush.ts";
+import { isFlushed, passOnAfterFlush } from "./after-flush.ts";
+import type { FlushState } from "./after-flush.ts";
 import { createTailSampleBuffer } from "./buffer.ts";
-import { formatWideEvent, shouldFlushTailSample } from "./decision.ts";
+import {
+  formatWideEvent,
+  optionalField,
+  shouldFlushTailSample,
+  verifyMarkerOf,
+} from "./decision.ts";
 import type { TailSampleBuffer, WideEvent } from "./decision.ts";
 import { createOutcomeTracker } from "./outcome.ts";
 import type { OutcomeSnapshot, OutcomeTracker } from "./outcome.ts";
@@ -66,24 +72,6 @@ export interface TailSamplingOptions {
   readonly attributes?: Readonly<Record<string, unknown>>;
 }
 
-const normalizedVerifyMarker = (
-  marker: string | boolean | null | undefined,
-): Option.Option<string> => {
-  if (Predicate.isBoolean(marker)) {
-    if (marker) {
-      return Option.some("true");
-    }
-    return Option.none();
-  }
-  if (Predicate.isString(marker)) {
-    const trimmed = Str.trim(marker);
-    if (trimmed.length > ZERO) {
-      return Option.some(trimmed);
-    }
-  }
-  return Option.none();
-};
-
 const emitWideEvent = (
   event: WideEvent,
   onFlush: ((entry: WideEvent) => void) | undefined,
@@ -95,12 +83,6 @@ const emitWideEvent = (
   }
   return Effect.logInfo("wide_event").pipe(Effect.annotateLogs({ ...event }));
 };
-
-const optionalFieldOf = <Value>(
-  key: string,
-  value: Option.Option<Value>,
-): Readonly<Record<string, Value>> =>
-  Option.match(value, { onNone: () => ({}), onSome: (present) => ({ [key]: present }) });
 
 /** @hime5 workers-otel.tail-sampling.flush-context */
 interface FlushContext {
@@ -121,24 +103,26 @@ const buildWideEvent = (
   { options, buffer }: FlushContext,
   outcome: OutcomeSnapshot,
   timing: Timing,
-): WideEvent =>
-  formatWideEvent({
+): WideEvent => {
+  const verifyMarker = verifyMarkerOf(options.verifyMarker);
+  return formatWideEvent({
     service: options.service,
-    ...optionalFieldOf("route", Option.fromUndefinedOr(options.route)),
-    ...optionalFieldOf("method", Option.fromUndefinedOr(options.method)),
-    ...optionalFieldOf("statusCode", Option.fromUndefinedOr(outcome.statusCode)),
+    ...optionalField("route", options.route),
+    ...optionalField("method", options.method),
+    ...optionalField("statusCode", outcome.statusCode),
     durationMs: timing.durationMs,
-    ...optionalFieldOf("streamMs", timing.streamMs),
+    ...optionalField("streamMs", Option.getOrUndefined(timing.streamMs)),
     hasError: outcome.hasError,
-    ...optionalFieldOf("verifyMarker", normalizedVerifyMarker(options.verifyMarker)),
-    ...optionalFieldOf("traceId", outcome.traceId),
+    ...optionalField("verifyMarker", Option.getOrUndefined(verifyMarker)),
+    ...optionalField("traceId", Option.getOrUndefined(outcome.traceId)),
     timestampMs: timing.finishedAt,
     logs: buffer.logs(),
     spans: buffer.spans(),
     droppedLogs: buffer.droppedLogs(),
     droppedSpans: buffer.droppedSpans(),
-    ...optionalFieldOf("attributes", Option.fromUndefinedOr(options.attributes)),
+    ...optionalField("attributes", options.attributes),
   });
+};
 
 const timingOf = (
   { options, startedAt }: FlushContext,
@@ -158,28 +142,25 @@ const timingOf = (
   };
 };
 
-const buildFlushEffect =
-  (context: FlushContext, onWrite: () => void) =>
-  (streamed: boolean): Effect.Effect<void> =>
-    Effect.suspend(() => {
-      const { options } = context;
-      const outcome = context.readOutcome();
-      const timing = timingOf(context, outcome, streamed);
-      const shouldFlush = shouldFlushTailSample({
-        hasError: outcome.hasError,
-        statusCode: outcome.statusCode,
-        durationMs: timing.durationMs,
-        ...optionalFieldOf("slowThresholdMs", Option.fromUndefinedOr(options.slowThresholdMs)),
-        verifyMarker: options.verifyMarker,
-        sampleRoll: (options.sampleRoll ?? Math.random)(),
-        ...optionalFieldOf("tailSampleRate", Option.fromUndefinedOr(options.tailSampleRate)),
-      });
-      if (!shouldFlush) {
-        return Effect.void;
-      }
-      onWrite();
-      return emitWideEvent(buildWideEvent(context, outcome, timing), options.onFlush);
-    });
+const sampledEvent = (context: FlushContext, streamed: boolean): Option.Option<WideEvent> => {
+  const { options } = context;
+  const outcome = context.readOutcome();
+  const timing = timingOf(context, outcome, streamed);
+  const shouldFlush = shouldFlushTailSample({
+    hasError: outcome.hasError,
+    statusCode: outcome.statusCode,
+    durationMs: timing.durationMs,
+    ...optionalField("slowThresholdMs", options.slowThresholdMs),
+    verifyMarker: options.verifyMarker,
+    sampleRoll: (options.sampleRoll ?? Math.random)(),
+    ...optionalField("tailSampleRate", options.tailSampleRate),
+  });
+  return pipe(
+    Option.some(context),
+    Option.filter(() => shouldFlush),
+    Option.map((flushed) => buildWideEvent(flushed, outcome, timing)),
+  );
+};
 
 /** @hime5 workers-otel.tail-sampling.deferred-flush */
 interface DeferredFlush {
@@ -187,34 +168,38 @@ interface DeferredFlush {
   readonly unread: Effect.Effect<void>;
   readonly defer: () => void;
   readonly unlessDeferred: Effect.Effect<void>;
-  readonly isFlushed: () => boolean;
+  readonly readState: () => FlushState;
 }
 
-const deferredFlush = (flushOf: (streamed: boolean) => Effect.Effect<void>): DeferredFlush => {
-  let deferred = false;
-  let flushed = false;
+const deferredFlush = (context: FlushContext): DeferredFlush => {
+  const state = MutableRef.make<FlushState>("open");
   const once = (streamed: boolean): Effect.Effect<void> =>
     Effect.suspend(() => {
-      if (flushed) {
+      if (state.pipe(MutableRef.get, isFlushed)) {
         return Effect.void;
       }
-      flushed = true;
-      return flushOf(streamed);
+      return Option.match(sampledEvent(context, streamed), {
+        onNone: () => Effect.sync(() => MutableRef.set(state, "dropped")),
+        onSome: (event) => {
+          MutableRef.set(state, "written");
+          return emitWideEvent(event, context.options.onFlush);
+        },
+      });
     });
   const unread = once(false);
   return {
     flush: once(true),
     unread,
     defer: (): void => {
-      deferred = true;
+      MutableRef.compareAndSet(state, "open", "deferred");
     },
     unlessDeferred: Effect.suspend(() => {
-      if (deferred) {
-        return Effect.void;
+      if (MutableRef.get(state) === "open") {
+        return unread;
       }
-      return unread;
+      return Effect.void;
     }),
-    isFlushed: (): boolean => flushed,
+    readState: (): FlushState => MutableRef.get(state),
   };
 };
 
@@ -287,17 +272,8 @@ const observe = (
   const buffer = createTailSampleBuffer();
   const startedAt = now();
   const tracker = createOutcomeTracker(buffer, { status: options.statusCode, traceId }, now);
-  let written = false;
-  const pending = deferredFlush(
-    buildFlushEffect({ options, buffer, startedAt, readOutcome: tracker.read }, () => {
-      written = true;
-    }),
-  );
-  const logger = passOnAfterFlush(
-    { isFlushed: pending.isFlushed, isWritten: () => written },
-    tracker.logger,
-    loggers,
-  );
+  const pending = deferredFlush({ options, buffer, startedAt, readOutcome: tracker.read });
+  const logger = passOnAfterFlush(pending.readState, tracker.logger, loggers);
   const services = Context.make(
     Tracer.Tracer,
     tailSamplingTracer(tracer, buffer, tracker.recordSpanTraceId),

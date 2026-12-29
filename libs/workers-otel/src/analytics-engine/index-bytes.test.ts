@@ -2,8 +2,10 @@ import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation } from "@tanstack/oracles";
 import { Array as Arr, String as Str, pipe } from "effect";
 
-import { MAX_INDEX_BYTES } from "./analytics-engine.ts";
 import { toAnalyticsDataPoint } from "./index.ts";
+
+/** @hime5 workers-otel.test.index-bytes.max */
+const MAX_INDEX_BYTES = 96;
 
 /** @hime5 workers-otel.test.index-bytes.checkpoint */
 const CHECKPOINT = "index";

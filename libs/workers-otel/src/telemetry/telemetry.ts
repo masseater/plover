@@ -35,7 +35,7 @@ export interface ReceivedSpan {
 export interface ReceivedLogRecord {
   readonly timeUnixNano?: string;
   readonly observedTimeUnixNano?: string;
-  readonly severityNumber?: number | string;
+  readonly severityNumber?: string;
   readonly severityText?: string;
   readonly body?: unknown;
   readonly attributes: Attributes;
