@@ -31,7 +31,7 @@ The sample app's test and the test environment that its `vitest.setup.ts` puts o
 
 - Test the built output. Do not call the Worker's handler directly.
 - Start Miniflare with the `nodejs_compat` flag and the client build as assets with `hasUserWorker: true`.
-- Close the page with `runBeforeUnload: true`, so the browser exports its telemetry before it goes.
+- Before closing the page, set its `visibilityState` to `hidden` and dispatch `visibilitychange`, so the browser exports its telemetry before it goes.
 - Match parent and child spans by `spanId`, `parentSpanId` and `traceId`. Never match by time.
 - Dispose every Miniflare and browser with `Effect.acquireRelease`, so a failed test leaves no process.
 - Set a long `testTimeout`, such as `120_000`. One browser run takes tens of seconds.
@@ -99,8 +99,8 @@ A page that renders on the Worker can still fail to hydrate. Drive a real browse
 
 alchemy bundles it differently from the Vite build, so a side effect it drops or a module that throws while loading passes every other test and fails at deploy.
 
-### MEDIUM: Closing the page without `runBeforeUnload`
+### MEDIUM: Closing the page without hiding it first
 
-The browser exports its spans when the page unloads. Closing it abruptly can drop the last spans, and the assertion waits until its timeout.
+The browser exports its spans when the page is hidden. Closing it abruptly can drop the last spans, and the assertion waits until its timeout.
 
 This skill describes [`apps/plover-todo/src/todo/todos.test.ts`](../../../../apps/plover-todo/src/todo/todos.test.ts) and [`apps/plover-todo/src/vitest.setup.ts`](../../../../apps/plover-todo/src/vitest.setup.ts).
