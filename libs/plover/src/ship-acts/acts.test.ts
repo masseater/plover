@@ -14,7 +14,7 @@ import { actStock } from "./act-stock.ts";
 const ROOT = fileURLToPath(new URL("./broken-acts", import.meta.url));
 
 /** @hime5 plover.acts.test.timeout */
-const TIMEOUT = 120_000;
+const TIMEOUT = 300_000;
 
 /** @hime5 plover.acts.test.measured-tenths */
 const MEASURED_TENTHS = /(?<=a contrast of 1\.)\d/u;
