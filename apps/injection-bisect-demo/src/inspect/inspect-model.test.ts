@@ -9,7 +9,7 @@ test("a run needs text and a model, and no run in progress", () => {
   expect(
     isReady({
       ...INITIAL,
-      run: Option.some({ text: "", model: "", format: "", events: [] }),
+      run: Option.some({ text: "", model: "", events: [] }),
     }),
   ).toBe(false);
 });
