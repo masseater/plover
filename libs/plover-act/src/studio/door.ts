@@ -7,6 +7,8 @@ import type { Playbill } from "#/billing/index.ts";
 import { ActFailure } from "#/open-browser/index.ts";
 import type * as replay from "#/replay/index.ts";
 
+import type { Size } from "./screens.ts";
+
 /**
  * @hime5 plover.plover-act.studio.door.stock
  * @internal
@@ -102,6 +104,13 @@ export const playbillIn = (page: Page): Effect.Effect<Playbill, ActFailure> =>
   evaluated<Playbill>(
     page,
     'Promise.all([import("/replay.js"), import("/acts.js")]).then(([replay, acts]) => replay.open(Object.fromEntries(Object.entries(acts))))',
+  );
+
+/** @internal */
+export const reopened = (page: Page, [width, height]: Size): ReturnType<typeof playbillIn> =>
+  Effect.promise(() => page.setViewportSize({ width, height })).pipe(
+    Effect.andThen(Effect.promise(() => page.goto(ORIGIN))),
+    Effect.andThen(playbillIn(page)),
   );
 
 /** @internal */

@@ -9,6 +9,9 @@ import { billed, sizesFor } from "./shoot.ts";
 import { versionOf } from "./version.ts";
 import type { Baking } from "./version.ts";
 
+/** @hime5 plover.plover-act.studio.bake.side-by-side */
+const SIDE_BY_SIDE = 2;
+
 /**
  * @hime5 plover.plover-act.studio.bake.baked
  * @internal
@@ -81,6 +84,8 @@ export const bake = (baking: Baking): Effect.Effect<Batch, ActFailure> =>
   Effect.gen(function* batch() {
     const { browser, stock } = baking;
     const { billings, strangers } = yield* billed(browser, stock);
-    const baked = yield* Effect.forEach(billings, bakedOf(baking), { concurrency: 1 });
+    const baked = yield* Effect.forEach(billings, bakedOf(baking), {
+      concurrency: SIDE_BY_SIDE,
+    });
     return { baked, billings, strangers };
   });
