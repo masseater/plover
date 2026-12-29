@@ -35,12 +35,12 @@ catalog:
   "@expo-google-fonts/zen-kaku-gothic-new": 0.4.2
   "@expo-google-fonts/zen-maru-gothic": 0.4.2
   "@fontsource-variable/noto-sans-jp": 6.0.0
-  "@fontsource-variable/roboto-flex": 6.0.0
+  "@fontsource-variable/roboto-flex": 6.0.1
   "@fontsource/biz-udpgothic": 6.0.0
   "@fontsource/dela-gothic-one": 6.0.0
   "@fontsource/dotgothic16": 6.0.0
-  "@fontsource/ibm-plex-mono": 6.0.0
-  "@fontsource/jetbrains-mono": 6.0.0
+  "@fontsource/ibm-plex-mono": 6.0.1
+  "@fontsource/jetbrains-mono": 6.0.1
   "@fontsource/m-plus-rounded-1c": 6.0.0
   "@fontsource/noto-sans-jp": 6.0.0
   "@fontsource/noto-serif-jp": 6.0.0
@@ -81,7 +81,7 @@ catalog:
   lightningcss: 1.33.0
   lucide: 1.96.0
   miniflare: 5.20261217.1
-  minimatch: 11.0.27
+  minimatch: 11.0.28
   oxfmt: 0.84.0
   parse5: 8.1.1
   playwright-core: 1.66.1
@@ -113,7 +113,6 @@ overrides:
   "capnp-es>typescript": "-" # exit: npm:capnp-es drops typescript || npm:capnp-es allows typescript@>=7
 allowBuilds:
   "@bufbuild/buf": true
-  esbuild: true
   workerd: true
   protobufjs: false
   tesseract.js: false
