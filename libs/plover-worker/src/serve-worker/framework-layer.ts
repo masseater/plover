@@ -1,15 +1,16 @@
 import { Layer } from "effect";
 
+import { probeLayer } from "#/check-readiness/index.ts";
 import { apps } from "#/implementations/index.ts";
-
-import { missingAssetsLayer } from "./missing-assets.ts";
-import { prerenderLayer } from "./prerender-route.ts";
-import { probeLayer } from "./probe.ts";
-import { restLayer } from "./rest-layer.ts";
-import { rpcLayer } from "./rpc-layer.ts";
-import { siteFilesLayer } from "./site-files.ts";
-import { pageRulesFor } from "./speculation-rules.ts";
-import { telemetryLayer } from "./telemetry.ts";
+import { receivers } from "#/record-telemetry/index.ts";
+import { restLayer } from "#/serve-rest/index.ts";
+import { rpcLayer } from "#/serve-rpc/index.ts";
+import {
+  missingAssetsLayer,
+  prerenderLayer,
+  siteFilesLayer,
+  pageRulesFor,
+} from "#/serve-site/index.ts";
 
 /**
  * @hime5 plover.framework-layer.framework-layer
@@ -18,7 +19,7 @@ import { telemetryLayer } from "./telemetry.ts";
 export const frameworkLayer = Layer.mergeAll(
   restLayer,
   rpcLayer,
-  telemetryLayer,
+  receivers,
   pageRulesFor(apps),
   prerenderLayer,
   probeLayer,

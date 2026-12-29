@@ -20,7 +20,7 @@ import { createBuilder } from "vite-plus";
 import { expect } from "vite-plus/test";
 
 import { nodeServices } from "#/node-services.ts";
-import { probeSources, traceMapOf } from "#/sourcemaps.ts";
+import { isProbeSource, traceMapOf } from "#/sourcemaps.ts";
 import manifest from "#package.json" with { type: "json" };
 
 import {
@@ -310,12 +310,13 @@ layer(nodeServices)("an app that installs plover from npm", (it) => {
           Str.Order,
         );
         const probes = pipe(
-          probeSources(),
-          Arr.filter((probe) => pipe(sources, Arr.some(Str.endsWith(probe)))),
+          sources,
+          Arr.filter(isProbeSource),
+          Arr.map((source) => Str.includes("plover-worker")(source)),
         );
 
         expect(published).toStrictEqual(WRITTEN_BY_THE_APP_BUILD);
-        expect(probes).toStrictEqual(probeSources());
+        expect(new Set(probes)).toStrictEqual(new Set([true, false]));
       }),
     TIMEOUT,
   );

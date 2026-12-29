@@ -2,15 +2,14 @@ import type { Needs } from "@r_masseater/plover-model/model/index.ts";
 import { Array as Arr, Layer, Option, pipe } from "effect";
 import type { HttpRouter } from "effect/http";
 
+import { servedLayer } from "#/guard-command/index.ts";
+import { loginRoutes, loginGuarded } from "#/identify-request/index.ts";
 import { apps } from "#/implementations/index.ts";
+import { pagesLayer } from "#/serve-site/index.ts";
 
 import { workerOf } from "./declaration.ts";
 import type { PloverWorker } from "./declaration.ts";
 import { frameworkLayer } from "./framework-layer.ts";
-import { servedLayer } from "./guarded-services.ts";
-import { loginRoutes } from "./login-routes.ts";
-import { pagesLayer } from "./pages.ts";
-import { loginGuarded } from "./private-guard.ts";
 
 /** @stability experimental */
 export type ServerProvides<LayerError> = Layer.Layer<Needs, LayerError>;

@@ -3,10 +3,9 @@ import { GET_URL_LIMIT, queryBodyOf } from "@r_masseater/plover-model/remote.ts"
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import type { Miniflare, RequestInit } from "miniflare";
 
-import type { Check } from "#/split-build/index.ts";
+import type { Check, Diagnostic } from "#/build-error/index.ts";
+import { diagnosticOf } from "#/build-error/index.ts";
 
-import { findingOf } from "./findings.ts";
-import type { Finding } from "./findings.ts";
 import { jsonSampleOf } from "./json-samples.ts";
 
 /** @internal */
@@ -186,7 +185,7 @@ const accessFindings = (
   ask: Ask,
   service: Service,
   args: string,
-): Effect.Effect<readonly Finding[]> =>
+): Effect.Effect<readonly Diagnostic[]> =>
   Effect.gen(function* access() {
     if (service.access === "public") {
       return [];
@@ -197,14 +196,14 @@ const accessFindings = (
     if (refused || answer.status === TOO_MANY) {
       return [];
     }
-    return [findingOf(ACCESS_CHECK, service.key)(described(service, answer))];
+    return [diagnosticOf(ACCESS_CHECK, service.key)(described(service, answer))];
   });
 
 const crossSiteFindings = (
   ask: Ask,
   service: Service,
   args: string,
-): Effect.Effect<readonly Finding[]> =>
+): Effect.Effect<readonly Diagnostic[]> =>
   Effect.gen(function* crossSite() {
     if (isQuery(service)) {
       return [];
@@ -217,23 +216,23 @@ const crossSiteFindings = (
     if (answer.status === FORBIDDEN || answer.status === TOO_MANY) {
       return [];
     }
-    return [findingOf(CROSS_SITE_CHECK, service.key)(described(service, answer))];
+    return [diagnosticOf(CROSS_SITE_CHECK, service.key)(described(service, answer))];
   });
 
-const invalidFindings = (ask: Ask, service: Service): Effect.Effect<readonly Finding[]> =>
+const invalidFindings = (ask: Ask, service: Service): Effect.Effect<readonly Diagnostic[]> =>
   Effect.gen(function* invalid() {
     const answer = yield* ask(service, { host: LOCAL_HOST, args: BROKEN_JSON });
     if ((answer.status === BAD_REQUEST && isProblem(answer)) || answer.status === TOO_MANY) {
       return [];
     }
-    return [findingOf(INVALID_CHECK, service.key)(described(service, answer))];
+    return [diagnosticOf(INVALID_CHECK, service.key)(described(service, answer))];
   });
 
 const defectFindings = (
   ask: Ask,
   service: Service,
   samples: readonly string[],
-): Effect.Effect<readonly Finding[]> =>
+): Effect.Effect<readonly Diagnostic[]> =>
   Effect.forEach(samples, (args) => ask(service, { host: LOCAL_HOST, args }), {
     concurrency: 1,
   }).pipe(
@@ -241,7 +240,7 @@ const defectFindings = (
       pipe(
         answers,
         Arr.filter((answer) => answer.status === INTERNAL),
-        Arr.map((answer) => findingOf(DEFECT_CHECK, service.key)(described(service, answer))),
+        Arr.map((answer) => diagnosticOf(DEFECT_CHECK, service.key)(described(service, answer))),
       ),
     ),
   );
@@ -250,7 +249,7 @@ const idempotencyFindings = (
   ask: Ask,
   service: Service,
   samples: readonly string[],
-): Effect.Effect<readonly Finding[]> =>
+): Effect.Effect<readonly Diagnostic[]> =>
   Effect.gen(function* idempotent() {
     const [first = "{}", second = "{}"] = samples;
     const headers = {
@@ -270,7 +269,7 @@ const idempotencyFindings = (
       (args) => ask(service, { ...call, args }),
       { concurrency: 1 },
     );
-    const report = findingOf(IDEMPOTENCY_CHECK, service.key);
+    const report = diagnosticOf(IDEMPOTENCY_CHECK, service.key);
     return pipe(
       [
         ...pipe(
@@ -288,7 +287,7 @@ const idempotencyFindings = (
 
 const serviceFindings =
   (ask: Ask) =>
-  (service: Service): Effect.Effect<readonly Finding[]> =>
+  (service: Service): Effect.Effect<readonly Diagnostic[]> =>
     Effect.gen(function* checked() {
       const samples = yield* samplesOf(service);
       const [args = "{}"] = samples;
@@ -310,7 +309,7 @@ export const apiFindings = (
   miniflare: Fetcher,
   origin: URL,
   graph: AppGraphOf,
-): Effect.Effect<readonly Finding[]> => {
+): Effect.Effect<readonly Diagnostic[]> => {
   const base = new URL(graph.base, origin);
   const served = pipe(
     graph.services,

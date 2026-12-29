@@ -1,5 +1,5 @@
 import { sourceContentFor } from "@jridgewell/trace-mapping";
-import { firstLine, probeSources } from "@r_masseater/plover/sourcemaps";
+import { firstLine, isProbeSource } from "@r_masseater/plover/sourcemaps";
 import type { contextOf, traceMapOf } from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Effect, Option, Record as Rec, Result, String as Str, pipe } from "effect";
 
@@ -61,12 +61,7 @@ const tracedFrames = (traced: readonly Traced[]): readonly AppFrame[] =>
 const isProbe = (traced: readonly Traced[]): boolean =>
   pipe(
     tracedFrames(traced),
-    Arr.some(({ frame }: AppFrame) =>
-      pipe(
-        probeSources(),
-        Arr.some((source: string) => Str.endsWith(source)(frame.file)),
-      ),
-    ),
+    Arr.some(({ frame }: AppFrame) => isProbeSource(frame.file)),
   );
 
 const appFrameOf = (traced: readonly Traced[]): Option.Option<AppFrame> =>

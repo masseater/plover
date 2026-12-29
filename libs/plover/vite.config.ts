@@ -6,7 +6,7 @@ export default defineConfig({
   msch: {
     publish: { installSize: "230 MB" },
     fallow: {
-      dynamicallyLoaded: ["src/split-build/broken-acts/**"],
+      dynamicallyLoaded: ["src/ship-acts/broken-acts/**"],
       ignoreDependencies: ["@r_masseater/dorvelin", "@r_masseater/tarnivel"],
     },
     dependencies: {

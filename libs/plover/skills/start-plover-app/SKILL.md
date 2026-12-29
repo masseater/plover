@@ -236,4 +236,4 @@ Alchemy is not compatible with `@cloudflare/vite-plugin`, and plover already run
 
 The generated file carries the types of `server`. Without it, a fresh checkout cannot type-check until the first build.
 
-This skill describes [`libs/plover/src`](https://github.com/masseater/plover/tree/170f00f7b1692f86f5266e9d1b06c50dfd9c05fa/libs/plover/src), [`libs/plover/src/split-build`](https://github.com/masseater/plover/tree/170f00f7b1692f86f5266e9d1b06c50dfd9c05fa/libs/plover/src/split-build) and [`apps/plover-todo`](https://github.com/masseater/plover/tree/170f00f7b1692f86f5266e9d1b06c50dfd9c05fa/apps/plover-todo).
+This skill describes [`libs/plover/src`](https://github.com/masseater/plover/tree/170f00f7b1692f86f5266e9d1b06c50dfd9c05fa/libs/plover/src) and [`apps/plover-todo`](https://github.com/masseater/plover/tree/170f00f7b1692f86f5266e9d1b06c50dfd9c05fa/apps/plover-todo).

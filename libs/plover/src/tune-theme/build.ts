@@ -2,11 +2,11 @@ import { Array as Arr, Effect, FileSystem, Path, Schema } from "effect";
 import type { PlatformError } from "effect";
 import { constVoid } from "effect/Function";
 
-import { builtApp, graphIn } from "#/harness/index.ts";
-import type { Files } from "#/harness/index.ts";
+import type { BuildError } from "#/build-error/index.ts";
+import type { Files } from "#/build-files/index.ts";
 import { nodeServices } from "#/node-services.ts";
-import { appTheme } from "#/split-build/index.ts";
-import type { BuildError } from "#/split-build/index.ts";
+import { builtApp, graphIn } from "#/serve-built-app/index.ts";
+import { appTheme } from "#/style-theme/index.ts";
 
 import { stillPages } from "./app-pages.ts";
 import { copiedApp } from "./app-sheet.ts";

@@ -1,4 +1,4 @@
-import { lintRules, lintSeverities } from "#/split-build/index.ts";
+import { lintRules, lintSeverities } from "#/check-source/index.ts";
 
 /** @hime5 plover.oxlint-plugin.plugin */
 const PLUGIN = { meta: { name: "plover" }, rules: lintRules };
