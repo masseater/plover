@@ -20,9 +20,6 @@ Each message below is printed by plover itself. Find yours and apply the fix.
 A syntax error of a `*.server.ts` file
 : plover parses each server file with the Vite parser and prints its messages with the file name. Fix the syntax.
 
-`plover needs the ssr environment.`
-: The Vite config changed or removed the `ssr` environment. Remove that change.
-
 `plover needs Vite's client environment.`
 : The Vite config removed the `client` environment. Restore it.
 

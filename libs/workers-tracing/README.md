@@ -9,7 +9,7 @@ vp add -D @r_masseater/workers-tracing effect @effect/platform-node-shared @effe
 workers-traces --request https://app.example.com/ --expect "GET /" --expect invite.load --wait 60
 ```
 
-When `--request` is used, `workers-traces` attaches both a query marker and the `x-trace-verify` header so Workers running In-Isolate Tail Sampling with `head_sampling_rate < 1` force-flush their verification trace. The library that records the spans is `@r_masseater/workers-otel/workers-tracing`.
+When `--request` is used, `workers-traces` also searches the `cloudflare-workers` dataset of Workers Logs for the marked request. It attaches both a query marker and the `x-trace-verify` header so Workers running In-Isolate Tail Sampling with `head_sampling_rate < 1` force-flush their verification trace. The library that records the spans is `@r_masseater/workers-otel/workers-tracing`.
 
 The package ships the agent skill `check-spans-after-deploy`, which sets up this check in CI. Add `permissions: { "@r_masseater/workers-tracing": { skills: true } }` to `pnpm-workspace.yaml` and `vp install` links it into the skill directories of your agents.
 

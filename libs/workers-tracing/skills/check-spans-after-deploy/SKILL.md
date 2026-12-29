@@ -22,7 +22,7 @@ It reads two values from the environment:
 | `CLOUDFLARE_API_TOKEN`  | A Cloudflare API token with the Workers Observability Read permission       |
 | `CLOUDFLARE_ACCOUNT_ID` | The account that owns the Worker; `--account <id>` overrides it on the flag |
 
-The Worker itself must have traces turned on in Workers Observability, because the command only reads the `otel` dataset that Cloudflare fills from those traces.
+The Worker itself must have traces turned on in Workers Observability, because the command reads the spans from the `otel` dataset that Cloudflare fills from those traces. With `--request` it also looks for the `wide_event` log of the marked request in the `cloudflare-workers` dataset, which needs Workers Logs to be turned on.
 
 ## Core Patterns
 
