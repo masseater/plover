@@ -7,7 +7,14 @@ import type { View } from "#/plan-act/index.ts";
 import { SNAPPED_LENGTH, lengthsText } from "./lengths.ts";
 import { across, rule } from "./lines.ts";
 import type { Draft, Line } from "./lines.ts";
-import { changeProblems, foreignProblems, lookOf, lookShared } from "./subject.ts";
+import {
+  changeProblems,
+  foreignProblems,
+  isEverywhere,
+  lookOf,
+  lookShared,
+  looksIn,
+} from "./subject.ts";
 import type { Subject } from "./subject.ts";
 
 /** @hime5 plover.plover-act.border-lines.sides */
@@ -54,7 +61,7 @@ const drawnLine =
     const { plan, part } = subject;
     const { width, style, color } = names;
     if (pipe(viewsOf(plan, plan, part), Arr.every(isUndrawn(names)))) {
-      return [];
+      return changeProblems(subject, [width, style]);
     }
     return [
       ...changeProblems(subject, [width, style, color]),
@@ -69,6 +76,42 @@ const drawnLine =
     ];
   };
 
+/** @hime5 plover.plover-act.border-lines.outline */
+const OUTLINE: LineNames = {
+  shipped: "outline",
+  width: "outline-width",
+  style: "outline-style",
+  color: "outline-color",
+};
+
+/** @hime5 plover.plover-act.border-lines.outline-offset */
+const OFFSET = "outline-offset";
+
+const offsetLines = (subject: Subject): readonly Line[] => {
+  const { plan, part } = subject;
+  if (pipe(viewsOf(plan, plan, part), Arr.every(isUndrawn(OUTLINE)))) {
+    return [];
+  }
+  const moving = changeProblems(subject, [OFFSET]);
+  if (isEverywhere(subject, OFFSET, "0px")) {
+    return moving;
+  }
+  return [
+    ...moving,
+    ...across(
+      plan,
+      part,
+    )({
+      what: `Its ${OFFSET} follows no rule of the screen size`,
+      make: (views) =>
+        pipe(
+          lengthsText(views, looksIn(views, OFFSET), SNAPPED_LENGTH),
+          Option.map((text) => [rule({ [OFFSET]: text })]),
+        ),
+    }),
+  ];
+};
+
 /** @hime5 plover.plover-act.border-lines.box-line-names */
 const BOX_LINES: readonly LineNames[] = [
   ...pipe(
@@ -80,9 +123,11 @@ const BOX_LINES: readonly LineNames[] = [
       color: `border-${side}-color`,
     })),
   ),
-  { shipped: "outline", width: "outline-width", style: "outline-style", color: "outline-color" },
+  OUTLINE,
 ];
 
 /** @internal */
-export const borderLines = (subject: Subject): readonly Line[] =>
-  pipe(BOX_LINES, Arr.flatMap(drawnLine(subject)));
+export const borderLines = (subject: Subject): readonly Line[] => [
+  ...pipe(BOX_LINES, Arr.flatMap(drawnLine(subject))),
+  ...offsetLines(subject),
+];

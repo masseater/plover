@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 
 import { ONE } from "#/arithmetic/index.ts";
 
@@ -126,13 +126,29 @@ const keyframes = ({ track, name }: Named): string => {
 /** @hime5 plover.plover-act.stylesheet.em */
 const EM = /\dem\b/u;
 
-const lettered = (block: Block): Block => {
-  const { "font-size": size, ...rest } = block.props;
-  const used = "line-height" in rest || EM.test(written(rest)) || "font-family" in rest;
-  if (used || Option.isNone(Option.fromUndefinedOr(size))) {
-    return block;
-  }
-  return { ...block, props: rest };
+const needsSize = ({ props }: Block): boolean => {
+  const { "font-size": _size, ...rest } = props;
+  return "line-height" in rest || EM.test(written(rest)) || "font-family" in rest;
+};
+
+const lettered = (blocks: readonly Block[]): readonly Block[] => {
+  const sized = new Set(
+    pipe(
+      blocks,
+      Arr.filter(needsSize),
+      Arr.map(({ part }) => part),
+    ),
+  );
+  return pipe(
+    blocks,
+    Arr.map((block) => {
+      if (sized.has(block.part)) {
+        return block;
+      }
+      const { "font-size": _size, ...rest } = block.props;
+      return { ...block, props: rest };
+    }),
+  );
 };
 
 /** @internal */
@@ -145,8 +161,7 @@ export const styleSheet = (naming: Naming, lines: readonly Line[]): readonly str
   ]);
   return [
     ...pipe(
-      blocks,
-      Arr.map(lettered),
+      lettered(blocks),
       Arr.filter(({ props }) => !Rec.isEmptyReadonlyRecord(props)),
       Arr.map(({ part, test, props }) => {
         const selector = Str.repeat(`.${naming(part)}`, ONE + ONE);

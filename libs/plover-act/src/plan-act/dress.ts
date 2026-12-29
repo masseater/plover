@@ -3,6 +3,7 @@ import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { Part, Shot, Take } from "#/take/index.ts";
 
 import { TEXT_LOOKS } from "./paint-names.ts";
+import { underlinedShots } from "./underline.ts";
 
 const written: <Value>(record: Readonly<Record<string, Value>>) => Readonly<Record<string, Value>> =
   Rec.filter((_value, name) => TEXT_LOOKS.has(name));
@@ -26,7 +27,7 @@ const dressedShot =
     );
 
 /** @internal */
-export const dressed = (take: Take): Take => ({
-  ...take,
-  shots: pipe(take.shots, Arr.map(dressedShot(take.parts, take.shots))),
-});
+export const dressed = (take: Take): Take => {
+  const shots = pipe(take.shots, Arr.map(dressedShot(take.parts, take.shots)));
+  return { ...take, shots: underlinedShots(take.parts, shots) };
+};

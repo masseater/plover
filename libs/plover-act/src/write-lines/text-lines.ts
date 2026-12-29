@@ -3,14 +3,23 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { NONE, ONE } from "#/arithmetic/index.ts";
 import { fit } from "#/fit-terms/index.ts";
 import { painted } from "#/paints/index.ts";
-import { column, lookIn, screenBases, sizeOfText } from "#/plan-act/index.ts";
+import {
+  UNDERLINED_BY,
+  UNDERLINE_SOURCES,
+  column,
+  lookIn,
+  screenBases,
+  sizeOfText,
+  viewsOf,
+} from "#/plan-act/index.ts";
 import type { Plan, View } from "#/plan-act/index.ts";
 
+import { isInFlow } from "./flow.ts";
 import { lengthsText } from "./lengths.ts";
-import { across, rule } from "./lines.ts";
+import { across, problem, rule } from "./lines.ts";
 import type { Attempt, Draft, Line } from "./lines.ts";
 import { BLOCK, INLINE, placing } from "./placing.ts";
-import { foreignProblems, isEverywhere, lookShared, looksIn } from "./subject.ts";
+import { changeProblems, foreignProblems, isEverywhere, lookShared, looksIn } from "./subject.ts";
 import type { Subject } from "./subject.ts";
 
 /** @hime5 plover.plover-act.text-lines.worded */
@@ -101,22 +110,83 @@ const outlined =
     });
   };
 
-/** @internal */
-export const decorationLines = (subject: Subject): readonly Line[] => {
-  const { plan } = subject;
-  const decorated = writtenLine(subject, "Its underline differs between screens", underlined(plan));
-  const stroked = writtenLine(subject, "Its text stroke differs between screens", outlined(plan));
-  return [
-    ...pipe(
-      [...decorated, ...foreignProblems(subject, "text-decoration-color")],
-      Arr.filter(() => !isEverywhere(subject, "text-decoration-line", "none")),
-    ),
-    ...pipe(
-      [...stroked, ...foreignProblems(subject, "-webkit-text-stroke-color")],
-      Arr.filter(() => !isEverywhere(subject, "-webkit-text-stroke-width", "0px")),
-    ),
-  ];
+/** @hime5 plover.plover-act.text-lines.decoration */
+interface Decoration {
+  readonly drawnBy: string;
+  readonly rest: string;
+  readonly color: string;
+  readonly others: readonly string[];
+  readonly what: string;
+  readonly make: (plan: Plan) => Attempt["make"];
+}
+
+/** @hime5 plover.plover-act.text-lines.underline */
+const UNDERLINE: Decoration = {
+  drawnBy: "text-decoration-line",
+  rest: "none",
+  color: "text-decoration-color",
+  others: ["text-decoration-style", "text-decoration-thickness"],
+  what: "Its underline differs between screens",
+  make: underlined,
 };
+
+/** @hime5 plover.plover-act.text-lines.stroke */
+const STROKE: Decoration = {
+  drawnBy: "-webkit-text-stroke-width",
+  rest: "0px",
+  color: "-webkit-text-stroke-color",
+  others: [],
+  what: "Its text stroke differs between screens",
+  make: outlined,
+};
+
+const decorationOf =
+  (subject: Subject) =>
+  ({ drawnBy, rest, color, others, what, make }: Decoration): readonly Line[] => {
+    if (isEverywhere(subject, drawnBy, rest)) {
+      return changeProblems(subject, [drawnBy]);
+    }
+    return [
+      ...changeProblems(subject, [drawnBy, color, ...others]),
+      ...writtenLine(subject, what, make(subject.plan)),
+      ...foreignProblems(subject, color),
+    ];
+  };
+
+const isUnderlinedAbove = (view: View): boolean =>
+  lookIn(view, UNDERLINED_BY) === UNDERLINE_SOURCES.above ||
+  lookIn(view, "text-decoration-line") === "none";
+
+const underlineLines = (subject: Subject): readonly Line[] => {
+  const { plan, part } = subject;
+  const views = viewsOf(plan, plan, part);
+  if (!isInFlow(plan, part)) {
+    return [
+      ...decorationOf(subject)(UNDERLINE),
+      ...pipe(
+        views,
+        Arr.filter((view) => lookIn(view, UNDERLINED_BY) === UNDERLINE_SOURCES.several),
+        Arr.take(ONE),
+        Arr.map(() =>
+          problem(
+            part,
+            "Several elements around its words underline them, and an act draws one line",
+          ),
+        ),
+      ),
+    ];
+  }
+  if (pipe(views, Arr.every(isUnderlinedAbove))) {
+    return [];
+  }
+  return decorationOf(subject)(UNDERLINE);
+};
+
+/** @internal */
+export const decorationLines = (subject: Subject): readonly Line[] => [
+  ...underlineLines(subject),
+  ...decorationOf(subject)(STROKE),
+];
 
 /** @internal */
 export const runningLines = (subject: Subject): readonly Line[] =>

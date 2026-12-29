@@ -146,7 +146,7 @@ The build names the act, the element and the reason, and ships nothing until the
 | A control is in the act                         | Put the button or the input on the page, outside the act                                                   |
 | Differs from the written act                    | Remove the effect that the named element uses until the difference is gone, such as a blend mode or a mask |
 
-Words that change during the act, `::before` and `::after`, and a `z-index` that changes all work. Each different wording ships as an element of its own.
+Words that change during the act, `::before` and `::after` whose `content` stays the same from the start, and a `z-index` that changes all work. Each different wording ships as an element of its own.
 
 ## Prove it
 
