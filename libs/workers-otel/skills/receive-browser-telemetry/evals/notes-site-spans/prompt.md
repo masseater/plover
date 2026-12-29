@@ -1,0 +1,1 @@
+The pages of our notes site run the OpenTelemetry web SDK with `service.name` `notes-web` and export spans as OTLP/HTTP JSON to `/otlp/v1/traces` on the same origin. The Worker that serves the site is named `notes`. Make the Worker accept those exports and write the spans to its logs, with `@r_masseater/workers-otel`.

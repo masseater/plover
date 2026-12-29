@@ -182,12 +182,6 @@ export const diagnosticsOf =
     );
 
 /** @internal */
-export const reportOf =
-  (gate: Gate) =>
-  (file: string, code: string, findings: readonly Finding[]): string =>
-    diagnosticsText(diagnosticsOf(gate)(file, code, findings));
-
-/** @internal */
 export const findingsIn = (
   gate: Gate,
   file: string,

@@ -1,0 +1,1 @@
+Our Worker serves an `effect/http` router: `/watch` embeds a YouTube player from `www.youtube-nocookie.com` with a thumbnail from `i.ytimg.com`, `/api/videos` returns JSON, and `/legacy` sets its own Content-Security-Policy, which must stay. Add security headers to every response with `@r_masseater/workers-otel`, without breaking the embed.

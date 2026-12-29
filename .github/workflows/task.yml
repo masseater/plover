@@ -22,6 +22,7 @@ concurrency:
 
 jobs:
   run:
+    name: run
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -33,11 +34,11 @@ jobs:
         with:
           persist-credentials: false
       - id: setup
-        uses: masseater/ecosystems/.github/shared-actions/setup@99d67c0aca1c07fee654cbff1ed014ba87c1f5f8
+        uses: masseater/ecosystems/.github/shared-actions/setup@ef873eb288e8a0ec03fa02f8d0531e6f23dfd837
         with:
           cache: "true"
           toolchain: none
-      - uses: masseater/ecosystems/.github/shared-actions/credentials@99d67c0aca1c07fee654cbff1ed014ba87c1f5f8
+      - uses: masseater/ecosystems/.github/shared-actions/credentials@ef873eb288e8a0ec03fa02f8d0531e6f23dfd837
         with:
           only: ""
       - if: inputs.settings != ''
@@ -55,4 +56,4 @@ jobs:
     permissions:
       actions: read
       contents: read
-    uses: masseater/ecosystems/.github/workflows/finished.yml@99d67c0aca1c07fee654cbff1ed014ba87c1f5f8
+    uses: masseater/ecosystems/.github/workflows/finished.yml@ef873eb288e8a0ec03fa02f8d0531e6f23dfd837

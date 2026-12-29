@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
 
 import type { AgentAction, AgentAsk, AgentOption, Reply } from "#/describe-part/index.ts";
 
@@ -243,7 +243,3 @@ export const stepped = (
   }
   return Effect.map(acted(screen, part, step), (report) => expecting(screen, report, step));
 };
-
-/** @internal */
-export const placesOf = (path: string): Arr.NonEmptyReadonlyArray<string> =>
-  pipe(path, Str.split(">"), Arr.map(Str.trim));

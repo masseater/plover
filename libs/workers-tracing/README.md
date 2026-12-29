@@ -11,7 +11,7 @@ workers-traces --request https://app.example.com/ --expect "GET /" --expect invi
 
 When `--request` is used, `workers-traces` attaches both a query marker and the `x-trace-verify` header so Workers running In-Isolate Tail Sampling with `head_sampling_rate < 1` force-flush their verification trace. The library that records the spans is `@r_masseater/workers-otel/workers-tracing`.
 
-The package ships the agent skill `check-spans-after-deploy`, which sets up this check in CI.
+The package ships the agent skill `check-spans-after-deploy`, which sets up this check in CI. Add `permissions: { "@r_masseater/workers-tracing": { skills: true } }` to `pnpm-workspace.yaml` and `vp install` links it into the skill directories of your agents.
 
 ## Core Concepts
 

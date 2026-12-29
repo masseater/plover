@@ -2,14 +2,6 @@ import { Array as Arr, Option, Predicate, Record as Rec, Result, Schema, pipe } 
 
 import type { AgentAction, AgentDoor, AgentFace } from "./exchange.ts";
 
-/**
- * @hime5 dorvelin.describe-part.tagged
- * @internal
- */
-export interface Tagged {
-  readonly _tag: string;
-}
-
 /** @stability experimental */
 export interface PartAction<Props, Event> {
   readonly about: string;
