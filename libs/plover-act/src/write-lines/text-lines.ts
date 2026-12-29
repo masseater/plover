@@ -155,7 +155,7 @@ const decorationOf =
 
 const isUnderlinedAbove = (view: View): boolean =>
   lookIn(view, UNDERLINED_BY) === UNDERLINE_SOURCES.above ||
-  lookIn(view, "text-decoration-line") === "none";
+  (lookIn(view, UNDERLINE.drawnBy) === UNDERLINE.rest && !(UNDERLINE.drawnBy in view.shot.changes));
 
 const underlineLines = (subject: Subject): readonly Line[] => {
   const { plan, part } = subject;

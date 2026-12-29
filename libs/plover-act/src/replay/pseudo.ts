@@ -1,7 +1,9 @@
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, String as Str, pipe } from "effect";
 
+import { NONE } from "#/arithmetic/index.ts";
 import type { Problem } from "#/take/index.ts";
 
+import { lendAttributes } from "./lent.ts";
 import { rulesOf } from "./sheets.ts";
 import type { Sighting } from "./watched.ts";
 
@@ -14,24 +16,25 @@ const PLACES = [
 /** @hime5 plover.plover-act.replay.pseudo.absent */
 const ABSENT: ReadonlySet<string> = new Set(["none", "normal"]);
 
-/** @hime5 plover.plover-act.replay.pseudo.quote */
-const QUOTE = '"';
+/** @hime5 plover.plover-act.replay.pseudo.quoted */
+const QUOTED = /^"(?<words>(?:[^"\\]|\\.)*)"(?: \/ .*)?$/su;
+
+/** @hime5 plover.plover-act.replay.pseudo.escape */
+const ESCAPE = /\\(?<character>.)/gsu;
 
 /** @hime5 plover.plover-act.replay.pseudo.letter */
 const LETTER = /\p{L}/u;
 
 type Place = (typeof PLACES)[number];
 
-const isQuoted = (content: string): boolean =>
-  Str.startsWith(QUOTE)(content) && Str.endsWith(QUOTE)(content);
-
-const wordsOf = (content: string): string => Str.slice(QUOTE.length, -QUOTE.length)(content);
+const wordsOf = (content: string): string =>
+  pipe(content, Str.replace(QUOTED, "$<words>"), Str.replaceAll(ESCAPE, "$<character>"));
 
 const partOf = (element: Element): string => element.getAttribute("class") ?? element.localName;
 
 const problemOf = (element: Element, content: string): readonly Problem[] => {
   const part = partOf(element);
-  if (!isQuoted(content)) {
+  if (!QUOTED.test(content)) {
     return [
       {
         part,
@@ -52,6 +55,7 @@ const problemOf = (element: Element, content: string): readonly Problem[] => {
 
 /** @hime5 plover.plover-act.replay.pseudo.grown */
 interface Grown {
+  readonly owner: Element;
   readonly real: Element;
   readonly content: string;
   readonly problems: readonly Problem[];
@@ -84,16 +88,19 @@ const grownAt =
         real.setAttribute("aria-hidden", "true");
         real.textContent = wordsOf(content);
         element.insertAdjacentElement(place.where, real);
-        return { real, content, problems: problemOf(element, content) };
+        return { owner: element, real, content, problems: problemOf(element, content) };
       }),
     );
 
 /** @hime5 plover.plover-act.replay.pseudo.without */
 const WITHOUT_REAL = ":not(act-before, act-after, :has(> TAG))";
 
+/** @hime5 plover.plover-act.replay.pseudo.bare */
+const BARE = /(?<=^|[\s,(>+~])(?=::(?:before|after))/gu;
+
 const rewritten = (selector: string): string => {
-  let real = selector;
-  let late = selector;
+  let real = pipe(selector, Str.replaceAll(BARE, "*"));
+  let late = real;
   for (const { pseudo, tag } of PLACES) {
     const without = Str.replace("TAG", tag)(WITHOUT_REAL);
     real = pipe(real, Str.replaceAll(pseudo, ` > ${tag}`));
@@ -105,16 +112,18 @@ const rewritten = (selector: string): string => {
   return `${real}, ${late}`;
 };
 
-const rewriteRules = (sheets: readonly CSSStyleSheet[]): boolean => {
-  let isUsed = false;
+const rewriteRules = (sheets: readonly CSSStyleSheet[]): ReadonlySet<CSSRule> => {
+  const pseudoRules = new Set<CSSRule>();
   for (const rule of rulesOf(sheets)) {
     if (rule instanceof CSSStyleRule) {
       const selector = rewritten(rule.selectorText);
-      isUsed ||= selector !== rule.selectorText;
-      rule.selectorText = selector;
+      if (selector !== rule.selectorText) {
+        rule.selectorText = selector;
+        pseudoRules.add(rule);
+      }
     }
   }
-  return isUsed;
+  return pseudoRules;
 };
 
 const lateAt =
@@ -127,16 +136,19 @@ const lateAt =
     },
   });
 
-const changedIn = ({ real, content }: Grown): Sighting => ({
-  isSeen: () => getComputedStyle(real).content !== content,
+const isChanged = ({ real, content }: Grown): boolean => getComputedStyle(real).content !== content;
+
+const changedIn = (grown: Grown): Sighting => ({
+  isSeen: () => isChanged(grown),
   problem: {
-    part: pipe(
-      Option.fromNullOr(real.parentElement),
-      Option.map(partOf),
-      Option.getOrElse(() => real.localName),
-    ),
+    part: partOf(grown.owner),
     what: "The content of its pseudo-element changes during the act. Put the words or shapes in view, and switch their visibility instead",
   },
+});
+
+const unmatchedIn = ({ owner }: Grown): Problem => ({
+  part: partOf(owner),
+  what: "The rule of its pseudo-element no longer matches once an element takes its place, as with :empty or :last-child. Put the words or shapes in view",
 });
 
 /**
@@ -148,19 +160,37 @@ export interface Materialized {
   readonly sightings: readonly Sighting[];
 }
 
+const checked = (grown: readonly Grown[]): Materialized => {
+  const unmatchedGrown = pipe(grown, Arr.filter(isChanged));
+  const unmatched = new Set(unmatchedGrown);
+  const matched = pipe(
+    grown,
+    Arr.filter((made) => !unmatched.has(made)),
+  );
+  return {
+    problems: pipe(unmatchedGrown, Arr.map(unmatchedIn)),
+    sightings: pipe(matched, Arr.map(changedIn)),
+  };
+};
+
 /** @internal */
 export const materializePseudo = (
   stage: Element,
   sheets: readonly CSSStyleSheet[],
 ): Materialized => {
   const grown = pipe(PLACES, Arr.flatMap(grownAt(stage)));
-  const problems = pipe(
+  const unreadable = pipe(
     grown,
-    Arr.flatMap((made) => made.problems),
+    Arr.flatMap(({ problems }) => problems),
   );
-  if (!rewriteRules(sheets)) {
-    return { problems, sightings: [] };
+  const rules = rewriteRules(sheets);
+  if (rules.size === NONE) {
+    return { problems: unreadable, sightings: [] };
   }
-  const late = pipe(PLACES, Arr.map(lateAt(stage)));
-  return { problems, sightings: [...late, ...pipe(grown, Arr.map(changedIn))] };
+  lendAttributes({ stage, sheets, rules }, grown);
+  const { problems, sightings } = checked(grown);
+  return {
+    problems: [...unreadable, ...problems],
+    sightings: [...pipe(PLACES, Arr.map(lateAt(stage))), ...sightings],
+  };
 };

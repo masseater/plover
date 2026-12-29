@@ -4,6 +4,7 @@ import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect
 import { NONE, ONE } from "#/arithmetic/index.ts";
 import type { Part, Problem } from "#/take/index.ts";
 
+import { LENT } from "./lent.ts";
 import type { PaintReader } from "./paint.ts";
 
 /** @hime5 plover.plover-act.replay.cast.words */
@@ -202,7 +203,7 @@ export const castProblems = (stage: Element): readonly Problem[] => [
 export const attributesOf = (element: Element): Readonly<Record<string, string>> =>
   pipe(
     [...element.attributes],
-    Arr.filter(({ name }) => !LOOK_ATTRIBUTES.has(name)),
+    Arr.filter(({ name }) => !LOOK_ATTRIBUTES.has(name) && !Str.startsWith(LENT)(name)),
     Arr.map(({ name, value }) => [name, value] as const),
     Rec.fromEntries,
   );
