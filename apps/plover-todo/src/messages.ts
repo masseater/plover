@@ -46,6 +46,11 @@ export const messages = defineMessages({
       en: "Acts that plover bakes into CSS at build time.",
       ja: "plover がビルド時に CSS へ変換する演出。",
     },
+    story: { en: "Story", ja: "物語" },
+    storyDescription: {
+      en: "Chapters, cues and acts that follow the scroll.",
+      ja: "スクロールに合わせて切り替わる章と合図と演出。",
+    },
     signIn: { en: "Sign in", ja: "ログイン" },
     signInDescription: {
       en: "Sign in to the plover sample app.",

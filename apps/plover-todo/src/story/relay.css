@@ -1,0 +1,91 @@
+.beacon {
+  position: absolute;
+  inset: 4px;
+  width: 40px;
+  height: 40px;
+  animation: beacon-turn 2s ease-in-out both;
+}
+@keyframes beacon-turn {
+  50% {
+    rotate: 14deg;
+  }
+}
+
+.walker {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 8px;
+  width: 32px;
+  height: 32px;
+  animation: walker-down 1s linear both;
+}
+@keyframes walker-down {
+  to {
+    translate: 0 calc(100cqh - 32px);
+  }
+}
+
+.field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  position: absolute;
+  inset-block-start: 40%;
+  inset-inline-start: calc(50% - 80px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 160px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--ds-accent) 60%, var(--ds-bg));
+  color: var(--ds-fg);
+  font: 700 14px / 1.5 var(--ds-font-body);
+}
+.card:nth-child(1) {
+  animation: card-left 1.5s linear both;
+}
+.card:nth-child(2) {
+  animation: card-right 1.5s linear both;
+}
+@keyframes card-left {
+  to {
+    translate: -24cqw -20cqh;
+    rotate: -8deg;
+  }
+}
+@keyframes card-right {
+  to {
+    translate: 24cqw 24cqh;
+    rotate: 6deg;
+  }
+}
+
+.shout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ds-primary);
+  color: var(--ds-primary-fg);
+  font: 700 40px / 1.2 var(--ds-font-display);
+  animation: shout-in 1s linear both;
+}
+@keyframes shout-in {
+  0%,
+  100% {
+    translate: -100% 0;
+  }
+  30%,
+  70% {
+    translate: 0 0;
+  }
+}

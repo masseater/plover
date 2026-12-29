@@ -304,6 +304,10 @@ video {
   --ds-top-bar: 2.5rem;
 }
 
+:root:has([data-slot="chapter-bar"]):not(:has([data-slot="top-bar"])) {
+  --ds-top-bar: 0px;
+}
+
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     :root:has([data-slot="chapter-bar"]) {
