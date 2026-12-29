@@ -1,0 +1,1 @@
+CI runs our tests with `vp run test`, a cached Vite Task task, and sets `OTEL_EXPORTER_OTLP_ENDPOINT` for the job. Make Vitest send the spans of its test files and tests whenever that variable is set, with `@r_masseater/workers-otel`, without changing local runs.

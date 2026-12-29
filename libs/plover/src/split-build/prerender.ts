@@ -317,9 +317,6 @@ const crawl =
     );
 
 /** @internal */
-export type { PrerenderTarget } from "./prerender-paths.ts";
-
-/** @internal */
 export type { BuildPlugins } from "./sampling.ts";
 
 /** @internal */

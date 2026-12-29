@@ -1,0 +1,1 @@
+Our Cloudflare Worker serves `GET /notes/:id` from a plain `fetch` handler and loads the note with an Effect program that already has a span, `notes.load`. In the Workers traces we only see Cloudflare's own `fetch` span. Make each request show up as a span named after its route, with `notes.load` nested inside it, using `@r_masseater/workers-otel`.

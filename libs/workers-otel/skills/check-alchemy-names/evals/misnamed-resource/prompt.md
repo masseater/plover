@@ -1,0 +1,1 @@
+The Alchemy stack of our app `field-notes` declares a D1 database and an IP list (`Rules.List`). Several apps share the Cloudflare account. Name the stack and its resources after the app, and make the deploy fail whenever someone later adds a resource whose name does not start with the app name, with `@r_masseater/workers-otel`.

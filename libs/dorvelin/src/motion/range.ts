@@ -1,6 +1,6 @@
 import { Array as Arr, Number as Num, Option, pipe } from "effect";
 
-import { ONE, TWO, ZERO } from "#/numbers.ts";
+import { ONE, ZERO } from "#/numbers.ts";
 
 /** @stability experimental */
 export const mix = (from: number, to: number, amount: number): number =>
@@ -74,9 +74,6 @@ export const bandedWithin = (
   }
   return value;
 };
-
-/** @internal */
-export const midpoint = (from: number, to: number): number => (from + to) / TWO;
 
 /** @hime5 dorvelin.motion.snap-digits */
 const DIGITS = 10;
