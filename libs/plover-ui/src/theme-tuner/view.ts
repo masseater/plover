@@ -1,15 +1,15 @@
-import type { FrameServices } from "@r_masseater/plover-model/model/index.ts";
+import type { FrameServices } from "@r_masseater/plover-model/app-definition";
 import type { View } from "effect/ui";
 
 import { AppFrame, Main, Split, Stack } from "#/design-system/index.ts";
+import { tunedCss } from "#/tuner-setup/index.ts";
+import type { TunerSetup } from "#/tuner-setup/index.ts";
 
 import type { TunerHtml } from "./controls.ts";
 import { header } from "./header.ts";
 import { knobs } from "./knobs.ts";
 import type { TunerState } from "./model.ts";
 import { previews } from "./previews.ts";
-import { tunedCss } from "./spec.ts";
-import type { TunerSetup } from "./spec.ts";
 import type { TunerMsg } from "./tuner-message.ts";
 
 /** @internal */

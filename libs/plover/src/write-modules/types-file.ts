@@ -1,4 +1,3 @@
-import { REGISTER_MODULE } from "@r_masseater/plover-model/config/index.ts";
 import { Array as Arr, Effect, FileSystem, Path, String as Str, pipe } from "effect";
 import type { PlatformError, Schema } from "effect";
 import { format } from "oxfmt";
@@ -8,6 +7,9 @@ import { BuildError } from "#/build-error/index.ts";
 import { typesModule } from "./codegen.ts";
 import type { LayerExport, ResolvedService } from "./codegen.ts";
 import type { ServerFile } from "./server-files.ts";
+
+/** @hime5 plover.register-module.register-module */
+const REGISTER_MODULE = "@r_masseater/plover/register";
 
 /** @internal */
 export const layersOf = (files: readonly ServerFile[]): readonly LayerExport[] =>

@@ -1,5 +1,5 @@
-import { AccessDenied } from "@r_masseater/plover-model/access.ts";
-import { LimitExceeded, isInternalLimit } from "@r_masseater/plover-model/limit-errors.ts";
+import { AccessDenied } from "@r_masseater/plover-model/access";
+import { LimitExceeded, isInternalLimit } from "@r_masseater/plover-model/limits";
 import { Array as Arr, Cause, Effect, Option, Schema, Stream, pipe } from "effect";
 
 import { RepeatRefused } from "./repeat-refused.ts";

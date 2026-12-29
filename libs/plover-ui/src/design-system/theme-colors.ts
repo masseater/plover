@@ -1,5 +1,5 @@
-import { MODES } from "@r_masseater/plover-theme/index.ts";
-import type { Mode } from "@r_masseater/plover-theme/index.ts";
+import { MODES } from "@r_masseater/plover-theme/define-theme";
+import type { Mode } from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 
 /**

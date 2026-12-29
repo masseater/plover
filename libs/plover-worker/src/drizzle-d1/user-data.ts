@@ -1,4 +1,4 @@
-import { AccessDenied } from "@r_masseater/plover-model/access.ts";
+import { AccessDenied } from "@r_masseater/plover-model/access";
 import { sha256Of } from "@r_masseater/quinvaro";
 import { eq, lte } from "drizzle-orm";
 import type { AnyRelations, EmptyRelations } from "drizzle-orm";
@@ -6,7 +6,7 @@ import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import type { Option } from "effect";
 import { Array as Arr, Clock, Duration, Effect, Exit } from "effect";
 
-import type { D1 } from "#/worker-env.ts";
+import type { D1 } from "#/worker-env/index.ts";
 
 import type { D1Drizzle } from "./connection.ts";
 import { loginErased } from "./login-erased.ts";

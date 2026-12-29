@@ -1,4 +1,4 @@
-import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
+import { verbatim } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, Record as Rec, pipe } from "effect";
 import { Html } from "effect/ui/html";
 

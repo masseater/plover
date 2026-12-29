@@ -2,6 +2,8 @@ import { Array as Arr, Effect, FileSystem, Path, String as Str, pipe } from "eff
 import type { PlatformError } from "effect";
 import { transform } from "lightningcss";
 
+import { CLIENT, DIST } from "#/build-files/index.ts";
+
 import { APP_FOLDER, APP_SHEET } from "./snapshot.ts";
 
 /** @hime5 plover.tune-theme.css-suffix */
@@ -9,9 +11,6 @@ const CSS_SUFFIX = ".css";
 
 /** @hime5 plover.tune-theme.html-suffix */
 const HTML_SUFFIX = ".html";
-
-/** @hime5 plover.tune-theme.client-folder */
-const CLIENT_FOLDER = ["dist", "client"];
 
 /** @hime5 plover.tune-theme.kept-url-starts */
 const KEPT_URL_STARTS = ["/", "#", "data:", "http:", "https:"];
@@ -84,7 +83,7 @@ export const copiedApp = (
   Effect.gen(function* copied() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const client = path.join(root, ...CLIENT_FOLDER);
+    const client = path.join(root, DIST, CLIENT);
     const files = yield* fs.readDirectory(client, { recursive: true });
     const kept = pipe(
       files,

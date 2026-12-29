@@ -1,5 +1,5 @@
-import { CurrentClient, CurrentPrincipal } from "@r_masseater/plover-model/access.ts";
-import { refusalAudited } from "@r_masseater/plover-model/compliance/index.ts";
+import { CurrentClient, CurrentPrincipal } from "@r_masseater/plover-model/access";
+import { refusalAudited } from "@r_masseater/plover-model/compliance";
 import { Clock, Effect, HashSet, MutableRef, Option } from "effect";
 import type { Cause } from "effect";
 

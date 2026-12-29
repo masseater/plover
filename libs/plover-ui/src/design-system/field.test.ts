@@ -1,4 +1,4 @@
-import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
+import { verbatim } from "@r_masseater/plover-model/i18n";
 import { Effect, Option, Schema, String as Str, pipe } from "effect";
 import { Html, HtmlServer } from "effect/ui/html";
 import { expect, expectTypeOf, test } from "vite-plus/test";

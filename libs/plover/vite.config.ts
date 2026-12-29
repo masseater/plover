@@ -57,7 +57,7 @@ export default defineConfig({
     alias: [
       {
         find: "#/remotes/index.ts",
-        replacement: "@r_masseater/plover-model/doubles/index.ts",
+        replacement: "@r_masseater/plover-model/doubles",
       },
     ],
   },

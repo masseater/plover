@@ -19,4 +19,4 @@ export {
   originalFrame,
   traceMapOf,
   workerMapModule,
-} from "@r_masseater/plover-render/source-maps/index.ts";
+} from "@r_masseater/plover-render/source-maps";

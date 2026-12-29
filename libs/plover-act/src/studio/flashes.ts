@@ -1,10 +1,10 @@
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import { HALF, NONE, ONE, indices, largest } from "#/arithmetic.ts";
-import type { Problem } from "#/take.ts";
+import { HALF, NONE, ONE, indices, largest } from "#/arithmetic/index.ts";
+import type { ActFailure } from "#/open-browser/index.ts";
+import type { Problem } from "#/take/index.ts";
 
 import { ask } from "./door.ts";
-import type { ActFailure } from "./door.ts";
 import { shot, shownAt } from "./stand.ts";
 import type { Staging } from "./stand.ts";
 

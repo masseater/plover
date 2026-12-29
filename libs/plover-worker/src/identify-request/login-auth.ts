@@ -1,5 +1,5 @@
 import { passkey } from "@better-auth/passkey";
-import { authPath } from "@r_masseater/plover-model/config/index.ts";
+import { authPath } from "@r_masseater/plover-model/framework-paths";
 import { betterAuth } from "better-auth";
 import type { Auth } from "better-auth";
 import { magicLink } from "better-auth/plugins/magic-link";
@@ -15,8 +15,8 @@ import {
 } from "effect";
 
 import { base, service } from "#/remotes/index.ts";
-import { D1Binding, workerEnv } from "#/worker-env.ts";
-import type { D1 } from "#/worker-env.ts";
+import { D1Binding, workerEnv } from "#/worker-env/index.ts";
+import type { D1 } from "#/worker-env/index.ts";
 
 /**
  * @hime5 plover.login-auth.client-ip

@@ -1,4 +1,4 @@
-import { logsPath, reportsPath, tracesPath } from "@r_masseater/plover-model/config/index.ts";
+import { logsPath, reportsPath, tracesPath } from "@r_masseater/plover-model/framework-paths";
 import { browserLogs } from "@r_masseater/workers-otel/workers-tracing/browser-logs";
 import { browserSpans } from "@r_masseater/workers-otel/workers-tracing/browser-spans";
 import { Layer } from "effect";

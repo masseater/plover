@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Order, pipe } from "effect";
 import { Base64 } from "effect/encoding";
 
-import { HALF, NONE, ONE, PERCENT, at, indices, largest } from "#/arithmetic.ts";
+import { HALF, NONE, ONE, PERCENT, at, indices, largest } from "#/arithmetic/index.ts";
 
 import type { WordsShown } from "./words.ts";
 

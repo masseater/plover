@@ -4,8 +4,8 @@ import {
   LOCAL_CLIENT,
   Principals,
   anonymous,
-} from "@r_masseater/plover-model/access.ts";
-import type { Principal } from "@r_masseater/plover-model/access.ts";
+} from "@r_masseater/plover-model/access";
+import type { Principal } from "@r_masseater/plover-model/access";
 import { Effect, Option, pipe } from "effect";
 import { HttpServerRequest } from "effect/http";
 

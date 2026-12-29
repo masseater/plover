@@ -1,6 +1,6 @@
 import { makeD1 } from "@r_masseater/kelvorin";
-import { guarded, publicAccess } from "@r_masseater/plover-model/access.ts";
-import { Add, Greeter, implementations } from "@r_masseater/plover-model/doubles/index.ts";
+import { guarded, publicAccess } from "@r_masseater/plover-model/access";
+import { Add, Greeter, implementations } from "@r_masseater/plover-model/doubles";
 import { Context, Effect, Layer, Option } from "effect";
 import { HttpRouter } from "effect/http";
 import { expect, test } from "vite-plus/test";

@@ -1,14 +1,15 @@
-import { MODES } from "@r_masseater/plover-theme/index.ts";
+import { MODES } from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, Option } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
+
+import { Setup, defaultSpec, pickOf, specOf } from "#/tuner-setup/index.ts";
+import type { TunedSpec, TunerSetup } from "#/tuner-setup/index.ts";
 
 import { DecideTheme, deciding } from "./deciding.ts";
 import { tunerMessages } from "./messages.ts";
 import { CURRENT_PLAN, PLOVER_PLAN, TunerModel } from "./model.ts";
 import type { TunerState } from "./model.ts";
-import { Setup, defaultSpec, pickOf, specOf } from "./spec.ts";
-import type { TunedSpec, TunerSetup } from "./spec.ts";
 import { TunerMessage } from "./tuner-message.ts";
 import type { TunerLooking } from "./tuner-message.ts";
 import { tunerView } from "./view.ts";

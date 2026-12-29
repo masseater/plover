@@ -1,11 +1,12 @@
 import { Array as Arr, Effect } from "effect";
 import type { Browser } from "playwright-core";
 
-import type { Billing, Call } from "#/billing.ts";
-import type { Take } from "#/take.ts";
+import type { Billing, Call } from "#/billing/index.ts";
+import type { ActFailure } from "#/open-browser/index.ts";
+import type { Take } from "#/take/index.ts";
 
 import { ask, pageAt, playbillIn } from "./door.ts";
-import type { ActFailure, Stock } from "./door.ts";
+import type { Stock } from "./door.ts";
 import { stepsOf } from "./pace.ts";
 import { LEARNED, SPARE, enoughSizes } from "./screens.ts";
 import type { Sighting, Size } from "./screens.ts";

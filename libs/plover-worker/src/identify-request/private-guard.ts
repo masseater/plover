@@ -1,4 +1,4 @@
-import { CurrentPrincipal } from "@r_masseater/plover-model/access.ts";
+import { CurrentPrincipal } from "@r_masseater/plover-model/access";
 import { Effect, Option } from "effect";
 import { HttpServerRequest } from "effect/http";
 

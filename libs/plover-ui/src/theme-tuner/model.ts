@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 
-import { Spec } from "./spec.ts";
+import { Spec } from "#/tuner-setup/index.ts";
+
 import { Looking } from "./tuner-message.ts";
 
 /**

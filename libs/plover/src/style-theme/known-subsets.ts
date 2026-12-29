@@ -1,6 +1,6 @@
 import type { Buffer } from "node:buffer";
 
-import type { KnownFace } from "@r_masseater/plover-theme/index.ts";
+import type { KnownFace } from "@r_masseater/plover-theme/theme-fonts";
 import { Array as Arr, Effect, FileSystem, HashSet, pipe } from "effect";
 import type { PlatformError } from "effect";
 

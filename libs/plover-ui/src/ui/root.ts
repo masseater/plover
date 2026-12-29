@@ -8,12 +8,12 @@ import type {
   PageTable,
   Shell,
   Tagged,
-} from "@r_masseater/plover-model/model/index.ts";
+} from "@r_masseater/plover-model/app-definition";
 import { Option, Record, Struct, pipe } from "effect";
 import type { Route as UiRoute, Router, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { notePrefetch } from "#/prefetch-log.ts";
+import { notePrefetch } from "#/prefetch-log/index.ts";
 
 /** @internal */
 export interface RootParts<Route extends Tagged> {

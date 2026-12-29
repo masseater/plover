@@ -1,7 +1,7 @@
-import { registryLayer } from "@r_masseater/plover-model/atom/index.ts";
-import { AuditSink } from "@r_masseater/plover-model/compliance/index.ts";
-import type { Remote, ServerLayer } from "@r_masseater/plover-model/model/index.ts";
-import type { RemoteService } from "@r_masseater/plover-model/remote.ts";
+import type { Remote, ServerLayer } from "@r_masseater/plover-model/app-definition";
+import { registryLayer } from "@r_masseater/plover-model/atom";
+import { AuditSink } from "@r_masseater/plover-model/compliance";
+import type { RemoteService } from "@r_masseater/plover-model/remote-service";
 import { Array as Arr, Effect, Layer, pipe } from "effect";
 
 import { implementations } from "#/implementations/index.ts";

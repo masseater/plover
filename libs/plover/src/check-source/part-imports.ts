@@ -1,4 +1,4 @@
-import { THEMED_PARTS } from "@r_masseater/plover-ui/themed-parts.ts";
+import { THEMED_PARTS } from "@r_masseater/plover-ui/themed-parts";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { ESTree } from "vite/rolldown/utils";
 

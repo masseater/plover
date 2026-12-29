@@ -1,6 +1,6 @@
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 
-import { ONE } from "#/arithmetic.ts";
+import { ONE } from "#/arithmetic/index.ts";
 
 import type { PaintReader } from "./paint.ts";
 

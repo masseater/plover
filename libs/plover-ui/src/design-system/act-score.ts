@@ -1,4 +1,4 @@
-import { PSEUDO_LOCALE, currentLocale, pseudoOf } from "@r_masseater/plover-model/i18n/index.ts";
+import { PSEUDO_LOCALE, currentLocale, pseudoOf } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";

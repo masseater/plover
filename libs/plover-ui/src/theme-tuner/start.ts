@@ -1,13 +1,13 @@
-import type { ShownLocale } from "@r_masseater/plover-model/i18n/index.ts";
-import { setBrowserLocale } from "@r_masseater/plover-model/i18n/locale.ts";
-import type { FrameServices } from "@r_masseater/plover-model/model/index.ts";
+import type { FrameServices } from "@r_masseater/plover-model/app-definition";
+import type { ShownLocale } from "@r_masseater/plover-model/i18n";
+import { setBrowserLocale } from "@r_masseater/plover-model/i18n";
 import { Effect, Layer, Option, Schema, String as Str, pipe } from "effect";
 import { BrowserHost } from "effect/ui/html";
 
 import { frameServices } from "#/design-system/index.ts";
+import { Setup } from "#/tuner-setup/index.ts";
 
 import { SpecimenPage, SwatchesPage } from "./pages.ts";
-import { Setup } from "./spec.ts";
 import { ThemeTuner } from "./tuner.ts";
 
 /** @hime5 plover.theme-tuner.setup-id */

@@ -1,8 +1,8 @@
-import type { ActSource, BakedAct, LiveAct } from "@r_masseater/plover-ui/design-system/index.ts";
+import type { ActSource, BakedAct, LiveAct } from "@r_masseater/plover-ui/design-system";
 import { Array as Arr, Effect, MutableRef, Option, Record as Rec, pipe } from "effect";
 
-import type { Call, Playbill } from "#/billing.ts";
-import type { Take } from "#/take.ts";
+import type { Call, Playbill } from "#/billing/index.ts";
+import type { Take } from "#/take/index.ts";
 
 import { bakedTheater } from "./baked.ts";
 import { inPage } from "./in-page.ts";

@@ -1,7 +1,7 @@
 import { ToastProvider, confirmerLayer } from "@r_masseater/dorvelin";
-import { defineMessages } from "@r_masseater/plover-model/i18n/index.ts";
-import type { Direction } from "@r_masseater/plover-model/i18n/index.ts";
-import type { FrameServices } from "@r_masseater/plover-model/model/index.ts";
+import type { FrameServices } from "@r_masseater/plover-model/app-definition";
+import { defineMessages } from "@r_masseater/plover-model/i18n";
+import type { Direction } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, Layer } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";

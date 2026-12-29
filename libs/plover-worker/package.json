@@ -7,11 +7,11 @@
   "type": "module",
   "sideEffects": false,
   "imports": {
-    "#/remotes/index.ts": "@r_masseater/plover-render/remotes/index.ts",
+    "#/remotes/index.ts": "@r_masseater/plover-render/remotes",
     "#/*": "./src/*"
   },
   "exports": {
-    "./*": "./src/*"
+    "./*": "./src/*/index.ts"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:stack",

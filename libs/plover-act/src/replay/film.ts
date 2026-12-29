@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
-import { NONE, ONE, indices } from "#/arithmetic.ts";
-import type { Film, Part, Problem } from "#/take.ts";
+import { NONE, ONE, indices } from "#/arithmetic/index.ts";
+import type { Film, Part, Problem } from "#/take/index.ts";
 
 import { attributesOf, castOf, drawingOf, labelOf } from "./cast.ts";
 import type { Actor } from "./cast.ts";

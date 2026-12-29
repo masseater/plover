@@ -1,4 +1,4 @@
-import { exposeToAgents } from "@r_masseater/plover-ui/webmcp/index.ts";
+import { exposeToAgents } from "@r_masseater/plover-ui/webmcp";
 import { Effect, Layer } from "effect";
 
 import { base, services } from "#/remotes/index.ts";

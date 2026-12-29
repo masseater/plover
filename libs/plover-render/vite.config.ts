@@ -19,8 +19,6 @@ export default defineConfig({
   test: {
     isolate: false,
     include: ["src/**/*.test.ts"],
-    alias: [
-      { find: "#/remotes/index.ts", replacement: "@r_masseater/plover-model/doubles/index.ts" },
-    ],
+    alias: [{ find: "#/remotes/index.ts", replacement: "@r_masseater/plover-model/doubles" }],
   },
 });

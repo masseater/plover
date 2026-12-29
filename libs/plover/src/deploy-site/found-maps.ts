@@ -1,5 +1,5 @@
 import type { SourceServices } from "@alchemy.run/cloudflare/Workers/Source";
-import { clientMapKey } from "@r_masseater/plover-render/source-maps/index.ts";
+import { clientMapKey } from "@r_masseater/plover-render/source-maps";
 import type { Stack } from "alchemy/Stack";
 import {
   Array as Arr,
@@ -13,6 +13,7 @@ import {
 import type { PlatformError } from "effect";
 import { Digest } from "effect/crypto";
 
+import { DIST } from "#/build-files/index.ts";
 import { CLIENT_SOURCEMAPS } from "#/check-output/index.ts";
 
 import type { ClientSourceMapsProps } from "./client-source-maps.ts";
@@ -21,9 +22,6 @@ import { rebuilt } from "./rebuilt.ts";
 
 /** @hime5 plover.found-maps.map-extension */
 const MAP_EXTENSION = ".map";
-
-/** @hime5 plover.found-maps.dist */
-const DIST = "dist";
 
 /** @hime5 plover.found-maps.current-directory */
 const CURRENT_DIRECTORY = ".";

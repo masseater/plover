@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 
 /** @internal */
-export { installWorkerEnv } from "@r_masseater/plover-worker/worker-env.ts";
+export { installWorkerEnv } from "@r_masseater/plover-worker/worker-env";
 
 /** @internal */
 export const loadedOnFirstRequest = <Entry, Failure, Needs>(

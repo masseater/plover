@@ -1,4 +1,4 @@
-import { appGraphOf } from "@r_masseater/plover-model/app-graph.ts";
+import { appGraphOf } from "@r_masseater/plover-model/app-graph";
 import { Effect, Layer } from "effect";
 import { Headers, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import type { HttpBody } from "effect/http";

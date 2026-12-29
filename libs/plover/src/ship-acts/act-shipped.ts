@@ -1,5 +1,7 @@
-import { bake, openedBrowser } from "@r_masseater/plover-act/studio/index.ts";
-import type { Baked, Batch, ActFailure } from "@r_masseater/plover-act/studio/index.ts";
+import { openedBrowser } from "@r_masseater/plover-act/open-browser";
+import type { ActFailure } from "@r_masseater/plover-act/open-browser";
+import { bake } from "@r_masseater/plover-act/studio";
+import type { Baked, Batch } from "@r_masseater/plover-act/studio";
 import { Array as Arr, Effect, Option, Path, String as Str, pipe } from "effect";
 import type { PlatformError, Schema, FileSystem, Result } from "effect";
 

@@ -9,7 +9,7 @@ import {
   WATCHED,
   Watch,
   implementations,
-} from "@r_masseater/plover-model/doubles/index.ts";
+} from "@r_masseater/plover-model/doubles";
 import { Effect, Layer, Schema, Stream } from "effect";
 import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http";
 import { Rpc, RpcClient, RpcGroup, RpcSerialization } from "effect/rpc";

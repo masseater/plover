@@ -1,6 +1,6 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import type { Box } from "#/take.ts";
+import type { Box } from "#/take/index.ts";
 
 import type { Actor } from "./cast.ts";
 

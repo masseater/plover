@@ -8,8 +8,8 @@ import {
   pipe,
 } from "effect";
 
-import { HALF, NONE, ONE, PERCENT, at, numbersIn } from "#/arithmetic.ts";
-import type { Box } from "#/take.ts";
+import { HALF, NONE, ONE, PERCENT, at, numbersIn } from "#/arithmetic/index.ts";
+import type { Box } from "#/take/index.ts";
 
 /**
  * @hime5 plover.plover-act.replay.pose.pose

@@ -1,6 +1,6 @@
-import { openedBrowser } from "@r_masseater/plover-act/studio/browser.ts";
-import { AppGraph } from "@r_masseater/plover-model/app-graph.ts";
-import type { AppGraphOf } from "@r_masseater/plover-model/app-graph.ts";
+import { openedBrowser } from "@r_masseater/plover-act/open-browser";
+import { AppGraph } from "@r_masseater/plover-model/app-graph";
+import type { AppGraphOf } from "@r_masseater/plover-model/app-graph";
 import {
   Array as Arr,
   Effect,
@@ -18,6 +18,7 @@ import type { WorkerOptions } from "miniflare";
 import type { Browser } from "playwright-core";
 import { createBuilder } from "vite-plus";
 
+import { CLIENT, DIST, WORKER } from "#/build-files/index.ts";
 import type { Files } from "#/build-files/index.ts";
 import { GRAPH_FILE } from "#/check-output/index.ts";
 import { toolingCompatibility } from "#/compatibility.ts";
@@ -78,14 +79,14 @@ const workerOf = (
 ): Effect.Effect<WorkerOptions, PlatformError.PlatformError, Files> =>
   Effect.gen(function* worker() {
     const path = yield* Path.Path;
-    const modules = yield* modulesIn(path.join(app.root, "dist", "ssr"));
+    const modules = yield* modulesIn(path.join(app.root, DIST, WORKER));
     return {
       config: {
         name: "app",
         compatibilityDate: toolingCompatibility.date,
         compatibilityFlags: [...toolingCompatibility.flags],
         manifest: { mainModule: ENTRY, modules: Rec.fromEntries(modules) },
-        assets: { directory: path.join(app.root, "dist", "client"), hasUserWorker: true },
+        assets: { directory: path.join(app.root, DIST, CLIENT), hasUserWorker: true },
         ...app.worker,
       },
     };
@@ -126,7 +127,7 @@ export const graphIn = (
   Effect.gen(function* graph() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const text = yield* fs.readFileString(path.join(root, "dist", GRAPH_FILE));
+    const text = yield* fs.readFileString(path.join(root, DIST, GRAPH_FILE));
     return yield* decodeGraph(text);
   });
 
@@ -160,7 +161,7 @@ export const staticPagesIn = (
   Effect.gen(function* listed() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const client = path.join(root, "dist", "client");
+    const client = path.join(root, DIST, CLIENT);
     const files = yield* fs.readDirectory(client, { recursive: true });
     const pages = pipe(files, Arr.filter(Str.endsWith(HTML_SUFFIX)), Arr.map(pageOf));
     return new Set(pages);

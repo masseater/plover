@@ -2,7 +2,7 @@ import { Array as Arr, Effect, Record as Rec, pipe } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 
 import { base } from "#/remotes/index.ts";
-import { workerEnv } from "#/worker-env.ts";
+import { workerEnv } from "#/worker-env/index.ts";
 
 import { readinessOf } from "./readiness-probes.ts";
 

@@ -4,8 +4,8 @@ import {
   CurrentClient,
   Principals,
   publicAccess,
-} from "@r_masseater/plover-model/access.ts";
-import { LimitExceeded } from "@r_masseater/plover-model/limit-errors.ts";
+} from "@r_masseater/plover-model/access";
+import { LimitExceeded } from "@r_masseater/plover-model/limits";
 import { Array as Arr, Context, Effect, Exit, Layer, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { beforeEach, expect, test } from "vite-plus/test";

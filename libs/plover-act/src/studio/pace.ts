@@ -1,4 +1,4 @@
-import type { ActClock } from "@r_masseater/plover-ui/design-system/index.ts";
+import type { ActClock } from "@r_masseater/plover-ui/design-system";
 
 /** @hime5 plover.plover-act.studio.pace.frames */
 const FRAMES = { fewest: 300, second: 60 };

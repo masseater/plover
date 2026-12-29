@@ -1,6 +1,6 @@
 import { Array as Arr, Effect, Option, Schedule, Schema, pipe } from "effect";
 
-import type { D1 } from "#/worker-env.ts";
+import type { D1 } from "#/worker-env/index.ts";
 
 import { MarksLost, claimedBy } from "./marks.ts";
 import type { Marks } from "./marks.ts";

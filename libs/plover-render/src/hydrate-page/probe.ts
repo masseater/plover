@@ -1,16 +1,15 @@
 import type { OtelTracer } from "@effect/opentelemetry/OtelTracer";
-import { probePath } from "@r_masseater/plover-model/config/index.ts";
+import { probePath } from "@r_masseater/plover-model/framework-paths";
 import { Boolean as Bool, Effect, Layer, Option, pipe } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
+import { telemetryLayer } from "#/browser-telemetry/index.ts";
+import type { BrowserOptions } from "#/browser-telemetry/index.ts";
 import { base } from "#/remotes/index.ts";
 import { PROBE_META } from "#/source-maps/index.ts";
-import { trustOwnScripts } from "#/trusted-types.ts";
+import { trustOwnScripts } from "#/trusted-types/index.ts";
 
-import { telemetryLayer } from "./telemetry.ts";
-import type { BrowserOptions } from "./telemetry.ts";
-
-export type { BrowserOptions } from "./telemetry.ts";
+export type { BrowserOptions } from "#/browser-telemetry/index.ts";
 
 /** @hime5 plover.probe.target */
 const TARGET = Option.getOrUndefined(Option.none<unknown>());

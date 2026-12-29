@@ -1,8 +1,8 @@
 import { Array as Arr, Effect } from "effect";
 
-import type { Problem } from "#/take.ts";
+import type { ActFailure } from "#/open-browser/index.ts";
+import type { Problem } from "#/take/index.ts";
 
-import type { ActFailure } from "./door.ts";
 import { faithfulProblems } from "./faithful.ts";
 import { flashProblems } from "./flashes.ts";
 import { legibleProblems } from "./legible.ts";

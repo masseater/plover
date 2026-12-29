@@ -1,7 +1,7 @@
 import { Effect, Option, Schema } from "effect";
 import { Query } from "effect/ui";
 
-import { rememberCursor } from "#/remote.ts";
+import { rememberCursor } from "#/remote-service/index.ts";
 
 import { ONE, THREE } from "./numbers.double.ts";
 

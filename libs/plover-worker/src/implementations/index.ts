@@ -1,4 +1,4 @@
-import type { AnyApp, ServerLayer } from "@r_masseater/plover-model/model/index.ts";
+import type { App, ServerLayer } from "@r_masseater/plover-model/app-definition";
 
 /**
  * @hime5 plover.implementations.implementations
@@ -10,7 +10,7 @@ export const implementations: readonly ServerLayer[] = [];
  * @hime5 plover.implementations.apps
  * @internal
  */
-export const apps: readonly AnyApp[] = [];
+export const apps: readonly App[] = [];
 
 /**
  * @hime5 plover.implementations.template

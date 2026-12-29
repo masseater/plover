@@ -1,7 +1,6 @@
-import { CurrentClient, LOCAL_CLIENT } from "@r_masseater/plover-model/access.ts";
-import type { Guarded } from "@r_masseater/plover-model/access.ts";
-import { LimitExceeded } from "@r_masseater/plover-model/limit-errors.ts";
-import { maxQueriesOf, rateLimitOf } from "@r_masseater/plover-model/limits.ts";
+import { CurrentClient, LOCAL_CLIENT } from "@r_masseater/plover-model/access";
+import type { Guarded } from "@r_masseater/plover-model/access";
+import { LimitExceeded, maxQueriesOf, rateLimitOf } from "@r_masseater/plover-model/limits";
 import {
   Array as Arr,
   Clock,

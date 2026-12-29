@@ -1,6 +1,6 @@
-import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
-import { MODES } from "@r_masseater/plover-theme/index.ts";
-import type { Mode } from "@r_masseater/plover-theme/index.ts";
+import { verbatim } from "@r_masseater/plover-model/i18n";
+import { MODES } from "@r_masseater/plover-theme/define-theme";
+import type { Mode } from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, Option, pipe } from "effect";
 import type { View } from "effect/ui";
 

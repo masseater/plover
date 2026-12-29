@@ -1,4 +1,4 @@
-import { authPath } from "@r_masseater/plover-model/config/index.ts";
+import { authPath } from "@r_masseater/plover-model/framework-paths";
 import { Effect, Layer, Option, String as Str } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 

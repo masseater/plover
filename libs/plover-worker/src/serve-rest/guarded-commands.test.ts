@@ -1,13 +1,7 @@
-import { ownerAccess, publicAccess, guarded } from "@r_masseater/plover-model/access.ts";
-import { AuditSink } from "@r_masseater/plover-model/compliance/index.ts";
-import type { AuditEntry } from "@r_masseater/plover-model/compliance/index.ts";
-import {
-  Add,
-  Catalog,
-  Greeter,
-  Probe,
-  implementations,
-} from "@r_masseater/plover-model/doubles/index.ts";
+import { ownerAccess, publicAccess, guarded } from "@r_masseater/plover-model/access";
+import { AuditSink } from "@r_masseater/plover-model/compliance";
+import type { AuditEntry } from "@r_masseater/plover-model/compliance";
+import { Add, Catalog, Greeter, Probe, implementations } from "@r_masseater/plover-model/doubles";
 import { Array as Arr, Effect, Layer, MutableRef, Option, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 import { expect, test } from "vite-plus/test";

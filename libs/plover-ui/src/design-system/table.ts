@@ -1,4 +1,4 @@
-import type { LocalizedText } from "@r_masseater/plover-model/i18n/index.ts";
+import type { LocalizedText } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, pipe } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";

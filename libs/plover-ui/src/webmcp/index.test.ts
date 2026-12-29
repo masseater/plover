@@ -1,5 +1,5 @@
-import { ownerAccess, publicAccess } from "@r_masseater/plover-model/access.ts";
-import { Add, Catalog } from "@r_masseater/plover-model/doubles/index.ts";
+import { ownerAccess, publicAccess } from "@r_masseater/plover-model/access";
+import { Add, Catalog } from "@r_masseater/plover-model/doubles";
 import { Option } from "effect";
 import { expect, test } from "vite-plus/test";
 

@@ -1,5 +1,5 @@
 import { waterfallEvents } from "@r_masseater/dorvelin";
-import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
+import { verbatim } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, DateTime, pipe } from "effect";
 
 import {

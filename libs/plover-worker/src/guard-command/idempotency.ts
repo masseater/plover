@@ -1,6 +1,6 @@
-import type { Principal } from "@r_masseater/plover-model/access.ts";
-import { actorOf } from "@r_masseater/plover-model/compliance/index.ts";
-import { LONGEST_COMMAND } from "@r_masseater/plover-model/limits.ts";
+import type { Principal } from "@r_masseater/plover-model/access";
+import { actorOf } from "@r_masseater/plover-model/compliance";
+import { LONGEST_COMMAND } from "@r_masseater/plover-model/limits";
 import { Clock, Duration, Effect, Option, Schedule } from "effect";
 
 import { detached, markOf, runOnce } from "#/run-once/index.ts";

@@ -1,4 +1,4 @@
-import type { RegisteredSeries, RegisteredTone } from "@r_masseater/plover-model/model/index.ts";
+import type { RegisteredSeries, RegisteredTone } from "@r_masseater/plover-model/app-definition";
 import { Predicate } from "effect";
 import type { Html } from "effect/ui/html";
 

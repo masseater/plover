@@ -1,6 +1,6 @@
 import { makeD1 } from "@r_masseater/kelvorin";
-import { AuthorizedPrincipal, Principals } from "@r_masseater/plover-model/access.ts";
-import { AuditSink } from "@r_masseater/plover-model/compliance/index.ts";
+import { AuthorizedPrincipal, Principals } from "@r_masseater/plover-model/access";
+import { AuditSink } from "@r_masseater/plover-model/compliance";
 import { Array as Arr, Context, Effect, Exit, Layer, MutableRef, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { beforeEach, expect, test } from "vite-plus/test";

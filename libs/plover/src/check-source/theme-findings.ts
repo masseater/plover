@@ -1,4 +1,4 @@
-import { REPLACED_TAGS } from "@r_masseater/plover-ui/raw-elements.ts";
+import { REPLACED_TAGS } from "@r_masseater/plover-ui/raw-elements";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { ESTree } from "vite/rolldown/utils";
 

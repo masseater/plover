@@ -1,4 +1,4 @@
-import { defineMessages } from "@r_masseater/plover-model/i18n/index.ts";
+import { defineMessages } from "@r_masseater/plover-model/i18n";
 import { Option } from "effect";
 import type { Html } from "effect/ui/html";
 

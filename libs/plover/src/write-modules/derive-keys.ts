@@ -1,9 +1,9 @@
-import { commandService } from "@r_masseater/plover-model/command.ts";
 import {
+  commandService,
   infiniteQueryService,
   queryService,
   streamQueryService,
-} from "@r_masseater/plover-model/query.ts";
+} from "@r_masseater/plover-model/remote-service";
 import { Array as Arr, Effect, Option, Record, pipe } from "effect";
 import { RolldownMagicString } from "vite/rolldown";
 import { Visitor } from "vite/rolldown/utils";

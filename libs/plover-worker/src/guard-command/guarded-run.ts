@@ -1,10 +1,10 @@
-import { AuthorizedPrincipal } from "@r_masseater/plover-model/access.ts";
-import type { Guarded, Principal } from "@r_masseater/plover-model/access.ts";
-import { AuditSink, audited } from "@r_masseater/plover-model/compliance/index.ts";
-import { timeoutOf } from "@r_masseater/plover-model/limits.ts";
-import type { Remote } from "@r_masseater/plover-model/model/index.ts";
-import { methodOf } from "@r_masseater/plover-model/remote.ts";
-import type { Implementation, RemoteService } from "@r_masseater/plover-model/remote.ts";
+import { AuthorizedPrincipal } from "@r_masseater/plover-model/access";
+import type { Guarded, Principal } from "@r_masseater/plover-model/access";
+import type { Remote } from "@r_masseater/plover-model/app-definition";
+import { AuditSink, audited } from "@r_masseater/plover-model/compliance";
+import { timeoutOf } from "@r_masseater/plover-model/limits";
+import { methodOf } from "@r_masseater/plover-model/remote-service";
+import type { Implementation, RemoteService } from "@r_masseater/plover-model/remote-service";
 import { Effect, Option, Stream } from "effect";
 import type { Duration } from "effect";
 

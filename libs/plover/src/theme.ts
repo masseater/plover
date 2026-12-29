@@ -2,9 +2,9 @@
 export {
   defaultTheme,
   defineTheme,
-  oklch,
   palettesFromSeed,
   themeFromSeed,
-} from "@r_masseater/plover-theme/index.ts";
+} from "@r_masseater/plover-theme/define-theme";
+export { oklch } from "@r_masseater/plover-theme/oklch-color";
 /** @stability experimental */
-export { themeVariables } from "@r_masseater/plover-theme/index.ts";
+export { themeVariables } from "@r_masseater/plover-theme/theme-css";

@@ -1,8 +1,8 @@
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import { HALF, NONE, ONE } from "#/arithmetic.ts";
-import { EMPTY_BOX } from "#/take.ts";
-import type { Box, Look } from "#/take.ts";
+import { HALF, NONE, ONE } from "#/arithmetic/index.ts";
+import { EMPTY_BOX } from "#/take/index.ts";
+import type { Box, Look } from "#/take/index.ts";
 
 import { boxesOf } from "./boxes.ts";
 import type { Actor } from "./cast.ts";
