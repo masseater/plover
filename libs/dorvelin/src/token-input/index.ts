@@ -52,7 +52,7 @@ const Headless = Html.component({
   },
   parts: (part, { revision }) => {
     const { props } = part;
-    const { value, label, name, submitKey = "none", history = [], disabled = false } = props;
+    const { value, label, name, submitKey = "never", history = [], disabled = false } = props;
     const text = plainText(value);
     const recalls = Arr.isReadonlyArrayNonEmpty(history);
     const locked = isLocked(props);

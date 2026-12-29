@@ -116,8 +116,8 @@ const LINES = pipe(
   Arr.map((line) => `Line ${line}`),
 );
 
-/** @hime5 dorvelin-gallery.picture-heights */
-const PICTURE_HEIGHTS = ["0px", "400px"] as const;
+/** @hime5 dorvelin-gallery.picture-height */
+const PICTURE_HEIGHT = 400;
 
 /** @hime5 dorvelin-gallery.scroll-area */
 const scrollArea = scene({
@@ -130,7 +130,7 @@ const scrollArea = scene({
           [...LINES, ...extra],
           Arr.map((line) => html.div.style({ height: "20px" }).children(line)),
         );
-        const picture = html.div.style({ height: PICTURE_HEIGHTS[Number(grown)] });
+        const picture = html.div.style({ height: `${Number(grown) * PICTURE_HEIGHT}px` });
         const sized = html.div.style({ height: "100px", overflow: "auto" });
         const viewport = parts
           .viewport(sized)

@@ -33,6 +33,19 @@ export const UnreadableSchema = Schema.Struct({ name: Schema.String, reason: Sch
 /** @stability experimental */
 export type Unreadable = typeof UnreadableSchema.Type;
 
+/**
+ * @hime5 injection-bisect-demo.event.read-document
+ * @stability experimental
+ */
+export const ReadDocumentSchema = Schema.Struct({
+  text: Schema.String,
+  format: Schema.String,
+  unreadable: Schema.Array(UnreadableSchema),
+});
+
+/** @stability experimental */
+export type ReadDocument = typeof ReadDocumentSchema.Type;
+
 /** @hime5 injection-bisect-demo.event.unreadable */
 const unreadable = UnreadableSchema.pipe(Schema.Array, Schema.optionalKey);
 
