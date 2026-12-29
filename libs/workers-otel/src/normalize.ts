@@ -48,37 +48,59 @@ const mapTree =
     return walk(value);
   };
 
-const keyOf = (pair: JsonValue): string =>
-  pipe(
-    fieldOf("key")(pair),
-    Option.liftPredicate(Predicate.isString),
-    Option.getOrElse(() => ""),
-  );
+const textAt =
+  (strings: readonly string[]) =>
+  (index: JsonValue): Option.Option<string> =>
+    pipe(
+      Option.liftPredicate(index, Predicate.isNumber),
+      Option.flatMap((at) => Array.get(strings, at)),
+    );
+
+const keyOf =
+  (strings: readonly string[]) =>
+  (pair: JsonValue): string =>
+    pipe(
+      fieldOf("key")(pair),
+      Option.liftPredicate(Predicate.isString),
+      Option.orElse(() => pipe(pair, fieldOf("keyStrindex"), textAt(strings))),
+      Option.getOrElse(() => ""),
+    );
 
 const kvlist =
-  (read: Reader) =>
+  (strings: readonly string[], read: Reader) =>
   (values: JsonValue): JsonObject =>
     pipe(
       listOf(values),
-      Array.map((pair) => [keyOf(pair), read(fieldOf("value")(pair))] as const),
+      Array.map((pair) => [keyOf(strings)(pair), read(fieldOf("value")(pair))] as const),
       Record.fromEntries,
     );
 
-const anyValue = (value: JsonValue): JsonValue => {
-  const readers: Readonly<Record<string, Reader>> = {
-    intValue: Number,
-    arrayValue: (inner) => pipe(listOf(fieldOf("values")(inner)), Array.map(anyValue)),
-    kvlistValue: (inner) => kvlist(anyValue)(fieldOf("values")(inner)),
+const anyValueIn =
+  (strings: readonly string[]) =>
+  (value: JsonValue): JsonValue => {
+    const readers: Readonly<Record<string, Reader>> = {
+      intValue: Number,
+      stringValueStrindex: (index) => pipe(index, textAt(strings), Option.getOrNull),
+      arrayValue: (inner) => pipe(listOf(fieldOf("values")(inner)), Array.map(anyValueIn(strings))),
+      kvlistValue: (inner) => kvlist(strings, anyValueIn(strings))(fieldOf("values")(inner)),
+    };
+    return pipe(
+      Option.liftPredicate(value, isObject),
+      Option.flatMap((object) => Array.head(Record.toEntries(object))),
+      Option.map(([kind, inner]) => readAs(readers, identity)(inner, kind)),
+      Option.getOrNull,
+    );
   };
-  return pipe(
-    Option.liftPredicate(value, isObject),
-    Option.flatMap((object) => Array.head(Record.toEntries(object))),
-    Option.map(([kind, inner]) => readAs(readers, identity)(inner, kind)),
-    Option.getOrNull,
-  );
-};
 
-const attributes = kvlist(anyValue);
+export const attributesIn = (strings: readonly string[]): ((values: JsonValue) => JsonObject) =>
+  kvlist(strings, anyValueIn(strings));
+
+/** @hime5 workers-otel.normalize.no-strings */
+const NO_STRINGS: readonly string[] = [];
+
+const anyValue = anyValueIn(NO_STRINGS);
+
+const attributes = attributesIn(NO_STRINGS);
 
 const reencode =
   (

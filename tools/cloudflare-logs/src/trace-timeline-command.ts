@@ -13,6 +13,7 @@ import {
 import { Command } from "effect/cli";
 import { FetchHttpClient } from "effect/http";
 
+import { redactLines } from "#/redact/index.ts";
 import {
   HexId,
   LogRow,
@@ -126,7 +127,7 @@ const printTimeline = Effect.fn(function* printTimeline({
     Arr.head(entries),
     Option.match({ onNone: () => to, onSome: ({ startMs }) => startMs }),
   );
-  yield* Effect.forEach(entries, (entry) => Console.log(lineOf(origin)(entry)), {
+  yield* Effect.forEach(entries, (entry) => Console.log(redactLines(lineOf(origin)(entry))), {
     concurrency: 1,
     discard: true,
   });

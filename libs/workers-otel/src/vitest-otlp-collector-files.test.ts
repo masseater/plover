@@ -19,6 +19,9 @@ const ONE = 1;
 /** @hime5 workers-otel.test.vitest-otlp-collector-files.two */
 const TWO = 2;
 
+/** @hime5 workers-otel.test.vitest-otlp-collector-files.three */
+const THREE = 3;
+
 /** @hime5 workers-otel.test.vitest-otlp-collector-files.fixed-seeds */
 const FIXED_SEEDS: readonly number[] = [ONE];
 
@@ -191,6 +194,8 @@ const profilePayload = ({
         attributes: [
           { keyStrindex: 4, value: { stringValueStrindex: 5 } },
           { key: "host.name", value: { stringValue: "runner" } },
+          { key: "process.pid", value: { intValue: "42" } },
+          { key: "tags", value: { arrayValue: { values: [{ stringValueStrindex: 5 }] } } },
         ],
       },
       scopeProfiles: [
@@ -202,6 +207,7 @@ const profilePayload = ({
               samples: [
                 { stackIndex: 1, linkIndex: 1, values: [String(nanos), String(nanos)] },
                 { stackIndex: 1, values: [String(nanos)] },
+                { stackIndex: 1, timestampsUnixNano: ["1", "2"] },
               ],
             },
           ],
@@ -254,6 +260,11 @@ const profileSummary = (
     Option.map((sample) => ({ value: sample.value, spanId: sample.spanId ?? "" })),
     Option.getOrElse(() => ({})),
   ),
+  timed: pipe(
+    Arr.get(samples, TWO),
+    Option.map(({ value }) => value),
+    Option.getOrElse(() => ZERO),
+  ),
 });
 
 oracleProperty({
@@ -261,7 +272,7 @@ oracleProperty({
   owns: ["src/vitest-otlp-collector-files.ts#profilesInFile"],
   law: {
     statement:
-      "profilesInFile turns every sample of a profiles line written by the OTel collector file exporter into its type, summed value, linked span, frames from the dictionary, and resource attributes, whether a key and string are inline or in the string table.",
+      "profilesInFile turns every sample of a profiles line written by the OTel collector file exporter into its type, summed value or number of timestamps, linked span, frames from the dictionary, and resource attributes, whether a key and string are inline or in the string table.",
     authority: AUTHORITY,
     limits: "OTLP JSON lines of the development profiles signal separated by newlines.",
   },
@@ -271,9 +282,14 @@ oracleProperty({
     fixedSeeds: FIXED_SEEDS,
   },
   model: ({ functionName, file, nanos }) => ({
-    count: TWO,
+    count: THREE,
     type: "wall/nanoseconds",
-    resource: { "service.name": "lint", "host.name": "runner" },
+    resource: {
+      "service.name": "lint",
+      "host.name": "runner",
+      "process.pid": 42,
+      tags: ["lint"],
+    },
     linked: {
       frame: { name: functionName, file, line: 9, startLine: 7 },
       value: nanos * TWO,
@@ -281,6 +297,7 @@ oracleProperty({
       spanId: SPAN_ID,
     },
     unlinked: { value: nanos, spanId: "" },
+    timed: TWO,
   }),
   driver: (input, observe) =>
     Effect.gen(function* parseProfiles() {

@@ -83,3 +83,11 @@ test("a query that reaches its row limit says that rows are missing", () =>
   expect(shown(Arr.makeBy(ROW_LIMIT, () => LOG))).resolves.toContain(
     "cut: a query reached its row limit",
   ));
+
+test("the query of a printed URL is cut", () => {
+  const withQuery = { ...LOG.attributes, "annotations.route": "/notes?args=private" };
+
+  return expect(shown([{ ...LOG, attributes: withQuery }])).resolves.toBe(
+    `trace ${TRACE_ID} rays ${RAY} entries 1\n+0ms 40ms worker GET /notes ray=${RAY}`,
+  );
+});

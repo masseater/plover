@@ -1,5 +1,5 @@
 import { AccessDenied } from "@r_masseater/plover-model/access";
-import { redactEncoded } from "@r_masseater/plover-model/data-class";
+import { encodeRedacted } from "@r_masseater/plover-model/data-class";
 import { VersionConflict } from "@r_masseater/plover-model/remote-service";
 import { Effect, Option, Record as Rec, Schema, pipe } from "effect";
 import type { Cause } from "effect";
@@ -220,9 +220,7 @@ export const rejectionAnswer =
   <Failure>(schema: Schema.Codec<Failure, unknown>, url: string) =>
   (error: Failure): Effect.Effect<HttpServerResponse.HttpServerResponse> => {
     const status = rejectedStatus(error);
-    const failure = Schema.encodeEffect(Schema.toCodecJson(schema))(error).pipe(
-      Effect.map(redactEncoded(schema)),
-    );
+    const failure = encodeRedacted(schema)(error);
     const problem = problemOf(status, url, Option.some(REJECTIONS[status]));
     return Effect.all([problem, failure], { concurrency: 1 }).pipe(
       Effect.flatMap(([found, encoded]) =>

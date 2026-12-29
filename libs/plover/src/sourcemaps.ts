@@ -13,7 +13,6 @@ export {
   contextOf,
   fingerprintOf,
   firstLine,
-  frameOf,
   isProbeSource,
   framesOf,
   originalFrame,

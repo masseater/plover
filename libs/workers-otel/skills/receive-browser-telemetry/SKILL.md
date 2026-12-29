@@ -5,7 +5,7 @@ description: Use when spans, logs or metrics that a site's pages record in the b
 
 # receive-browser-telemetry
 
-Each entry returns a fetch handler for one OTLP signal. The handler accepts a same-origin OTLP/HTTP JSON export, keeps the items whose resource `service.name` equals the `service` you give it, and writes each one as an Info log line of the Worker. The lines then sit in Workers Logs with the Worker's own logs.
+Each entry returns a fetch handler for one OTLP signal. The handler accepts a same-origin OTLP/HTTP JSON export, keeps the items whose resource `service.name` equals the `service` you give it, and writes each one, except metric points that counted nothing, as an Info log line of the Worker. The lines then sit in Workers Logs with the Worker's own logs.
 
 ## 前提
 
@@ -42,14 +42,14 @@ In the page, configure the OpenTelemetry web SDK with the resource attribute `se
 
 ### What a request must look like
 
-| Request                                                          | Answer                               |
-| ---------------------------------------------------------------- | ------------------------------------ |
-| `POST`, `Origin` of the same host, valid OTLP JSON of the signal | `202`, each item of `service` logged |
-| Another method                                                   | `405`                                |
-| No `Origin` header, or another host                              | `403`                                |
-| Body over 64 KiB (declared or read)                              | `413`                                |
-| More than 256 spans, log records or data points of `service`     | `413`                                |
-| Not OTLP JSON for that signal (for example protobuf, or `{}`)    | `400`                                |
+| Request                                                          | Answer                                                           |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `POST`, `Origin` of the same host, valid OTLP JSON of the signal | `202`, each item of `service` logged, except empty metric points |
+| Another method                                                   | `405`                                                            |
+| No `Origin` header, or another host                              | `403`                                                            |
+| Body over 64 KiB (declared or read)                              | `413`                                                            |
+| More than 256 spans, log records or data points of `service`     | `413`                                                            |
+| Not OTLP JSON for that signal (for example protobuf, or `{}`)    | `400`                                                            |
 
 Items whose `service.name` differs are dropped and still answered with `202`, so a foreign or misconfigured exporter cannot fill the logs. A rejected request logs a Warning `otlp.browser_rejected` with its `reason`.
 
@@ -77,4 +77,4 @@ A batch over 256 items or 64 KiB is rejected whole with `413`. Keep the browser 
 
 ## Completion
 
-Load a page and watch the network panel: the exports to `/otlp/v1/*` answer `202`. Then find an `otlp.span` line with your `service` in Workers Logs (or, before deploying, in the logs a Miniflare test receives, as described in <skill:@r_masseater/workers-otel#assert-telemetry-in-tests>). A `202` with no line means the `service` does not match; `403`, `400` or `413` name the rule above that the request broke, and the Warning line gives the reason.
+Load a page and watch the network panel: the exports to `/otlp/v1/*` answer `202`. Then find an `otlp.span` line with your `service` in Workers Logs (or, before deploying, in the logs a Miniflare test receives, as described in <skill:@r_masseater/workers-otel#assert-telemetry-in-tests>). A `202` with no line for a span or a log means the `service` does not match. The points of a metric that counted nothing are accepted and not logged, so an export of metrics alone may leave no line. `403`, `400` or `413` names the rule above that the request broke, and the Warning line gives the reason.

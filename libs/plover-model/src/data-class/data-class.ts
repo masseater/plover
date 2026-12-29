@@ -1,4 +1,13 @@
-import { Array as Arr, Option, Predicate, Record as Rec, Schema, SchemaAST, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Predicate,
+  Record as Rec,
+  Schema,
+  SchemaAST,
+  pipe,
+} from "effect";
 
 /** @hime5 plover.data-class.hidden */
 const HIDDEN = { public: false, internal: false, pii: true, secret: true };
@@ -103,24 +112,14 @@ const childrenOf = (ast: SchemaAST.AST): readonly SchemaAST.AST[] => [
   ...encodedFormsOf(ast),
 ];
 
-/** @hime5 plover.data-class.found */
-type Found = Readonly<{ ast: SchemaAST.AST; dataClass: DataClass }>;
-
-const foundIn =
+const nodesIn =
   (seen: ReadonlySet<SchemaAST.AST>) =>
-  (ast: SchemaAST.AST): readonly Found[] => {
+  (ast: SchemaAST.AST): readonly SchemaAST.AST[] => {
     if (seen.has(ast)) {
       return [];
     }
     const next = new Set([...seen, ast]);
-    return [
-      ...pipe(
-        classOf(ast),
-        Option.map((dataClass) => ({ ast, dataClass })),
-        Option.toArray,
-      ),
-      ...pipe(childrenOf(ast), Arr.flatMap(foundIn(next))),
-    ];
+    return [ast, ...pipe(childrenOf(ast), Arr.flatMap(nodesIn(next)))];
   };
 
 /** @hime5 plover.data-class.none-seen */
@@ -128,8 +127,8 @@ const NONE_SEEN: ReadonlySet<SchemaAST.AST> = new Set();
 
 const classesIn = (ast: SchemaAST.AST): readonly DataClass[] =>
   pipe(
-    foundIn(NONE_SEEN)(ast),
-    Arr.map(({ dataClass }) => dataClass),
+    nodesIn(NONE_SEEN)(ast),
+    Arr.flatMap((node) => Option.toArray(classOf(node))),
     Arr.dedupe,
   );
 
@@ -154,11 +153,25 @@ const decodes =
       Option.isSome,
     );
 
+const hiddenCount = (ast: SchemaAST.AST): number =>
+  pipe(SchemaAST.toType(ast), nodesIn(NONE_SEEN), Arr.countBy(isHidden));
+
+const losesHidden = (ast: SchemaAST.AST, encoded: SchemaAST.AST): boolean =>
+  hiddenCount(encoded) < hiddenCount(ast);
+
+const isHiddenWhole = (ast: SchemaAST.AST): boolean =>
+  isHidden(ast) ||
+  pipe(
+    encodedFormsOf(ast),
+    Arr.last,
+    Option.exists((encoded) => losesHidden(ast, encoded)),
+  );
+
 /** @internal */
 export const unredactable = (schema: Schema.Top): boolean =>
   pipe(
-    foundIn(NONE_SEEN)(Schema.toCodecJson(schema).ast),
-    Arr.some(({ ast, dataClass }) => HIDDEN[dataClass] && !decodes(REDACTED)(ast)),
+    nodesIn(NONE_SEEN)(Schema.toCodecJson(schema).ast),
+    Arr.some((node) => isHiddenWhole(node) && !decodes(REDACTED)(node)),
   );
 
 const holdsHidden = (ast: SchemaAST.AST): boolean =>
@@ -272,7 +285,7 @@ const redactedInside =
   };
 
 const redactedAt: Redact = (ast, value) => {
-  if (isHidden(ast)) {
+  if (isHiddenWhole(ast)) {
     return REDACTED;
   }
   return pipe(
@@ -296,3 +309,17 @@ export const redactEncoded =
   (schema: Schema.Top) =>
   (encoded: unknown): unknown =>
     redactedAt(Schema.toCodecJson(schema).ast, encoded);
+
+/** @internal */
+export const encodeRedacted =
+  <Value>(schema: Schema.Codec<Value, unknown>) =>
+  (value: Value): Effect.Effect<unknown, Schema.SchemaError> =>
+    Schema.encodeEffect(Schema.toCodecJson(schema))(value).pipe(Effect.map(redactEncoded(schema)));
+
+/** @internal */
+export const redactFailure =
+  <Failure>(schema: Schema.Codec<Failure, unknown>) =>
+  (failure: Failure): Effect.Effect<Failure> => {
+    const decode = Schema.decodeUnknownEffect(Schema.toCodecJson(schema));
+    return encodeRedacted(schema)(failure).pipe(Effect.flatMap(decode), Effect.orDie);
+  };

@@ -50,7 +50,7 @@ Put it where the pages can import it, such as `src/routes.ts`.
 
 ## Create the first query, command and page
 
-Declare each query and command in its own module, in a folder named after what it works on. The skill for server code shows how. The sample app's `src/todo` for the declarations and `src/todos` for the pages are the reference.
+Declare each query and command in its own module, in a folder named after what it works on. The skill for server code shows how. The sample app's `src/todo` for the declarations and `src/draw-pages` for the pages are the reference.
 
 ## Create the server file
 

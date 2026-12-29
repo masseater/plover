@@ -71,8 +71,3 @@ export const asStream = <Value, Failure>(
   }
   return Stream.fromEffect(result);
 };
-
-/** @internal */
-export const streamDefects = <Failure>(
-  cause: Cause.Cause<Failure>,
-): Stream.Stream<never, Failure> => cause.pipe(Effect.failCause, hideDefects, Stream.fromEffect);

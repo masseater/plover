@@ -1,4 +1,6 @@
-import { Array, Effect, Number as Num, Option, Record as Rec, Schema, Struct, pipe } from "effect";
+import { Array, Effect, Number as Num, Option, Schema, Struct, pipe } from "effect";
+
+import { attributesIn } from "#/normalize.ts";
 
 import type {
   Attributes,
@@ -143,23 +145,8 @@ const MetricsRequestSchema = Schema.Struct({
   resourceMetrics: orEmpty(Schema.Array(ResourceMetricsSchema), []),
 });
 
-/** @hime5 workers-otel.otlp-schema.dictionary-value-schema */
-const DictionaryValueSchema = Schema.Struct({
-  stringValue: OptionalString,
-  stringValueStrindex: Schema.optionalKey(Schema.Finite),
-});
-
-/** @hime5 workers-otel.otlp-schema.dictionary-attribute-schema */
-const DictionaryAttributeSchema = Schema.Struct({
-  key: OptionalString,
-  keyStrindex: IndexSchema,
-  value: orEmpty(DictionaryValueSchema, {}),
-});
-
 /** @hime5 workers-otel.otlp-schema.dictionary-resource-schema */
-const DictionaryResourceSchema = Schema.Struct({
-  attributes: orEmpty(Schema.Array(DictionaryAttributeSchema), []),
-});
+const DictionaryResourceSchema = Schema.Struct({ attributes: orEmpty(Schema.MutableJson, []) });
 
 /** @hime5 workers-otel.otlp-schema.value-type-schema */
 const ValueTypeSchema = orEmpty(
@@ -172,6 +159,7 @@ const SampleSchema = Schema.Struct({
   stackIndex: IndexSchema,
   linkIndex: IndexSchema,
   values: orEmpty(Schema.Array(Schema.String), []),
+  timestampsUnixNano: orEmpty(Schema.Array(Schema.String), []),
 });
 
 /** @hime5 workers-otel.otlp-schema.profile-schema */
@@ -334,29 +322,6 @@ const textAt =
   (index: number): string =>
     Option.getOrElse(Array.get(strings, index), () => "");
 
-const attributeOf =
-  (strings: readonly string[]) =>
-  ({
-    key,
-    keyStrindex,
-    value,
-  }: typeof DictionaryAttributeSchema.Type): Option.Option<readonly [string, string]> =>
-    pipe(
-      Option.fromUndefinedOr(value.stringValue),
-      Option.orElse(() =>
-        pipe(
-          Option.fromUndefinedOr(value.stringValueStrindex),
-          Option.flatMap((index) => Array.get(strings, index)),
-        ),
-      ),
-      Option.map((text) => [key ?? textAt(strings)(keyStrindex), text] as const),
-    );
-
-const resourceOf = (
-  strings: readonly string[],
-  attributes: readonly (typeof DictionaryAttributeSchema.Type)[],
-): Attributes => pipe(attributes, Array.map(attributeOf(strings)), Array.getSomes, Rec.fromEntries);
-
 const frameOf =
   ({ functionTable, stringTable }: ProfileDictionary) =>
   (line: typeof LineSchema.Type): Option.Option<ProfileFrame> =>
@@ -391,12 +356,18 @@ const framesAt =
       Array.getSomes,
     );
 
+const valueOf = ({ values, timestampsUnixNano }: typeof SampleSchema.Type): number =>
+  Array.match(values, {
+    onEmpty: () => timestampsUnixNano.length,
+    onNonEmpty: (found) => Num.sumAll(pipe(found, Array.map(Number))),
+  });
+
 const sampleOf =
   ({ dictionary, resource, scope, sampleType }: SampleContext) =>
   (sample: typeof SampleSchema.Type): ReceivedProfileSample => ({
     type: textAt(dictionary.stringTable)(sampleType.typeStrindex),
     unit: textAt(dictionary.stringTable)(sampleType.unitStrindex),
-    value: Num.sumAll(pipe(sample.values, Array.map(Number))),
+    value: valueOf(sample),
     ...Option.getOrElse(Array.get(dictionary.linkTable, sample.linkIndex), () => ({})),
     frames: framesAt(dictionary)(sample.stackIndex),
     resource,
@@ -409,7 +380,7 @@ const samplesOf =
     resource,
     scopeProfiles,
   }: typeof ResourceProfilesSchema.Type): readonly ReceivedProfileSample[] => {
-    const attributes = resourceOf(dictionary.stringTable, resource.attributes);
+    const attributes = attributesIn(dictionary.stringTable)(resource.attributes);
     return pipe(
       scopeProfiles,
       Array.flatMap(({ scope, profiles }) =>
