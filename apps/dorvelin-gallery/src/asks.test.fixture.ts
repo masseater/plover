@@ -62,6 +62,7 @@ export const ASKS: Readonly<Record<string, readonly AskedStep[]>> = {
   form: [{ part: "Contact", action: "submit" }, { part: "Send" }],
   imageCropper: [{ part: "Portrait", value: { zoom: 2 } }],
   inlineEdit: [{ part: "Title", value: "Plan", expect: "Plan" }],
+  keptBoxes: [{ part: "Open days", value: ["mon", "tue"], expect: ["mon", "tue"] }],
   loadMore: [{ part: "load-more-1", action: "more" }],
   listbox: [{ part: "Colours", value: ["green", "cyan"], expect: ["green", "cyan"] }],
   lockedBoxes: [{ part: "Open days", value: ["Monday", "Tuesday"], expect: ["mon", "tue"] }],
@@ -132,6 +133,10 @@ export const REFUSED: Readonly<Record<string, readonly AskedStep[]>> = {
     { part: "Portrait", value: { x: 0.9 } },
     { part: "Portrait", value: { turn: 200 } },
     { part: "Portrait", value: { box: { x: 0, y: 0, width: 0.01, height: 0.01 } } },
+  ],
+  keptBoxes: [
+    { part: "Open days", value: [] },
+    { part: "Open days", value: ["tue"] },
   ],
   lockedBoxes: [
     { part: "Open days", value: [] },

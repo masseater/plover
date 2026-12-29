@@ -120,6 +120,43 @@ layer(Layer.empty)("resizable panels that fold", (it) => {
   );
 });
 
+/** @hime5 dorvelin.resizable.test.pair */
+const PAIR = [{ value: "a", min: 20, collapsible: true, collapsedSize: 6.6666 }, { value: "b" }];
+
+/** @hime5 dorvelin.resizable.test.three */
+const THREE = [
+  { value: "a", min: 20, collapsible: true },
+  { value: "b", min: 15 },
+  { value: "c", min: 15 },
+];
+
+/** @hime5 dorvelin.resizable.test.whole-thousandths */
+const THOUSANDTHS = 1000;
+
+/** @hime5 dorvelin.resizable.test.thousandths */
+const Thousandths = Schema.Int.check(Schema.isBetween({ minimum: 20_000, maximum: 70_000 }));
+
+const toggled = (sizes: readonly number[]): Option.Option<readonly number[]> =>
+  foldToggled(PAIR, sizes, { value: "a", before: [] });
+
+layer(Layer.empty)("resizable panels at any width a drag stores", (it) => {
+  it.prop("fold and open again", [Thousandths], ([thousandths]) => {
+    const width = thousandths / THOUSANDTHS;
+    const folded = toggled([width, WHOLE.size - width]);
+    const opened = pipe(folded, Option.flatMap(toggled));
+
+    expect(Option.isSome(opened)).toBe(true);
+  });
+
+  it.prop("open with the room of two panels", [Thousandths], ([thousandths]) => {
+    const width = thousandths / THOUSANDTHS;
+    const sizes = [WHOLE.none, width, WHOLE.size - width];
+    const opened = foldToggled(THREE, sizes, { value: "a", before: [] });
+
+    expect(Option.isSome(opened)).toBe(true);
+  });
+});
+
 /** @hime5 dorvelin.resizable.test.panel-name */
 const PanelName = Schema.Literals(["list", "detail", "log"]);
 
