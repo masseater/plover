@@ -95,6 +95,25 @@ test("confirming Leave navigates when the scheduler yields between tasks", () =>
     expect(isThere).toBe(true);
   }).pipe(Effect.scoped, Effect.runPromise));
 
+test("a form that stays after a confirmed leave asks again before the next one", () =>
+  Effect.gen(function* leaveTwice() {
+    const router = yield* mountGuard;
+
+    yield* appears(() => Option.liftPredicate(router, (held) => held.reporting()));
+    yield* router.push(GuardedRoute.About());
+
+    const leave = yield* appears(() =>
+      Arr.head(HtmlLocator.queryAllByRole(document.body, "button", { name: "Leave" })),
+    );
+    HtmlLocator.click(leave);
+    yield* arrivedAt(router, "About");
+    yield* Effect.sleep("50 millis");
+
+    const outcome = yield* router.push(GuardedRoute.Home());
+
+    expect(outcome).toBe("blocked");
+  }).pipe(Effect.scoped, Effect.runPromise));
+
 /** @hime5 plover.design-system.command-form.test.clear-message */
 const ClearMessage = UiSchema.TaggedEnum({ Told: { event: undoEvents() }, Cleared: {} });
 

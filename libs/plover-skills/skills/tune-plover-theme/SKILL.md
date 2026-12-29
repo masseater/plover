@@ -32,19 +32,19 @@ Rebuild and publish again after a change to the app's pages or `src/theme.ts`, b
 
 The pick arrives as a comment, as a document in `picks` (read it with `db_list` on the collection `picks`) or as pasted JSON. Its fields:
 
-| Field               | Meaning                                                                                                            |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `primaryHue`        | The `primaryHue` of `palettesFromSeed`                                                                             |
-| `neutralHue`        | The `neutralHue` of `palettesFromSeed`; leave it out when it equals `primaryHue`                                   |
-| `radius`            | `radius` of `defineTheme`                                                                                          |
-| `density`           | `density` of `defineTheme`                                                                                         |
-| `headingWeight`     | `headingWeight` of `defineTheme`                                                                                   |
-| `fonts`             | `body` and `display` of `fonts`; `system` means the system font stack                                              |
-| `colorsBesidesSeed` | Colors the owner changed by hand after the seed made the palettes: `mode`, tone `name`, `side` and the OKLCH color |
+| Field               | Meaning                                                                                                                                                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `primaryHue`        | The `primaryHue` of `palettesFromSeed`                                                                                                                                                                                                    |
+| `neutralHue`        | The `neutralHue` of `palettesFromSeed`; leave it out when it equals `primaryHue`                                                                                                                                                          |
+| `radius`            | `radius` of `defineTheme`                                                                                                                                                                                                                 |
+| `density`           | `density` of `defineTheme`                                                                                                                                                                                                                |
+| `headingWeight`     | `headingWeight` of `defineTheme`                                                                                                                                                                                                          |
+| `fonts`             | `body` and `display` of `fonts`; `system` means the system font stack                                                                                                                                                                     |
+| `colorsBesidesSeed` | Every color that differs from the palettes the seed makes, whether the app had it before or the owner changed it: `mode`, `name`, the OKLCH `color` and, for a tone, its `side`. A `color` of `null` means that the tone has no such side |
 
 ## Write it into theme.ts
 
-Keep the seed and lay the hand-changed colors over the palettes it makes, so that a later change of hue still moves every other color:
+Keep the seed and lay those colors over the palettes it makes, so that a later change of hue still moves every other color:
 
 ```ts no-check
 import { defineTheme, palettesFromSeed } from "@r_masseater/plover/theme";

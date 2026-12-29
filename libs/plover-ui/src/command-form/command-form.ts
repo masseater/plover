@@ -1,8 +1,8 @@
 import { guardOf } from "@r_masseater/plover-model/access";
 import { defineMessages } from "@r_masseater/plover-model/i18n";
 import type { LocalizedText } from "@r_masseater/plover-model/i18n";
-import { Option, Schema } from "effect";
-import { Command, Router, UiSchema } from "effect/ui";
+import { Effect, Option, Schema, Stream, pipe } from "effect";
+import { Command, Router, Subscription, UiSchema } from "effect/ui";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -34,10 +34,22 @@ const LeaveMessage = UiSchema.TaggedEnum({
   Leaving: { attempt: Router.Attempt },
   Stayed: {},
   Left: {},
+  Arrived: {},
 });
 
 /** @hime5 plover.design-system.command-form.leave-key */
 const LEAVE_KEY = "plover/leave-guard";
+
+/** @hime5 plover.design-system.command-form.arrival-key */
+const ARRIVAL_KEY = "plover/leave-guard/arrival";
+
+const arrivals = (): Stream.Stream<typeof LeaveMessage.Type, never, Router.Router> =>
+  pipe(
+    Router.Router,
+    Effect.map(({ changes }) => changes),
+    Stream.unwrap,
+    Stream.map(() => LeaveMessage.Arrived()),
+  );
 
 /** @internal */
 export const LeaveGuard = Html.component({
@@ -50,6 +62,7 @@ export const LeaveGuard = Html.component({
   update: {
     Leaving: (step, { attempt }) => step.set({ leaving: attempt, released: false }),
     Stayed: () => ({ released: false }),
+    Arrived: (step) => step.evolve({ released: false }),
     Left: (step) =>
       Option.match(Option.fromUndefinedOr(step.model.leaving), {
         onNone: () => step.model,
@@ -58,6 +71,7 @@ export const LeaveGuard = Html.component({
       }),
   },
   subscriptions: ({ props, model }) => [
+    Subscription.make(ARRIVAL_KEY, arrivals()),
     props.dirty &&
       !model.released &&
       Router.blocked(LEAVE_KEY, (attempt) => LeaveMessage.Leaving({ attempt })),

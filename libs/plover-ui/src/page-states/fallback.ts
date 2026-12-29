@@ -13,8 +13,8 @@ import { Heading } from "#/text/index.ts";
  * @internal
  */
 export const fallbackMessages = defineMessages({
-  locales: ["ja", "en"],
-  defaultLocale: "ja",
+  locales: ["en", "ja"],
+  defaultLocale: "en",
   messages: {
     failed: { ja: "ページを表示できませんでした", en: "This page could not be shown" },
     retry: { ja: "時間をおいて開き直してください。", en: "Open it again in a little while." },
