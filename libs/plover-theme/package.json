@@ -15,6 +15,7 @@
   "devDependencies": {
     "@capsizecss/core": "catalog:",
     "@capsizecss/metrics": "catalog:",
+    "@r_masseater/dorvelin": "workspace:*",
     "effect": "catalog:stack",
     "vite-plus": "catalog:stack"
   },

@@ -1169,6 +1169,9 @@ importers:
       '@capsizecss/metrics':
         specifier: 'catalog:'
         version: 4.5.0
+      '@r_masseater/dorvelin':
+        specifier: workspace:*
+        version: link:../dorvelin
       effect:
         specifier: catalog:stack
         version: 4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)

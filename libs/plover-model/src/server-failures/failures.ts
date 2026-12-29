@@ -18,6 +18,12 @@ const BODY_LIMIT = 2000;
 /** @hime5 plover.server-failures.start */
 const START = 0;
 
+/** @hime5 plover.server-failures.success */
+const SUCCESS = 200;
+
+/** @hime5 plover.server-failures.redirection */
+const REDIRECTION = 300;
+
 /** @hime5 plover.server-failures.server-error */
 const SERVER_ERROR = 500;
 
@@ -33,8 +39,14 @@ const DENIED = [UNAUTHORIZED, FORBIDDEN];
 /** @hime5 plover.server-failures.transport-reason */
 const TRANSPORT_REASON = "TransportError";
 
+/** @internal */
+export const isSuccess = (status: number): boolean => status >= SUCCESS && status < REDIRECTION;
+
+/** @internal */
+export const shortBody = (body: string): string => Str.slice(START, BODY_LIMIT)(body);
+
 const messageOf = (heading: string, body: string): string =>
-  Arr.join(Arr.filter([heading, Str.slice(START, BODY_LIMIT)(body)], Str.isNonEmpty), "\n");
+  Arr.join(Arr.filter([heading, shortBody(body)], Str.isNonEmpty), "\n");
 
 /** @internal */
 export const serverFailure = (status: number, key: string, body: string): ServerFailure => {

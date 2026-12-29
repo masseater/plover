@@ -17,6 +17,7 @@ import type {
   Shape,
 } from "@r_masseater/plover-model/remote-service";
 import {
+  isSuccess,
   serverFailure,
   tracedFailure,
   transportFailure,
@@ -39,6 +40,9 @@ const JSON_TYPE = "application/json";
 /** @hime5 plover.rest-remote.empty */
 const EMPTY = 204;
 
+/** @hime5 plover.rest-remote.ok */
+const OK = 200;
+
 /** @hime5 plover.rest-remote.conflict */
 const CONFLICT = 409;
 
@@ -47,12 +51,6 @@ const UNPROCESSABLE = 422;
 
 /** @hime5 plover.rest-remote.rejected */
 const REJECTED: ReadonlySet<number> = new Set([CONFLICT, UNPROCESSABLE]);
-
-/** @hime5 plover.rest-remote.success */
-const SUCCESS = 200;
-
-/** @hime5 plover.rest-remote.redirection */
-const REDIRECTION = 300;
 
 /** @internal */
 export type Service<Self, Failure> = RemoteService<Self, unknown, Failure>;
@@ -168,8 +166,6 @@ const rejected =
       Effect.flatMap(({ failure }) => Effect.fail(failure)),
     );
 
-const isSuccess = (status: number): boolean => status >= SUCCESS && status < REDIRECTION;
-
 const bodyOf =
   (key: string) =>
   (answer: Answer): Effect.Effect<string> =>
@@ -210,7 +206,7 @@ const withoutRefreshes = (value: unknown): Landed => ({ value, refreshed: [] });
 const unwrapped =
   <Self, Failure>({ service, shape }: Endpoint<Self, Failure>) =>
   (answer: Answer): Effect.Effect<Landed, Failure> => {
-    if (answer.status !== SUCCESS) {
+    if (answer.status !== OK) {
       return answered(service, shape)(answer).pipe(Effect.map(withoutRefreshes));
     }
     const value = (text: string): Effect.Effect<unknown> => {
