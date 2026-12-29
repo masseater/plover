@@ -4,7 +4,8 @@ import { expect, test } from "vite-plus/test";
 
 import { nodeServices } from "#/node-services.ts";
 
-import { designGate, handWrittenSheets, paintsItself } from "./design-system-only.ts";
+import { designGate, paintsItself } from "./design-system-only.ts";
+import { handWrittenSheets } from "./hand-written-sheets.ts";
 import { findingsIn } from "./source-gate.ts";
 
 /** @hime5 plover.design-system-only.test.counts */
@@ -122,13 +123,15 @@ test("importing a style sheet from the app or a workspace library fails the buil
     `),
   ).resolves.toStrictEqual(Arr.replicate("plover/design-system-only/style-sheet", COUNT.sheets)));
 
-test("a hand-written style sheet under src is found", () =>
+test("a hand-written style sheet under src is found unless it belongs to an act", () =>
   Effect.gen(function* written() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const root = yield* fs.makeTempDirectoryScoped();
     yield* fs.makeDirectory(path.join(root, "src", "ui"), { recursive: true });
     yield* fs.writeFileString(path.join(root, "src", "ui", "card.css"), ".card {}");
+    yield* fs.writeFileString(path.join(root, "src", "ui", "intro.css"), ".intro {}");
+    yield* fs.writeFileString(path.join(root, "src", "ui", "intro.act.ts"), "");
     yield* fs.writeFileString(path.join(root, "src", "app.ts"), "");
     return yield* handWrittenSheets(root);
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise, (found) =>

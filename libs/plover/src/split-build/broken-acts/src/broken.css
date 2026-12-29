@@ -1,0 +1,58 @@
+.yard {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ds-bg);
+  color: var(--ds-fg);
+}
+.word {
+  position: absolute;
+  inset-block-start: 40%;
+  inset-inline: 0;
+  margin: 0;
+  font-size: max(16px, 6vmin);
+  text-align: center;
+  white-space: nowrap;
+}
+.faint {
+  color: var(--ds-accent);
+}
+.box {
+  position: absolute;
+  inset-block-start: 10%;
+  inset-inline-start: 10%;
+  width: 20vmin;
+  height: 20vmin;
+  background: var(--ds-primary);
+}
+.widening {
+  animation: widen 1s both;
+}
+@keyframes widen {
+  to {
+    width: 80vmin;
+  }
+}
+.blurring {
+  animation: blur 1s both;
+}
+@keyframes blur {
+  to {
+    filter: blur(20px);
+  }
+}
+.strobing {
+  inset: 0;
+  width: auto;
+  height: auto;
+  background: var(--ds-fg);
+  animation: strobe 100ms steps(2, jump-none) 40 alternate both;
+}
+@keyframes strobe {
+  from {
+    opacity: 0;
+  }
+}
+.strange {
+  background: #e4007f;
+}

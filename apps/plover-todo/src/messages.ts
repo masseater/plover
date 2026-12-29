@@ -41,6 +41,11 @@ export const messages = defineMessages({
       en: "Every part that plover adds to the kit.",
       ja: "plover が kit に足した部品のすべて。",
     },
+    stage: { en: "Stage", ja: "舞台" },
+    stageDescription: {
+      en: "Acts that plover bakes into CSS at build time.",
+      ja: "plover がビルド時に CSS へ変換する演出。",
+    },
     signIn: { en: "Sign in", ja: "ログイン" },
     signInDescription: {
       en: "Sign in to the plover sample app.",

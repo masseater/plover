@@ -147,7 +147,7 @@ const urlOf =
   (file: string): string =>
     `${base}${file}`;
 
-const screensFrom = (manifest: Manifest, entry: Chunk): readonly string[] => {
+const reachedFrom = (manifest: Manifest, entry: Chunk): readonly Chunk[] => {
   const found = new Set<Chunk>([entry]);
   for (const chunk of found) {
     for (const key of [...filesOf(chunk.imports), ...filesOf(chunk.dynamicImports)]) {
@@ -157,20 +157,29 @@ const screensFrom = (manifest: Manifest, entry: Chunk): readonly string[] => {
       }
     }
   }
-  return pipe(
-    Arr.fromIterable(found),
-    Arr.map(({ file }) => file),
-  );
+  return Arr.fromIterable(found);
 };
 
 const templateOfEntry =
   (manifest: Manifest, base: string, sheets: readonly string[]) =>
   (entry: Chunk): Effect.Effect<ClientOutput, Failure> => {
     const url = urlOf(base);
-    const styles = pipe([...filesOf(entry.css), ...sheets], Arr.map(url));
+    const reached = reachedFrom(manifest, entry);
+    const own = pipe(
+      reached,
+      Arr.flatMap(({ css }) => filesOf(css)),
+      Arr.dedupe,
+    );
+    const styles = pipe([...own, ...sheets], Arr.map(url));
     const preloads = pipe(importedFiles(manifest, entry), Arr.map(url));
     return pageTemplate({ scripts: [url(entry.file)], styles, preloads }).pipe(
-      Effect.map((template) => ({ template, screens: screensFrom(manifest, entry) })),
+      Effect.map((template) => ({
+        template,
+        screens: pipe(
+          reached,
+          Arr.map(({ file }) => file),
+        ),
+      })),
     );
   };
 

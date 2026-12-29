@@ -996,6 +996,9 @@ importers:
       '@fontsource/zen-maru-gothic':
         specifier: 'catalog:'
         version: 6.0.0
+      '@r_masseater/plover-act':
+        specifier: workspace:*
+        version: link:../plover-act
       '@r_masseater/plover-model':
         specifier: workspace:*
         version: link:../plover-model
@@ -1044,6 +1047,27 @@ importers:
       vite:
         specifier: 'catalog:'
         version: '@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)'
+      vite-plus:
+        specifier: catalog:stack
+        version: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
+
+  libs/plover-act:
+    devDependencies:
+      '@r_masseater/plover-model':
+        specifier: workspace:*
+        version: link:../plover-model
+      '@r_masseater/plover-theme':
+        specifier: workspace:*
+        version: link:../plover-theme
+      '@r_masseater/plover-ui':
+        specifier: workspace:*
+        version: link:../plover-ui
+      effect:
+        specifier: catalog:stack
+        version: 4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)
+      playwright-core:
+        specifier: 'catalog:'
+        version: 1.66.1
       vite-plus:
         specifier: catalog:stack
         version: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)

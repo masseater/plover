@@ -43,8 +43,9 @@ export const appTheme = (
 ): Effect.Effect<Theme, BuildError, Path.Path> =>
   Effect.gen(function* load() {
     const path = yield* Path.Path;
-    const loaded = yield* Effect.promise(() => runnerImport(path.join(root, THEME)));
-    for (const file of loaded.dependencies) {
+    const entry = path.join(root, THEME);
+    const loaded = yield* Effect.promise(() => runnerImport(entry));
+    for (const file of [entry, ...loaded.dependencies]) {
       watched(file);
     }
     const found = yield* Effect.fromOption(themeOf(loaded.module)).pipe(Effect.mapError(missing));

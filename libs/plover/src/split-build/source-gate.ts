@@ -13,11 +13,12 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import type { Plugin } from "vite-plus";
+import type { Environment, Plugin } from "vite-plus";
 import type { ESTree } from "vite/rolldown/utils";
 
 import { PACKAGE_URL } from "#/package-url.ts";
 
+import { importersIn, servesOnlyActs } from "./act-helpers.ts";
 import { diagnosticsText } from "./build-error.ts";
 import type { PloverDiagnostic } from "./build-error.ts";
 import { run } from "./load-sources.ts";
@@ -59,7 +60,7 @@ const kept = (findings: readonly Finding[], exempt: ReadonlySet<string>): readon
 const TYPESCRIPT = ["**/*.ts", "**/*.tsx"];
 
 /** @hime5 plover.source-gate.outside-app */
-const OUTSIDE_APP = ["**/node_modules/**", "**/*.test.ts", "**/src/generated/**"];
+const OUTSIDE_APP = ["**/node_modules/**", "**/*.test.ts", "**/src/generated/**", "**/*.act.ts"];
 
 /** @hime5 plover.source-gate.server-files */
 const SERVER_FILES = "**/*.server.ts";
@@ -230,6 +231,9 @@ const sortedFound = (
     Arr.flatMap(([, list]) => list),
   );
 
+const servesActs = (environment: Environment, id: string): boolean =>
+  environment.mode === DEV_MODE && servesOnlyActs(importersIn(environment.moduleGraph), id);
+
 /** @internal */
 export const sourceChecks = (name: string, gates: readonly Gate[]): Plugin => {
   const found = new Map<string, readonly (typeof PloverDiagnostic.Type)[]>();
@@ -246,14 +250,15 @@ export const sourceChecks = (name: string, gates: readonly Gate[]): Plugin => {
     transform: {
       filter: { id: { include: TYPESCRIPT, exclude: [...OUTSIDE_APP] } },
       handler(code, id): Promise<void> {
-        const { root } = this.environment.config;
+        const { environment } = this;
         const applying = pipe(
           gates,
-          Arr.filter((gate) => checksWithin(plover)(gate, root, id)),
+          Arr.filter((gate) => checksWithin(plover)(gate, environment.config.root, id)),
+          Arr.filter(() => !servesActs(environment, id)),
         );
         const settle = (diagnostics: readonly (typeof PloverDiagnostic.Type)[]): void => {
           found.delete(id);
-          if (Arr.isReadonlyArrayNonEmpty(diagnostics) && this.environment.mode === DEV_MODE) {
+          if (Arr.isReadonlyArrayNonEmpty(diagnostics) && environment.mode === DEV_MODE) {
             this.error(diagnosticsText(diagnostics));
           }
           if (Arr.isReadonlyArrayNonEmpty(diagnostics)) {

@@ -1,11 +1,11 @@
 import { findPackageJSON } from "node:module";
 
-import { Array as Arr, Effect, FileSystem, Option, Path, Predicate, Schema, pipe } from "effect";
+import type { Path } from "effect";
+import { Array as Arr, Effect, FileSystem, Option, Predicate, Schema, pipe } from "effect";
 import type { Plugin } from "vite-plus";
 import { Visitor } from "vite/rolldown/utils";
 import type { ESTree } from "vite/rolldown/utils";
 
-import { SOURCE } from "./app-files.ts";
 import { BuildError } from "./build-error.ts";
 import { run } from "./load-sources.ts";
 import { keyName } from "./parse-source.ts";
@@ -14,7 +14,6 @@ import type { Finding, Gate } from "./source-gate.ts";
 import {
   DOM_LOOK,
   PARTS_ENTRY,
-  SHEETS,
   STYLE_SHEET,
   domLookFinding,
   REPLACEMENTS,
@@ -354,24 +353,6 @@ export const designGate: Gate = {
 };
 
 /** @internal */
-export const handWrittenSheets = (
-  root: string,
-): Effect.Effect<readonly string[], never, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* sheets() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const source = path.join(root, SOURCE);
-    const files = yield* fs
-      .readDirectory(source, { recursive: true })
-      .pipe(Effect.orElseSucceed((): readonly string[] => []));
-    return pipe(
-      files,
-      Arr.filter((file) => SHEETS.has(path.extname(file))),
-      Arr.map((file) => path.join(SOURCE, file)),
-    );
-  });
-
-/** @internal */
 export const designSystemOnly = (
   sheets: (
     root: string,
@@ -385,7 +366,7 @@ export const designSystemOnly = (
         sheets(this.environment.config.root).pipe(
           Effect.filterOrFail(Arr.isReadonlyArrayEmpty, (found) =>
             BuildError.make({
-              message: `${Arr.join(found, ", ")} [plover/design-system-only/style-sheet] A hand-written style sheet bypasses the theme of the app. Move its colors into defineTheme in src/theme.ts and its layout into the parts of ${PARTS_ENTRY}, then delete it.`,
+              message: `${Arr.join(found, ", ")} [plover/design-system-only/style-sheet] A hand-written style sheet bypasses the theme of the app. Move its colors into defineTheme in src/theme.ts and its layout into the parts of ${PARTS_ENTRY}, then delete it. For a scroll scene or an animation of its own, write an act: put act(...) in foo.act.ts and import foo.css there.`,
             }),
           ),
           Effect.catchTag("BuildError", ({ message }) => Effect.sync(() => this.error(message))),

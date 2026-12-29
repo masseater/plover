@@ -133,10 +133,11 @@ A view draws only with the parts of `@r_masseater/plover/ui`.
 | Forms    | `CommandForm`, `FilterForm`, `ConfirmDialog`, `UndoNotice`           |
 | Sidebar  | `SidebarFrame`, `SidebarPanel`, `SidebarItem` and the others         |
 | Charts   | `Series`, `PlotCanvas`, `PlotLabel`, `PlotRule`, `PlotColumns`       |
+| Scenes   | `Act`, which places a scene written with `act` in a `*.act.ts` file  |
 
-- Every page draws its content inside one `Main(html)`.
+- Every page draws its content inside one `Main(html)`, or `MainRegion(html)` when a scene reaches the edges of the screen.
 - A part with a look of its own, such as `Surface`, `Text`, `Link`, `SidebarItem`, `Sticky` or `Visible`, can be laid over a layout part, as in `Stack(Surface(html.section, { padding: "lg" }), { gap: "md" })`. Of two layout parts on one element the outer one wins, so nest elements instead.
-- The build fails on an import of a part from `effect/ui/kit` or `@r_masseater/dorvelin`, a bare `html.button`, `html.a`, `html.input`, heading or table element, `.class()`, `.style()`, any style sheet of the app, and a click or key handler on an element such as `div` or `li`.
+- The build fails on an import of a part from `effect/ui/kit` or `@r_masseater/dorvelin`, a bare `html.button`, `html.a`, `html.input`, heading or table element, `.class()`, `.style()`, any style sheet of the app but the one of an act, and a click or key handler on an element such as `div` or `li`.
 
 - The events of the added parts, the behaviors such as drag and resize, `Confirmer` and `trackedByToast` come from `@r_masseater/dorvelin`, which the app then lists in its own dependencies.
 
@@ -163,6 +164,7 @@ A view draws only with the parts of `@r_masseater/plover/ui`.
 
 ### Screens outside the parts
 
+- A scene with a look or a motion of its own, such as a scroll-driven intro, is an act: `foo.act.ts` exports `act({ clock, still, view, play })`, imports a free `foo.css` beside it, and a page places it with `Act(html.section, foo)`. The build plays the act in Google Chrome and ships what it showed as CSS in the colors of the theme, kept in `src/generated/acts/`, which the app commits. <skill:@r_masseater/plover-skills#stage-an-act> covers how to write one and what the build refuses.
 - Code that builds DOM by hand, such as a player that redraws on every frame, uses `dom()` and the `Dom` parts (`DomButton`, `DomToggle`, `DomHeading`, `DomLink`, `DomDisclosure`, `DomProgress`, `DomIcon`) and lays them out as a view does, as in `Stack(Surface(dom("section")), { gap: "md" }).children(...)`. It sizes with `place()`, colors data with `paintSeries()` and reads colors for a canvas with `themeColors()`. The build fails on `className`, `classList`, an inline `style` and `createElement` of a control, heading, table or link.
 - A scrolling list of tracks with sticky names uses `Timeline`, `TimelineBody`, `TimelineHeads`, `TimelineHead`, `TimelineLanes` and `Playhead`.
 - A workspace whose screen deliberately leaves the theme, such as a pixel-art game scene, declares `"plover": { "widget": true }` in its `package.json` and exports a scoped effect that links its own sheet. The app imports that effect, never the sheet.

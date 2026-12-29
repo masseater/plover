@@ -1,0 +1,27 @@
+{
+  "name": "@r_masseater/plover-act",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Plays a stage act written in free CSS and JavaScript, and turns what it showed into the theme-bound CSS that plover ships.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./*": "./src/*"
+  },
+  "devDependencies": {
+    "@r_masseater/plover-model": "workspace:*",
+    "@r_masseater/plover-theme": "workspace:*",
+    "@r_masseater/plover-ui": "workspace:*",
+    "effect": "catalog:stack",
+    "playwright-core": "catalog:",
+    "vite-plus": "catalog:stack"
+  },
+  "peerDependencies": {
+    "effect": "^4.2.1",
+    "playwright-core": "^1.66.0"
+  }
+}
