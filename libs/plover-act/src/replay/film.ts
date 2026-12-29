@@ -91,7 +91,7 @@ const reeled = (
   }: Readonly<{ actors: readonly Actor[]; paint: PaintReader; steps: number }>,
 ): Effect.Effect<Readonly<{ frames: readonly Frame[]; drawn: ReadonlySet<string> }>> =>
   Effect.gen(function* reel() {
-    const shoot = yield* cameraOf({ stage: theater.stage, actors, paint });
+    const shoot = cameraOf({ stage: theater.stage, actors, paint });
     yield* theater.start;
     const drawn = new Set<string>();
     const frames = yield* Effect.forEach(

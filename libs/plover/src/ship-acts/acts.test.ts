@@ -58,6 +58,14 @@ const linesDrawn = (baked: readonly Baked[]): readonly string[] =>
     Arr.dedupe,
   );
 
+const movedActs = (baked: readonly Baked[]): string =>
+  pipe(
+    baked,
+    Arr.filter(({ css }) => pipe(css, Arr.some(Str.includes("@keyframes")))),
+    Arr.map(({ name }) => name),
+    Arr.join(", "),
+  );
+
 /** @hime5 plover.split-build.acts-test.reasons */
 const reasons = Effect.gen(function* baked() {
   const { stock } = yield* actStock(ROOT, `${ROOT}/src/broken.act.ts`);
@@ -67,6 +75,7 @@ const reasons = Effect.gen(function* baked() {
     problems: [...pipe(batch.baked, Arr.flatMap(problemLines)), ...batch.strangers],
     framed: framedColors(batch.baked),
     lines: linesDrawn(batch.baked),
+    moved: movedActs(batch.baked),
   };
 }).pipe(Effect.scoped);
 
@@ -85,6 +94,7 @@ test(
           "spaced, outline: 4px solid var(--ds-destructive)",
           "spaced, outline-offset: 10px",
         ],
+        "moved": "blanked, chasing, counted, counting, entered, fading, nested, retold, strobing, swung",
         "problems": [
           "blanked, box counted blanked: The content of its pseudo-element changes during the act. Put the words or shapes in view, and switch their visibility instead",
           "blurring, box: Its filter changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",

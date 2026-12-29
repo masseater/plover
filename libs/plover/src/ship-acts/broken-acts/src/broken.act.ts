@@ -216,6 +216,34 @@ const marked =
 
 /**
  * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.swung
+ */
+export const swung = act({ ...TIMING, view: marked("swinging"), play: flicked("swung") });
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.entered
+ */
+export const entered = act({ ...TIMING, view: boxed("entering") });
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.chasing
+ */
+export const chasing = act({
+  ...TIMING,
+  view: boxed("chasing"),
+  play: (root, progress) => {
+    const drawn = (): void => {
+      root.style.setProperty("--gone", `${progress()}`);
+      requestAnimationFrame(drawn);
+    };
+    drawn();
+  },
+});
+
+/**
+ * @stability experimental
  * @hime5 plover.split-build.broken-acts.src.broken-act.blanked
  */
 export const blanked = act({

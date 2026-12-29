@@ -1,3 +1,5 @@
+import { Array as Arr, pipe } from "effect";
+
 import type { Problem } from "#/take/index.ts";
 
 /** @hime5 plover.plover-act.replay.animations.held */
@@ -12,7 +14,7 @@ interface Held {
  */
 export interface Reel {
   readonly seek: (time: number) => void;
-  readonly problems: readonly Problem[];
+  readonly problems: () => readonly Problem[];
 }
 
 /** @hime5 plover.plover-act.replay.animations.own-timeline */
@@ -29,14 +31,14 @@ const nameOf = ({ effect }: Animation): string => {
 /** @internal */
 export const reelOf = (stage: Element): Reel => {
   const held: Held[] = [];
-  const problems: Problem[] = [];
+  const strays = new Set<string>();
   const known = new Set<Animation>();
   const adopt = (time: number): void => {
     for (const animation of stage.getAnimations({ subtree: true })) {
       if (!known.has(animation)) {
         known.add(animation);
         if (animation.timeline !== document.timeline) {
-          problems.push({ part: nameOf(animation), what: OWN_TIMELINE });
+          strays.add(nameOf(animation));
         }
         animation.pause();
         held.push({ animation, born: time });
@@ -51,5 +53,10 @@ export const reelOf = (stage: Element): Reel => {
       }
     }
   };
+  const problems = (): readonly Problem[] =>
+    pipe(
+      [...strays],
+      Arr.map((part) => ({ part, what: OWN_TIMELINE })),
+    );
   return { seek, problems };
 };

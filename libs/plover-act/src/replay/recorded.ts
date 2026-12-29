@@ -4,10 +4,10 @@ import type { Take } from "#/take/index.ts";
 
 import { castProblems } from "./cast.ts";
 import { conditionsAsked, conditionsHeld } from "./conditions.ts";
+import { dressed } from "./dressed.ts";
 import { filmOf } from "./film.ts";
 import { paintReader } from "./paint.ts";
-import { materializePseudo } from "./pseudo.ts";
-import { fontTokens, markTokens } from "./sheets.ts";
+import { fontTokens } from "./sheets.ts";
 import type { Theater } from "./theater.ts";
 import { watched } from "./watched.ts";
 
@@ -25,9 +25,8 @@ export const actSheets = (): readonly CSSStyleSheet[] =>
 export const recorded = (theater: Theater, steps: number): Effect.Effect<Take> =>
   Effect.gen(function* recording() {
     const sheets = actSheets();
-    const pseudo = materializePseudo(theater.stage, sheets);
     const paint = paintReader();
-    const palette = markTokens(paint);
+    const { pseudo, palette } = yield* dressed(theater, { sheets, paint });
     const watch = watched(theater, [
       ...conditionsAsked(theater.stage, sheets),
       ...pseudo.sightings,
@@ -35,7 +34,7 @@ export const recorded = (theater: Theater, steps: number): Effect.Effect<Take> =
     const film = yield* filmOf(watch.theater, { paint, steps });
     const { width, height } = theater.stage.getBoundingClientRect();
     const written = [...pseudo.problems, ...watch.problems()];
-    const problems = [...written, ...castProblems(theater.stage), ...theater.reel.problems];
+    const problems = [...written, ...castProblems(theater.stage), ...theater.reel.problems()];
     return {
       width,
       height,

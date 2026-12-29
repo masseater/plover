@@ -174,3 +174,40 @@
     }
   }
 }
+.swinging,
+.swinging::after {
+  transition: all 0.4s linear;
+}
+.swung {
+  rotate: 90deg;
+}
+.swung::after {
+  opacity: 0.2;
+}
+@starting-style {
+  .swinging {
+    translate: 20vmin;
+  }
+}
+.entering {
+  transition: background-color 0.8s linear;
+}
+.yard:has(.entering) > *::after {
+  content: "";
+  position: absolute;
+  inset: 0 -100% 0 100%;
+  background: var(--ds-destructive);
+  transition: scale 0.8s linear;
+}
+@starting-style {
+  .entering {
+    background: var(--ds-destructive);
+  }
+  .yard:has(.entering) > *::after {
+    scale: 0.2;
+  }
+}
+.chasing {
+  translate: calc(var(--gone, 0) * 40vmin);
+  transition: translate 0.2s linear;
+}
