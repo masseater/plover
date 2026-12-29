@@ -26,7 +26,7 @@ const demotedRate = (
 
 /**
  * @hime5 cloudflare-site.traced-providers.traced-stack-props-type
- * @internal
+ * @stability experimental
  */
 export type TracedStackProps = Pick<
   StackProps<Layer.Success<CloudflareProviders> | Layer.Success<typeof ploverProviders>>,
@@ -44,7 +44,7 @@ const TRACED_STACK_PROPS: TracedStackProps = {
 /** @stability experimental */
 export const tracedStackProps = (): typeof TRACED_STACK_PROPS => TRACED_STACK_PROPS;
 
-/** @internal */
+/** @stability experimental */
 export const sampledStackProps = (sampling: Sampling): TracedStackProps => ({
   providers: cloudflareProviders.pipe(withWorkersTracing({ ...sampling, demotedRate }), (traced) =>
     ploverProviders.pipe(Layer.provideMerge(traced)),

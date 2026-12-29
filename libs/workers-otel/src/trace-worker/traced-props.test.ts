@@ -6,7 +6,7 @@ import { boolean, constant, constantFrom, double, oneof, record } from "fast-che
 
 import { COMPATIBILITY_DATE } from "#/config/index.ts";
 
-import { traced } from "./workers-tracing-alchemy.ts";
+import { traced } from "./traced-props.ts";
 
 type TracingOptions = NonNullable<Parameters<typeof traced<never>>[0]>;
 
@@ -230,7 +230,7 @@ const summarizeOutput = (plan: PropsPlan, props: WorkerProps, out: WorkerProps):
 
 oracleProperty({
   id: "workers-otel.workers-tracing-alchemy.traced",
-  owns: ["src/workers-tracing-alchemy.ts#traced"],
+  owns: ["src/trace-worker/traced-props.ts#traced"],
   law: {
     statement:
       "traced leaves child versions unchanged, enables issues on opt-out Workers, defaults logs.invocationLogs to false, honors tracePersist/worker persist, omits destinations when none are provided, and floors compatibility.date.",

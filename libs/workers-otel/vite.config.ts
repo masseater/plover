@@ -33,7 +33,7 @@ export default defineConfig({
     groups: [
       { subpaths: ["./vitest-otlp/tail-worker"], platform: "neutral" },
       {
-        subpaths: ["./analytics-engine", "./app-name", "./r2-archive", "./workers-tracing/*"],
+        subpaths: ["./analytics-engine", "./app-name", "./workers-tracing/*"],
         platform: "neutral",
         deps: {
           neverBundle: [
