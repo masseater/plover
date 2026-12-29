@@ -79,6 +79,9 @@ export const togglesIn = <Made>(
   });
 };
 
+/** @hime5 dorvelin.describe-choices.locked */
+const LOCKED = ":disabled,[aria-disabled=true],[aria-readonly=true]";
+
 /** @internal */
 export const shownIn = (element: Element, part: string): readonly AgentOption[] =>
   pipe(
@@ -86,7 +89,7 @@ export const shownIn = (element: Element, part: string): readonly AgentOption[] 
     Arr.map((item) => ({
       value: item.getAttribute(OPTION_ATTRIBUTE) ?? "",
       label: spokenName(item),
-      disabled: item.matches(":disabled,[aria-disabled=true]"),
+      disabled: item.matches(LOCKED),
     })),
   );
 

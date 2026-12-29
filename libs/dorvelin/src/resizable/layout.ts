@@ -42,7 +42,7 @@ const sizeAt = (sizes: Sizes, index: number): number =>
 
 /** @internal */
 export const isFolded = (panel: Panel, size: number): boolean =>
-  panel.collapsible === true && size <= foldedOf(panel);
+  panel.collapsible === true && size < foldedOf(panel) + FINEST;
 
 const shrunk = (
   panel: Panel,
@@ -52,7 +52,7 @@ const shrunk = (
   const floor = minOf(panel);
   const folded = foldedOf(panel);
   const folds = size - wanted < (floor + folded) / TWO;
-  if (panel.collapsible === true && folds && size - folded <= room) {
+  if (panel.collapsible === true && folds && size - folded < room + FINEST) {
     return folded;
   }
   return pipe(size - wanted, Num.clamp({ minimum: Math.min(size, floor), maximum: size }));
@@ -122,7 +122,7 @@ export const resized = (
     );
     return [rest - (size - next), { index, next }];
   });
-  if (wanted - left < least) {
+  if (wanted - left < least - FINEST) {
     return sizes;
   }
   const byIndex = new Map([
@@ -130,7 +130,7 @@ export const resized = (
       taken,
       Arr.map(({ index, next }): readonly [number, number] => [index, next]),
     ),
-    [growing, growingSize + wanted - left],
+    [growing, growingSize + wanted + Math.min(spare, -left)],
   ]);
   return pipe(
     sizes,

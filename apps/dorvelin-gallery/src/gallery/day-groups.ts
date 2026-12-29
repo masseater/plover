@@ -16,7 +16,12 @@ interface Days {
   readonly chosen: readonly string[];
   readonly multiple: boolean;
   readonly refused?: boolean;
-  readonly items: readonly Readonly<{ value: string; label: string; disabled?: boolean }>[];
+  readonly items: readonly Readonly<{
+    value: string;
+    label: string;
+    disabled?: boolean;
+    readOnly?: boolean;
+  }>[];
 }
 
 /** @hime5 dorvelin-gallery.day-groups.open-days */
@@ -30,6 +35,12 @@ const LOCKED = [
   { value: "mon", label: "Monday", disabled: true },
   { value: "tue", label: "Tuesday" },
   { value: "wed", label: "Wednesday", disabled: true },
+] as const;
+
+/** @hime5 dorvelin-gallery.day-groups.kept-days */
+const KEPT = [
+  { value: "mon", label: "Monday", readOnly: true },
+  { value: "tue", label: "Tuesday" },
 ] as const;
 
 const toggles = ({ chosen, multiple, items: days }: Days): ReturnType<typeof scene> =>
@@ -62,10 +73,10 @@ const boxes = ({ chosen, items: days, refused }: Days): ReturnType<typeof scene>
             view: (field) => {
               const items = pipe(
                 days,
-                Arr.map(({ value: day, label, disabled }) => {
+                Arr.map(({ value: day, label, disabled, readOnly }) => {
                   const box = Checkbox(html, {
                     key: day,
-                    props: { value: day, disabled },
+                    props: { value: day, disabled, readOnly },
                     view: (parts) => parts.root(field.member(html.button)),
                   });
                   return html.label.children(box, label);
@@ -119,6 +130,7 @@ export const DAY_GROUPS = {
   toggleGroup: toggles({ chosen: valuesIn("mon"), multiple: false, items: OPEN }),
   checkboxGroup: boxes({ chosen: [], multiple: true, items: OPEN }),
   accordion: sections({ chosen: valuesIn("mon"), multiple: false, items: OPEN }),
+  keptBoxes: boxes({ chosen: valuesIn("mon"), multiple: true, items: KEPT }),
   refusedBoxes: boxes({ chosen: valuesIn("mon"), multiple: true, refused: true, items: OPEN }),
   lockedToggles: toggles(LOCKED_DAYS),
   lockedBoxes: boxes(LOCKED_DAYS),
