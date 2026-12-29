@@ -23,7 +23,7 @@ import { ogRenderer, ogWritten } from "./og-images.ts";
 import type { OgRenderer } from "./og-images.ts";
 import { PSEUDO_QUERY, pageProblems, untranslatedIn } from "./page-checks.ts";
 import type { Checked } from "./page-checks.ts";
-import { PRERENDER_LIST, linksOf, written } from "./prerender-paths.ts";
+import { linksOf, requestedPath, written } from "./prerender-paths.ts";
 import type { PrerenderTarget } from "./prerender-paths.ts";
 import { running } from "./preview-site.ts";
 import type { Site } from "./preview-site.ts";
@@ -92,7 +92,7 @@ const isPage = (answer: Answer): boolean =>
 const jsonOf = (answer: Answer): Effect.Effect<unknown> => answer.json.pipe(Effect.orDie);
 
 const listingFrom = (site: Site, base: string): Effect.Effect<typeof Listing.Type, Failure> =>
-  fetched(site, `${base}${PRERENDER_LIST}`).pipe(
+  fetched(site, site.listing).pipe(
     Effect.flatMap(jsonOf),
     Effect.flatMap(decodeListing),
     Effect.map((listing) => ({ ...listing, paths: pipe(listing.paths, Arr.map(pagePath(base))) })),
@@ -106,7 +106,11 @@ const sampledListing = (
   listingFrom(site, base).pipe(
     Effect.flatMap((listing) =>
       samplingOf(base, listing.graph, plugins).pipe(
-        Effect.map((sampling) => ({ ...listing, paths: sampling.roots(listing.paths), sampling })),
+        Effect.map((sampling) => ({
+          ...listing,
+          paths: pipe(sampling.roots(listing.paths), Arr.map(requestedPath)),
+          sampling,
+        })),
       ),
     ),
   );

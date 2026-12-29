@@ -20,11 +20,14 @@ const wantsProblem = (request: HttpServerRequest.HttpServerRequest): boolean =>
     Option.exists((accept) => Str.includes("json")(accept) && !Str.includes("text/html")(accept)),
   );
 
+const isJson = ({ headers }: HttpServerResponse.HttpServerResponse): boolean =>
+  pipe(Headers.get(headers, "content-type"), Option.exists(Str.includes("json")));
+
 const answered = (
   request: HttpServerRequest.HttpServerRequest,
   response: HttpServerResponse.HttpServerResponse,
 ): Effect.Effect<HttpServerResponse.HttpServerResponse> => {
-  if (!Rec.has(ANSWERED, `${response.status}`) || !wantsProblem(request)) {
+  if (!Rec.has(ANSWERED, `${response.status}`) || isJson(response) || !wantsProblem(request)) {
     return Effect.succeed(response);
   }
   return problemOf(response.status, request.url, Option.none()).pipe(

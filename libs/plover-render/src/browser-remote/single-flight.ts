@@ -8,6 +8,7 @@ import {
   MutableHashMap,
   MutableRef,
   Option,
+  String as Str,
   pipe,
 } from "effect";
 import { HttpClientRequest } from "effect/http";
@@ -115,6 +116,35 @@ const wantedOf = ({ query, args }: Target): Effect.Effect<Wanted> =>
 const sameWanted = (one: Wanted, other: Wanted): boolean =>
   one.key === other.key && one.args === other.args;
 
+/** @hime5 plover.single-flight.first */
+const FIRST = 0;
+
+/** @hime5 plover.single-flight.header-limit */
+const HEADER_LIMIT = 8192;
+
+/** @hime5 plover.single-flight.last-ascii */
+const LAST_ASCII = "~";
+
+/** @hime5 plover.single-flight.hex */
+const HEX = 16;
+
+/** @hime5 plover.single-flight.hex-digits */
+const HEX_DIGITS = 4;
+
+const asciiUnit = (unit: string): string =>
+  pipe(
+    Str.codePointAt(FIRST)(unit),
+    Option.filter(() => unit > LAST_ASCII),
+    Option.map((code) => `\\u${pipe(code.toString(HEX), Str.padStart(HEX_DIGITS, "0"))}`),
+    Option.getOrElse(() => unit),
+  );
+
+const headerTextOf = (json: string): Option.Option<string> =>
+  Option.liftPredicate(
+    pipe(Str.split(json, ""), Arr.map(asciiUnit), Arr.join("")),
+    (text) => text.length <= HEADER_LIMIT,
+  );
+
 /** @internal */
 export const refreshHeader = (targets: readonly Target[]): Effect.Effect<Option.Option<string>> =>
   Effect.forEach(targets, wantedOf, { concurrency: 1 }).pipe(
@@ -122,7 +152,7 @@ export const refreshHeader = (targets: readonly Target[]): Effect.Effect<Option.
     Effect.flatMap((wanted) =>
       Arr.match(wanted, {
         onEmpty: () => Effect.succeedNone,
-        onNonEmpty: (list) => jsonText(Refresh)(list).pipe(Effect.asSome),
+        onNonEmpty: (list) => jsonText(Refresh)(list).pipe(Effect.map(headerTextOf)),
       }),
     ),
   );

@@ -23,7 +23,10 @@ const REQUEST_METRICS_DATASET = "masseater_dev_plover_request_metrics";
 /** @stability experimental */
 export type WebsiteProps<Bindings extends Workers.WorkerBindingProps = Workers.WorkerBindingProps> =
   InputProps<
-    Omit<ViteProps<Bindings>, "compatibility" | "logpush" | "observability" | "assets" | "limits">,
+    Omit<
+      ViteProps<Bindings>,
+      "compatibility" | "logpush" | "observability" | "assets" | "limits" | "tags"
+    >,
     "env"
   > &
     Readonly<{

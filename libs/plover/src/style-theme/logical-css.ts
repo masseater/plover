@@ -6,6 +6,8 @@ import type { Plugin } from "vite-plus";
 import { checkReport } from "#/build-error/index.ts";
 import type { Check } from "#/build-error/index.ts";
 
+import { wordsIn } from "./token-words.ts";
+
 /** @hime5 plover.logical-css.check */
 const LOGICAL_CHECK: Check = {
   invariantId: "plover/logical-css",
@@ -61,15 +63,7 @@ const identsOf = (declaration: Declaration): readonly string[] => {
   if (declaration.property !== "custom") {
     return [];
   }
-  return pipe(
-    declaration.value.value,
-    Arr.flatMap((token) => {
-      if (token.type === "token" && token.value.type === "ident") {
-        return [token.value.value];
-      }
-      return [];
-    }),
-  );
+  return wordsIn("ident", declaration.value.value);
 };
 
 const sideOf = (declaration: Declaration): Option.Option<string> => {

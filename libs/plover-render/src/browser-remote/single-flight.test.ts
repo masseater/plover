@@ -1,9 +1,11 @@
-import { Array as Arr, Effect, MutableRef, Option, Schema, pipe } from "effect";
+import { Add } from "@r_masseater/plover-model/doubles";
+import { Refresh, targetsOf } from "@r_masseater/plover-model/remote-service";
+import { Array as Arr, Effect, MutableRef, Option, Schema, String as Str, pipe } from "effect";
 import { array, assert, asyncProperty, record, boolean, scheduler } from "fast-check";
 import type { Scheduler } from "fast-check";
 import { expect, test } from "vite-plus/test";
 
-import { emptyShelf, flown, slotOf, taken } from "./single-flight.ts";
+import { emptyShelf, flown, refreshHeader, slotOf, taken } from "./single-flight.ts";
 import type { Shelf } from "./single-flight.ts";
 
 /** @hime5 plover.single-flight.test.list */
@@ -122,3 +124,28 @@ const crowds = array(kinds, { minLength: FEWEST, maxLength: MOST });
 
 test("a list that is open while commands cross, or opened after them, shows every command's write, however the commands ended", () =>
   assert(asyncProperty(scheduler(), crowds, boolean(), crossing)));
+
+const headerFor = (title: string): Effect.Effect<Option.Option<string>> =>
+  refreshHeader(targetsOf(Add, { title }));
+
+/** @hime5 plover.single-flight.test.not-ascii */
+const NOT_ASCII = /[^ -~]/u;
+
+test("a command about Japanese text or emoji names its lists in a header the browser can send", () =>
+  Effect.gen(function* named() {
+    const header = yield* headerFor("買い物🎉").pipe(Effect.flatMap(Effect.fromOption));
+    const wanted = yield* Schema.decodeEffect(Schema.fromJsonString(Refresh))(header);
+
+    expect(header).not.toMatch(NOT_ASCII);
+    expect(wanted).toContainEqual({ key: "Catalog", args: '{"shelf":"買い物🎉"}' });
+  }).pipe(Effect.runPromise));
+
+/** @hime5 plover.single-flight.test.too-long */
+const TOO_LONG = 10_000;
+
+test("a command whose lists do not fit in a header is sent without them", () =>
+  Effect.gen(function* long() {
+    const header = yield* headerFor(Str.repeat(TOO_LONG)("a"));
+
+    expect(Option.isNone(header)).toBe(true);
+  }).pipe(Effect.runPromise));

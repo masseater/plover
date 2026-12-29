@@ -1,8 +1,11 @@
 export {
+  PRERENDER_HEADER,
+  PRERENDER_HOST,
   apiPath,
   authPath,
   logsPath,
   metricsPath,
+  prerenderPath,
   probePath,
   reportsPath,
   rpcPath,

@@ -2,7 +2,7 @@ import { KNOWN_SUFFIX } from "@r_masseater/plover-theme/theme-fonts";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import { FontaineTransform } from "fontaine";
 import { transform } from "lightningcss";
-import type { FontFaceProperty, FontFaceRule, TokenOrValue } from "lightningcss";
+import type { FontFaceProperty, FontFaceRule } from "lightningcss";
 import type { Plugin } from "vite-plus";
 
 import { checkReport } from "#/build-error/index.ts";
@@ -11,6 +11,7 @@ import type { TextFile } from "#/build-files/index.ts";
 
 import { cssOf } from "./logical-css.ts";
 import type { Output } from "./logical-css.ts";
+import { wordsIn } from "./token-words.ts";
 
 /** @hime5 plover.font-faces.check */
 const FONT_CHECK: Check = {
@@ -43,17 +44,6 @@ const customOf = (property: FontFaceProperty): Option.Option<string> => {
   return Option.some(property.value.name);
 };
 
-const identsOf = (tokens: readonly TokenOrValue[]): readonly string[] =>
-  pipe(
-    tokens,
-    Arr.flatMap((token) => {
-      if (token.type === "token" && token.value.type === "ident") {
-        return [token.value.value];
-      }
-      return [];
-    }),
-  );
-
 const displayOf = (properties: readonly FontFaceProperty[]): Option.Option<string> =>
   pipe(
     properties,
@@ -62,7 +52,7 @@ const displayOf = (properties: readonly FontFaceProperty[]): Option.Option<strin
       if (property.type !== "custom") {
         return Option.none();
       }
-      return Arr.head(identsOf(property.value.value));
+      return Arr.head(wordsIn("ident", property.value.value));
     }),
   );
 

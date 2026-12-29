@@ -7,6 +7,7 @@ import {
   MutableHashMap,
   Layer,
   Option,
+  Record as Rec,
   Schema,
   Stream,
   pipe,
@@ -144,14 +145,17 @@ const breakerReason = (url: URL): Effect.Effect<Option.Option<Reason>> =>
     ),
   );
 
-/** @hime5 plover.safe-http.redirection */
-const REDIRECTION = 300;
-
-/** @hime5 plover.safe-http.client-error */
-const CLIENT_ERROR = 400;
+/** @hime5 plover.safe-http.redirects */
+const REDIRECTS: Readonly<Record<string, true>> = {
+  "301": true,
+  "302": true,
+  "303": true,
+  "307": true,
+  "308": true,
+};
 
 const isRedirect = ({ status }: HttpClientResponse.HttpClientResponse): boolean =>
-  status >= REDIRECTION && status < CLIENT_ERROR;
+  Rec.has(REDIRECTS, `${status}`);
 
 /** @hime5 plover.safe-http.read */
 interface Read {
@@ -219,11 +223,22 @@ const failedWith =
 /** @hime5 plover.safe-http.manual-redirects */
 const MANUAL_REDIRECTS: globalThis.RequestInit = { redirect: "manual" };
 
+const malformed = (request: HttpClientRequest.HttpClientRequest): HttpClientError.HttpClientError =>
+  new HttpClientError.HttpClientError({
+    reason: new HttpClientError.InvalidUrlError({
+      request,
+      description: "plover sends requests only to an absolute URL",
+    }),
+  });
+
 const admitted =
   (hosts: SafeHttpOptions["hosts"]) =>
   (
     request: HttpClientRequest.HttpClientRequest,
   ): Effect.Effect<HttpClientRequest.HttpClientRequest, HttpClientError.HttpClientError> => {
+    if (!URL.canParse(request.url)) {
+      return request.pipe(malformed, Effect.fail);
+    }
     const url = new URL(request.url);
     return failedWith(request)(request)(refusedReason(hosts)(url)).pipe(
       Effect.tap(() => breakerReason(url).pipe(Effect.flatMap(failedWith(request)(request)))),

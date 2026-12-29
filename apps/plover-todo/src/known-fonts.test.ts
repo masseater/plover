@@ -19,7 +19,7 @@ const TYPED = `${UNKNOWN} Todo`;
 /** @hime5 plover-todo.known-fonts.test.item */
 const ITEM = "#todos li span";
 
-const isKnown = Str.includes("-known-");
+const isUnknown = (font: string): boolean => !Str.includes("-known-")(font);
 
 const promised = <Value>(run: () => Promise<Value>): Effect.Effect<Value> => Effect.promise(run);
 
@@ -93,14 +93,14 @@ test("a page loads only the fonts made of the characters known at build time", (
         requests,
         Arr.map((fonts) => ({
           loaded: Arr.isReadonlyArrayNonEmpty(fonts),
-          known: pipe(fonts, Arr.every(isKnown)),
+          unknown: pipe(fonts, Arr.filter(isUnknown)),
           once: Arr.dedupe(fonts).length === fonts.length,
         })),
       ),
     ).toStrictEqual(
       pipe(
         PATHS,
-        Arr.map(() => ({ loaded: true, known: true, once: true })),
+        Arr.map(() => ({ loaded: true, unknown: [], once: true })),
       ),
     );
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
@@ -113,11 +113,7 @@ test("a character the build did not know loads one slice and is drawn in the sam
     yield* promised(() => page.goto(url.href, { waitUntil: "networkidle" }));
     const text = yield* added(page);
     const drawn = yield* drawnWith(page, ITEM);
-    const slices = pipe(
-      fonts(),
-      Arr.filter((font) => !isKnown(font)),
-      Arr.length,
-    );
+    const slices = pipe(fonts(), Arr.filter(isUnknown), Arr.length);
 
     expect(theme.fonts.body).toBe("noto-sans-jp");
     expect({ text, drawn, slices }).toStrictEqual({
