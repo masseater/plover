@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Predicate, Schema, pipe } from "effect";
+import { Array as Arr, Option, Predicate, Result, Schema, pipe } from "effect";
 import { UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
@@ -8,9 +8,10 @@ import {
   SliderProps as KitSliderProps,
 } from "effect/ui/kit";
 
+import { inLimits } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
 import { stateless } from "#/flag.ts";
-import { ZERO } from "#/numbers.ts";
+import { HUNDRED, ZERO } from "#/numbers.ts";
 
 /**
  * @hime5 dorvelin.slider.props
@@ -36,6 +37,11 @@ const numberFormat = ({ locale = [], format }: Props): Intl.NumberFormat => {
   const options = Option.getOrElse(Option.liftPredicate(format, isFormat), () => ({}));
   return new Intl.NumberFormat([...Arr.ensure(locale)], options);
 };
+
+const reachable = (
+  { min = ZERO, max = HUNDRED }: Props,
+  value: Props["value"],
+): Result.Result<Props["value"], string> => inLimits(value, { min, max });
 
 /** @stability experimental */
 export interface Thumb<Element, Input> {
@@ -94,12 +100,20 @@ export const Slider = describePart(Headless, {
     set: sets(
       "Set the value, or every value of a slider that has several.",
       KitSliderProps.fields.value,
-      (_props, value) => KitSliderEvents.Moved({ value }),
+      (props: Props, wanted) =>
+        pipe(
+          reachable(props, wanted),
+          Result.map((value) => KitSliderEvents.Moved({ value })),
+        ),
     ),
     commit: sets(
       "Set the value and let go of the slider, for an app that saves it then.",
       KitSliderProps.fields.value,
-      (_props, value) => KitSliderEvents.Committed({ value }),
+      (props: Props, wanted) =>
+        pipe(
+          reachable(props, wanted),
+          Result.map((value) => KitSliderEvents.Committed({ value })),
+        ),
     ),
   },
 });

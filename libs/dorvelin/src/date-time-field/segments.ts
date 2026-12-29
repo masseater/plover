@@ -263,18 +263,35 @@ export const digitText = (held: Option.Option<number>, { width }: Reach): string
 /** @internal */
 export const digitHint = ({ width }: Reach): string => Str.repeat(width)("-");
 
-const placed = (date: DateTime.DateTime, timeZone: string | undefined): DateTime.DateTime =>
+/** @hime5 dorvelin.date-time-field.greenwich */
+const GREENWICH = DateTime.zoneMakeOffset(ZERO);
+
+/** @internal */
+export const zoneOf = ({
+  value,
+  timeZone,
+}: Readonly<{
+  value: DateTime.DateTime | null;
+  timeZone?: string | undefined;
+}>): DateTime.TimeZone =>
   pipe(
     Option.fromUndefinedOr(timeZone),
-    Option.flatMap((zone) => DateTime.setZoneNamed(date, zone)),
-    Option.getOrElse(() => date),
+    Option.flatMap(DateTime.zoneMakeNamed),
+    Option.orElse(() =>
+      pipe(
+        Option.fromNullOr(value),
+        Option.filter(DateTime.isZoned),
+        Option.map(({ zone }) => zone),
+      ),
+    ),
+    Option.getOrElse(() => GREENWICH),
   );
 
 /** @internal */
-export const draftOf = (date: DateTime.DateTime | null, options: ClockOptions): Drafted =>
+export const draftOf = (date: DateTime.DateTime | null, zone: DateTime.TimeZone): Drafted =>
   pipe(
     Option.fromNullOr(date),
-    Option.map((given) => DateTime.toParts(placed(given, options.timeZone))),
+    Option.map((given) => given.pipe(DateTime.setZone(zone), DateTime.toParts)),
     Option.map((parts) => pipe(parts, Struct.pick(UNITS))),
     Option.getOrElse((): Drafted => ({})),
   );
@@ -300,10 +317,7 @@ const Parts = Schema.Struct({
 });
 
 /** @internal */
-export const dateOf = (
-  draft: Drafted,
-  { timeZone = "UTC" }: ClockOptions,
-): Option.Option<DateTime.Utc> =>
+export const dateOf = (draft: Drafted, timeZone: DateTime.TimeZone): Option.Option<DateTime.Utc> =>
   pipe(
     { ...MIDNIGHT, ...draft },
     Schema.decodeUnknownOption(Parts),

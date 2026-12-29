@@ -63,6 +63,7 @@ export const PRESSES: Readonly<Record<string, Press>> = {
     keys: ["ArrowRight", "Shift+ArrowDown", "Control+c"],
     shows: "output:text('1-0')",
   },
+  end: { focus: "[role=group]", keys: ["End"], shows: "output:text-is('near true')" },
   gridFocus: {
     focus: "button",
     keys: ["ArrowDown", "ArrowRight"],

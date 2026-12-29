@@ -100,10 +100,14 @@ export const HeadlessTree = Html.component({
           ),
       ),
       toggle: part.part("span", (element, value: string) =>
-        element.attr("aria-hidden", "true").on("click", TreeMessage.PressedToggle({ value })),
+        element
+          .attr("aria-hidden", "true")
+          .on("click", () => only(!disabled, TreeMessage.PressedToggle({ value }))),
       ),
       check: part.part("span", (element, value: string) =>
-        element.attr("aria-hidden", "true").on("click", TreeMessage.PressedCheck({ value })),
+        element
+          .attr("aria-hidden", "true")
+          .on("click", () => only(isOpen(props, rows, value), TreeMessage.PressedCheck({ value }))),
       ),
     };
   },

@@ -9,4 +9,5 @@ export {
   isLocked,
   locksOf,
 } from "./fields.ts";
+export { inLimits } from "./limits.ts";
 export { NO_TRIGGER, openDoor, openFace, opens, popupDoor } from "./popups.ts";

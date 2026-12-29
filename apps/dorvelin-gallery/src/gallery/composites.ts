@@ -12,7 +12,7 @@ import {
 } from "@r_masseater/dorvelin";
 import { Array as Arr, Option, pipe } from "effect";
 
-import { ZERO } from "#/numbers.ts";
+import { ONE, ZERO } from "#/numbers.ts";
 import { scene } from "#/scene.ts";
 
 /** @hime5 dorvelin-gallery.commands */
@@ -132,11 +132,14 @@ const QUARTER = 90;
 
 /** @hime5 dorvelin-gallery.image-cropper */
 const imageCropper = scene({
-  init: { value: uncropped() },
-  view: (html, { value }, set) =>
+  init: { value: uncropped(), told: "" },
+  view: (html, { value, told }, set) =>
     ImageCropper(html, {
-      props: { source: PICTURE, alt: "A red half", value, label: "Portrait" },
-      onEmit: { Changed: (changed) => set({ value: changed.value }) },
+      props: { source: PICTURE, alt: "A red half", value, ratio: ONE, label: "Portrait" },
+      onEmit: {
+        Changed: (changed) =>
+          set({ value: changed.value, told: `settled ${String(changed.settled)}` }),
+      },
       view: (parts) => {
         const frame = html.div.style({ position: "relative", width: "300px", height: "150px" });
         const corner = parts.handle(html.button.children("+"), "bottom-right");
@@ -145,7 +148,7 @@ const imageCropper = scene({
         const turnBy = parts.turnBy(html.button.children("R"), QUARTER);
         const flip = parts.flip(html.button.children("F"), "x");
         const dials = [parts.zoom(html.input), parts.turn(html.input), turnBy, flip];
-        return parts.root(html.div.children(view, ...dials));
+        return parts.root(html.div.children(view, ...dials, html.output.children(told)));
       },
     }),
 });

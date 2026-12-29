@@ -1,6 +1,9 @@
 import type { DateTime } from "effect";
-import { Option, Predicate, Result, Schema, pipe } from "effect";
-import type { DatePickerProps as KitDatePickerProps } from "effect/ui/kit";
+import { Boolean as Bool, Option, Predicate, Result, Schema, pipe } from "effect";
+import type {
+  DatePickerProps as KitDatePickerProps,
+  NumberFieldProps as KitNumberFieldProps,
+} from "effect/ui/kit";
 import {
   DateField as KitDateField,
   DateFieldEvents as KitDateFieldEvents,
@@ -14,8 +17,25 @@ import {
   TimeFieldProps as KitTimeFieldProps,
 } from "effect/ui/kit";
 
-import { DayText, dayOrNull, dayText, locksOf, opens, openDoor } from "#/describe-choices/index.ts";
+import {
+  DayText,
+  dayOrNull,
+  dayText,
+  inLimits,
+  locksOf,
+  opens,
+  openDoor,
+} from "#/describe-choices/index.ts";
 import { describePart, performs, sets } from "#/describe-part/index.ts";
+
+const reachable = (
+  { min, max, allowOutOfRange = false }: KitNumberFieldProps,
+  value: number | null,
+): Result.Result<number | null, string> =>
+  Bool.match(allowOutOfRange, {
+    onFalse: () => inLimits(value, { min, max }),
+    onTrue: () => Result.succeed(value),
+  });
 
 /** @stability experimental */
 export const NumberField = describePart(KitNumberField, {
@@ -36,12 +56,20 @@ export const NumberField = describePart(KitNumberField, {
     set: sets(
       "Set the number, or null to empty it.",
       Schema.NullOr(Schema.Finite),
-      (_props, value) => KitNumberFieldEvents.Updated({ value, reason: "input-change" }),
+      (props, wanted) =>
+        pipe(
+          reachable(props, wanted),
+          Result.map((value) => KitNumberFieldEvents.Updated({ value, reason: "input-change" })),
+        ),
     ),
     commit: sets(
       "Set the number and leave the field.",
       Schema.NullOr(Schema.Finite),
-      (_props, value) => KitNumberFieldEvents.Committed({ value, reason: "input-blur" }),
+      (props, wanted) =>
+        pipe(
+          reachable(props, wanted),
+          Result.map((value) => KitNumberFieldEvents.Committed({ value, reason: "input-blur" })),
+        ),
     ),
   },
 });

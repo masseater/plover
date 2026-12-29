@@ -2,7 +2,7 @@ import { layer } from "@effect/vitest";
 import { Array as Arr, DateTime, Effect, Layer, Option, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { dateOf, draftOf, reachOf, segmentsOf, stepped, typedDigits } from "./segments.ts";
+import { dateOf, draftOf, reachOf, segmentsOf, stepped, typedDigits, zoneOf } from "./segments.ts";
 import type { ClockOptions } from "./segments.ts";
 
 /** @hime5 dorvelin.date-time-field.test.now */
@@ -59,25 +59,39 @@ layer(Layer.empty)("date time segments", (it) => {
     }),
   );
 
-  it.effect("reads and writes the time of another zone", () =>
-    Effect.sync(() => {
-      const options = { timeZone: "Asia/Tokyo" };
-      const draft = draftOf(NOW, options);
-
-      expect(draft).toMatchObject({ day: 27, hour: 7, minute: 30 });
-      expect(pipe(dateOf(draft, options), Option.map(DateTime.formatIso))).toStrictEqual(
-        Option.some("2026-11-26T22:30:00.000Z"),
-      );
-      expect(dateOf({ year: 2026, month: 2, day: 31 }, options)).toStrictEqual(Option.none());
-      expect(dateOf({ year: 2026, month: 0, day: 5 }, options)).toStrictEqual(Option.none());
-    }),
-  );
-
   it.effect("turns past the last digit", () =>
     Effect.sync(() => {
       const last = { hour: 23, by: 1, first: 0 };
 
       expect(stepped(reachOf("hour", false), Option.some(last.hour), last.by)).toBe(last.first);
+    }),
+  );
+});
+
+layer(Layer.empty)("date time zones", (it) => {
+  it.effect("reads and writes the time of another zone", () =>
+    Effect.sync(() => {
+      const zone = zoneOf({ value: NOW, timeZone: "Asia/Tokyo" });
+      const draft = draftOf(NOW, zone);
+
+      expect(draft).toMatchObject({ day: 27, hour: 7, minute: 30 });
+      expect(pipe(dateOf(draft, zone), Option.map(DateTime.formatIso))).toStrictEqual(
+        Option.some("2026-11-26T22:30:00.000Z"),
+      );
+      expect(dateOf({ year: 2026, month: 2, day: 31 }, zone)).toStrictEqual(Option.none());
+      expect(dateOf({ year: 2026, month: 0, day: 5 }, zone)).toStrictEqual(Option.none());
+    }),
+  );
+
+  it.effect("stays in the zone of the value when the app names none", () =>
+    Effect.sync(() => {
+      const value = DateTime.makeZonedUnsafe(NOW, { timeZone: "Asia/Tokyo" });
+      const zone = zoneOf({ value });
+      const draft = { ...draftOf(value, zone), minute: 31 };
+
+      expect(pipe(dateOf(draft, zone), Option.map(DateTime.formatIso))).toStrictEqual(
+        Option.some("2026-11-26T22:31:00.000Z"),
+      );
     }),
   );
 });

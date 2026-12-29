@@ -17,6 +17,7 @@ export const FieldMessage = UiSchema.TaggedEnum({
   Emptied: { unit: Unit },
   TurnedPeriod: { afternoon: Schema.Boolean },
   Left: {},
+  Renewed: {},
 });
 
 type Message = typeof FieldMessage.Type;

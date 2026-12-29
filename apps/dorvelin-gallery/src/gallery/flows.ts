@@ -8,7 +8,9 @@ import {
   Timeline,
   fileDropEvents,
 } from "@r_masseater/dorvelin";
+import { TrackEnd } from "@r_masseater/dorvelin/behaviors";
 import { Array as Arr, pipe } from "effect";
+import { Mount } from "effect/ui";
 
 import { ONE } from "#/numbers.ts";
 import { scene } from "#/scene.ts";
@@ -167,6 +169,28 @@ const loadMore = scene({
   },
 });
 
+/** @hime5 dorvelin-gallery.end */
+const end = scene({
+  init: { near: false },
+  view: (html, { near }, set) => {
+    const lines = pipe(
+      LINES,
+      Arr.map((line) => html.div.style({ height: "80px" }).children(line)),
+    );
+    const last = html.div.style({ height: "1px" }).onMount(
+      pipe(
+        TrackEnd({ count: LINES.length }),
+        Mount.map((reached) => set({ near: reached })),
+      ),
+    );
+    const log = html.div
+      .attrs({ role: "group", tabindex: "0", "aria-label": "Log" })
+      .style({ height: "100px", overflow: "auto" })
+      .children(...lines, last);
+    return html.div.children(log, html.output.children(`near ${String(near)}`));
+  },
+});
+
 /** @hime5 dorvelin-gallery.file-drop */
 const fileDrop = scene({
   init: { files: Arr.empty<File>(), reason: "" },
@@ -204,5 +228,6 @@ export const FLOWS = {
   button,
   scrollArea,
   loadMore,
+  end,
   fileDrop,
 } as const;

@@ -42,6 +42,7 @@ export {
 } from "./tree-drag.ts";
 export {
   Camera,
+  Moved,
   TrackViewport,
   attachViewport,
   inViewport,

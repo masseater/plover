@@ -77,7 +77,7 @@ const Headless = Html.component({
   update: {
     Opened: (step) => step.evolve({ draft: step.props.value, returning: false }),
     Pressed: (step) => step.emit(InlineEditEvents.RequestedEdit()),
-    Typed: (step, { value }) => step.evolve({ draft: value }),
+    Typed: (step, { value }) => step.evolve({ draft: value, returning: false }),
     Kept: (step) =>
       step
         .evolve({ returning: true })

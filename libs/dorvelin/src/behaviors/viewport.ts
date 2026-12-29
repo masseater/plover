@@ -1,9 +1,9 @@
-import { Array as Arr, Number as Num, Option, Schema, pipe } from "effect";
+import { Array as Arr, Function, MutableRef, Number as Num, Option, Schema, pipe } from "effect";
 
 import { behavior } from "#/behavior.ts";
 import type { Attached } from "#/behavior.ts";
 import { held } from "#/motion/index.ts";
-import { ONE, TWO } from "#/numbers.ts";
+import { ONE, TWO, ZERO } from "#/numbers.ts";
 import { ownGestures } from "#/own-gestures.ts";
 
 import { placeAt } from "./area.ts";
@@ -38,6 +38,9 @@ const MOST = 8;
 /** @hime5 dorvelin.behaviors.wheel-rate */
 const WHEEL_RATE = 0.002;
 
+/** @hime5 dorvelin.behaviors.wheel-rest */
+const WHEEL_REST = 150;
+
 /** @hime5 dorvelin.behaviors.key-zoom */
 const KEY_ZOOM = 1.25;
 
@@ -67,19 +70,47 @@ export const inViewport = (camera: AnyCamera, point: AnyPoint): AnyPoint => ({
 });
 
 /**
- * @hime5 dorvelin.behaviors.attached-viewport
+ * @hime5 dorvelin.behaviors.viewport-moved
  * @internal
  */
+export const Moved = Schema.Struct({ ...Camera.fields, settled: Schema.Boolean });
+
+/** @internal */
 export type AttachedViewport = Attached<
   AnyCamera & { readonly minZoom?: number | undefined; readonly maxZoom?: number | undefined },
-  AnyCamera
+  typeof Moved.Type
 >;
 
+/** @hime5 dorvelin.behaviors.viewport-gesture */
+interface Gesture extends Pick<AttachedViewport, "node" | "signal" | "latest"> {
+  readonly move: (camera: AnyCamera) => void;
+  readonly rest: () => void;
+}
+
+const gestureOf = ({ node, signal, latest, tell }: AttachedViewport): Gesture => {
+  const moved = MutableRef.make(Option.none<AnyCamera>());
+  return {
+    node,
+    signal,
+    latest,
+    move: (camera): void => {
+      MutableRef.set(moved, Option.some(camera));
+      tell({ ...camera, settled: false });
+    },
+    rest: (): void => {
+      for (const camera of pipe(MutableRef.get(moved), Option.toArray)) {
+        MutableRef.set(moved, Option.none());
+        tell({ ...camera, settled: true });
+      }
+    },
+  };
+};
+
 const zooming =
-  ({ latest, tell }: Pick<AttachedViewport, "latest" | "tell">) =>
+  ({ latest, move }: Pick<Gesture, "latest" | "move">) =>
   (rate: number, point: AnyPoint): void => {
     const { minZoom = LEAST, maxZoom = MOST, ...camera } = latest();
-    tell(zoomedAt(camera, point, held(camera.zoom * rate, minZoom, maxZoom)));
+    move(zoomedAt(camera, point, held(camera.zoom * rate, minZoom, maxZoom)));
   };
 
 const middle = (points: readonly AnyPoint[]): AnyPoint => {
@@ -118,10 +149,12 @@ const pinched = (
   return zoomedAt(panned, to, zoom);
 };
 
-const trackFingers = ({ node, signal, latest, tell }: AttachedViewport): void => {
+const trackFingers = ({ node, signal, latest, move, rest }: Gesture): void => {
   const fingers = new Map<number, AnyPoint>();
   const lift = (event: PointerEvent): void => {
-    fingers.delete(event.pointerId);
+    if (fingers.delete(event.pointerId) && fingers.size === ZERO) {
+      rest();
+    }
   };
   node.addEventListener(
     "pointerdown",
@@ -143,7 +176,7 @@ const trackFingers = ({ node, signal, latest, tell }: AttachedViewport): void =>
       const before = Arr.fromIterable(fingers.values());
       fingers.set(event.pointerId, placeAt(node, { x: event.clientX, y: event.clientY }));
       const now = Arr.fromIterable(fingers.values());
-      tell(pinched(latest(), before, now));
+      move(pinched(latest(), before, now));
     },
     { signal },
   );
@@ -158,16 +191,17 @@ const ZOOM_KEYS: Readonly<Record<string, number>> = {
   "-": KEY_ZOOM_OUT,
 };
 
-const trackKeys = (attached: AttachedViewport): void => {
-  const { node, signal, latest, tell } = attached;
-  const zoom = zooming(attached);
+const trackKeys = (gesture: Gesture): void => {
+  const { node, signal, latest, move, rest } = gesture;
+  const zoom = zooming(gesture);
   const middleOf = (): AnyPoint => ({ x: node.clientWidth / TWO, y: node.clientHeight / TWO });
   onArrows(node, { signal, step: () => KEY_PAN }, ({ dx, dy }, event) => {
     if (event.target !== node) {
       return false;
     }
     const { x, y, zoom: kept } = latest();
-    tell({ x: x - dx, y: y - dy, zoom: kept });
+    move({ x: x - dx, y: y - dy, zoom: kept });
+    rest();
     return true;
   });
   node.addEventListener(
@@ -177,7 +211,7 @@ const trackKeys = (attached: AttachedViewport): void => {
         return;
       }
       if (event.key === "0") {
-        tell(zoomedAt(latest(), middleOf(), ONE));
+        move(zoomedAt(latest(), middleOf(), ONE));
       }
       pipe(
         Option.fromUndefinedOr(ZOOM_KEYS[event.key]),
@@ -186,6 +220,7 @@ const trackKeys = (attached: AttachedViewport): void => {
           return rate;
         }),
       );
+      rest();
     },
     { signal },
   );
@@ -193,22 +228,26 @@ const trackKeys = (attached: AttachedViewport): void => {
 
 /** @internal */
 export const attachViewport = (attached: AttachedViewport): void => {
-  const { node, signal, latest, tell } = attached;
-  const zoom = zooming(attached);
+  const { node, signal, latest, after } = attached;
+  const gesture = gestureOf(attached);
+  const zoom = zooming(gesture);
+  const resting = MutableRef.make(Function.constVoid);
   ownGestures(node);
-  trackFingers(attached);
-  trackKeys(attached);
+  trackFingers(gesture);
+  trackKeys(gesture);
   node.addEventListener(
     "wheel",
     (event) => {
       event.preventDefault();
+      MutableRef.get(resting)();
+      MutableRef.set(resting, after(WHEEL_REST, gesture.rest));
       if (event.ctrlKey || event.metaKey) {
         const point = placeAt(node, { x: event.clientX, y: event.clientY });
         zoom(Math.exp(-event.deltaY * WHEEL_RATE), point);
         return;
       }
       const { x, y, zoom: kept } = latest();
-      tell({ x: x - event.deltaX, y: y - event.deltaY, zoom: kept });
+      gesture.move({ x: x - event.deltaX, y: y - event.deltaY, zoom: kept });
     },
     { signal, passive: false },
   );
@@ -218,5 +257,15 @@ export const attachViewport = (attached: AttachedViewport): void => {
 export const TrackViewport = behavior<AnyCamera>()(
   "DorvelinTrackViewport",
   ViewportArgs,
-  attachViewport,
+  (attached) => {
+    const { tell } = attached;
+    attachViewport({
+      ...attached,
+      tell: ({ settled, ...camera }) => {
+        if (!settled) {
+          tell(camera);
+        }
+      },
+    });
+  },
 );
