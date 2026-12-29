@@ -13,17 +13,25 @@ const redactToken = (token: string): string =>
 const redactSegment = (segment: string): string =>
   pipe(Str.split(segment, "&"), Arr.map(redactToken), Arr.join("&"));
 
-const stripQuery = (text: string): string => {
-  if (URL.canParse(text)) {
-    const parsed = new URL(text);
-    parsed.search = "";
-    return parsed.toString();
+const isAddress = (text: string): boolean => Str.startsWith("/")(text) || Str.includes("://")(text);
+
+const isQuery = (path: string, query: string): boolean =>
+  Str.isNonEmpty(query) &&
+  !Str.startsWith(".")(query) &&
+  (isAddress(path) || Str.includes("=")(query));
+
+const withoutQuery = (word: string): string => {
+  const [path, ...rest] = Str.split(word, "?");
+  if (isQuery(path, Arr.join(rest, "?"))) {
+    return path;
   }
-  return Arr.headNonEmpty(Str.split(text, "?"));
+  return word;
 };
 
+const redactWord = (word: string): string => pipe(word, withoutQuery, redactSegment);
+
 export const redactString = (text: string): string =>
-  pipe(stripQuery(text), Str.split(" "), Arr.map(redactSegment), Arr.join(" "));
+  pipe(Str.split(text, " "), Arr.map(redactWord), Arr.join(" "));
 
 export const redactLines = (text: string): string =>
   pipe(Str.split(text, "\n"), Arr.map(redactString), Arr.join("\n"));

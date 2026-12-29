@@ -1,4 +1,3 @@
-import type { detect } from "@r_masseater/injection-bisect";
 import { formatList, verbatim } from "@r_masseater/plover";
 import { Cluster, FileButton, Text } from "@r_masseater/plover/ui";
 import { Array as Arr, Option, pipe } from "effect";
@@ -6,9 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import { messages } from "#/config/index.ts";
 import { Opening } from "#/inspection/index.ts";
-import type { OpeningState } from "#/inspection/index.ts";
-
-type Unreadable = NonNullable<Parameters<typeof detect>[1]["unreadable"]>[number];
+import type { OpeningState, Unreadable } from "#/inspection/index.ts";
 
 type LocalizedText = ReturnType<typeof verbatim>;
 

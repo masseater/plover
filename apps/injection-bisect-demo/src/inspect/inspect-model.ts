@@ -8,6 +8,12 @@ import { Opened } from "#/open-file/index.ts";
 /** @hime5 injection-bisect-demo.inspect-model.non-blank */
 const NON_BLANK = /\S/u;
 
+/**
+ * @hime5 injection-bisect-demo.inspect-model.any-format
+ * @stability experimental
+ */
+export const ANY_FORMAT = "auto";
+
 const [FIRST_EXAMPLE] = EXAMPLES;
 
 /** @hime5 injection-bisect-demo.inspect-model.run-schema */
@@ -64,7 +70,7 @@ export type InspectMsg = typeof InspectMessage.Type;
 export const INITIAL: InspectState = {
   text: FIRST_EXAMPLE.text,
   model: defaultModel(),
-  format: "auto",
+  format: ANY_FORMAT,
   opening: Opening.Idle(),
   run: Option.none(),
   focus: Option.none(),
@@ -73,6 +79,10 @@ export const INITIAL: InspectState = {
 /** @stability experimental */
 export const isRunning = (run: Option.Option<RunState>): boolean =>
   Option.exists(run, ({ events }) => traceOf(events).phase.status === "running");
+
+/** @stability experimental */
+export const isReading = ({ opening }: InspectState, name: string): boolean =>
+  Opening.guards.Reading(opening) && opening.name === name;
 
 /** @stability experimental */
 export const isReady = ({ run, text, model }: InspectState): boolean =>

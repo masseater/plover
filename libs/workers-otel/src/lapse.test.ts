@@ -1,6 +1,6 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Option, Schema, pipe } from "effect";
+import { Option, Schema, Struct, pipe } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
 import { configOf, withOtelEnv } from "./lapse-config.ts";
@@ -36,18 +36,49 @@ const OtelConfig = Schema.Struct({
   test: Schema.Struct({ experimental: OtelExperimental }),
 });
 
-/** @hime5 workers-otel.test.lapse.cached-task */
-const CachedTask = Schema.Struct({
-  cache: Schema.Struct({ untrackedEnv: Schema.Array(Schema.String) }),
-});
-
 const decodeOtelConfig = Schema.decodeUnknownOption(OtelConfig);
-const decodeCachedTask = Schema.decodeUnknownOption(CachedTask);
+
+/** @hime5 workers-otel.test.lapse.command */
+const COMMAND = "vp test run";
+
+/** @hime5 workers-otel.test.lapse.commands */
+const COMMANDS: readonly string[] = ["vp pack", COMMAND];
+
+/** @hime5 workers-otel.test.lapse.uncached */
+const UNCACHED = { command: COMMAND, cache: false };
+
+/** @hime5 workers-otel.test.lapse.task-cases */
+const TASK_CASES = {
+  text: {
+    given: { test: COMMAND },
+    expected: { test: { command: COMMAND, cache: { untrackedEnv: ["OTEL_*"] } } },
+  },
+  list: {
+    given: { test: COMMANDS },
+    expected: { test: { command: COMMANDS, cache: { untrackedEnv: ["OTEL_*"] } } },
+  },
+  bare: {
+    given: { test: { command: COMMAND } },
+    expected: { test: { command: COMMAND, cache: { untrackedEnv: ["OTEL_*"] } } },
+  },
+  cached: {
+    given: { test: { command: COMMAND, cache: { input: ["src/**"], untrackedEnv: ["CI"] } } },
+    expected: {
+      test: { command: COMMAND, cache: { input: ["src/**"], untrackedEnv: ["CI", "OTEL_*"] } },
+    },
+  },
+  uncached: { given: { test: UNCACHED }, expected: { test: UNCACHED } },
+  missing: { given: {}, expected: {} },
+};
+
+/** @hime5 workers-otel.lapse-test.task-kinds */
+const TASK_KINDS = Struct.keys(TASK_CASES);
 
 /** @hime5 workers-otel.test.lapse.case-arb */
 const caseArb = record({
   hasEndpoint: boolean(),
   endpoint: constantFrom("http://127.0.0.1:4318", "http://localhost:4318"),
+  task: constantFrom(...TASK_KINDS),
 });
 
 const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
@@ -74,7 +105,7 @@ oracleProperty({
   owns: ["src/lapse-config.ts#configOf", "src/lapse-config.ts#withOtelEnv"],
   law: {
     statement:
-      "configOf enables Vitest openTelemetry iff an endpoint is present, and withOtelEnv appends OTEL_* to test task untrackedEnv while preserving other tasks.",
+      "configOf enables Vitest openTelemetry iff an endpoint is present, and withOtelEnv adds OTEL_* to the untrackedEnv of a cached test task in any form Vite Task accepts, leaves an uncached or missing test task as it is, and preserves the rest of the config.",
     authority: AUTHORITY,
     limits: "Pure configuration transformation for Vitest and Vite Task.",
   },
@@ -83,38 +114,25 @@ oracleProperty({
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
   },
-  model: ({ hasEndpoint }) => ({
+  model: ({ hasEndpoint, task }) => ({
     otelEnabled: hasEndpoint,
-    untrackedEnv: ["OTEL_*"],
-    buildTask: "vp build",
+    config: {
+      name: "root",
+      run: { remoteCache: "x", tasks: { build: "vp build", ...TASK_CASES[task].expected } },
+    },
   }),
-  driver: ({ hasEndpoint, endpoint }, observe) => {
+  driver: ({ hasEndpoint, endpoint, task }, observe) => {
     const cfg = configOf(endpointOption(hasEndpoint, endpoint));
     const enabled = pipe(
       decodeOtelConfig(cfg),
       Option.map((parsed) => parsed.test.experimental.openTelemetry.enabled),
       Option.getOrElse(() => false),
     );
-    const updated = withOtelEnv({
+    const config = withOtelEnv({
       name: "root",
-      run: {
-        remoteCache: "x",
-        tasks: {
-          test: { command: "vp test run", cache: { input: ["src/**"] } },
-          build: "vp build",
-        },
-      },
+      run: { remoteCache: "x", tasks: { build: "vp build", ...TASK_CASES[task].given } },
     });
-    const untrackedEnv = pipe(
-      decodeCachedTask(updated.run.tasks.test),
-      Option.map((task) => task.cache.untrackedEnv),
-      Option.getOrElse((): readonly string[] => []),
-    );
-    observe("summary", {
-      otelEnabled: enabled,
-      untrackedEnv,
-      buildTask: updated.run.tasks.build,
-    });
+    observe("summary", { otelEnabled: enabled, config });
   },
   check: (_plan, observations, expected) =>
     checkField({

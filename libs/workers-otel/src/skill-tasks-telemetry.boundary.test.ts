@@ -193,7 +193,7 @@ describe("skill task: trace-vitest-runs", () => {
         start: { sendsSpans: false, testTaskRuns: true, testTaskSeesOtelEnv: false },
         correct: { sendsSpans: true, testTaskRuns: true, testTaskSeesOtelEnv: true },
         pluginOnly: { sendsSpans: true, testTaskRuns: true, testTaskSeesOtelEnv: false },
-        withoutTask: { sendsSpans: true, testTaskRuns: false, testTaskSeesOtelEnv: true },
+        withoutTask: { sendsSpans: true, testTaskRuns: false, testTaskSeesOtelEnv: false },
       });
     }).pipe(Effect.runPromise));
 });

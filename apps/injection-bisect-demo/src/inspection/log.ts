@@ -4,13 +4,8 @@ import { Array as Arr, String as Str, pipe } from "effect";
 
 import { messages } from "#/config/index.ts";
 
-import type { InspectEvent } from "./event.ts";
+import type { InspectEvent, Region } from "./event.ts";
 import { count, dollars, millis, percent } from "./format.ts";
-
-type Region = Extract<
-  Parameters<typeof outcomeOf>[0],
-  { readonly status: "injected" }
->["regions"][number];
 
 type Detection = Parameters<typeof outcomeOf>[0];
 

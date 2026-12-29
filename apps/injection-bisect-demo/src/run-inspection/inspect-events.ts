@@ -7,11 +7,9 @@ import type {
 import { Cause, Clock, Effect, Queue, Stream } from "effect";
 import type { Context } from "effect";
 
-import type { InspectEvent } from "#/inspection/index.ts";
+import type { InspectEvent, Unreadable } from "#/inspection/index.ts";
 
 type ProbeEvent = Parameters<Context.Service.Shape<typeof ProbeListener>>[0];
-
-type Unreadable = NonNullable<Parameters<typeof detect>[1]["unreadable"]>[number];
 
 /** @hime5 injection-bisect-demo.inspect-events.finished */
 type Finished =
@@ -21,7 +19,10 @@ type Finished =
     }
   | { readonly type: "failed"; readonly reason: string };
 
-/** @hime5 injection-bisect-demo.inspect-events.request */
+/**
+ * @hime5 injection-bisect-demo.inspect-events.request
+ * @stability experimental
+ */
 export interface Request {
   readonly text: string;
   readonly apiKey: string;

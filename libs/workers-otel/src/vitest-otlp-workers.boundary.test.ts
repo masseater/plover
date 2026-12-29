@@ -2,6 +2,8 @@ import { Array, Effect } from "effect";
 import { Miniflare } from "miniflare";
 import { expect, test } from "vite-plus/test";
 
+import { COMPATIBILITY_DATE } from "#/config/index.ts";
+
 import { tailRuntimeEnv, tailWorker } from "./vitest-otlp-workers.ts";
 import { waitForLogs, waitForSpans } from "./vitest-otlp.ts";
 
@@ -25,7 +27,7 @@ const withMiniflare = Effect.acquireRelease(
             {
               config: {
                 name: "app",
-                compatibilityDate: "2026-07-01",
+                compatibilityDate: COMPATIBILITY_DATE,
                 manifest: {
                   mainModule: "app.mjs",
                   modules: { "app.mjs": { type: "esm", contents: APP } },

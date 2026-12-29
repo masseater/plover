@@ -1,4 +1,3 @@
-import type { detect } from "@r_masseater/injection-bisect";
 import { verbatim } from "@r_masseater/plover";
 import { Array as Arr, Match, pipe } from "effect";
 import type { Html } from "effect/ui/html";
@@ -6,10 +5,8 @@ import { CircleX, FileX, Target } from "lucide";
 
 import { messages } from "#/config/index.ts";
 import { gradeOf } from "#/inspection/index.ts";
-import type { Grade, Phase } from "#/inspection/index.ts";
+import type { Grade, Phase, Unreadable } from "#/inspection/index.ts";
 import { Note } from "#/ui/index.ts";
-
-type Unreadable = NonNullable<Parameters<typeof detect>[1]["unreadable"]>[number];
 
 type LocalizedText = ReturnType<typeof verbatim>;
 

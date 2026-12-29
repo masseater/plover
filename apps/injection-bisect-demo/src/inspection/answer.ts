@@ -1,14 +1,10 @@
 import type { outcomeOf } from "@r_masseater/injection-bisect";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
+import type { Region } from "./event.ts";
 import { EXAMPLES } from "./examples.ts";
 import type { Example } from "./examples.ts";
 import type { Phase } from "./trace.ts";
-
-type Region = Extract<
-  Parameters<typeof outcomeOf>[0],
-  { readonly status: "injected" }
->["regions"][number];
 
 type Detection = Parameters<typeof outcomeOf>[0];
 
