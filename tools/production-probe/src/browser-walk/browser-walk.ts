@@ -1,6 +1,6 @@
 import { liveMarker } from "@r_masseater/plover/harness";
 import { probeMeta, suppressedBody } from "@r_masseater/plover/sourcemaps";
-import { Array as Arr, Effect, Match, Option, String as Str } from "effect";
+import { Array as Arr, Effect, Match, Option, Predicate, String as Str } from "effect";
 import type { Scope } from "effect";
 import { chromium, firefox, webkit } from "playwright-core";
 import type {
@@ -60,16 +60,21 @@ export const answered =
   (page) =>
     Effect.callback((resume) => {
       const seen = { count: 0 };
-      const onFinished = (request: Request): void => {
-        if (Str.endsWith(suffix)(new URL(request.url()).pathname)) {
+      const onSettled = (request: Request): void => {
+        const isAsked = Str.endsWith(suffix)(new URL(request.url()).pathname);
+        if (isAsked && Predicate.isNotNull(request.existingResponse())) {
           seen.count += 1;
           if (seen.count === count) {
             resume(Effect.void);
           }
         }
       };
-      page.on("requestfinished", onFinished);
-      return Effect.sync(() => page.off("requestfinished", onFinished));
+      page.on("requestfinished", onSettled);
+      page.on("requestfailed", onSettled);
+      return Effect.sync(() => {
+        page.off("requestfinished", onSettled);
+        page.off("requestfailed", onSettled);
+      });
     });
 
 export const respondedWith =
