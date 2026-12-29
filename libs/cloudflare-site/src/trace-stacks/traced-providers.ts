@@ -33,17 +33,6 @@ export type TracedStackProps = Pick<
   "providers" | "state"
 >;
 
-/** @hime5 cloudflare-site.traced-providers.traced-stack-props */
-const TRACED_STACK_PROPS: TracedStackProps = {
-  providers: cloudflareProviders.pipe(withWorkersTracing({ demotedRate }), (traced) =>
-    ploverProviders.pipe(Layer.provideMerge(traced)),
-  ),
-  state: stackState,
-};
-
-/** @stability experimental */
-export const tracedStackProps = (): typeof TRACED_STACK_PROPS => TRACED_STACK_PROPS;
-
 /** @stability experimental */
 export const sampledStackProps = (sampling: Sampling): TracedStackProps => ({
   providers: cloudflareProviders.pipe(withWorkersTracing({ ...sampling, demotedRate }), (traced) =>
@@ -51,3 +40,9 @@ export const sampledStackProps = (sampling: Sampling): TracedStackProps => ({
   ),
   state: stackState,
 });
+
+/** @hime5 cloudflare-site.traced-providers.traced-stack-props */
+const TRACED_STACK_PROPS = sampledStackProps({});
+
+/** @stability experimental */
+export const tracedStackProps = (): typeof TRACED_STACK_PROPS => TRACED_STACK_PROPS;
