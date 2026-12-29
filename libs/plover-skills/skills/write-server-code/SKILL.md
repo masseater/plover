@@ -130,7 +130,11 @@ import { env } from "cloudflare:workers";
 
 export const ListTodosLive = ListTodos.toLayer(
   Effect.gen(function* build() {
-    return () => Effect.promise(() => env.DB.prepare("select title from todo").all());
+    const todos = env.DB.prepare("select title from todo");
+    return () =>
+      Effect.promise(() => todos.all<{ title: string }>()).pipe(
+        Effect.map(({ results }) => results.map(({ title }) => title)),
+      );
   }),
 );
 ```

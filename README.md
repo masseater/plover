@@ -23,7 +23,6 @@ export class ListTodos extends queryService<ListTodos>()({
   success: Schema.Array(Schema.String),
   maxItems: 200,
   staleTime: 0,
-  reactivityKeys: () => ["todos"],
 }) {}
 ```
 
