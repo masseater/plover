@@ -159,12 +159,12 @@
     transform: translateX(0);
   }
   to {
-    transform: translateX(-50%);
+    transform: translateX(calc(-50% * var(--marquee-side, 1)));
   }
 }
 
 [dir="rtl"] [data-slot="marquee"] {
-  animation-direction: reverse;
+  --marquee-side: -1;
 }
 
 [data-slot="marquee"] > * {

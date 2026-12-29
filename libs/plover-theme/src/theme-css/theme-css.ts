@@ -63,18 +63,37 @@ const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
 /** @hime5 plover.theme-css.pick */
 type Pick = <Value>(of: (palette: SemanticPalette) => Value) => readonly Value[];
 
-const both = (values: readonly OklchColor[]): string =>
-  Arr.match(values, {
+const bothOf = (values: readonly string[]): string =>
+  Arr.match(Arr.dedupe(values), {
     onEmpty: () => "transparent",
     onNonEmpty: ([light, ...rest]) =>
       pipe(
         Arr.head(rest),
         Option.match({
-          onNone: () => cssOf(light),
-          onSome: (dark) => `light-dark(${cssOf(light)}, ${cssOf(dark)})`,
+          onNone: () => light,
+          onSome: (dark) => `light-dark(${light}, ${dark})`,
         }),
       ),
   });
+
+const both = (values: readonly OklchColor[]): string => bothOf(pipe(values, Arr.map(cssOf)));
+
+const optionalOf = (
+  pairs: readonly TonePair[],
+  fallback: string,
+  of: (pair: TonePair) => OklchColor | undefined,
+): string =>
+  bothOf(
+    pipe(
+      pairs,
+      Arr.map((pair) =>
+        pipe(
+          Option.fromUndefinedOr(of(pair)),
+          Option.match({ onNone: () => fallback, onSome: cssOf }),
+        ),
+      ),
+    ),
+  );
 
 const pairVariables = (name: string, pairs: readonly TonePair[]): readonly string[] => [
   `--ds-${name}: ${both(
@@ -89,18 +108,8 @@ const pairVariables = (name: string, pairs: readonly TonePair[]): readonly strin
       Arr.map((pair) => pair.foreground),
     ),
   )};`,
-  `--ds-${name}-border: ${pipe(
-    pairs,
-    Arr.flatMap((pair) => Option.toArray(Option.fromUndefinedOr(pair.border))),
-    Option.liftPredicate(Arr.isReadonlyArrayNonEmpty),
-    Option.match({ onNone: () => "var(--ds-border)", onSome: both }),
-  )};`,
-  `--ds-${name}-text: ${pipe(
-    pairs,
-    Arr.flatMap((pair) => Option.toArray(Option.fromUndefinedOr(pair.text))),
-    Option.liftPredicate(Arr.isReadonlyArrayNonEmpty),
-    Option.match({ onNone: () => "var(--ds-fg)", onSome: both }),
-  )};`,
+  `--ds-${name}-border: ${optionalOf(pairs, "var(--ds-border)", (pair) => pair.border)};`,
+  `--ds-${name}-text: ${optionalOf(pairs, "var(--ds-fg)", (pair) => pair.text)};`,
 ];
 
 const modesOf = (theme: Theme): readonly Mode[] =>

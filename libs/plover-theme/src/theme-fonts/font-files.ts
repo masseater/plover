@@ -98,16 +98,8 @@ const FONT_FILES: Readonly<Record<FontName, FontFiles>> = {
   },
   "m-plus-rounded-1c": {
     packages: ["@fontsource/m-plus-rounded-1c", "@expo-google-fonts/m-plus-rounded-1c"],
-    slices: [
-      "@fontsource/m-plus-rounded-1c/400.css",
-      "@fontsource/m-plus-rounded-1c/700.css",
-      "@fontsource/m-plus-rounded-1c/800.css",
-    ],
-    sources: [
-      mPlusRounded1c("400", "Regular"),
-      mPlusRounded1c("700", "Bold"),
-      mPlusRounded1c("800", "ExtraBold"),
-    ],
+    slices: ["@fontsource/m-plus-rounded-1c/400.css", "@fontsource/m-plus-rounded-1c/700.css"],
+    sources: [mPlusRounded1c("400", "Regular"), mPlusRounded1c("700", "Bold")],
   },
   "shippori-mincho-b1": {
     packages: ["@fontsource/shippori-mincho-b1", "@expo-google-fonts/shippori-mincho-b1"],

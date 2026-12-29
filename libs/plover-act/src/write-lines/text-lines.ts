@@ -4,13 +4,13 @@ import { NONE, ONE } from "#/arithmetic/index.ts";
 import { fit } from "#/fit-terms/index.ts";
 import { painted } from "#/paints/index.ts";
 import { column, lookIn, screenBases, sizeOfText } from "#/plan-act/index.ts";
-import type { View } from "#/plan-act/index.ts";
+import type { Plan, View } from "#/plan-act/index.ts";
 
 import { lengthsText } from "./lengths.ts";
 import { across, rule } from "./lines.ts";
 import type { Attempt, Draft, Line } from "./lines.ts";
 import { BLOCK, INLINE, placing } from "./placing.ts";
-import { foreignProblems, isEverywhere, looksIn } from "./subject.ts";
+import { foreignProblems, isEverywhere, lookShared, looksIn } from "./subject.ts";
 import type { Subject } from "./subject.ts";
 
 /** @hime5 plover.plover-act.text-lines.worded */
@@ -52,49 +52,60 @@ export const wordPlaceLines = ({ plan, part }: Subject): readonly Line[] => {
   ];
 };
 
-const writtenLine = (
-  subject: Subject,
-  what: string,
-  make: (views: readonly View[], first: View) => Option.Option<readonly Draft[]>,
-): readonly Line[] =>
-  across(
-    subject.plan,
-    subject.part,
-  )({
-    what,
-    make: (views) =>
-      pipe(
-        Arr.head(views),
-        Option.flatMap((first) => make(views, first)),
-      ),
-  });
+const writtenLine = (subject: Subject, what: string, make: Attempt["make"]): readonly Line[] =>
+  across(subject.plan, subject.part)({ what, make });
 
 const lengthOf = (views: readonly View[], name: string): Option.Option<string> =>
   lengthsText(views, looksIn(views, name));
 
+const allShow =
+  (name: string, value: string) =>
+  (views: readonly View[]): boolean =>
+    pipe(
+      views,
+      Arr.every((view) => lookIn(view, name) === value),
+    );
+
+/** @hime5 plover.plover-act.text-lines.is-plain */
+const isPlain = allShow("text-decoration-line", "none");
+
+/** @hime5 plover.plover-act.text-lines.is-unstroked */
+const isUnstroked = allShow("-webkit-text-stroke-width", "0px");
+
+const underlined =
+  ({ palette }: Plan) =>
+  (views: readonly View[]): Option.Option<readonly Draft[]> => {
+    if (isPlain(views)) {
+      return Option.some([rule({ "text-decoration": "none" })]);
+    }
+    return Option.gen(function* underline() {
+      const thickness = yield* lengthOf(views, "text-decoration-thickness");
+      const line = yield* lookShared(views, "text-decoration-line");
+      const style = yield* lookShared(views, "text-decoration-style");
+      const color = yield* lookShared(views, "text-decoration-color");
+      const paint = painted(palette)(color);
+      return [rule({ "text-decoration": `${line} ${style} ${thickness} ${paint}` })];
+    });
+  };
+
+const outlined =
+  ({ palette }: Plan) =>
+  (views: readonly View[]): Option.Option<readonly Draft[]> => {
+    if (isUnstroked(views)) {
+      return Option.some([rule({ "-webkit-text-stroke": "0" })]);
+    }
+    return Option.gen(function* outline() {
+      const width = yield* lengthOf(views, "-webkit-text-stroke-width");
+      const color = yield* lookShared(views, "-webkit-text-stroke-color");
+      return [rule({ "-webkit-text-stroke": `${width} ${painted(palette)(color)}` })];
+    });
+  };
+
 /** @internal */
 export const decorationLines = (subject: Subject): readonly Line[] => {
-  const { palette } = subject.plan;
-  const decorated = writtenLine(subject, "Its underline differs between screens", (views, first) =>
-    pipe(
-      lengthOf(views, "text-decoration-thickness"),
-      Option.map((thickness) => {
-        const line = lookIn(first, "text-decoration-line");
-        const style = lookIn(first, "text-decoration-style");
-        const color = painted(palette)(lookIn(first, "text-decoration-color"));
-        return [rule({ "text-decoration": `${line} ${style} ${thickness} ${color}` })];
-      }),
-    ),
-  );
-  const stroked = writtenLine(subject, "Its text stroke differs between screens", (views, first) =>
-    pipe(
-      lengthOf(views, "-webkit-text-stroke-width"),
-      Option.map((width) => {
-        const color = painted(palette)(lookIn(first, "-webkit-text-stroke-color"));
-        return [rule({ "-webkit-text-stroke": `${width} ${color}` })];
-      }),
-    ),
-  );
+  const { plan } = subject;
+  const decorated = writtenLine(subject, "Its underline differs between screens", underlined(plan));
+  const stroked = writtenLine(subject, "Its text stroke differs between screens", outlined(plan));
   return [
     ...pipe(
       [...decorated, ...foreignProblems(subject, "text-decoration-color")],

@@ -4,15 +4,21 @@ import { Spec } from "#/tuner-setup/index.ts";
 
 import { Looking } from "./tuner-message.ts";
 
+/** @hime5 plover.theme-tuner.settled */
+const Settled = Schema.Struct({ spec: Spec, plan: Schema.String });
+
+/** @internal */
+export type SettledSpec = typeof Settled.Type;
+
 /**
  * @hime5 plover.theme-tuner.model
  * @internal
  */
 export const TunerModel = Schema.Struct({
   spec: Spec,
-  settled: Spec,
-  past: Schema.Array(Spec),
-  future: Schema.Array(Spec),
+  settled: Settled,
+  past: Schema.Array(Settled),
+  future: Schema.Array(Settled),
   plan: Schema.String,
   looking: Looking,
   said: Schema.String,

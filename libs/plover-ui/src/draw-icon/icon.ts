@@ -8,8 +8,11 @@ import type { Size, SvgIconElement } from "#/mark-element/index.ts";
 /** @hime5 plover.design-system.icon-size */
 const ICON_SIZE = "24";
 
-/** @hime5 plover.design-system.svg-attributes */
-const SVG_ATTRIBUTES = {
+/**
+ * @hime5 plover.design-system.svg-attributes
+ * @internal
+ */
+export const SVG_ATTRIBUTES = {
   viewBox: `0 0 ${ICON_SIZE} ${ICON_SIZE}`,
   fill: "none",
   stroke: "currentColor",
@@ -17,6 +20,7 @@ const SVG_ATTRIBUTES = {
   "stroke-linecap": "round",
   "stroke-linejoin": "round",
   "aria-hidden": "true",
+  "data-slot": "icon",
 } as const;
 
 const attributesOf = (
@@ -45,7 +49,6 @@ export const Icon = <Msg>(
   return html.svg
     .attrs({
       ...SVG_ATTRIBUTES,
-      "data-slot": "icon",
       "data-size": options.size,
       "data-directional": flagged(options.directional),
     })
@@ -55,7 +58,10 @@ export const Icon = <Msg>(
         Arr.map(([tag, attrs]) =>
           Match.value(tag).pipe(
             Match.when("circle", () => html.circle.attrs(attributesOf(attrs))),
+            Match.when("ellipse", () => html.ellipse.attrs(attributesOf(attrs))),
             Match.when("line", () => html.line.attrs(attributesOf(attrs))),
+            Match.when("polygon", () => html.polygon.attrs(attributesOf(attrs))),
+            Match.when("polyline", () => html.polyline.attrs(attributesOf(attrs))),
             Match.when("rect", () => html.rect.attrs(attributesOf(attrs))),
             Match.orElse(() => html.path.attrs(attributesOf(attrs))),
           ),

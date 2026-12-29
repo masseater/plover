@@ -2,19 +2,18 @@ import { Array as Arr } from "effect";
 import type { View } from "effect/ui";
 
 import { Button } from "#/draw-parts/index.ts";
-import type { TunedSpec } from "#/tuner-setup/index.ts";
 
 import type { TunerHtml } from "./controls.ts";
 import { DECIDE_BUTTON } from "./deciding.ts";
 import { tunerMessages } from "./messages.ts";
-import type { TunerState } from "./model.ts";
+import type { SettledSpec, TunerState } from "./model.ts";
 import { TunerMessage } from "./tuner-message.ts";
 import type { TunerMsg } from "./tuner-message.ts";
 
 const { text } = tunerMessages;
 
 const unavailable = (
-  steps: readonly TunedSpec[],
+  steps: readonly SettledSpec[],
 ): Readonly<{ disabled: boolean; focusableWhenDisabled: boolean }> => ({
   disabled: Arr.isReadonlyArrayEmpty(steps),
   focusableWhenDisabled: true,

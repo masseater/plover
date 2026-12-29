@@ -56,3 +56,16 @@
 .strange {
   background: #e4007f;
 }
+@media (prefers-color-scheme: dark) and (min-width: 1px) {
+  .nocturnal {
+    inset-block-start: 50%;
+  }
+}
+.framed {
+  border: 1px solid var(--ds-primary);
+}
+@media (width < 600px) {
+  .framed {
+    border-color: var(--ds-destructive);
+  }
+}

@@ -68,7 +68,6 @@ const shownPage = (options: PreviewOptions): string =>
 const pagesPanel = (html: TunerHtml, options: PreviewOptions): View.Content<TunerMsg> => {
   const file = shownPage(options);
   const picker = listed(html, {
-    key: "page",
     label: text("page"),
     value: file,
     choices: pageChoices(options.pages),

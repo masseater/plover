@@ -67,6 +67,18 @@ export const strange = act({ ...TIMING, view: boxed("strange") });
 
 /**
  * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.nocturnal
+ */
+export const nocturnal = act({ ...TIMING, view: boxed("nocturnal") });
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.framed
+ */
+export const framed = act({ ...TIMING, view: boxed("framed") });
+
+/**
+ * @stability experimental
  * @hime5 plover.split-build.broken-acts.src.broken-act.painted
  */
 export const painted = act({

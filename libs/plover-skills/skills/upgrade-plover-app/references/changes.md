@@ -6,6 +6,26 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## `UndoNotice` finishes its command before the page is left
+
+`UndoNotice` takes `busy`, whether the command it guards is running. When the person follows a link while the notice is open, it emits `Committed` at once and goes to the new page after the command has ended. Before, leaving the page dropped the command without a word.
+
+Old form:
+
+```ts no-check
+UndoNotice(html, { props: { open, label }, onEmit });
+```
+
+New form:
+
+```ts no-check
+UndoNotice(html, { props: { open, busy: html.isRunning(ClearTodos), label }, onEmit });
+```
+
+The view that holds it now needs `Router.Router | Router.Retry`, as one with a `CommandForm` does.
+
+Find it: search for `UndoNotice(`.
+
 ## A stream takes only `rateLimit`
 
 `limits` of a query or command with a stream takes only `rateLimit`. The other keys had no effect on a stream, and the type check now refuses them. A command with a stream writes an audit entry when its stream ends, so classify personal and secret arguments of such a command with `piiStringSchema()`, `secretStringSchema()` or `classified(...)`.
@@ -405,7 +425,7 @@ class RemoveTodo extends Command.Service<RemoveTodo>()({
   ...
 }) {}
 ConfirmDialog(html, { open, title, description, confirm, onConfirm: (confirmation) => Confirmed({ confirmation }), onCancel: Cancelled() });
-UndoNotice(html, { props: { open, label }, onEmit: { Undone: () => Undid(), Committed: ({ confirmation }) => Committed({ confirmation }) } });
+UndoNotice(html, { props: { open, busy: html.isRunning(ClearTodos), label }, onEmit: { Undone: () => Undid(), Committed: ({ confirmation }) => Committed({ confirmation }) } });
 pages(AppRoute, { ... });
 ```
 
