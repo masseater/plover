@@ -133,3 +133,26 @@ test("a hidden item is redacted before, inside and after the repeated part of a 
     "c",
   ]);
 });
+
+test("a hidden field that the JSON form no longer marks hides the whole value around it", () => {
+  const inText = Schema.Struct({
+    kept: Schema.String,
+    held: Schema.fromJsonString(Schema.Struct({ email: PiiString })),
+  });
+  const renamed = Schema.Struct({ name: Schema.Trim.pipe(classified("pii")) }).pipe(
+    Schema.encodeKeys({ name: "called" }),
+  );
+  const marked = Schema.Struct({ name: PiiString }).pipe(Schema.encodeKeys({ name: "called" }));
+
+  expect(redactEncoded(inText)({ kept: "a", held: '{"email":"ann"}' })).toStrictEqual({
+    kept: "a",
+    held: "[REDACTED]",
+  });
+  expect(redactEncoded(renamed)({ called: "ann" })).toBe("[REDACTED]");
+  expect(redactEncoded(marked)({ called: "ann" })).toStrictEqual({ called: "[REDACTED]" });
+  expect([unredactable(inText), unredactable(renamed), unredactable(marked)]).toStrictEqual([
+    true,
+    true,
+    false,
+  ]);
+});

@@ -3,10 +3,11 @@ export {
   SecretString,
   classified,
   dataClassesOf,
+  encodeRedacted,
   holdsSecret,
   piiStringSchema,
   redactBySchema,
-  redactEncoded,
+  redactFailure,
   secretStringSchema,
   unredactable,
 } from "./data-class.ts";

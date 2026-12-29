@@ -1,8 +1,8 @@
-import { Array as Arr, Clock, DateTime, Effect, Random } from "effect";
+import { Array as Arr, Clock, ConfigProvider, DateTime, Effect, Exit, Random } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { expect, test } from "vite-plus/test";
 
-import { EDGE_INSTANTS, TIME_ZONES, faulty, scenarioOf, seeded } from "./seeded-runtime.ts";
+import { EDGE_INSTANTS, TIME_ZONES, faulty, scenarioOf, seedOf, seeded } from "./seeded-runtime.ts";
 
 /** @hime5 plover.harness.seeded-runtime.test.seed */
 const SEED = 42;
@@ -58,3 +58,21 @@ test("the faulty client answers some calls with 429 and 503 and cuts others, by 
 
     expect(new Set(outcomes)).toStrictEqual(new Set(["200", "429", "503", "cut"]));
   }).pipe(Random.withSeed(SEED), Effect.runPromise));
+
+const picked = (seed: string): Effect.Effect<Exit.Exit<number>> =>
+  seedOf.pipe(
+    Effect.provideService(
+      ConfigProvider.ConfigProvider,
+      ConfigProvider.fromUnknown({ PLOVER_SEED: seed }),
+    ),
+    Effect.exit,
+  );
+
+test("PLOVER_SEED picks the seed, and a value that is no whole number stops the run", () =>
+  Effect.gen(function* seeds() {
+    const whole = yield* picked("42");
+    const mistyped = yield* picked("42x");
+
+    expect(whole).toStrictEqual(Exit.succeed(SEED));
+    expect(String(mistyped)).toContain("PLOVER_SEED");
+  }).pipe(Effect.runPromise));

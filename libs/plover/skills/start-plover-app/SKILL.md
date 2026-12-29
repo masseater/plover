@@ -34,7 +34,7 @@ A plover app is a Vite project with a few file conventions. plover generates the
 | `src/entry.server.ts`                | Optional: `export const worker = server({ http, layer })`                                                     |
 | `src/generated/plover.ts`            | Written by the plugin. Commit it                                                                              |
 
-The sample app groups its modules by what they work on: `src/todo` holds the declarations and `src/todos` the pages. There are no layers.
+The sample app groups its modules by what they work on: `src/todo` holds the declarations and `src/draw-pages` the pages. There are no layers.
 
 ## Rules
 
@@ -176,7 +176,7 @@ A view draws only with the parts of `@r_masseater/plover/ui`.
 - `src/entry.server.ts` exists only when the app has HTTP routes or a server file requires a service. The type of `server` says when `layer` is required.
 - The Vite `base` is an absolute path and the prefix of `_api`, `_rpc` and `_otlp`. A site under a path of a shared host, such as `example.com/docs`, sets it to `/docs/` and routes the Worker with `routes: [{ pattern: "example.com/docs*", zoneName: "example.com" }]` in place of `domain`.
 - `csp` covers the Worker and the `_headers` of prerendered pages alike. `frame` drops COEP, because an embedded player cannot load under it. When a zone rule for pages on R2 needs the same sources, keep them in a library, because one app cannot import another.
-- `plover()` takes two optional options, `cloudflare` and `browserSampleRate`, and does nothing under Vitest, so `vite.config.ts` has no mode switch. `vp dev` runs the app in workerd with no configuration.
+- `plover()` takes two optional options, `cloudflare` and `browserSampleRate`, and keeps only two things under Vitest, the key of each query and command and the inlining of its own package, so the test config keeps the plugin and needs no mode switch. `vp dev` runs the app in workerd with no configuration.
 
 ### What else the build checks
 

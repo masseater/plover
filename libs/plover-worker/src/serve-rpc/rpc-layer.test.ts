@@ -21,13 +21,16 @@ import { rpcLayer } from "./rpc-layer.ts";
 const Nothing = Schema.Struct({});
 
 /** @hime5 plover.rpc-layer.test.mode */
-const Mode = Schema.Struct({ mode: Schema.Literals(["ok", "fail", "die"]) });
+const Mode = Schema.Struct({ mode: Schema.Literals(["ok", "fail", "known", "die"]) });
+
+/** @hime5 plover.rpc-layer.test.drip-error */
+const DripError = Schema.Union([Schema.String, Schema.Struct({ email: Schema.String })]);
 
 /** @hime5 plover.rpc-layer.test.group */
 const group = RpcGroup.make(
   Rpc.make(Live.key, { payload: Nothing, success: Schema.Finite, stream: true }),
   Rpc.make(Watch.key, { payload: Nothing, success: Schema.Finite, stream: true }),
-  Rpc.make(Drip.key, { payload: Mode, success: Schema.Finite, error: Schema.String, stream: true }),
+  Rpc.make(Drip.key, { payload: Mode, success: Schema.Finite, error: DripError, stream: true }),
 );
 
 /** @hime5 plover.rpc-layer.test.greeter */
@@ -74,4 +77,12 @@ test("a stream's typed failure reaches the caller unchanged, and its defect is h
     expect(rejected).toBe(REJECTION);
     expect(String(defect)).toContain("Internal server error");
     expect(String(defect)).not.toContain(SECRET);
+  }).pipe(Effect.scoped, Effect.provide(environment), Effect.runPromise));
+
+test("a pii field of a stream's typed failure reaches the caller as [REDACTED]", () =>
+  Effect.gen(function* redacted() {
+    const call = yield* client;
+    const rejected = yield* Stream.runCollect(call(Drip.key, { mode: "known" })).pipe(Effect.flip);
+
+    expect(rejected).toStrictEqual({ email: "[REDACTED]" });
   }).pipe(Effect.scoped, Effect.provide(environment), Effect.runPromise));

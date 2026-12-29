@@ -60,8 +60,7 @@ const withoutBrace = (line: string): string => {
   return line;
 };
 
-/** @internal */
-export const frameOf = (line: string): Option.Option<Frame> => {
+const frameOf = (line: string): Option.Option<Frame> => {
   const trimmed = withoutBrace(line);
   if (Str.startsWith(CAUSE_HEADING)(Str.trim(trimmed))) {
     return Option.none();

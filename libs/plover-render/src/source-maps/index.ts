@@ -1,5 +1,5 @@
 export { fingerprintOf, firstLine, noType } from "./fingerprint.ts";
-export { frameOf, framesOf } from "./frames.ts";
+export { framesOf } from "./frames.ts";
 export type { Frame } from "./frames.ts";
 export { clientMapKey, workerMapModule } from "./map-keys.ts";
 export { contextOf, originalFrame, traceMapOf } from "./resolve.ts";

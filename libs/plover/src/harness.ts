@@ -1,7 +1,4 @@
 export {
-  edgeInstants,
-  faults,
-  timeZones,
   faulty,
   faultyHttpClient,
   scenarioOf,

@@ -57,7 +57,6 @@ type Failure = BuildError | PlatformError.PlatformError | Schema.SchemaError;
 interface Crawl {
   readonly queue: readonly string[];
   readonly taken: HashSet.HashSet<string>;
-  readonly written: readonly string[];
   readonly checked: readonly Checked[];
   readonly audits: Audits;
   readonly writing: Effect.Effect<void, PlatformError.PlatformError>;
@@ -74,7 +73,6 @@ const encoder = new TextEncoder();
  * @internal
  */
 export interface Prerendered {
-  readonly written: readonly string[];
   readonly page: Readonly<Record<string, string>>;
   readonly graph: unknown;
 }
@@ -203,7 +201,6 @@ const followed =
     return {
       queue: Arr.appendAll(state.queue, found),
       taken,
-      written: Arr.append(state.written, checked.page),
       checked: Arr.append(state.checked, checked),
       audits,
       writing: state.writing,
@@ -353,7 +350,6 @@ export const prerender = (
       const rendered = yield* crawl({ site, target, kept, render, sampling })({
         queue: paths,
         taken: takenBy(sampling, paths),
-        written: [],
         checked: [],
         audits: HashMap.empty(),
         writing: Effect.void,
@@ -362,10 +358,6 @@ export const prerender = (
       const missing = yield* missingPage(site, target.base);
       yield* checkedPages([...rendered.checked, missing]);
       return {
-        written: pipe(
-          rendered.written,
-          Arr.filter(() => kept),
-        ),
         page,
         graph,
       };
