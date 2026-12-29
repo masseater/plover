@@ -9,7 +9,8 @@ const { appRoot } = ploverTodo;
 const KNOWN_DEFECTS = {
   Collapse: "dies on purpose so that /failures can show a traced defect",
   Explode: "dies on purpose with a cause chain for the source-mapped stack",
-  Fragile: "dies on purpose on the mode that /failures asks for",
+  Fragile:
+    "dies on purpose on the first read after Collapse, so that /failures can show a failed refetch",
 };
 
 /** @hime5 plover-todo.oracle.test.oracle-timeout */

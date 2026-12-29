@@ -1,7 +1,8 @@
-import { Array as Arr } from "effect";
+import { encodedPath } from "@r_masseater/plover-model/app-definition";
+import { Array as Arr, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { fileOf, linksOf, requestedPath } from "./prerender-paths.ts";
+import { fileOf, linksOf } from "./prerender-paths.ts";
 
 /** @hime5 plover.prerender-paths.test.page */
 const PAGE = Arr.join(
@@ -30,11 +31,18 @@ test("a page becomes the file that Cloudflare serves for its path", () => {
 });
 
 test("a page whose path is not ASCII is one file under the name Cloudflare looks up, however it was reached", () => {
-  const listed = requestedPath("/docs/shelf/買 う");
-  const [linked] = linksOf("/docs/")('<a href="/docs/shelf/買 う">buy</a>');
+  const listed = [encodedPath("/docs/shelf/買 う"), encodedPath("/docs/tags/c++")];
+  const linked = linksOf("/docs/")(
+    '<a href="/docs/shelf/買 う">buy</a><a href="/docs/tags/c%2B%2B">C++</a>',
+  );
 
-  expect(listed).toBe(linked);
-  expect(fileOf("/docs/", listed)).toBe("shelf/買 う.html");
+  expect(listed).toStrictEqual(linked);
+  expect(
+    pipe(
+      listed,
+      Arr.map((page) => fileOf("/docs/", page)),
+    ),
+  ).toStrictEqual(["shelf/買 う.html", "tags/c++.html"]);
 });
 
 test("an encoded slash or a broken escape stays as it is, so no page is written outside its folder", () => {

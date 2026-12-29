@@ -21,6 +21,14 @@ const Served = Route.union({
   Lost: Route.make("/*"),
 });
 
+const titled = (): {
+  readonly title: ReturnType<typeof verbatim>;
+  readonly description: ReturnType<typeof verbatim>;
+} => ({
+  title: verbatim("Buy"),
+  description: verbatim("Things to buy"),
+});
+
 const locationsIn = (xml: string): readonly string[] =>
   pipe(
     Str.split(xml, "<loc>"),
@@ -39,6 +47,20 @@ test("the sitemap of an app under a path names each page under that path, once",
     "https://example.com/",
     "https://example.com/tasks/one",
   ]);
+});
+
+test("the addresses in the sitemap and llms.txt are encoded", () => {
+  const app = {
+    i18n: ONE_LOCALE,
+    site: { name: "Bench" },
+    routes: Served,
+    headOf: titled,
+    prerender: ["/tasks/買 う"],
+  };
+  const address = "https://example.com/tasks/%E8%B2%B7%20%E3%81%86";
+
+  expect(locationsIn(sitemapOf("/")(app, SHOWN))).toContain(address);
+  expect(llmsOf("/")(app, SHOWN)).toContain(`- [Buy](${address}): Things to buy`);
 });
 
 test("the sitemap of an app that prerenders nothing still names its first page", () => {

@@ -1,4 +1,4 @@
-import { Listing, pagePath } from "@r_masseater/plover-model/app-definition";
+import { Listing, encodedPath, pagePath } from "@r_masseater/plover-model/app-definition";
 import {
   Array as Arr,
   Effect,
@@ -23,7 +23,7 @@ import { ogRenderer, ogWritten } from "./og-images.ts";
 import type { OgRenderer } from "./og-images.ts";
 import { PSEUDO_QUERY, pageProblems, untranslatedIn } from "./page-checks.ts";
 import type { Checked } from "./page-checks.ts";
-import { linksOf, requestedPath, written } from "./prerender-paths.ts";
+import { linksOf, written } from "./prerender-paths.ts";
 import type { PrerenderTarget } from "./prerender-paths.ts";
 import { running } from "./preview-site.ts";
 import type { Site } from "./preview-site.ts";
@@ -106,7 +106,7 @@ const sampledListing = (
       samplingOf(base, listing.graph, plugins).pipe(
         Effect.map((sampling) => ({
           ...listing,
-          paths: pipe(sampling.roots(listing.paths), Arr.map(requestedPath)),
+          paths: pipe(sampling.roots(listing.paths), Arr.map(encodedPath)),
           sampling,
         })),
       ),

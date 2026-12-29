@@ -8,13 +8,8 @@ import type { Browser, BrowserContext, Page, Route } from "playwright-core";
 
 import type { Check, Diagnostic } from "#/build-error/index.ts";
 import { diagnosticOf } from "#/build-error/index.ts";
-import {
-  accessibilityProblems,
-  checkedPage,
-  decodedPath,
-  untranslatedIn,
-} from "#/prerender-pages/index.ts";
-import { visitedPages } from "#/sample-pages.ts";
+import { accessibilityProblems, checkedPage, untranslatedIn } from "#/prerender-pages/index.ts";
+import { isAmong, visitedPages } from "#/sample-pages.ts";
 
 import type { Scenario } from "./seeded-runtime.ts";
 
@@ -323,7 +318,7 @@ const routesOf = (app: App): readonly string[] =>
   );
 
 const langsOf = ({ app, staticPages }: Site, path: string): readonly string[] => {
-  if (staticPages.has(decodedPath(path))) {
+  if (isAmong(staticPages)(path)) {
     return [app.defaultLocale];
   }
   return [...app.locales, PSEUDO_LOCALE];

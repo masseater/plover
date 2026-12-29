@@ -24,7 +24,7 @@ export type {
   WithNotFound,
 } from "./app.ts";
 export { Listing } from "./listing.ts";
-export { pagePath } from "./page-path.ts";
+export { decodedPath, encodedPath, pagePath } from "./page-path.ts";
 export type {
   Needs,
   Register,
