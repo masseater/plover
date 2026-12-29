@@ -79,7 +79,7 @@ export const InspectPageNoDeps = Html.component({
       return step
         .evolve({
           focus: () => Option.none(),
-          run: () => Option.some({ text, model, format, events: [] }),
+          run: () => Option.some({ text, model, events: [] }),
         })
         .run(
           RunInspection.make({

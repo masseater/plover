@@ -15,7 +15,6 @@ const [FIRST_EXAMPLE] = EXAMPLES;
 const RunSchema = Schema.Struct({
   text: Schema.String,
   model: Schema.String,
-  format: Schema.String,
   events: Schema.Array(InspectEventSchema),
 });
 
