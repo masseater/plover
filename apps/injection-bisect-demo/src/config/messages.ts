@@ -72,7 +72,6 @@ export const messages = defineMessages({
     gradeNote: { ja: "正解　{$grade}" },
     regions: { ja: "注入箇所" },
     answer: { ja: "正解" },
-    sample: { ja: "あいう" },
     correctClean: { ja: "正解どおり注入なし" },
     falseAlarm: { ja: "誤検知" },
     missed: { ja: "見逃し" },

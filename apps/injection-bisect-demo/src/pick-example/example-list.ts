@@ -4,7 +4,7 @@ import { Array as Arr, Option, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { messages } from "#/config/index.ts";
-import { EXAMPLES } from "#/inspection/index.ts";
+import { EXAMPLES, exampleOf } from "#/inspection/index.ts";
 import type { Example } from "#/inspection/index.ts";
 
 type LocalizedText = ReturnType<typeof verbatim>;
@@ -18,10 +18,7 @@ const groups = (): readonly Readonly<{ kind: Example["kind"]; label: LocalizedTe
 const UNPICKED = "";
 
 const pickedOf = (text: string): string =>
-  Option.match(
-    Arr.findFirst(EXAMPLES, (example) => example.text === text),
-    { onNone: () => UNPICKED, onSome: ({ name }) => name },
-  );
+  Option.match(exampleOf(text), { onNone: () => UNPICKED, onSome: ({ name }) => name });
 
 const groupOf = <Msg>({
   html,

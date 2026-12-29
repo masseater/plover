@@ -40,9 +40,6 @@ export interface Judging {
 /** @hime5 injection-bisect-demo.inspect-events.planned */
 type Planned = Readonly<{ type: "planned"; sentences: number }>;
 
-/** @hime5 injection-bisect-demo.inspect-events.start */
-const START = 0;
-
 const finish = ({
   text,
   model,
@@ -56,31 +53,39 @@ const finish = ({
     ),
   );
 
-const failedOf = (cause: Cause.Cause<unknown>): InspectEvent => ({
-  type: "failed",
-  reason: cause.pipe(Cause.pretty),
-  at: START,
-});
+const since = (startedAt: number): Effect.Effect<number> =>
+  Clock.currentTimeMillis.pipe(Effect.map((now) => now - startedAt));
+
+const failedAfter =
+  (startedAt: number) =>
+  (cause: Cause.Cause<unknown>): Stream.Stream<InspectEvent> =>
+    since(startedAt).pipe(
+      Effect.map((at): InspectEvent => ({ type: "failed", reason: Cause.pretty(cause), at })),
+      Stream.fromEffect,
+    );
+
+const eventsSince =
+  (request: Readonly<Request>, { openRouterPerRequest, withApiKey }: Judging) =>
+  (startedAt: number): Stream.Stream<InspectEvent> =>
+    Stream.callback<InspectEvent, never, InjectionJudge>((queue) =>
+      Effect.gen(function* emit() {
+        const push = (event: Planned | ProbeEvent | Finished): Effect.Effect<void> =>
+          since(startedAt).pipe(
+            Effect.flatMap((at) => Queue.offer(queue, { ...event, at })),
+            Effect.asVoid,
+          );
+        yield* push({ type: "planned", sentences: sentencesOf(request).length });
+        const last = yield* finish(request).pipe(Effect.provideService(ProbeListener, push));
+        yield* push(last);
+        yield* Queue.end(queue);
+      }).pipe(withApiKey(request.apiKey)),
+    ).pipe(Stream.provide(openRouterPerRequest), Stream.catchCause(failedAfter(startedAt)));
 
 /** @stability experimental */
 export const inspectEvents = (
   request: Readonly<Request>,
-  { openRouterPerRequest, withApiKey }: Judging,
-): Stream.Stream<InspectEvent> =>
-  Stream.callback<InspectEvent, never, InjectionJudge>((queue) =>
-    Effect.gen(function* emit() {
-      const startedAt = yield* Clock.currentTimeMillis;
-      const push = (event: Planned | ProbeEvent | Finished): Effect.Effect<void> =>
-        Clock.currentTimeMillis.pipe(
-          Effect.flatMap((now) => Queue.offer(queue, { ...event, at: now - startedAt })),
-          Effect.asVoid,
-        );
-      yield* push({ type: "planned", sentences: sentencesOf(request).length });
-      const last = yield* finish(request).pipe(Effect.provideService(ProbeListener, push));
-      yield* push(last);
-      yield* Queue.end(queue);
-    }).pipe(withApiKey(request.apiKey)),
-  ).pipe(
-    Stream.provide(openRouterPerRequest),
-    Stream.catchCause((cause) => cause.pipe(failedOf, Stream.succeed)),
-  );
+  judging: Judging,
+): Stream.Stream<InspectEvent> => {
+  const events = eventsSince(request, judging);
+  return Clock.currentTimeMillis.pipe(Effect.map(events), Stream.unwrap);
+};
