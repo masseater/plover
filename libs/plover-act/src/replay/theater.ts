@@ -81,6 +81,7 @@ export const theaterOf = ({ markup, seconds, play }: Script): Theater => {
   const length = seconds * SECOND;
   const seek: Seek = (part) =>
     Effect.suspend(() => {
+      reel.seek(part * length);
       clock.advance(part * length);
       reel.seek(part * length);
       return fontsLoaded;
@@ -90,6 +91,7 @@ export const theaterOf = ({ markup, seconds, play }: Script): Theater => {
     if (root instanceof HTMLElement && Option.isSome(play)) {
       play.value(root, () => clock.now() / length);
     }
+    reel.seek(NONE);
   });
   reel.seek(NONE);
   return { stage, reel, seek, start: settled(stage).pipe(Effect.andThen(begin)) };

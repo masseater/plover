@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import { HALF, NONE, ONE } from "#/arithmetic/index.ts";
 import { EMPTY_BOX } from "#/take/index.ts";
@@ -9,7 +9,6 @@ import type { Actor } from "./cast.ts";
 import type { PaintReader } from "./paint.ts";
 import { originOf, poseOf } from "./pose.ts";
 import type { Pose } from "./pose.ts";
-import { STAGE } from "./stage.ts";
 
 /** @hime5 plover.plover-act.replay.frames.presence */
 interface Presence {
@@ -36,11 +35,13 @@ export interface Seen extends Presence {
 export type Frame = readonly Seen[];
 
 /** @hime5 plover.plover-act.replay.frames.level */
-const LEVEL =
-  "transform: none !important; translate: none !important; rotate: none !important; scale: none !important;";
+const LEVEL = { transform: "none", translate: "none", rotate: "none", scale: "none" } as const;
 
-/** @hime5 plover.plover-act.replay.frames.settled */
-const SETTLED = "* { transition: none !important; }";
+/** @hime5 plover.plover-act.replay.frames.unmoved */
+const UNMOVED = "; transition: none !important";
+
+/** @hime5 plover.plover-act.replay.frames.still */
+const STILL = `${UNMOVED}; transform: none !important; translate: none !important; rotate: none !important; scale: none !important`;
 
 /** @hime5 plover.plover-act.replay.frames.steady-frames */
 const STEADY_FRAMES = 12;
@@ -51,9 +52,6 @@ const RESTING: Pose = { inline: 0, block: 0, turn: 0, across: 1, down: 1, skewed
 /** @hime5 plover.plover-act.replay.frames.center */
 const CENTER = [HALF, HALF] as const;
 
-const sheetOf = (text: string): Effect.Effect<CSSStyleSheet> =>
-  Effect.promise(() => new CSSStyleSheet().replace(text));
-
 /** @hime5 plover.plover-act.replay.frames.camera */
 interface Camera {
   readonly stage: Element;
@@ -61,19 +59,45 @@ interface Camera {
   readonly paint: PaintReader;
 }
 
-const measurer = ({ stage, actors }: Camera): Effect.Effect<() => readonly Box[]> =>
-  Effect.gen(function* sheets() {
-    const settled = yield* sheetOf(SETTLED);
-    const level = yield* sheetOf(`${STAGE} * { ${LEVEL} }`);
-    return () => {
-      document.adoptedStyleSheets = [settled, level];
-      const boxes = boxesOf(stage, actors);
-      document.adoptedStyleSheets = [settled];
-      stage.getBoundingClientRect();
-      document.adoptedStyleSheets = [];
-      return boxes;
-    };
-  });
+const isMoved = (element: Element): boolean => {
+  const style = getComputedStyle(element);
+  return pipe(
+    Rec.keys(LEVEL),
+    Arr.some((name) => style[name] !== LEVEL[name]),
+  );
+};
+
+const heldStill = <Result>(elements: readonly Element[], work: () => Result): Result => {
+  const looks = pipe(
+    elements,
+    Arr.map((element) => ({ element, look: element.getAttribute("style") ?? "" })),
+  );
+  const wear = (added: string): void => {
+    for (const { element, look } of looks) {
+      element.setAttribute("style", `${look}${added}`);
+    }
+    document.body.getBoundingClientRect();
+  };
+  wear(STILL);
+  const result = work();
+  wear(UNMOVED);
+  wear("");
+  return result;
+};
+
+const measured = ({ stage, actors }: Camera): readonly Box[] => {
+  const leveled = pipe(
+    [...stage.querySelectorAll("*")],
+    Arr.filter(isMoved),
+    Arr.map((element) => element.animate([LEVEL, LEVEL], { duration: ONE, fill: "both" })),
+  );
+  const stubborn = pipe([...stage.querySelectorAll("*")], Arr.filter(isMoved));
+  const boxes = heldStill(stubborn, () => boxesOf(stage, actors));
+  for (const animation of leveled) {
+    animation.cancel();
+  }
+  return boxes;
+};
 
 const presencesOf = (actors: readonly Actor[]): readonly Presence[] => {
   const found: Presence[] = [];
@@ -124,26 +148,23 @@ const seenBy =
   };
 
 /** @internal */
-export const cameraOf = (camera: Camera): Effect.Effect<() => Frame> =>
-  measurer(camera).pipe(
-    Effect.map((measured) => {
-      const see = seenBy(camera);
-      let boxes: readonly Box[] = [];
-      let last = "";
-      let count = 0;
-      return () => {
-        const presences = presencesOf(camera.actors);
-        const now = signatureOf(presences);
-        if (now !== last || count % STEADY_FRAMES === NONE) {
-          boxes = measured();
-        }
-        last = now;
-        count += ONE;
-        return pipe(
-          camera.actors,
-          Arr.zipWith(presences, (actor, presence) => ({ actor, presence })),
-          Arr.map(({ actor, presence }, order) => see(actor, boxes[order] ?? EMPTY_BOX, presence)),
-        );
-      };
-    }),
-  );
+export const cameraOf = (camera: Camera): (() => Frame) => {
+  const see = seenBy(camera);
+  let boxes: readonly Box[] = [];
+  let last = "";
+  let count = 0;
+  return () => {
+    const presences = presencesOf(camera.actors);
+    const now = signatureOf(presences);
+    if (now !== last || count % STEADY_FRAMES === NONE) {
+      boxes = measured(camera);
+    }
+    last = now;
+    count += ONE;
+    return pipe(
+      camera.actors,
+      Arr.zipWith(presences, (actor, presence) => ({ actor, presence })),
+      Arr.map(({ actor, presence }, order) => see(actor, boxes[order] ?? EMPTY_BOX, presence)),
+    );
+  };
+};
