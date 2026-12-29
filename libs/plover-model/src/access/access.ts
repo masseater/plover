@@ -9,7 +9,7 @@ import {
   pipe,
 } from "effect";
 
-import { holdsSecret } from "#/data-class/index.ts";
+import { holdsSecret, unredactable } from "#/data-class/index.ts";
 import type { Limits } from "#/limits/index.ts";
 
 /**
@@ -197,17 +197,33 @@ const sharedSecret = ({ success, error, page }: Shared): Option.Option<string> =
     Option.map(([name]) => name),
   );
 
+const refusedDeclaration = (options: Shared): Option.Option<string> =>
+  pipe(
+    sharedSecret(options),
+    Option.map(
+      (name) =>
+        `sends a secret field in its ${name} to the browser. Keep secret values on the server and send only what the page shows.`,
+    ),
+    Option.orElse(() =>
+      pipe(
+        Option.liftPredicate(options.error, Schema.isSchema),
+        Option.filter(unredactable),
+        Option.as(
+          "has a pii field in its error whose schema refuses the text [REDACTED], so the browser could not read the failure. Make the field piiStringSchema() or leave it out of the error.",
+        ),
+      ),
+    ),
+  );
+
 /** @internal */
 export const guarded =
   <Options extends Shared>(made: (key: unknown, options: Options) => unknown) =>
   (key: unknown, options: Options & Guarded): unknown => {
     const service = made(key, options);
-    return Option.match(sharedSecret(options), {
+    return Option.match(refusedDeclaration(options), {
       onNone: () => rememberGuard(service, options),
-      onSome: (name) => {
-        throw new TypeError(
-          `${String(key)} sends a secret field in its ${name} to the browser. Keep secret values on the server and send only what the page shows.`,
-        );
+      onSome: (reason) => {
+        throw new TypeError(`${String(key)} ${reason}`);
       },
     });
   };

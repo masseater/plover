@@ -191,3 +191,13 @@ test("markup splits a message into parts that keep their tag, and x-pseudo marks
     ),
   ).toStrictEqual([true, true, true]);
 });
+
+test("markup in an argument stays text and does not become a part of the message", () => {
+  const site = "{#terms}Ann{/terms}";
+
+  expect(inLocale("en")(() => messages.rich("terms", { site }))).toStrictEqual([
+    { text: "By reading on you accept the ", tag: Option.none() },
+    { text: `terms of ${site}`, tag: Option.some("terms") },
+    { text: ".", tag: Option.none() },
+  ]);
+});

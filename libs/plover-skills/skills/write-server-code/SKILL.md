@@ -160,7 +160,7 @@ A command that saves an edit made on an older copy fails with `expectVersion(exp
 
 ## Mark personal and secret fields
 
-Give a field that holds personal data `piiStringSchema()` and one that holds a credential `secretStringSchema()`, or wrap another schema in `classified("pii")` or `classified("secret")`. A pii field reaches the browser but reads `[REDACTED]` in the problem the Worker answers and wherever `redactBySchema(schema)` is applied before logging. A declaration whose `success`, `error` or `page` holds a secret field throws when its module loads, so keep secrets in the server code that uses them.
+Give a field that holds personal data `piiStringSchema()` and one that holds a credential `secretStringSchema()`, or wrap another schema in `classified("pii")` or `classified("secret")`. A pii field reaches the browser but reads `[REDACTED]` in the problem the Worker answers and wherever `redactBySchema(schema)` is applied before logging. A declaration whose `success`, `error` or `page` holds a secret field throws when its module loads, so keep secrets in the server code that uses them. So does one whose `error` holds a pii field that cannot take the text `[REDACTED]`, such as a number.
 
 ## Pick the call shape
 

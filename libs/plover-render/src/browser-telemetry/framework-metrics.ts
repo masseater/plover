@@ -1,3 +1,4 @@
+import type { AuditEntry } from "@r_masseater/plover-model/compliance";
 import { prefetchedBefore } from "@r_masseater/plover-ui/prefetch-log";
 import {
   Boolean as Bool,
@@ -54,19 +55,19 @@ const navigations = Metric.counter("plover.navigation", {
 });
 
 /** @hime5 plover.framework-metrics.outcome */
-type Outcome = "success" | "failure" | "defect" | "interrupted";
+type Outcome = Exclude<AuditEntry["outcome"], "refused"> | "interrupted";
 
 const outcomeOf = <Value, Failure>(exit: Exit.Exit<Value, Failure>): Outcome => {
   if (Exit.isSuccess(exit)) {
-    return "success";
+    return "succeeded";
   }
   if (Cause.hasInterruptsOnly(exit.cause)) {
     return "interrupted";
   }
   if (Cause.hasFails(exit.cause)) {
-    return "failure";
+    return "failed";
   }
-  return "defect";
+  return "died";
 };
 
 /** @hime5 plover.framework-metrics.attributes */
@@ -81,7 +82,7 @@ const recorded = <Input, State>(
 const counted = (counter: Metric.Counter<number>, attributes: Attributes): Effect.Effect<void> =>
   recorded(counter, attributes, ONE);
 
-const isRolledBack = (outcome: Outcome): boolean => outcome === "failure" || outcome === "defect";
+const isRolledBack = (outcome: Outcome): boolean => outcome === "failed" || outcome === "died";
 
 /**
  * @hime5 plover.framework-metrics.command-call

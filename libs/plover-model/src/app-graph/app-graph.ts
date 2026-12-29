@@ -137,9 +137,16 @@ const propertyOf = (value: unknown, name: string): Option.Option<unknown> =>
 const schemaIn = (service: unknown, name: string): Option.Option<Schema.Top> =>
   propertyOf(service, name).pipe(Option.filter(Schema.isSchema));
 
-const isThunk = (value: unknown): value is () => unknown => Predicate.isFunction(value);
+const isArgsReader = (value: unknown): value is (args: unknown) => unknown =>
+  Predicate.isFunction(value);
+
+/** @hime5 plover.app-graph.args-dependent */
+const ARGS_DEPENDENT = ["(depends on the arguments)"];
 
 const keyOf = (target: unknown): string => {
+  if (Predicate.hasProperty(target, "query")) {
+    return keyOf(target.query);
+  }
   if (Predicate.hasProperty(target, "key") && Predicate.isString(target.key)) {
     return target.key;
   }
@@ -149,10 +156,15 @@ const keyOf = (target: unknown): string => {
 const invalidatedBy = (options: unknown): readonly string[] =>
   pipe(
     propertyOf(options, "invalidates"),
-    Option.filter(isThunk),
-    Option.flatMap((invalidates) => Result.getSuccess(Result.try(invalidates))),
-    Option.filter((found): found is readonly unknown[] => Arr.isArray(found)),
-    Option.map(Arr.map(keyOf)),
+    Option.filter(isArgsReader),
+    Option.map((invalidates) =>
+      pipe(
+        Result.try(() => invalidates({})),
+        Result.getSuccess,
+        Option.filter((found): found is readonly unknown[] => Arr.isArray(found)),
+        Option.match({ onNone: () => ARGS_DEPENDENT, onSome: Arr.map(keyOf) }),
+      ),
+    ),
     Option.getOrElse((): readonly string[] => []),
   );
 
