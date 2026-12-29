@@ -196,6 +196,11 @@ const translatorOf =
     return shape.shownOf(translated({ translations, locale: shape.localeOf(), fallback }, args));
   };
 
+const DEFINED = new Set<ShownLocale>();
+
+/** @internal */
+export const definedLocales = (): readonly ShownLocale[] => [...DEFINED];
+
 /** @stability experimental */
 export const defineMessages = <
   const Known extends Locales,
@@ -205,6 +210,9 @@ export const defineMessages = <
   spec: MessagesSpec<Known, Default, Defined & Checked<Known[number], Default, Defined>>,
 ): I18nCatalog<Known, Default, Defined> => {
   const { locales, defaultLocale, messages } = spec;
+  for (const locale of locales) {
+    DEFINED.add(locale);
+  }
   const localeOf = (): ShownLocale =>
     Option.getOrElse(currentLocale(), (): ShownLocale => defaultLocale);
   return {

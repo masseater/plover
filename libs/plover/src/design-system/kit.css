@@ -3786,3 +3786,74 @@ main[id="main"]:focus {
 [hidden][hidden]:not([hidden="until-found"]) {
   display: none;
 }
+[data-slot="act"] {
+  position: relative;
+  view-timeline: --act block;
+}
+[data-slot="act"][data-act="scrolled"] {
+  block-size: calc((var(--act-seconds) + 1) * 100svh);
+}
+[data-slot="act-stage"] {
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100dvh;
+  overflow: clip;
+  container: act / size;
+  direction: ltr;
+}
+[data-act-source="baked"] {
+  --act-pace: 1s;
+  --act-wait: 0s;
+  --act-run: running;
+  --act-line: --act;
+  --act-span: contain;
+}
+[data-act-source="baked"][data-act="timed"] {
+  --act-pace: calc(var(--act-seconds) * 1s);
+  --act-run: paused;
+  --act-line: auto;
+  --act-span: normal;
+}
+[data-act-source="baked"][data-act-state="playing"] {
+  --act-run: running;
+}
+:where([data-act-stage="baked"]) {
+  [class] {
+    all: initial;
+    position: absolute;
+    box-sizing: border-box;
+    visibility: inherit;
+    color-scheme: inherit;
+    text-size-adjust: 100%;
+    animation-duration: var(--act-pace);
+    animation-delay: var(--act-wait);
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-play-state: var(--act-run);
+    animation-timeline: var(--act-line);
+    animation-range: var(--act-span);
+  }
+}
+@media (prefers-reduced-motion: reduce), print {
+  [data-slot="act"][data-act] {
+    --act-pace: 1s;
+    --act-wait: calc(var(--act-still) * -1s);
+    --act-run: paused;
+    --act-line: auto;
+    --act-span: normal;
+    block-size: auto;
+  }
+}
+@media (scripting: none) {
+  [data-slot="act"][data-act="timed"] {
+    --act-pace: 1s;
+    --act-wait: calc(var(--act-still) * -1s);
+  }
+}
+@supports not (animation-timeline: --act) {
+  [data-slot="act"][data-act="scrolled"] {
+    --act-wait: calc(var(--act-still) * -1s);
+    --act-run: paused;
+    block-size: auto;
+  }
+}

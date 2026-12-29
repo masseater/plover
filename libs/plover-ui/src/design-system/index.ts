@@ -258,3 +258,15 @@ export {
 export { themeColors } from "./theme-colors.ts";
 /** @stability experimental */
 export type { ThemeColorName, ThemeColors } from "./theme-colors.ts";
+/** @stability experimental */
+export { Act, act } from "./act.ts";
+/** @stability experimental */
+export type { ActSource, ActSpec, LiveAct } from "./act.ts";
+/** @stability experimental */
+export { scrolled, timed } from "./act-clock.ts";
+/** @stability experimental */
+export type { ActClock } from "./act-clock.ts";
+/** @stability experimental */
+export type { ActNode, BakedAct } from "./act-score.ts";
+/** @stability experimental */
+export type { Play } from "./act-live.ts";

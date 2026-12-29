@@ -1,7 +1,8 @@
 import type { Plugin } from "vite-plus";
 
-import { designSystemOnly, handWrittenSheets } from "./design-system-only.ts";
+import { designSystemOnly } from "./design-system-only.ts";
 import { fallbackFaces, fontFaces } from "./font-faces.ts";
+import { handWrittenSheets } from "./hand-written-sheets.ts";
 import { logicalCss } from "./logical-css.ts";
 import { shownOnly } from "./shown-only.ts";
 import { sourceGates } from "./source-gates.ts";

@@ -1,3 +1,4 @@
+import { openedBrowser } from "@r_masseater/plover-act/studio/browser.ts";
 import { AppGraph } from "@r_masseater/plover-model/app-graph.ts";
 import type { AppGraphOf } from "@r_masseater/plover-model/app-graph.ts";
 import {
@@ -109,11 +110,9 @@ export const servedApp = (
   );
 
 /** @stability experimental */
-export const launchedBrowser: Effect.Effect<Browser, never, Scope.Scope> = Effect.acquireRelease(
-  Effect.promise(() => import("playwright-core")).pipe(
-    Effect.flatMap(({ chromium }) => Effect.promise(() => chromium.launch({ channel: "chrome" }))),
-  ),
-  (browser) => Effect.promise(() => browser.close()),
+export const launchedBrowser: Effect.Effect<Browser, never, Scope.Scope> = pipe(
+  openedBrowser,
+  Effect.orDie,
 );
 
 const decodeGraph = Schema.decodeUnknownEffect(Schema.fromJsonString(AppGraph));

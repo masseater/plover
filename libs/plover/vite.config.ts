@@ -6,6 +6,7 @@ export default defineConfig({
   msch: {
     publish: { installSize: "230 MB" },
     fallow: {
+      dynamicallyLoaded: ["src/split-build/broken-acts/**"],
       ignoreDependencies: ["@r_masseater/dorvelin", "@r_masseater/tarnivel"],
     },
     dependencies: {
@@ -29,9 +30,15 @@ export default defineConfig({
     entry: {
       "remotes/index": "../plover-render/src/remotes/index.ts",
       "implementations/index": "../plover-worker/src/implementations/index.ts",
+      "replay/index": "../plover-act/src/replay/index.ts",
     },
     deps: {
-      neverBundle: ["#/remotes/index.ts", "#/implementations/index.ts", "cloudflare:workers"],
+      neverBundle: [
+        "#/remotes/index.ts",
+        "#/implementations/index.ts",
+        "#/replay/index.ts",
+        "cloudflare:workers",
+      ],
     },
   }),
   run: {

@@ -3,6 +3,7 @@
   "include": [
     "src",
     "*.ts",
+    "../plover-act/src",
     "../plover-theme/src",
     "../plover-model/src",
     "../plover-ui/src",
