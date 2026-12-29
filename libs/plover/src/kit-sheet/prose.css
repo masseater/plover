@@ -1,0 +1,149 @@
+[data-slot="prose"] {
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+[data-slot="prose"] {
+  :where(p),
+  :where(ul),
+  :where(ol),
+  :where(blockquote),
+  :where(pre),
+  :where(table),
+  :where(figure) {
+    margin-block: var(--ds-space-sm);
+  }
+}
+
+[data-slot="prose"] {
+  :where(h2),
+  :where(h3),
+  :where(h4) {
+    margin-block: var(--ds-space-lg) var(--ds-space-sm);
+  }
+}
+
+[data-slot="prose"] :where(h2) {
+  padding-block-end: var(--ds-space-xs);
+  border-block-end: 1px solid var(--ds-border);
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+[data-slot="prose"] :where(h3) {
+  font-size: 1.1875rem;
+}
+
+[data-slot="prose"] :where(h4) {
+  font-size: 1rem;
+}
+
+[data-slot="prose"] :where(a) {
+  color: var(--ds-primary-text, var(--ds-primary));
+  text-underline-offset: 0.2em;
+}
+
+[data-slot="prose"] {
+  :where(ul),
+  :where(ol) {
+    padding-inline-start: 1.5rem;
+  }
+}
+
+[data-slot="prose"] :where(ul) {
+  list-style: disc;
+}
+
+[data-slot="prose"] :where(ol) {
+  list-style: decimal;
+}
+
+[data-slot="prose"] :where(li) {
+  + :where(li) {
+    margin-block-start: var(--ds-space-xs);
+  }
+}
+
+[data-slot="prose"] :where(blockquote) {
+  padding-inline-start: var(--ds-space-md);
+  border-inline-start: 4px solid var(--ds-border);
+  color: var(--ds-muted-fg);
+}
+
+[data-slot="prose"] :where(code) {
+  padding-inline: 0.3em;
+  border: 1px solid var(--ds-border);
+  border-radius: calc(var(--ds-radius) / 2);
+  background: var(--ds-muted);
+  font-family: var(--ds-font-mono);
+  font-size: 0.875em;
+}
+
+[data-slot="prose"] :where(pre) {
+  overflow-x: auto;
+  padding: var(--ds-space-md);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-muted);
+  font-size: 0.875rem;
+}
+
+[data-slot="prose"] :where(pre) {
+  :where(code) {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+}
+
+[data-slot="prose"] :where(table) {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+[data-slot="prose"] {
+  :where(th),
+  :where(td) {
+    padding-block: var(--ds-space-xs);
+    padding-inline: var(--ds-space-sm);
+    border: 1px solid var(--ds-border);
+  }
+}
+
+[data-slot="prose"] :where(th) {
+  background: var(--ds-muted);
+}
+
+[data-slot="prose"] :where(hr) {
+  border: 0;
+  border-block-start: 1px solid var(--ds-border);
+}
+
+[data-slot="prose"] :where(img) {
+  border-radius: var(--ds-radius);
+}
+
+[data-slot="prose"] [data-footnotes] {
+  margin-block-start: var(--ds-space-xl);
+  color: var(--ds-muted-fg);
+  font-size: 0.875rem;
+}
+
+[data-slot="prose"] [data-footnotes] {
+  > h2 {
+    margin-block: 0 var(--ds-space-sm);
+    padding: 0;
+    border: 0;
+    font-family: var(--ds-font-body);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+  }
+}
+
+[data-slot="prose"] [data-footnotes] {
+  :where(ol),
+  :where(p) {
+    margin-block: 0;
+  }
+}

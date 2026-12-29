@@ -1,0 +1,21 @@
+[data-surface]:not([data-slot]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap, var(--ds-space-sm));
+}
+
+[data-surface] {
+  padding: var(--pad, var(--ds-space-md));
+  border: 1px solid var(--t-border, var(--ds-border));
+  border-radius: var(--ds-radius);
+  background: var(--t, var(--ds-card));
+  color: var(--t-fg, var(--ds-card-fg));
+}
+
+[data-surface][data-glass] {
+  border-color: color-mix(in oklch, var(--ds-border) 60%, transparent);
+  border-radius: calc(var(--ds-radius) * 2);
+  background: color-mix(in oklch, var(--ds-card) 55%, transparent);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}

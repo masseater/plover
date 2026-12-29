@@ -1,15 +1,16 @@
 import { themeVariables } from "@r_masseater/plover-theme/theme-css";
 import { exactRegex } from "@rolldown/pluginutils";
-import { Array as Arr, Effect, FileSystem, Function, Path } from "effect";
+import { Array as Arr, Effect, Function } from "effect";
+import type { FileSystem, Path } from "effect";
 import type { Plugin } from "vite-plus";
 
 import { THEME_SHEET } from "#/app-files/index.ts";
 import type { BuildError } from "#/build-error/index.ts";
 import { nodeServices } from "#/node-services.ts";
-import { PACKAGE_URL } from "#/package-url.ts";
 
 import { appTheme } from "./app-theme.ts";
 import { fontImports } from "./font-imports.ts";
+import { kitSheet } from "./kit-sheet.ts";
 
 /** @hime5 plover.theme-sheet.resolved */
 const RESOLVED = `\0${THEME_SHEET}`;
@@ -17,19 +18,13 @@ const RESOLVED = `\0${THEME_SHEET}`;
 /** @hime5 plover.theme-sheet.linked */
 const LINKED = `${RESOLVED}?direct`;
 
-/** @hime5 plover.theme-sheet.kit-sheet */
-const KIT_SHEET = new URL("./src/design-system/kit.css", PACKAGE_URL);
-
 /** @internal */
 export const themeSheetOf = (
   root: string,
   watched: (file: string) => void,
 ): Effect.Effect<string, BuildError, FileSystem.FileSystem | Path.Path> =>
   Effect.gen(function* sheet() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const kitFile = yield* path.fromFileUrl(KIT_SHEET).pipe(Effect.orDie);
-    const kit = yield* fs.readFileString(kitFile).pipe(Effect.orDie);
+    const kit = yield* kitSheet;
     const theme = yield* appTheme(root, watched);
     const slices = yield* fontImports(root, theme);
     return Arr.join([...slices, themeVariables(theme), kit], "\n");

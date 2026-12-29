@@ -4,7 +4,7 @@ import type { Mode } from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, Option, pipe } from "effect";
 import type { View } from "effect/ui";
 
-import { Frame, Grid, Stack } from "#/design-system/index.ts";
+import { Frame, Grid, Stack } from "#/layout/index.ts";
 
 import { listed } from "./controls.ts";
 import type { Choice, TunerHtml } from "./controls.ts";

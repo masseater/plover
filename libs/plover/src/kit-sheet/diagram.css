@@ -1,0 +1,180 @@
+[data-slot="diagram"] {
+  position: relative;
+  container-type: inline-size;
+  inline-size: 100%;
+  max-inline-size: calc(var(--diagram-width) * 1.15px);
+  aspect-ratio: var(--diagram-width) / var(--diagram-height);
+}
+
+[data-slot="diagram"][data-cell] {
+  background-image:
+    linear-gradient(var(--ds-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ds-border) 1px, transparent 1px);
+  background-size: calc(100% * var(--diagram-cell) / var(--diagram-width))
+    calc(100% * var(--diagram-cell) / var(--diagram-height));
+}
+
+:is([data-slot="diagram-group"], [data-slot="diagram-node"]) {
+  position: absolute;
+  inset-inline-start: calc(100% * var(--x) / var(--diagram-width));
+  inset-block-start: calc(100% * var(--y) / var(--diagram-height));
+  inline-size: calc(100% * var(--w) / var(--diagram-width));
+  block-size: calc(100% * var(--h) / var(--diagram-height));
+}
+
+[data-slot="diagram-group"] {
+  padding-block-start: 2.6cqw;
+  padding-inline: 3.5cqw;
+  border: 1px solid var(--ds-border);
+  border-radius: calc(var(--ds-radius) * 1.5);
+  background: color-mix(in oklch, var(--ds-card) 70%, transparent);
+  color: var(--ds-muted-fg);
+  font-size: 2.65cqw;
+  font-weight: 600;
+  text-align: end;
+}
+
+[data-slot="diagram-node"] {
+  --diagram-ok: oklch(0.72 0.17 150);
+  display: flex;
+  align-items: center;
+  gap: 2.2cqw;
+  padding-block: 0;
+  padding-inline: 2.65cqw;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-card);
+  color: var(--ds-card-fg);
+  font: inherit;
+  font-size: 3.1cqw;
+  font-weight: 600;
+  text-align: start;
+  box-shadow: 0 1px 2px oklch(0 0 0 / 6%);
+  cursor: pointer;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 150ms;
+  }
+}
+
+[data-slot="diagram-node"]:hover {
+  transform: translateY(-1px);
+}
+
+[data-slot="diagram-node"]::before {
+  content: "";
+  flex: none;
+  inline-size: 2.2cqw;
+  block-size: 2.2cqw;
+  border-radius: 999px;
+  background: var(--diagram-ok);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--diagram-ok) 25%, transparent);
+}
+
+[data-slot="diagram-node"] > * {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-inline-size: 0;
+}
+
+[data-slot="diagram-node"] > * {
+  > * {
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+[data-slot="diagram-node"] [data-text-quiet] {
+  font-size: 0.875em;
+  font-weight: 400;
+}
+
+[data-slot="diagram-node"] [data-text-quiet]:empty {
+  display: none;
+}
+
+[data-slot="diagram-node"][data-state="failed"] {
+  animation: plover-node-fail 400ms ease-out var(--diagram-delay, 0ms) both;
+}
+
+[data-slot="diagram-node"][data-state="failed"]::before {
+  animation: plover-lamp-fail 400ms ease-out var(--diagram-delay, 0ms) both;
+}
+
+[data-slot="diagram-edges"] {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+[data-slot="diagram-edge"] {
+  fill: none;
+  stroke: var(--ds-muted-fg);
+  stroke-width: 1;
+}
+
+[data-slot="diagram-edge"][data-state="failed"] {
+  animation:
+    plover-edge-fail 400ms ease-out var(--diagram-delay, 0ms) both,
+    plover-edge-flow 600ms linear var(--diagram-delay, 0ms) infinite;
+}
+
+[data-slot="diagram-arrow"] {
+  fill: context-stroke;
+}
+
+[data-slot="diagram-edge-label"] {
+  font-size: 0.6875rem;
+  fill: var(--ds-muted-fg);
+  stroke: var(--ds-bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+@keyframes plover-node-fail {
+  to {
+    border-color: var(--ds-destructive);
+    background: color-mix(in oklch, var(--ds-destructive) 12%, var(--ds-card));
+  }
+}
+
+@keyframes plover-lamp-fail {
+  to {
+    background: var(--ds-destructive);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--ds-destructive) 30%, transparent);
+  }
+}
+
+@keyframes plover-edge-fail {
+  to {
+    stroke: var(--ds-destructive);
+    stroke-dasharray: 6 4;
+    stroke-width: 2;
+  }
+}
+
+@keyframes plover-edge-flow {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="diagram-node"][data-state="failed"] {
+    animation: plover-node-fail 0s both;
+  }
+
+  [data-slot="diagram-node"][data-state="failed"]::before {
+    animation: plover-lamp-fail 0s both;
+  }
+
+  [data-slot="diagram-edge"][data-state="failed"] {
+    animation: plover-edge-fail 0s both;
+  }
+}

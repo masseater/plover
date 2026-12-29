@@ -1,0 +1,18 @@
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+
+  [data-slot="button"],
+  [data-slot="toggle"],
+  [data-slot$="-trigger"],
+  [data-slot="badge"],
+  [data-surface],
+  [data-slot$="-popup"] {
+    border-color: ButtonText;
+  }
+
+  [data-slot="series"] {
+    forced-color-adjust: none;
+  }
+}

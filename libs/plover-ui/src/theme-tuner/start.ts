@@ -4,7 +4,7 @@ import { setBrowserLocale } from "@r_masseater/plover-model/i18n";
 import { Effect, Layer, Option, Schema, String as Str, pipe } from "effect";
 import { BrowserHost } from "effect/ui/html";
 
-import { frameServices } from "#/design-system/index.ts";
+import { frameServices } from "#/app-frame/index.ts";
 import { Setup } from "#/tuner-setup/index.ts";
 
 import { SpecimenPage, SwatchesPage } from "./pages.ts";

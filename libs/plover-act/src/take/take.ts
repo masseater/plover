@@ -1,4 +1,4 @@
-import type { ActNode } from "@r_masseater/plover-ui/design-system";
+import type { ActNode } from "@r_masseater/plover-ui/act";
 
 /**
  * @hime5 plover.plover-act.take.box

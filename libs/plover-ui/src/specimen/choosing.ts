@@ -16,7 +16,7 @@ import {
   SearchSelect,
   SegmentedControl,
   Tree,
-} from "#/design-system/index.ts";
+} from "#/draw-parts/index.ts";
 
 import { opened, set, unheard } from "./part-state.ts";
 import type { Drawing } from "./part-state.ts";

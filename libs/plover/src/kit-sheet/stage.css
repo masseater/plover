@@ -1,0 +1,173 @@
+[data-slot="stage"] {
+  --mx: 0.5;
+  --my: 0.5;
+  --tx: calc(var(--mx) - 0.5);
+  --ty: calc(var(--my) - 0.5);
+  --stage-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+}
+
+[data-slot="stage-layer"] {
+  --mx: 0.5;
+  --my: 0.5;
+  --tx: calc(var(--mx) - 0.5);
+  --ty: calc(var(--my) - 0.5);
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+
+[data-slot="backdrop"] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  view-transition-name: backdrop;
+}
+
+[data-slot="backdrop-still"] {
+  position: absolute;
+  inset: -8%;
+  background:
+    radial-gradient(circle at 15% 20%, var(--ds-backdrop-2, transparent), transparent 55%),
+    radial-gradient(circle at 85% 15%, var(--ds-backdrop-3, transparent), transparent 50%),
+    radial-gradient(circle at 50% 50%, var(--ds-backdrop-4, transparent), transparent 60%),
+    radial-gradient(circle at 80% 85%, var(--ds-backdrop-5, transparent), transparent 55%),
+    radial-gradient(circle at 20% 80%, var(--ds-backdrop-6, transparent), transparent 55%),
+    var(--ds-backdrop-1, var(--ds-bg));
+  transform: translate3d(calc(var(--tx) * -6%), calc(var(--ty) * -6%), 0)
+    scale(calc(1.04 + max(var(--tx), -1 * var(--tx)) * 0.06));
+  transition: transform 1.6s var(--stage-ease, ease);
+}
+
+[data-slot="backdrop-canvas"] {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+[data-slot="backdrop-canvas"] canvas {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: plover-reveal 1.2s var(--stage-ease, ease) both;
+  }
+}
+
+[data-slot="spotlight"] {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 70vmax;
+  block-size: 70vmax;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklch, var(--ds-bg) 85%, transparent),
+    transparent 65%
+  );
+  mix-blend-mode: soft-light;
+  transform: translate3d(calc(var(--mx) * 100vw - 50%), calc(var(--my) * 100dvh - 50%), 0);
+  transition: transform 0.9s var(--stage-ease, ease);
+}
+
+[data-slot="wavy-link"] {
+  --mx: 0.5;
+  --my: 0.5;
+  --ty: calc(var(--my) - 0.5);
+  display: inline-block;
+  flex-shrink: 0;
+  color: inherit;
+  font-family: var(--ds-font-display);
+  font-size: 1.875rem;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  view-transition-name: site-name;
+}
+
+[data-slot="wavy-letter"] {
+  --dx: calc(((var(--i) + 0.5) / var(--n) - 0.5) * 0.6 + 0.5 - var(--mx));
+  --near: max(0, 1 - max(var(--dx), -1 * var(--dx)) * 3.2 - max(var(--ty), -1 * var(--ty)) * 1.2);
+  display: inline-block;
+  font-variation-settings: "wght" calc(320 + 430 * var(--near));
+  @media (prefers-reduced-motion: no-preference) {
+    transition: font-variation-settings 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="wavy-link"]:not([data-pointer]) {
+    [data-slot="wavy-letter"] {
+      animation: plover-wave 6s ease-in-out infinite;
+      animation-delay: calc(var(--i) * 0.2s - 6s);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="backdrop-still"],
+  [data-slot="spotlight"] {
+    transition: none;
+    transform: none;
+  }
+
+  [data-slot="backdrop-canvas"] canvas {
+    display: none;
+  }
+}
+@keyframes plover-reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes plover-wave {
+  0%,
+  100% {
+    font-variation-settings: "wght" 320;
+  }
+  50% {
+    font-variation-settings: "wght" 640;
+  }
+}
+
+[data-slot="marquee"] {
+  display: flex;
+  inline-size: max-content;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="marquee"] {
+    animation: plover-marquee var(--marquee-time, 40s) linear infinite;
+  }
+}
+[data-slot="marquee"][data-speed="slow"] {
+  --marquee-time: 55s;
+}
+
+[data-slot="marquee"][data-speed="fast"] {
+  --marquee-time: 28s;
+}
+
+[data-slot="marquee"][data-paused] {
+  animation-play-state: paused;
+}
+
+@keyframes plover-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+[dir="rtl"] [data-slot="marquee"] {
+  animation-direction: reverse;
+}
+
+[data-slot="marquee"] > * {
+  flex-shrink: 0;
+  padding-inline-end: var(--ds-space-xl);
+}

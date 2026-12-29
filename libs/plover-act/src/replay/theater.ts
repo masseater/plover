@@ -1,4 +1,4 @@
-import type { Play } from "@r_masseater/plover-ui/design-system";
+import type { Play } from "@r_masseater/plover-ui/act";
 import { Effect, MutableRef, Option } from "effect";
 
 import { NONE, ONE, SECOND, indices } from "#/arithmetic/index.ts";

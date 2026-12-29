@@ -1,0 +1,99 @@
+[data-slot="timeline"] {
+  position: relative;
+  z-index: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  border-block-start: 1px solid var(--ds-border);
+}
+
+[data-slot="timeline-body"] {
+  position: relative;
+  display: flex;
+  inline-size: max-content;
+  min-inline-size: 100%;
+}
+
+[data-slot="timeline-heads"] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 3;
+  flex: none;
+  inline-size: 8.25rem;
+  border-inline-end: 1px solid var(--ds-border);
+  background: var(--ds-card);
+}
+
+[data-slot="timeline-heads"][data-wide] {
+  inline-size: 10.75rem;
+}
+
+[data-slot="timeline-head"] {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-xs);
+  inline-size: 100%;
+  padding-inline: var(--ds-space-sm);
+  overflow: hidden;
+  border-block-end: 1px solid var(--ds-border);
+  font-size: 0.6875rem;
+  line-height: 1.1;
+  text-align: start;
+  white-space: nowrap;
+}
+
+[data-slot="timeline-head"]:first-child {
+  align-items: end;
+  padding-block-end: var(--ds-space-xs);
+  color: var(--ds-muted-fg);
+  font-size: 0.625rem;
+}
+
+[data-slot="timeline-head"][data-selected] {
+  background: var(--ds-muted);
+}
+
+[data-slot="timeline-head"] [data-text-truncate] {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+[data-slot="timeline-lanes"] {
+  position: relative;
+  flex: none;
+  cursor: pointer;
+}
+
+[data-slot="timeline-lanes"] > canvas {
+  position: sticky;
+  inset-inline-start: 0;
+  display: block;
+}
+
+[data-slot="playhead"] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 2;
+  inline-size: 2px;
+  margin-inline-start: -1px;
+  background: var(--ds-primary);
+  pointer-events: none;
+  will-change: transform;
+}
+
+@media (width < 40rem) {
+  [data-slot="timeline-heads"] {
+    inline-size: 6.625rem;
+  }
+
+  [data-slot="timeline-heads"][data-wide] {
+    inline-size: 8rem;
+  }
+
+  [data-slot="timeline-head"] {
+    padding-inline: var(--ds-space-xs);
+    font-size: 0.625rem;
+  }
+}

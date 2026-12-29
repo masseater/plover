@@ -3,7 +3,8 @@ import type { Space } from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, Option, pipe } from "effect";
 import type { View } from "effect/ui";
 
-import { Stack, Tabs } from "#/design-system/index.ts";
+import { Tabs } from "#/draw-parts/index.ts";
+import { Stack } from "#/layout/index.ts";
 
 import type { TunerHtml } from "./controls.ts";
 import type { TunerMsg } from "./tuner-message.ts";

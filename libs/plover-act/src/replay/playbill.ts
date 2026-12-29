@@ -1,7 +1,7 @@
 import { CurrentLocale, PSEUDO_LOCALE, definedLocales } from "@r_masseater/plover-model/i18n";
 import type { ShownLocale } from "@r_masseater/plover-model/i18n";
-import { Act } from "@r_masseater/plover-ui/design-system";
-import type { ActSource, LiveAct } from "@r_masseater/plover-ui/design-system";
+import { Act } from "@r_masseater/plover-ui/act";
+import type { ActSource, LiveAct } from "@r_masseater/plover-ui/act";
 import { Array as Arr, Effect, Option, Predicate, Record as Rec, Schema, pipe } from "effect";
 import { Html, HtmlServer } from "effect/ui/html";
 
