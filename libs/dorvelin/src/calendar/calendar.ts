@@ -22,19 +22,13 @@ import {
 import type { DayOptions } from "./days.ts";
 
 /**
- * @hime5 dorvelin.calendar.any-day
- * @internal
- */
-export const AnyDay = Schema.Union([Schema.DateTimeUtc, Schema.DateTimeZoned]);
-
-/**
  * @hime5 dorvelin.calendar.props
  * @stability experimental
  */
 export const CalendarProps = Schema.Struct({
   ...pipe(KitCalendarProps.fields, Struct.omit(["value"])),
   ...LimitFields,
-  value: Schema.Union([Schema.Null, AnyDay, Schema.Array(AnyDay)]),
+  value: Schema.Union([Schema.Null, Schema.DateTimeUtc, Schema.Array(Schema.DateTimeUtc)]),
   multiple: Schema.optional(Schema.Boolean),
 });
 
@@ -61,7 +55,7 @@ const CalendarMessage = UiSchema.TaggedEnum({
   RequestedMonth: { month: Schema.DateTimeUtc },
 });
 
-const listOf = (value: Props["value"]): readonly DateTime.DateTime[] => {
+const listOf = (value: Props["value"]): readonly DateTime.Utc[] => {
   if (Predicate.isNull(value)) {
     return [];
   }

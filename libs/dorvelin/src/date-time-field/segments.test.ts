@@ -2,7 +2,16 @@ import { layer } from "@effect/vitest";
 import { Array as Arr, DateTime, Effect, Layer, Option, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { dateOf, draftOf, reachOf, segmentsOf, stepped, typedDigits, zoneOf } from "./segments.ts";
+import {
+  dateOf,
+  draftOf,
+  isEmptied,
+  reachOf,
+  segmentsOf,
+  stepped,
+  typedDigits,
+  zoneOf,
+} from "./segments.ts";
 import type { ClockOptions } from "./segments.ts";
 
 /** @hime5 dorvelin.date-time-field.test.now */
@@ -71,7 +80,7 @@ layer(Layer.empty)("date time segments", (it) => {
 layer(Layer.empty)("date time zones", (it) => {
   it.effect("reads and writes the time of another zone", () =>
     Effect.sync(() => {
-      const zone = zoneOf({ value: NOW, timeZone: "Asia/Tokyo" });
+      const zone = zoneOf("Asia/Tokyo");
       const draft = draftOf(NOW, zone);
 
       expect(draft).toMatchObject({ day: 27, hour: 7, minute: 30 });
@@ -83,15 +92,13 @@ layer(Layer.empty)("date time zones", (it) => {
     }),
   );
 
-  it.effect("stays in the zone of the value when the app names none", () =>
+  it.effect("is emptied once no shown unit is left, whatever the hidden ones hold", () =>
     Effect.sync(() => {
-      const value = DateTime.makeZonedUnsafe(NOW, { timeZone: "Asia/Tokyo" });
-      const zone = zoneOf({ value });
-      const draft = { ...draftOf(value, zone), minute: 31 };
+      const hidden = { second: 0 };
 
-      expect(pipe(dateOf(draft, zone), Option.map(DateTime.formatIso))).toStrictEqual(
-        Option.some("2026-11-26T22:31:00.000Z"),
-      );
+      expect(isEmptied(hidden, {})).toBe(true);
+      expect(isEmptied({ ...hidden, minute: 30 }, {})).toBe(false);
+      expect(isEmptied(hidden, { granularity: "second" })).toBe(false);
     }),
   );
 });

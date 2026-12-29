@@ -2,7 +2,6 @@ import { Array as Arr, Boolean as Bool, DateTime, Option, Result, Schema, pipe }
 import { Html } from "effect/ui/html";
 
 import { behavior } from "#/behaviors/index.ts";
-import { AnyDay } from "#/calendar/index.ts";
 import { describeAs, itemNamed, performs } from "#/describe-part/index.ts";
 import { only, said, stateless } from "#/flag.ts";
 import { KEY } from "#/keys.ts";
@@ -15,7 +14,7 @@ import { ONE } from "#/numbers.ts";
 export const TimelineItem = Schema.Struct({
   value: Schema.String,
   label: Schema.String,
-  at: Schema.optional(AnyDay),
+  at: Schema.optional(Schema.DateTimeUtc),
 });
 
 /**

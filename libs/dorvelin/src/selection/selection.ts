@@ -25,13 +25,22 @@ import {
 import type {
   AccordionProps as KitAccordionProps,
   RadioGroupProps as KitRadioGroupProps,
+  SortableGroupProps as KitSortableGroupProps,
   TabsProps as KitTabsProps,
   ToggleGroupProps as KitToggleGroupProps,
 } from "effect/ui/kit";
 
-import { choiceIn, choicesIn, clicked, doorsBetween, shownIn } from "#/describe-choices/index.ts";
+import {
+  choiceIn,
+  choicesIn,
+  clicked,
+  doorsBetween,
+  inLimits,
+  shownIn,
+} from "#/describe-choices/index.ts";
 import { describeAs, describePart, performs, sets, takes } from "#/describe-part/index.ts";
 import type { AgentDoor, PartDescriptor } from "#/describe-part/index.ts";
+import { ONE, ZERO } from "#/numbers.ts";
 
 /** @hime5 dorvelin.selection.strings */
 const Strings = Schema.Array(Schema.String);
@@ -55,6 +64,23 @@ const opened = (props: KitAccordionProps, value: string): readonly string[] => {
   return [value];
 };
 
+const added = (values: readonly string[], held: readonly string[]): readonly string[] =>
+  pipe(values, Arr.difference(held));
+
+const fewEnough = <Made>(
+  { multiple = false }: Readonly<{ multiple?: boolean | undefined }>,
+  values: readonly string[],
+  made: Result.Result<Made, string>,
+): Result.Result<Made, string> => {
+  if (multiple || Arr.length(values) <= ONE) {
+    return made;
+  }
+  return Result.fail("it takes one value at most");
+};
+
+const toggled = (value: readonly string[]) => (): KitAccordionEvents =>
+  KitAccordionEvents.Toggled({ value, reason: PRESSED });
+
 const accordionDoors = (props: KitAccordionProps, element: Element): readonly AgentDoor[] =>
   pipe(
     shownIn(element, "accordion-item"),
@@ -76,14 +102,18 @@ export const Accordion = describePart(KitAccordion, {
     disabled: props.disabled,
   }),
   actions: {
-    open: takes("Open one section.", Schema.String, (props, value) =>
-      KitAccordionEvents.Toggled({ value: opened(props, value), reason: PRESSED }),
+    open: takes("Open one section.", Schema.String, (props, value, element) =>
+      choiceIn(shownIn(element, "accordion-item"), value, toggled(opened(props, value))),
     ),
     close: takes("Close one section.", Schema.String, (props, value) =>
       KitAccordionEvents.Toggled({ value: withoutValue(props.value, value), reason: PRESSED }),
     ),
-    set: sets("Set the open sections.", Strings, (_props, value) =>
-      KitAccordionEvents.Toggled({ value, reason: PRESSED }),
+    set: sets("Set the open sections.", Strings, (props, value, element) =>
+      fewEnough(
+        props,
+        value,
+        choicesIn(shownIn(element, "accordion-item"), added(value, props.value), toggled(value)),
+      ),
     ),
   },
   doors: accordionDoors,
@@ -158,9 +188,15 @@ export const CheckboxGroup = describePart(KitCheckboxGroup, {
     disabled: props.disabled,
   }),
   actions: {
-    set: sets("Set the checked values.", Strings, (_props, value) =>
-      KitCheckboxGroupEvents.Updated({ value }),
-    ),
+    set: sets("Set the checked values.", Strings, (props, value) => {
+      const known = pipe(
+        props.allValues ?? value,
+        Arr.map((all) => ({ value: all })),
+      );
+      return choicesIn(known, added(value, props.value), () =>
+        KitCheckboxGroupEvents.Updated({ value }),
+      );
+    }),
   },
 });
 
@@ -198,7 +234,13 @@ const TOGGLE_GROUP: PartDescriptor<KitToggleGroupProps, KitToggleGroupEvents> = 
   face: (props) => ({ value: props.value, options: props.items, disabled: props.disabled }),
   actions: {
     set: sets("Set the pressed items.", Strings, (props, value) =>
-      choicesIn(props.items, value, (pressed) => KitToggleGroupEvents.Toggled({ value: pressed })),
+      fewEnough(
+        props,
+        value,
+        choicesIn(props.items, value, (pressed) =>
+          KitToggleGroupEvents.Toggled({ value: pressed }),
+        ),
+      ),
     ),
   },
 };
@@ -256,14 +298,45 @@ export const SortableList = describePart(KitSortableList, {
   actions: {
     move: takes(
       "Move the item at one position to another, counted from 0.",
-      Schema.Struct({ from: Schema.Finite, to: Schema.Finite }),
-      (_props, move) => KitSortableListEvents.Reordered(move),
+      Schema.Struct({ from: Schema.Int, to: Schema.Int }),
+      ({ items }, move) =>
+        pipe(
+          inLimits([move.from, move.to], { min: ZERO, max: Arr.length(items) - ONE }),
+          Result.map(() => KitSortableListEvents.Reordered(move)),
+        ),
     ),
   },
 });
 
 /** @hime5 dorvelin.selection.group-move */
-const GroupMove = Schema.Struct({ id: Schema.String, list: Schema.String, index: Schema.Finite });
+const GroupMove = Schema.Struct({ id: Schema.String, list: Schema.String, index: Schema.Int });
+
+type RowList = KitSortableGroupProps["lists"][number];
+
+const listOf = (lists: readonly RowList[], wanted: string): Result.Result<RowList, string> =>
+  pipe(
+    lists,
+    Arr.findFirst(({ id }) => id === wanted),
+    Result.fromOption(() => `no list ${wanted}`),
+  );
+
+const holderOf = (lists: readonly RowList[], id: string): Result.Result<RowList, string> =>
+  pipe(
+    lists,
+    Arr.findFirst(({ items }) => pipe(items, Arr.contains(id))),
+    Result.fromOption(() => `no item ${id}`),
+  );
+
+const placeIn = (
+  { id: list, items }: RowList,
+  { id, index }: typeof GroupMove.Type,
+): Result.Result<{ readonly list: string; readonly index: number }, string> => {
+  const others = withoutValue(items, id);
+  return pipe(
+    inLimits(index, { min: ZERO, max: Arr.length(others) }),
+    Result.map((place) => ({ list, index: place })),
+  );
+};
 
 /** @stability experimental */
 export const SortableGroup = describePart(KitSortableGroup, {
@@ -287,19 +360,22 @@ export const SortableGroup = describePart(KitSortableGroup, {
     move: takes(
       "Move an item to a place in a list, counted from 0.",
       GroupMove,
-      ({ lists }, { id, list, index }) =>
-        pipe(
-          lists,
-          Arr.findFirst((from) => pipe(from.items, Arr.contains(id))),
-          Result.fromOption(() => `no item ${id}`),
-          Result.map((from) =>
+      ({ lists }, move) => {
+        const placed = pipe(
+          listOf(lists, move.list),
+          Result.flatMap((list) => placeIn(list, move)),
+        );
+        return pipe(
+          Result.all({ from: holderOf(lists, move.id), to: placed }),
+          Result.map(({ from, to }) =>
             KitSortableGroupEvents.Moved({
-              id,
-              from: { list: from.id, index: from.items.indexOf(id) },
-              to: { list, index },
+              id: move.id,
+              from: { list: from.id, index: from.items.indexOf(move.id) },
+              to,
             }),
           ),
-        ),
+        );
+      },
     ),
   },
 });

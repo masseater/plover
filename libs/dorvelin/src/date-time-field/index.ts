@@ -11,7 +11,6 @@ import {
 import { Command, Mount, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 
-import { AnyDay } from "#/calendar/index.ts";
 import { FormFields, locksOf, isLocked } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
 import { flag, only, said, stateless } from "#/flag.ts";
@@ -27,6 +26,7 @@ import {
   digitsOf,
   draftOf,
   isAfternoon,
+  isEmptied,
   isTwelveHour,
   isWhole,
   reachOf,
@@ -45,9 +45,9 @@ import { FieldMessage, TrackSegments, keyMessage } from "./track-segments.ts";
  */
 export const DateTimeFieldProps = Schema.Struct({
   ...ClockFields,
-  value: Schema.NullOr(AnyDay),
-  min: Schema.optional(AnyDay),
-  max: Schema.optional(AnyDay),
+  value: Schema.NullOr(Schema.DateTimeUtc),
+  min: Schema.optional(Schema.DateTimeUtc),
+  max: Schema.optional(Schema.DateTimeUtc),
   label: Schema.optional(Schema.String),
   ...FormFields,
 });
@@ -90,18 +90,18 @@ const focusNext = (props: Props, unit: typeof Unit.Type): Option.Option<typeof U
 const FieldModel = Schema.Struct({ draft: Schema.NullOr(Draft), invalid: Schema.Boolean });
 
 const drafted = (props: Props, model: typeof FieldModel.Type): typeof Draft.Type =>
-  model.draft ?? draftOf(props.value, zoneOf(props));
+  model.draft ?? draftOf(props.value, zoneOf(props.timeZone));
 
 const committed = (
   props: Props,
   draft: typeof Draft.Type,
 ): Result.Result<DateTime.Utc | null, string> => {
-  if (Rec.isEmptyRecord(draft)) {
+  if (isEmptied(draft, props)) {
     return Result.succeed(stateless());
   }
   return pipe(
     Option.liftPredicate(draft, (held) => isWhole(held, props)),
-    Option.flatMap((held) => dateOf(held, zoneOf(props))),
+    Option.flatMap((held) => dateOf(held, zoneOf(props.timeZone))),
     Result.fromOption(() => "the date is not complete"),
     Result.filterOrFail(
       (date) => isInRange(props, date),
@@ -294,7 +294,7 @@ export const DateTimeField = describePart(Headless, {
                 DateTime.make(text),
                 Option.map(DateTime.toUtc),
                 Result.fromOption(() => `${text} is not a date`),
-                Result.flatMap((date) => committed(props, draftOf(date, zoneOf(props)))),
+                Result.flatMap((date) => committed(props, draftOf(date, zoneOf(props.timeZone)))),
               ),
           }),
           Result.map((value) => DateTimeFieldEvents.Committed({ value })),

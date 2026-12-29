@@ -1,7 +1,7 @@
 /** @hime5 dorvelin.behaviors.swallow */
 interface Swallow {
   readonly signal: AbortSignal;
-  readonly drops: () => boolean;
+  readonly drops: (event: Event) => boolean;
 }
 
 /** @internal */
@@ -13,7 +13,7 @@ export const swallow = (
   node.ownerDocument.addEventListener(
     name,
     (event) => {
-      if (event.composedPath().includes(node) && drops()) {
+      if (event.composedPath().includes(node) && drops(event)) {
         event.preventDefault();
         event.stopPropagation();
       }

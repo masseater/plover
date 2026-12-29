@@ -8,10 +8,11 @@ import {
   SliderProps as KitSliderProps,
 } from "effect/ui/kit";
 
-import { inLimits } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
 import { stateless } from "#/flag.ts";
-import { HUNDRED, ZERO } from "#/numbers.ts";
+import { ZERO } from "#/numbers.ts";
+
+import { reachable } from "./reachable.ts";
 
 /**
  * @hime5 dorvelin.slider.props
@@ -37,11 +38,6 @@ const numberFormat = ({ locale = [], format }: Props): Intl.NumberFormat => {
   const options = Option.getOrElse(Option.liftPredicate(format, isFormat), () => ({}));
   return new Intl.NumberFormat([...Arr.ensure(locale)], options);
 };
-
-const reachable = (
-  { min = ZERO, max = HUNDRED }: Props,
-  value: Props["value"],
-): Result.Result<Props["value"], string> => inLimits(value, { min, max });
 
 /** @stability experimental */
 export interface Thumb<Element, Input> {

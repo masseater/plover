@@ -70,6 +70,31 @@ export const STORIES: Readonly<Record<string, Story>> = {
     ],
     still: ["output"],
   },
+  "a click long after a drag that ended elsewhere is not dropped": {
+    scene: "movable",
+    steps: [
+      { does: "hover", at: "button" },
+      { does: "down" },
+      { does: "move", dx: 50, dy: 30 },
+      { does: "fire", at: "body", event: "pointercancel", init: { pointerId: 1, bubbles: true } },
+      { does: "wait", millis: 400 },
+      { does: "fire", at: "button", event: "click", init: { bubbles: true } },
+    ],
+    shows: "output:text-is('1 clicks')",
+  },
+  "the click of a drag given up with Escape is dropped, however late the release": {
+    scene: "movable",
+    steps: [
+      { does: "hover", at: "button" },
+      { does: "down" },
+      { does: "move", dx: 50, dy: 30 },
+      { does: "press", key: "Escape" },
+      { does: "wait", millis: 400 },
+      { does: "up" },
+      { does: "wait", millis: 100 },
+    ],
+    shows: "output:text-is('0 clicks')",
+  },
   "only the click that ends a hold is dropped": {
     scene: "hold",
     steps: [

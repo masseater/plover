@@ -1,4 +1,4 @@
-import { Array as Arr, Number as Num, Predicate, Schema, pipe } from "effect";
+import { Array as Arr, Equal, Number as Num, Predicate, Schema, pipe } from "effect";
 
 import { Box, Camera, movedBox, resizedBox } from "#/behaviors/index.ts";
 import type { Edge, Way } from "#/behaviors/index.ts";
@@ -154,6 +154,17 @@ export const drawCrop = (
   pen.scale(zoom * side(flipX), zoom * side(flipY));
   pen.drawImage(image, -width / TWO, -height / TWO);
 };
+
+/** @hime5 dorvelin.image-cropper.side-slack */
+const SIDE_SLACK = 1e-9;
+
+/** @internal */
+export const isGrippable = ({ width, height }: AnySize): boolean =>
+  Math.min(width, height) >= LEAST - SIDE_SLACK;
+
+/** @internal */
+export const isReached = (crop: AnyCrop): boolean =>
+  Equal.equals(panned(crop, crop), crop) && Math.abs(crop.turn) <= HALF_TURN;
 
 /** @internal */
 export const isCrop = ({ box, zoom }: AnyCrop): boolean =>

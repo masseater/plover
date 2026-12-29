@@ -110,6 +110,36 @@ export const ASKS: Readonly<Record<string, readonly AskedStep[]>> = {
   waterfall: [{ part: "Trace", value: "b", expect: "b" }],
 };
 
+/** @hime5 dorvelin-gallery.asks.refused */
+export const REFUSED: Readonly<Record<string, readonly AskedStep[]>> = {
+  accordion: [
+    { part: "accordion-1", action: "open", value: "sun" },
+    { part: "accordion-1", action: "set", value: ["sun"] },
+    { part: "accordion-1", action: "set", value: ["mon", "tue"] },
+  ],
+  checkboxGroup: [{ part: "Open days", value: ["sun"] }],
+  imageCropper: [
+    { part: "Portrait", value: { x: 0.9 } },
+    { part: "Portrait", value: { turn: 200 } },
+    { part: "Portrait", value: { box: { x: 0, y: 0, width: 0.01, height: 0.01 } } },
+  ],
+  otp: [{ part: "Code", value: "12z4" }],
+  slider: [
+    { part: "Volume", value: [LEFT, RIGHT] },
+    { part: "Volume", value: 0.55 },
+  ],
+  sortableGroup: [
+    { part: "sortable-group-1", value: { id: "a", list: "gone", index: 0 } },
+    { part: "sortable-group-1", value: { id: "a", list: "todo", index: 2 } },
+    { part: "sortable-group-1", value: { id: "a", list: "done", index: 0.5 } },
+  ],
+  sortableList: [
+    { part: "sortable-list-1", value: { from: 0, to: 3 } },
+    { part: "sortable-list-1", value: { from: -1, to: 0 } },
+  ],
+  toggleGroup: [{ part: "Shown days", value: ["mon", "tue"] }],
+};
+
 /** @hime5 dorvelin-gallery.asks.unasked */
 export const UNASKED = [
   "notices",
