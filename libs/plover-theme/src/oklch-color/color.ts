@@ -1,15 +1,16 @@
-import { contrastBetween, hexOf as rgbHexOf, oklchToRgb } from "@r_masseater/dorvelin/color";
-import { Schema } from "effect";
+import {
+  contrastBetween,
+  hexOf as rgbHexOf,
+  oklchSchema,
+  oklchToRgb,
+} from "@r_masseater/dorvelin/color";
+import { Struct } from "effect";
 
 /**
  * @hime5 plover.theme.oklch-color
  * @internal
  */
-export const OklchColorSchema = Schema.Struct({
-  lightness: Schema.Finite,
-  chroma: Schema.Finite,
-  hue: Schema.Finite,
-});
+export const OklchColorSchema = oklchSchema().mapFields(Struct.omit(["alpha"]));
 
 /** @stability experimental */
 export type OklchColor = typeof OklchColorSchema.Type;

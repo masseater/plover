@@ -7,7 +7,7 @@ import { KEY } from "#/keys.ts";
  * @hime5 dorvelin.submit-key.key
  * @internal
  */
-export const SubmitKey = Schema.Literals(["enter", "mod+enter", "none"]);
+export const SubmitKey = Schema.Literals(["enter", "mod+enter", "never"]);
 
 /** @internal */
 export type AnySubmitKey = typeof SubmitKey.Type;
@@ -16,7 +16,7 @@ export type AnySubmitKey = typeof SubmitKey.Type;
 const SENDS: Readonly<Record<AnySubmitKey, (isHeld: boolean) => boolean>> = {
   enter: () => true,
   "mod+enter": (isHeld) => isHeld,
-  none: () => false,
+  never: () => false,
 };
 
 /** @internal */

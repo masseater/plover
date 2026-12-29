@@ -68,7 +68,7 @@ const Area = Html.ref("DorvelinTextInputArea", "textarea");
 const typed = ({ value }: Html.ValuePayload): Message => TextInputMessage.Typed({ value });
 
 const submits =
-  ({ submitKey = "none" }: Props) =>
+  ({ submitKey = "never" }: Props) =>
   (pressed: Html.KeyPayload): Message | undefined =>
     only(isSubmit(submitKey, pressed), TextInputMessage.Submitted());
 
