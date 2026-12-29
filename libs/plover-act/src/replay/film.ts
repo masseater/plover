@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
 import { NONE, ONE, indices } from "#/arithmetic.ts";
-import type { Part, Problem, Shot } from "#/take.ts";
+import type { Film, Part, Problem } from "#/take.ts";
 
 import { attributesOf, castOf, drawingOf, labelOf } from "./cast.ts";
 import type { Actor } from "./cast.ts";
@@ -10,16 +10,6 @@ import type { Frame } from "./frames.ts";
 import type { PaintReader } from "./paint.ts";
 import { shotOf, textsOf } from "./shots.ts";
 import type { Theater } from "./theater.ts";
-
-/**
- * @hime5 plover.plover-act.replay.film.film
- * @internal
- */
-export interface Film {
-  readonly parts: readonly Part[];
-  readonly shots: readonly Shot[];
-  readonly problems: readonly Problem[];
-}
 
 /** @hime5 plover.plover-act.replay.film.drawing-gap */
 const DRAWING_GAP = 24;

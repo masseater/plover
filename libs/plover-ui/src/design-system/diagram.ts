@@ -9,14 +9,17 @@ import type { HtmlElement } from "./element.ts";
 /** @stability experimental */
 export type DiagramBox = ReturnType<typeof boxSchema>["Type"];
 
-/** @hime5 plover.design-system.diagram-states */
-const DIAGRAM_STATES = { ok: "ok", failed: "failed" } as const;
+/**
+ * @hime5 plover.design-system.diagram-state
+ * @stability experimental
+ */
+export type DiagramState = "ok" | "failed";
 
 /** @stability experimental */
-export type DiagramState = keyof typeof DIAGRAM_STATES;
-
-/** @stability experimental */
-export const diagramStates = (): typeof DIAGRAM_STATES => DIAGRAM_STATES;
+export const diagramStates = (): { readonly [State in DiagramState]: State } => ({
+  ok: "ok",
+  failed: "failed",
+});
 
 const placed = (box: DiagramBox): string =>
   `--x: ${String(box.x)}; --y: ${String(box.y)}; --w: ${String(box.width)}; --h: ${String(box.height)}`;

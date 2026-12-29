@@ -9,17 +9,8 @@ import { flag, stateless, truth } from "#/flag.ts";
 import { HUNDRED } from "#/numbers.ts";
 import { ownStyle } from "#/own-style.ts";
 
-import {
-  Crop,
-  Size,
-  gripped,
-  imageTransform,
-  panned,
-  ratioInView,
-  wholeGrip,
-  withRatio,
-} from "./geometry.ts";
-import type { AnyCrop, Grip } from "./geometry.ts";
+import { Crop, Size, gripped, imageTransform, panned, ratioInView, withRatio } from "./geometry.ts";
+import type { AnyCrop } from "./geometry.ts";
 import { MeasureImage, Pulled, TrackGrip, TrackView, alongEdge } from "./mounts.ts";
 
 /**
@@ -157,10 +148,10 @@ const viewing = (props: Props): Mounted<typeof Camera.Type> => {
 
 const gripping = (
   { disabled = false }: Props,
-  grip: typeof Grip.Type,
+  edge?: typeof Edge.Type,
 ): Mounted<typeof Pulled.Type> =>
   pipe(
-    TrackGrip({ grip, disabled }),
+    TrackGrip({ edge, disabled }),
     Mount.map((pull) => CropperMessage.Pulled({ pull })),
   );
 
@@ -233,7 +224,7 @@ export const CropView = Html.component({
           .attrs({ role: "group", tabindex: "0", "data-viewport-item": "" })
           .attrs({ "aria-label": labels.box, "data-pulling": flag(model.from !== stateless()) })
           .forward(ownStyle(boxPlace(value)))
-          .onMount(gripping(props, wholeGrip())),
+          .onMount(gripping(props)),
       ),
       handle: part.part("button", (element, edge: typeof Edge.Type) =>
         element

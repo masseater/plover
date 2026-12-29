@@ -26,7 +26,11 @@ import { Array as Arr, Option, Predicate, Schema, Struct, pipe } from "effect";
  * @hime5 plover.theme-tuner.sides
  * @internal
  */
-export const SIDES = ["surface", "foreground"] as const;
+export const SIDES = pipe(
+  SemanticPaletteSchema.fields.card.fields,
+  Struct.omit(["border", "text"]),
+  Struct.keys,
+);
 
 /** @internal */
 export type Side = (typeof SIDES)[number];

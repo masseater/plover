@@ -7,7 +7,7 @@ import { lengthsText } from "./lengths.ts";
 import { across, rule } from "./lines.ts";
 import type { Draft, Line } from "./lines.ts";
 import { BOX_PAINTS, SHIPPED, TEXT_PAINTS, wordOf } from "./paint-names.ts";
-import { colorOf, foreignIn, hexText, tokenFor } from "./paints.ts";
+import { CHANNELS, colorOf, foreignIn, hexText, tokenFor } from "./paints.ts";
 import type { Color } from "./paints.ts";
 import { viewsOf } from "./plan.ts";
 import type { View } from "./plan.ts";
@@ -51,9 +51,6 @@ const shadesOf = (text: string): readonly number[] => {
   const { light, green, blue, alpha } = colorOf(text);
   return [light * alpha, green * alpha, blue * alpha, alpha];
 };
-
-/** @hime5 plover.plover-act.paint-lines.channels */
-const CHANNELS = { light: 0, green: 1, blue: 2, alpha: 3 } as const;
 
 /** @hime5 plover.plover-act.paint-lines.channel-orders */
 const CHANNEL_ORDERS: readonly number[] = Rec.values(CHANNELS);

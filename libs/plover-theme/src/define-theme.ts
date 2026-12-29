@@ -17,33 +17,40 @@ export const TonePairSchema = Schema.Struct({
 /** @stability experimental */
 export type TonePair = typeof TonePairSchema.Type;
 
-/** @hime5 plover.theme.tones */
-const TONES = {
-  card: "card",
-  popover: "popover",
-  primary: "primary",
-  secondary: "secondary",
-  muted: "muted",
-  accent: "accent",
-  destructive: "destructive",
-  warning: "warning",
-  success: "success",
-} as const;
+/** @hime5 plover.theme.tone-fields */
+const TONE_FIELDS = {
+  card: TonePairSchema,
+  popover: TonePairSchema,
+  primary: TonePairSchema,
+  secondary: TonePairSchema,
+  muted: TonePairSchema,
+  accent: TonePairSchema,
+  destructive: TonePairSchema,
+  warning: TonePairSchema,
+  success: TonePairSchema,
+};
 
 /** @stability experimental */
-export type PairedToken = keyof typeof TONES;
+export type PairedToken = keyof typeof TONE_FIELDS;
 
-/** @hime5 plover.theme.tone-fields */
-const TONE_FIELDS = pipe(
-  TONES,
-  Rec.map(() => TonePairSchema),
+/** @hime5 plover.theme.tones */
+const TONES = pipe(
+  TONE_FIELDS,
+  Struct.omit(["popover"]),
+  Rec.map((_field, name) => name),
 );
+
+/** @stability experimental */
+export type BuiltInTone = keyof typeof TONES;
 
 /** @stability experimental */
 export const tones = (): typeof TONES => TONES;
 
-/** @internal */
-export const PAIRED_TOKENS = Struct.keys(TONES);
+/**
+ * @internal
+ * @hime5 plover.plover-theme.src.define-theme.paired-tokens
+ */
+export const PAIRED_TOKENS = Struct.keys(TONE_FIELDS);
 
 export const pairedTokens = (): typeof PAIRED_TOKENS => PAIRED_TOKENS;
 

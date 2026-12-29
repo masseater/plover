@@ -59,7 +59,9 @@ export type Drafted = typeof Draft.Type;
  * @stability experimental
  * @hime5 dorvelin.date-time-field.segments.granularity
  */
-export const Granularity = Schema.Literals(["day", "hour", "minute", "second"]);
+export const Granularity = Schema.Literals(
+  pipe(REACH, Struct.omit(["year", "month"]), Struct.keys),
+);
 
 /**
  * @hime5 dorvelin.date-time-field.clock-fields

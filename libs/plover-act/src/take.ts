@@ -70,18 +70,25 @@ export interface Problem {
 }
 
 /**
+ * @hime5 plover.plover-act.take.film
+ * @internal
+ */
+export interface Film {
+  readonly parts: readonly Part[];
+  readonly shots: readonly Shot[];
+  readonly problems: readonly Problem[];
+}
+
+/**
  * @hime5 plover.plover-act.take.take
  * @internal
  */
-export interface Take {
+export interface Take extends Film {
   readonly width: number;
   readonly height: number;
-  readonly parts: readonly Part[];
-  readonly shots: readonly Shot[];
   readonly palette: Readonly<Record<string, string>>;
   readonly fonts: Readonly<Record<string, string>>;
   readonly holds: Readonly<Record<string, boolean>>;
-  readonly problems: readonly Problem[];
 }
 
 /**

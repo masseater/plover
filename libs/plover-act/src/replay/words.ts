@@ -8,15 +8,11 @@ import { STAGE } from "./stage.ts";
  * @hime5 plover.plover-act.replay.words.shown
  * @internal
  */
-export interface WordsShown {
+export interface WordsShown extends Pick<DOMRectReadOnly, "left" | "top" | "right" | "bottom"> {
   readonly order: number;
   readonly text: string;
   readonly inside: number;
   readonly large: boolean;
-  readonly left: number;
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
 }
 
 /** @hime5 plover.plover-act.replay.words.solid */

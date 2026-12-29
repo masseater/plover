@@ -1,5 +1,5 @@
 import type { Mode } from "@r_masseater/plover-theme/index.ts";
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import type { Scope } from "effect";
 import type { Browser, Page, Route } from "playwright-core";
 
@@ -42,11 +42,11 @@ type Replay = typeof replay;
 export const ORIGIN = "http://act.localhost";
 
 /** @hime5 plover.plover-act.studio.door.types */
-const TYPES: readonly (readonly [string, string])[] = [
-  [".js", "text/javascript"],
-  [".css", "text/css"],
-  [".svg", "image/svg+xml"],
-];
+const TYPES: Readonly<Record<string, string>> = {
+  js: "text/javascript",
+  css: "text/css",
+  svg: "image/svg+xml",
+};
 
 /** @hime5 plover.plover-act.studio.door.any-type */
 const ANY_TYPE = "application/octet-stream";
@@ -57,9 +57,9 @@ const BLANK =
 
 const typeOf = (path: string): string =>
   pipe(
-    TYPES,
-    Arr.findFirst(([suffix]) => Str.endsWith(suffix)(path)),
-    Option.match({ onNone: () => ANY_TYPE, onSome: ([, type]) => type }),
+    Arr.last(Str.split(path, ".")),
+    Option.flatMap((extension) => Rec.get(TYPES, extension)),
+    Option.getOrElse(() => ANY_TYPE),
   );
 
 const answered = (stock: Stock, route: Route): Effect.Effect<void> => {

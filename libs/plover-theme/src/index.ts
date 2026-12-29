@@ -6,6 +6,7 @@ export type { OklchColor } from "./color.ts";
 export { MODES, tones, defineTheme } from "./define-theme.ts";
 /** @stability experimental */
 export type {
+  BuiltInTone,
   ColorScheme,
   Density,
   HeadingWeight,

@@ -1,10 +1,17 @@
 import { Schema, String as Str, pipe } from "effect";
 
-import { Camera, Phase, attachViewport, behavior, onArrows, trackPull } from "#/behaviors/index.ts";
+import {
+  Camera,
+  Edge,
+  Phase,
+  attachViewport,
+  behavior,
+  onArrows,
+  trackPull,
+} from "#/behaviors/index.ts";
 import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
 import { ownGestures } from "#/own-gestures.ts";
 
-import { Grip } from "./geometry.ts";
 import type { AnySize } from "./geometry.ts";
 
 /** @hime5 dorvelin.image-cropper.view */
@@ -48,7 +55,7 @@ export const TrackView = behavior<typeof Camera.Type>()(
  * @internal
  */
 export const Pulled = Schema.Struct({
-  grip: Grip,
+  edge: Schema.optional(Edge),
   phase: Phase,
   dx: Schema.Finite,
   dy: Schema.Finite,
@@ -60,7 +67,7 @@ export const Pulled = Schema.Struct({
  */
 export const TrackGrip = behavior<typeof Pulled.Type>()(
   "DorvelinTrackCropGrip",
-  { grip: Grip, disabled: Schema.Boolean },
+  { edge: Schema.optional(Edge), disabled: Schema.Boolean },
   ({ node, signal, latest, tell }) => {
     ownGestures(node);
     trackPull(node, {
@@ -68,14 +75,14 @@ export const TrackGrip = behavior<typeof Pulled.Type>()(
       accepts: ({ target }) => !latest().disabled && target === node,
       pulled: ({ phase, dx, dy }) => {
         const { width, height } = sizeOf(node.closest(VIEW) ?? node);
-        tell({ grip: latest().grip, phase, dx: dx / width, dy: dy / height });
+        tell({ edge: latest().edge, phase, dx: dx / width, dy: dy / height });
       },
     });
     onArrows(node, { signal, step: () => ONE / HUNDRED }, ({ dx, dy }, event) => {
       if (latest().disabled || event.target !== node) {
         return false;
       }
-      tell({ grip: latest().grip, phase: "end", dx, dy });
+      tell({ edge: latest().edge, phase: "end", dx, dy });
       return true;
     });
   },
@@ -100,4 +107,4 @@ export const MeasureImage = behavior<AnySize>()(
 );
 
 /** @internal */
-export const alongEdge = (grip: typeof Grip.Type): string => pipe(grip, Str.replace("-", " "));
+export const alongEdge = (edge: typeof Edge.Type): string => pipe(edge, Str.replace("-", " "));

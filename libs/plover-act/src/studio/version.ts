@@ -1,10 +1,10 @@
-import type { ActNode, BakedAct } from "@r_masseater/plover-ui/design-system/index.ts";
+import type { BakedAct } from "@r_masseater/plover-ui/design-system/index.ts";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import type { Browser } from "playwright-core";
 
 import type { Billing, Telling } from "#/billing.ts";
 import { distill } from "#/distill.ts";
-import type { Problem } from "#/take.ts";
+import type { Distilled } from "#/distill.ts";
 
 import { problemsIn } from "./checks.ts";
 import { ORIGIN } from "./door.ts";
@@ -23,11 +23,8 @@ export interface Baking {
 }
 
 /** @hime5 plover.plover-act.studio.version.version */
-interface Version {
+interface Version extends Distilled {
   readonly locales: readonly string[];
-  readonly score: ActNode;
-  readonly css: readonly string[];
-  readonly problems: readonly Problem[];
 }
 
 /** @internal */

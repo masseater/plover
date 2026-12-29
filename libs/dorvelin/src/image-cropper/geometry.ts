@@ -1,7 +1,7 @@
-import { Array as Arr, Number as Num, Schema, pipe } from "effect";
+import { Array as Arr, Number as Num, Predicate, Schema, pipe } from "effect";
 
-import { Box, Camera, Edge, movedBox, resizedBox } from "#/behaviors/index.ts";
-import type { Way } from "#/behaviors/index.ts";
+import { Box, Camera, movedBox, resizedBox } from "#/behaviors/index.ts";
+import type { Edge, Way } from "#/behaviors/index.ts";
 import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
 
 /**
@@ -30,18 +30,6 @@ export const Size = Schema.Struct({ width: Schema.Finite, height: Schema.Finite 
 
 /** @internal */
 export type AnySize = typeof Size.Type;
-
-/** @hime5 dorvelin.image-cropper.whole-grip */
-const WholeGrip = Schema.Literal("box");
-
-/** @internal */
-export const wholeGrip = (): typeof WholeGrip.Type => WholeGrip.literal;
-
-/**
- * @hime5 dorvelin.image-cropper.grip
- * @internal
- */
-export const Grip = Schema.Union([WholeGrip, Edge]);
 
 /** @hime5 dorvelin.image-cropper.whole */
 const WHOLE = { x: 0, y: 0, width: 1, height: 1 } as const;
@@ -73,14 +61,14 @@ export const ratioInView = (ratio: number, { width, height }: AnySize): number =
 /** @internal */
 export const gripped = (
   crop: AnyCrop,
-  { grip, dx, dy }: Way & { readonly grip: typeof Grip.Type },
+  { edge, dx, dy }: Way & { readonly edge?: typeof Edge.Type | undefined },
   ratio?: number,
 ): AnyCrop => {
-  if (Schema.is(Edge)(grip)) {
-    const limits = { within: WHOLE, minWidth: LEAST, minHeight: LEAST, ratio };
-    return { ...crop, box: resizedBox(crop.box, { edge: grip, dx, dy }, limits) };
+  if (Predicate.isUndefined(edge)) {
+    return { ...crop, box: movedBox(crop.box, { dx, dy }, { within: WHOLE }) };
   }
-  return { ...crop, box: movedBox(crop.box, { dx, dy }, { within: WHOLE }) };
+  const limits = { within: WHOLE, minWidth: LEAST, minHeight: LEAST, ratio };
+  return { ...crop, box: resizedBox(crop.box, { edge, dx, dy }, limits) };
 };
 
 /** @internal */

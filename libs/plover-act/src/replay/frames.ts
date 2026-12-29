@@ -11,15 +11,19 @@ import { originOf, poseOf } from "./pose.ts";
 import type { Pose } from "./pose.ts";
 import { STAGE } from "./stage.ts";
 
+/** @hime5 plover.plover-act.replay.frames.presence */
+interface Presence {
+  readonly text: string;
+  readonly displayed: boolean;
+  readonly shown: boolean;
+}
+
 /**
  * @hime5 plover.plover-act.replay.frames.seen
  * @internal
  */
-export interface Seen {
+export interface Seen extends Presence {
   readonly box: Box;
-  readonly text: string;
-  readonly displayed: boolean;
-  readonly shown: boolean;
   readonly look: Look;
   readonly pose: Pose;
   readonly origin: readonly [number, number];
@@ -70,13 +74,6 @@ const measurer = ({ stage, actors }: Camera): Effect.Effect<() => readonly Box[]
       return boxes;
     };
   });
-
-/** @hime5 plover.plover-act.replay.frames.presence */
-interface Presence {
-  readonly text: string;
-  readonly displayed: boolean;
-  readonly shown: boolean;
-}
 
 const presencesOf = (actors: readonly Actor[]): readonly Presence[] => {
   const found: Presence[] = [];
