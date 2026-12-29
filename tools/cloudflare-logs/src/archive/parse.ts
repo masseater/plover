@@ -36,9 +36,6 @@ interface TraceMessageInput {
   readonly outcome: Option.Option<string>;
 }
 
-/** @hime5 cloudflare-logs.archive.parse.gzip-header-size */
-const GZIP_HEADER_SIZE = 2;
-
 /** @hime5 cloudflare-logs.archive.parse.gzip-magic-first */
 const GZIP_MAGIC_FIRST = 31;
 
@@ -77,9 +74,7 @@ const LEVEL_RANK: Readonly<Record<string, number>> = {
 };
 
 const isGzipBytes = (bytes: Uint8Array): boolean =>
-  bytes.length >= GZIP_HEADER_SIZE &&
-  bytes[ZERO] === GZIP_MAGIC_FIRST &&
-  bytes[ONE] === GZIP_MAGIC_SECOND;
+  bytes[ZERO] === GZIP_MAGIC_FIRST && bytes[ONE] === GZIP_MAGIC_SECOND;
 
 const unpacked = (bytes: Uint8Array): ReturnType<typeof gunzip> | Effect.Effect<Uint8Array> => {
   if (!isGzipBytes(bytes)) {
@@ -112,9 +107,6 @@ const firstOfKeys = <Value>(
 const stringifyPart = (value: unknown): string => {
   if (Predicate.isString(value)) {
     return value;
-  }
-  if (Predicate.isNumber(value) || Predicate.isBoolean(value)) {
-    return String(value);
   }
   return Option.getOrElse(encodeJsonUnknown(value), () => "");
 };

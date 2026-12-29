@@ -1,7 +1,7 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, Number as Num, String as Str, pipe } from "effect";
-import { array, constantFrom, integer, record, stringMatching } from "fast-check";
+import { Array as Arr, Number as Num, Option, Record as Rec, String as Str, pipe } from "effect";
+import { array, boolean, constantFrom, integer, record, stringMatching } from "fast-check";
 
 import { matchesEventFilter, mergeLogEvents } from "./filter.ts";
 import type { LogOrigin } from "./parse.ts";
@@ -55,7 +55,15 @@ const LEVELS: readonly string[] = ["debug", "info", "warn", "error"];
 const MESSAGES: readonly string[] = ["failed", "older", "newest", "started"];
 
 /** @hime5 cloudflare-logs.archive.filter.test.needle-source */
-type NeedleSource = "empty" | "message" | "error" | "workers" | "source" | "missing";
+type NeedleSource =
+  | "empty"
+  | "message"
+  | "error"
+  | "workers"
+  | "source"
+  | "status"
+  | "cached"
+  | "missing";
 
 /** @hime5 cloudflare-logs.archive.filter.test.needle-sources */
 const NEEDLE_SOURCES: readonly NeedleSource[] = [
@@ -64,8 +72,16 @@ const NEEDLE_SOURCES: readonly NeedleSource[] = [
   "error",
   "workers",
   "source",
+  "status",
+  "cached",
   "missing",
 ];
+
+/** @hime5 cloudflare-logs.archive.filter.test.min-status */
+const MIN_STATUS = 200;
+
+/** @hime5 cloudflare-logs.archive.filter.test.max-status */
+const MAX_STATUS = 599;
 
 /** @hime5 cloudflare-logs.archive.filter.test.field-check */
 interface FieldCheck {
@@ -102,7 +118,7 @@ interface MergeOutcome {
 interface FilterEventInput {
   readonly time: number;
   readonly level: string;
-  readonly service: string;
+  readonly service?: string;
   readonly message: string;
   readonly error: string;
   readonly workers: unknown;
@@ -121,6 +137,8 @@ interface FilterPlan {
   readonly errorToken: string;
   readonly workersToken: string;
   readonly sourceToken: string;
+  readonly status: number;
+  readonly cached: boolean;
   readonly needleSource: NeedleSource;
 }
 
@@ -143,6 +161,8 @@ const resolveNeedle = (plan: FilterPlan): string => {
     error: Str.toUpperCase(plan.errorToken),
     workers: plan.workersToken,
     source: plan.sourceToken,
+    status: String(plan.status),
+    cached: String(plan.cached),
     missing: "zzzz-not-present",
   };
   return needles[plan.needleSource];
@@ -198,12 +218,14 @@ const filterPlanArb = record({
   eventTime: integer({ min: MIN_TIME, max: MAX_TIME }),
   from: integer({ min: MIN_TIME - TIME_PAD, max: MAX_TIME + TIME_PAD }),
   to: integer({ min: MIN_TIME - TIME_PAD, max: MAX_TIME + TIME_PAD }),
-  eventService: constantFrom(...SERVICES),
+  eventService: constantFrom(...SERVICES, ""),
   filterService: constantFrom(...SERVICE_FILTERS),
   messageToken: stringMatching(TOKEN_PATTERN),
   errorToken: stringMatching(TOKEN_PATTERN),
   workersToken: stringMatching(TOKEN_PATTERN),
   sourceToken: stringMatching(TOKEN_PATTERN),
+  status: integer({ min: MIN_STATUS, max: MAX_STATUS }),
+  cached: boolean(),
   needleSource: constantFrom(...NEEDLE_SOURCES),
 });
 
@@ -233,6 +255,8 @@ oracleProperty({
       "fetch",
       plan.workersToken,
       plan.sourceToken,
+      String(plan.status),
+      String(plan.cached),
     ];
     const haystack = Str.toLowerCase(Arr.join(haystackParts, "\n"));
     const needleOk = needle.length === ZERO || Str.includes(needle)(haystack);
@@ -242,11 +266,11 @@ oracleProperty({
     const event: FilterEventInput = {
       time: plan.eventTime,
       level: "error",
-      service: plan.eventService,
+      ...Rec.getSomes({ service: Option.liftPredicate(plan.eventService, Str.isNonEmpty) }),
       message: `msg-${plan.messageToken}`,
       error: `err-${plan.errorToken}`,
       workers: { eventType: "fetch", logs: [{ Message: [plan.workersToken] }] },
-      source: { region: plan.sourceToken },
+      source: { region: plan.sourceToken, status: plan.status, cached: plan.cached },
       origin: "r2",
     };
     const filter = {
@@ -303,7 +327,7 @@ const mergePlanArb = record({
     withOrigin(items, "telemetry"),
   ),
   archive: array(eventBaseArb, { minLength: ZERO, maxLength: MAX_EVENTS }).map((items) =>
-    withOrigin(items, "r2"),
+    withOrigin([...items, ...Arr.take(items, ONE)], "r2"),
   ),
   limit: integer({ min: ONE, max: MAX_LIMIT }),
 });

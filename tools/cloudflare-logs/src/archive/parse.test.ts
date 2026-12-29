@@ -1,12 +1,12 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
-import { array, constantFrom, integer, record, stringMatching } from "fast-check";
+import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
+import { array, constantFrom, integer, oneof, record, stringMatching } from "fast-check";
 
 import { decompressArchiveBytes, parseArchiveNdjson } from "./parse.ts";
 
 /** @hime5 cloudflare-logs.archive.parse.test.runs */
-const RUNS = 100;
+const RUNS = 300;
 
 /** @hime5 cloudflare-logs.archive.parse.test.one */
 const ONE = 1;
@@ -48,7 +48,7 @@ const OUTCOMES: readonly string[] = ["ok", "exception", "exceededCpu"];
 const EVENT_TYPES: readonly string[] = ["fetch", "scheduled", "queue"];
 
 /** @hime5 cloudflare-logs.archive.parse.test.log-levels */
-const LOG_LEVELS: readonly string[] = ["debug", "log", "info", "warn", "error"];
+const LOG_LEVELS: readonly string[] = ["debug", "log", "info", "warn", "warning", "error", "trace"];
 
 /** @hime5 cloudflare-logs.archive.parse.test.level-order */
 const LEVEL_PRIORITY: Readonly<Record<string, number>> = {
@@ -56,6 +56,7 @@ const LEVEL_PRIORITY: Readonly<Record<string, number>> = {
   log: 1,
   info: 2,
   warn: 3,
+  warning: 3,
   error: 4,
 };
 
@@ -67,16 +68,24 @@ interface FieldCheck {
   readonly expected: unknown;
 }
 
+/** @hime5 cloudflare-logs.archive.parse.test.message-part */
+interface MessagePart {
+  readonly raw: unknown;
+  readonly text: string;
+}
+
 /** @hime5 cloudflare-logs.archive.parse.test.trace-log-plan */
 interface TraceLogPlan {
   readonly level: string;
-  readonly words: readonly string[];
+  readonly shape: "capitalized" | "lower" | "text" | "entry" | "number" | "nothing";
+  readonly parts: readonly MessagePart[];
 }
 
 /** @hime5 cloudflare-logs.archive.parse.test.trace-exception-plan */
 interface TraceExceptionPlan {
   readonly name: string;
   readonly message: string;
+  readonly shape: "both" | "lower" | "name" | "message" | "entry";
 }
 
 /** @hime5 cloudflare-logs.archive.parse.test.ndjson-plan */
@@ -88,6 +97,7 @@ interface NdjsonPlan {
   readonly logs: readonly TraceLogPlan[];
   readonly exceptions: readonly TraceExceptionPlan[];
   readonly path: string;
+  readonly absent: "nothing" | "EventType" | "Outcome" | "ScriptName";
 }
 
 const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
@@ -118,12 +128,27 @@ const gzipUtf8 = (text: string): Effect.Effect<Uint8Array> =>
     ).arrayBuffer(),
   ).pipe(Effect.map((buffer) => new Uint8Array(buffer)));
 
+/** @hime5 cloudflare-logs.archive.parse.test.silent-shapes */
+const SILENT_SHAPES: readonly TraceLogPlan["shape"][] = ["number", "nothing"];
+
+/** @hime5 cloudflare-logs.archive.parse.test.unleveled-shapes */
+const UNLEVELED_SHAPES: readonly TraceLogPlan["shape"][] = ["entry", "nothing"];
+
+const textOf = ({ parts, shape }: TraceLogPlan): string =>
+  pipe(
+    parts,
+    Arr.filter(() => !Arr.contains(SILENT_SHAPES, shape)),
+    Arr.map(({ text }) => text),
+    Arr.filter(Str.isNonEmpty),
+    Arr.join(" "),
+  );
+
 const pickHighestLevel = (logs: readonly TraceLogPlan[]): string => {
   let chosen = "info";
   let highest = -ONE;
   for (const entry of logs) {
     const rank = LEVEL_PRIORITY[entry.level] ?? -ONE;
-    if (highest < ZERO || rank > highest) {
+    if (!Arr.contains(UNLEVELED_SHAPES, entry.shape) && (highest < ZERO || rank > highest)) {
       chosen = entry.level;
       highest = rank;
     }
@@ -131,50 +156,89 @@ const pickHighestLevel = (logs: readonly TraceLogPlan[]): string => {
   return chosen;
 };
 
+const exceptionText = ({ name, message, shape }: TraceExceptionPlan): string => {
+  const texts: Readonly<Record<typeof shape, string>> = {
+    both: `${name}: ${message}`,
+    lower: `${name}: ${message}`,
+    name,
+    message,
+    entry: message,
+  };
+  return texts[shape];
+};
+
+const outcomeOf = ({ absent, outcome }: NdjsonPlan): Option.Option<string> =>
+  Option.liftPredicate(outcome, () => absent !== "Outcome");
+
+const eventTypeOf = ({ absent, eventType }: NdjsonPlan): Option.Option<string> =>
+  Option.liftPredicate(eventType, () => absent !== "EventType");
+
 const resolveErrorText = (plan: NdjsonPlan): Option.Option<string> => {
-  const formatted = pipe(
-    plan.exceptions,
-    Arr.map((ex) => `${ex.name}: ${ex.message}`),
-  );
+  const formatted = pipe(plan.exceptions, Arr.map(exceptionText));
   if (formatted.length > ZERO) {
     return Option.some(Arr.join(formatted, "; "));
   }
-  if (plan.outcome === "ok") {
-    return Option.none();
-  }
-  return Option.some(plan.outcome);
+  return outcomeOf(plan).pipe(Option.filter((outcome) => outcome !== "ok"));
 };
 
-const resolveMessageText = (plan: NdjsonPlan, errorText: Option.Option<string>): string => {
-  const logLines = pipe(
-    plan.logs,
-    Arr.map((entry) => Arr.join(entry.words, " ")),
-  );
+const resolveMessageText = (
+  plan: NdjsonPlan,
+  errorText: Option.Option<string>,
+): Option.Option<string> => {
+  const logLines = pipe(plan.logs, Arr.map(textOf), Arr.filter(Str.isNonEmpty));
   if (logLines.length > ZERO) {
-    return Arr.join(logLines, "\n");
+    return Option.some(Arr.join(logLines, "\n"));
   }
-  return Option.getOrElse(errorText, () => `${plan.eventType} ${plan.outcome}`);
+  return pipe(
+    errorText,
+    Option.orElse(() =>
+      pipe(
+        eventTypeOf(plan),
+        Option.map((eventType) =>
+          Option.match(outcomeOf(plan), {
+            onNone: () => eventType,
+            onSome: (outcome) => `${eventType} ${outcome}`,
+          }),
+        ),
+      ),
+    ),
+  );
 };
 
-const buildRawLogs = (plan: NdjsonPlan): readonly Readonly<Record<string, unknown>>[] =>
-  pipe(
-    plan.logs,
-    Arr.map((entry) => ({
-      Level: entry.level,
-      Message: [...entry.words],
-      TimestampMs: plan.traceTime,
-    })),
-  );
+const rawLogOf =
+  (time: number) =>
+  (entry: TraceLogPlan): unknown => {
+    const raws = pipe(
+      entry.parts,
+      Arr.map(({ raw }) => raw),
+    );
+    const shapes: Readonly<Record<TraceLogPlan["shape"], unknown>> = {
+      capitalized: { Level: entry.level, Message: raws, TimestampMs: time },
+      lower: { level: entry.level, message: raws },
+      text: { Level: entry.level, Message: textOf(entry) },
+      entry: textOf(entry),
+      number: { Level: entry.level, Message: time },
+      nothing: Option.getOrNull(Option.none()),
+    };
+    return shapes[entry.shape];
+  };
 
-const buildRawExceptions = (plan: NdjsonPlan): readonly Readonly<Record<string, unknown>>[] =>
-  pipe(
-    plan.exceptions,
-    Arr.map((ex) => ({
-      Name: ex.name,
-      Message: ex.message,
-      TimestampMs: plan.traceTime,
-    })),
-  );
+const buildRawLogs = (plan: NdjsonPlan): readonly unknown[] =>
+  pipe(plan.logs, Arr.map(rawLogOf(plan.traceTime)));
+
+const rawExceptionOf = ({ name, message, shape }: TraceExceptionPlan): unknown => {
+  const shapes: Readonly<Record<typeof shape, unknown>> = {
+    both: { Name: name, Message: message },
+    lower: { name, message },
+    name: { Name: name },
+    message: { Message: message },
+    entry: message,
+  };
+  return shapes[shape];
+};
+
+const buildRawExceptions = (plan: NdjsonPlan): readonly unknown[] =>
+  pipe(plan.exceptions, Arr.map(rawExceptionOf));
 
 const buildWorkersField = (
   plan: NdjsonPlan,
@@ -183,8 +247,7 @@ const buildWorkersField = (
   const rawLogs = buildRawLogs(plan);
   const rawExceptions = buildRawExceptions(plan);
   const workers: Record<string, unknown> = {
-    eventType: plan.eventType,
-    outcome: plan.outcome,
+    ...Rec.getSomes({ eventType: eventTypeOf(plan), outcome: outcomeOf(plan) }),
     event: rawEvent,
   };
   if (rawLogs.length > ZERO) {
@@ -203,27 +266,30 @@ const expectedTraceEvent = (plan: NdjsonPlan): Readonly<Record<string, unknown>>
     onNone: () => pickHighestLevel(plan.logs),
   });
   const rawEvent = { Request: { Method: "GET", URL: `https://masseater.dev/${plan.path}` } };
-  const event: Record<string, unknown> = {
+  return {
     time: plan.traceTime,
     level,
-    service: plan.scriptName,
-    message: resolveMessageText(plan, errorText),
+    ...Rec.getSomes({
+      service: Option.liftPredicate(plan.scriptName, () => plan.absent !== "ScriptName"),
+      message: resolveMessageText(plan, errorText),
+      error: errorText,
+    }),
     workers: buildWorkersField(plan, rawEvent),
     origin: "r2",
   };
-  if (Option.isSome(errorText)) {
-    event["error"] = errorText.value;
-  }
-  return event;
 };
+
+/** @hime5 cloudflare-logs.archive.parse.test.leads */
+const LEADS = ["", "\u001F", "\u00CB"];
 
 /** @hime5 cloudflare-logs.archive.parse.test.decompress-plan-arb */
 const decompressPlanArb = record({
   time: integer({ min: MIN_EPOCH_MS, max: MAX_EPOCH_MS }),
   message: stringMatching(WORD_PATTERN),
   extra: stringMatching(WORD_PATTERN),
-}).map(({ time, message, extra }) => ({
-  payload: `{"time":${String(time)},"message":"${message} ${extra}"}\n`,
+  lead: constantFrom(...LEADS),
+}).map(({ time, message, extra, lead }) => ({
+  payload: `${lead}{"time":${String(time)},"message":"${message} ${extra}"}\n`,
 }));
 
 oracleProperty({
@@ -272,16 +338,59 @@ oracleProperty({
     ]),
 });
 
+/** @hime5 cloudflare-logs.archive.parse.test.values */
+const VALUES: readonly MessagePart[] = [
+  { raw: 503, text: "503" },
+  { raw: false, text: "false" },
+  { raw: { status: 1 }, text: '{"status":1}' },
+  { raw: "", text: "" },
+];
+
+/** @hime5 cloudflare-logs.archive.parse.test.message-part-arb */
+const messagePartArb = oneof(
+  stringMatching(WORD_PATTERN).map((word): MessagePart => ({ raw: word, text: word })),
+  constantFrom(...VALUES),
+);
+
+/** @hime5 cloudflare-logs.archive.parse.test.log-shapes */
+const LOG_SHAPES: readonly TraceLogPlan["shape"][] = [
+  "capitalized",
+  "lower",
+  "text",
+  "entry",
+  "number",
+  "nothing",
+];
+
 /** @hime5 cloudflare-logs.archive.parse.test.trace-log-arb */
 const traceLogArb = record({
   level: constantFrom(...LOG_LEVELS),
-  words: array(stringMatching(WORD_PATTERN), { minLength: ONE, maxLength: MAX_LOGS }),
+  shape: constantFrom(...LOG_SHAPES),
+  parts: array(messagePartArb, { minLength: ZERO, maxLength: MAX_LOGS }),
 });
+
+/** @hime5 cloudflare-logs.archive.parse.test.exception-shapes */
+const EXCEPTION_SHAPES: readonly TraceExceptionPlan["shape"][] = [
+  "both",
+  "lower",
+  "name",
+  "message",
+  "entry",
+];
+
+/** @hime5 cloudflare-logs.archive.parse.test.absent-fields */
+const ABSENT_FIELDS: readonly NdjsonPlan["absent"][] = [
+  "nothing",
+  "EventType",
+  "Outcome",
+  "ScriptName",
+];
 
 /** @hime5 cloudflare-logs.archive.parse.test.trace-exception-arb */
 const traceExceptionArb = record({
   name: stringMatching(WORD_PATTERN),
   message: stringMatching(WORD_PATTERN),
+  shape: constantFrom(...EXCEPTION_SHAPES),
 });
 
 /** @hime5 cloudflare-logs.archive.parse.test.unreadable-lines */
@@ -296,6 +405,7 @@ const ndjsonPlanArb = record({
   logs: array(traceLogArb, { minLength: ZERO, maxLength: MAX_LOGS }),
   exceptions: array(traceExceptionArb, { minLength: ZERO, maxLength: MAX_EXCEPTIONS }),
   path: stringMatching(WORD_PATTERN),
+  absent: constantFrom(...ABSENT_FIELDS),
 });
 
 oracleProperty({
@@ -306,7 +416,7 @@ oracleProperty({
       "parseArchiveNdjson parses Workers trace records with error/level/message precedence, leaves out blank lines, and counts the lines that are not JSON or have no time.",
     authority: AUTHORITY,
     limits:
-      "Evaluated on generated mixed NDJSON containing trace, blank, malformed and undated lines.",
+      "Evaluated on generated mixed NDJSON containing trace records with every shape of log and exception entry and with absent fields, and blank, malformed and undated lines.",
   },
   histories: {
     arbitrary: ndjsonPlanArb,
@@ -317,11 +427,17 @@ oracleProperty({
   driver: (plan, observe) =>
     Effect.runPromise(
       Effect.gen(function* runParse() {
-        const traceLine = yield* encodeJson({
-          EventTimestampMs: plan.traceTime,
+        const named = {
           EventType: plan.eventType,
           Outcome: plan.outcome,
           ScriptName: plan.scriptName,
+        };
+        const traceLine = yield* encodeJson({
+          ...pipe(
+            named,
+            Rec.filter((_value, field) => field !== plan.absent),
+          ),
+          EventTimestampMs: plan.traceTime,
           Event: { Request: { Method: "GET", URL: `https://masseater.dev/${plan.path}` } },
           Logs: buildRawLogs(plan),
           Exceptions: buildRawExceptions(plan),

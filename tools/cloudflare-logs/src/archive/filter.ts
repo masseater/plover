@@ -36,9 +36,6 @@ const collectSearchableText = (value: unknown): readonly string[] => {
 };
 
 const matchesNeedle = (event: LogEvent, needle: string): boolean => {
-  if (Str.isEmpty(needle)) {
-    return true;
-  }
   const loweredNeedle = Str.toLowerCase(needle);
   const haystack = pipe(
     [event.message, event.error, event.workers, event.source],
@@ -51,18 +48,10 @@ const matchesNeedle = (event: LogEvent, needle: string): boolean => {
 
 export const matchesEventFilter =
   (filter: EventFilter) =>
-  (event: LogEvent): boolean => {
-    if (!Num.between({ minimum: filter.from, maximum: filter.to })(event.time)) {
-      return false;
-    }
-    if (Str.isNonEmpty(filter.service)) {
-      const service = event.service ?? "";
-      if (!Str.includes(filter.service)(service)) {
-        return false;
-      }
-    }
-    return matchesNeedle(event, filter.needle);
-  };
+  (event: LogEvent): boolean =>
+    Num.between({ minimum: filter.from, maximum: filter.to })(event.time) &&
+    Str.includes(filter.service)(event.service ?? "") &&
+    matchesNeedle(event, filter.needle);
 
 /** @hime5 cloudflare-logs.archive.filter.log-event-order */
 const LOG_EVENT_ORDER: Order.Order<LogEvent> = Order.combineAll([

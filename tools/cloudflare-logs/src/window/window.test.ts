@@ -1,7 +1,7 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, DateTime, Option, String as Str } from "effect";
-import { array, boolean, constantFrom, integer, record } from "fast-check";
+import { array, boolean, constantFrom, integer, oneof, record } from "fast-check";
 
 import { archiveDatePrefixes, splitTimeWindow } from "./window.ts";
 
@@ -203,11 +203,17 @@ const expectedArchivePrefixes = (
   return result;
 };
 
+/** @hime5 cloudflare-logs.window.test.offset-arb */
+const offsetArb = oneof(
+  integer({ min: -TWENTY_FIVE * DAY_MS, max: FIVE * DAY_MS }),
+  constantFrom(ZERO, -DEFAULT_RETENTION_MS, -DEFAULT_RETENTION_MS - ONE),
+);
+
 /** @hime5 cloudflare-logs.window.test.split-plan-arb */
 const splitPlanArb = record({
   now: integer({ min: MIN_EPOCH_MS, max: MAX_EPOCH_MS }),
-  fromOffset: integer({ min: -TWENTY_FIVE * DAY_MS, max: FIVE * DAY_MS }),
-  toOffset: integer({ min: -TWENTY_FIVE * DAY_MS, max: FIVE * DAY_MS }),
+  fromOffset: offsetArb,
+  toOffset: offsetArb,
   useCustomRetention: boolean(),
   customRetentionMs: integer({ min: ONE, max: FOURTEEN * DAY_MS }),
 }).map((sample): SplitPlan => {
