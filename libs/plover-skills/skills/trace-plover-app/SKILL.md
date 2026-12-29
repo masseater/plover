@@ -3,7 +3,7 @@ name: trace-plover-app
 description: >
   Use when the automatic measurement of a plover app must be stated, the Worker trace that belongs
   to a browser click must be found, traces and logs must be kept by deploying with
-  withWorkersTracing, or a change to plover or to an app must be checked for a lost span. Adding an
+  tracedStackProps, or a change to plover or to an app must be checked for a lost span. Adding an
   app's own spans belongs to @r_masseater/workers-otel/workers-tracing.
 ---
 
@@ -116,7 +116,7 @@ When a change adds a new kind of signal, add its assertion to the same test.
 
 plover already starts both. A second one duplicates every span and splits the trace.
 
-### HIGH: Deploying without withWorkersTracing
+### HIGH: Deploying without `tracedStackProps()`
 
 Spans are produced but not kept. The first sign is an empty trace view for a Worker that serves requests.
 

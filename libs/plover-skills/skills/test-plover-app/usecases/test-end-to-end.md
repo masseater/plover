@@ -24,7 +24,7 @@ Fetch a page and a missing path. The page must contain the rendered HTML, and th
 
 Drive the browser. Launch Chrome through `playwright-core`, open the Miniflare URL, wait for `networkidle`, click a button that runs a command, and wait for the result.
 
-Assert the traces. Start Miniflare with a streaming tail from `tailWorker({ serviceName })` of `@r_masseater/workers-otel/vitest-otlp/workers`. Click, then close the page with `runBeforeUnload: true`. Wait for spans and logs with `waitForSpans` and `waitForLogs`, then assert them as the list in the tracing skill does.
+Assert the traces. Start Miniflare with a streaming tail from `tailWorker({ serviceName })` of `@r_masseater/workers-otel/vitest-otlp/workers`. Click, then hide the page as `HIDDEN` in the sample app's test does, by setting `visibilityState` to `hidden` and dispatching `visibilitychange`. Wait for spans and logs with `waitForSpans` and `waitForLogs`, then assert them as the list in the tracing skill does.
 
 ## Run it
 
