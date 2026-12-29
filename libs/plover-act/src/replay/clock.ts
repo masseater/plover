@@ -1,9 +1,14 @@
 import { Array as Arr, Effect, MutableRef, Option, Order, pipe } from "effect";
 
-import { NONE } from "#/arithmetic/index.ts";
+import { NONE, ONE } from "#/arithmetic/index.ts";
+
+import type { Reel } from "./animations.ts";
 
 /** @hime5 plover.plover-act.replay.clock.seed */
 const SEED = { start: 20_261, factor: 48_271, modulus: 2_147_483_647 };
+
+/** @hime5 plover.plover-act.src.replay.clock.answer-turns */
+const ANSWER_TURNS = 32;
 
 /** @hime5 plover.plover-act.replay.clock.task */
 interface Task {
@@ -19,7 +24,7 @@ interface Task {
  */
 export interface VirtualClock {
   readonly now: () => number;
-  readonly advance: (to: number) => Effect.Effect<void>;
+  readonly advance: (to: number, reel: Reel) => Effect.Effect<void>;
 }
 
 /** @hime5 plover.plover-act.replay.clock.desk */
@@ -62,30 +67,70 @@ const again = (task: Task): readonly Task[] =>
     Arr.map((wait) => later(task, wait)),
   );
 
-const runTimer = (desk: Desk, task: Task): Effect.Effect<void> =>
-  Effect.promise(() => {
-    const { id, due, run } = task;
-    MutableRef.set(desk.time, due);
-    MutableRef.update(desk.timers, (tasks) => [...without(id)(tasks), ...again(task)]);
+const afterTurns = (turns: number, then: () => void): void => {
+  if (turns === NONE) {
+    then();
+  } else {
+    queueMicrotask(() => {
+      afterTurns(turns - ONE, then);
+    });
+  }
+};
+
+const answered = (run: () => void, then: () => void): Effect.Effect<void> =>
+  Effect.callback((resume) => {
     run();
-    return scheduler.yield();
+    afterTurns(ANSWER_TURNS, () => {
+      then();
+      resume(Effect.void);
+    });
   });
 
-const runTimers = (desk: Desk, to: number): Effect.Effect<void> =>
+const runTimer = (desk: Desk, reel: Reel, task: Task): Effect.Effect<void> => {
+  const { id, due, run } = task;
+  const hold = (): void => {
+    reel.seek(due);
+  };
+  return answered(() => {
+    MutableRef.set(desk.time, due);
+    MutableRef.update(desk.timers, (tasks) => [...without(id)(tasks), ...again(task)]);
+    hold();
+    run();
+  }, hold);
+};
+
+const runTimers = (desk: Desk, reel: Reel, to: number): Effect.Effect<void> =>
   Option.match(dueBy(desk, to), {
     onNone: () => Effect.void,
     onSome: (task) =>
-      runTimer(desk, task).pipe(Effect.andThen(Effect.suspend(() => runTimers(desk, to)))),
+      runTimer(desk, reel, task).pipe(
+        Effect.andThen(Effect.suspend(() => runTimers(desk, reel, to))),
+      ),
   });
 
+const runFrames = (desk: Desk): void => {
+  for (const { run } of MutableRef.getAndSet(desk.frames, [])) {
+    run();
+  }
+};
+
 const advanceTo =
-  (desk: Desk) =>
-  (to: number): Effect.Effect<void> =>
-    Effect.map(runTimers(desk, to), () => {
+  (desk: Desk, painted: Effect.Effect<void>) =>
+  (to: number, reel: Reel): Effect.Effect<void> =>
+    Effect.gen(function* advanced() {
+      const hold = (): void => {
+        reel.seek(to);
+      };
+      yield* runTimers(desk, reel, to);
       MutableRef.set(desk.time, to);
-      for (const { run } of MutableRef.getAndSet(desk.frames, [])) {
-        run();
+      hold();
+      if (reel.ended()) {
+        yield* painted;
+        hold();
       }
+      yield* answered(() => {
+        runFrames(desk);
+      }, hold);
     });
 
 /** @hime5 plover.plover-act.replay.clock.shortest-wait */
@@ -121,9 +166,22 @@ const newDesk = (): Desk => ({
   timers: MutableRef.make<readonly Task[]>([]),
 });
 
+const paintedBy = (frame: typeof requestAnimationFrame): Effect.Effect<void> =>
+  Effect.callback((resume) => {
+    frame(() => {
+      resume(Effect.void);
+    });
+  });
+
+const soon = (run: () => void): Promise<void> => {
+  queueMicrotask(run);
+  return Promise.resolve();
+};
+
 /** @internal */
 export const installClock = (): VirtualClock => {
   const desk = newDesk();
+  const painted = paintedBy(globalThis.requestAnimationFrame.bind(globalThis));
   const forget = (id: number): void => {
     MutableRef.update(desk.timers, without(id));
     MutableRef.update(desk.frames, without(id));
@@ -137,8 +195,9 @@ export const installClock = (): VirtualClock => {
     setInterval: timerOf(desk, true),
     clearInterval: forget,
   });
+  Object.assign(globalThis.scheduler, { postTask: soon });
   Object.assign(performance, { now });
   Object.assign(Date, { now });
   Object.assign(Math, { random: seeded() });
-  return { now, advance: advanceTo(desk) };
+  return { now, advance: advanceTo(desk, painted) };
 };

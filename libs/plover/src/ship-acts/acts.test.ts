@@ -44,7 +44,7 @@ const LINES = /(?:text-decoration|outline(?:-offset)?): (?!none)[^;]+/gu;
 /** @hime5 plover.acts.test.lined */
 const LINED: ReadonlySet<string> = new Set(["linedAbove", "spaced"]);
 
-const linesDrawn = (baked: readonly Baked[]): readonly string[] =>
+const linesDrawn = (baked: readonly Baked[]): string =>
   pipe(
     baked,
     Arr.filter(({ name }) => LINED.has(name)),
@@ -56,6 +56,7 @@ const linesDrawn = (baked: readonly Baked[]): readonly string[] =>
       ),
     ),
     Arr.dedupe,
+    Arr.join("; "),
   );
 
 const movedActs = (baked: readonly Baked[]): string =>
@@ -104,12 +105,8 @@ test(
           "--ds-primary",
           "--ds-destructive",
         ],
-        "lines": [
-          "linedAbove, text-decoration: underline solid auto var(--ds-fg)",
-          "spaced, outline: 4px solid var(--ds-destructive)",
-          "spaced, outline-offset: 10px",
-        ],
-        "moved": "blanked, chasing, counted, counting, entered, fading, nested, retold, strobing, swung, wiping",
+        "lines": "linedAbove, text-decoration: underline solid auto var(--ds-fg); spaced, outline: 4px solid var(--ds-destructive); spaced, outline-offset: 10px",
+        "moved": "blanked, chasing, counted, counting, entered, fading, forked, nested, relayed, replayed, retold, strobing, swung, wiping",
         "problems": [
           "blanked, box counted blanked: The content of its pseudo-element changes during the act. Put the words or shapes in view, and switch their visibility instead",
           "blurring, box: Its filter changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",
@@ -118,6 +115,7 @@ test(
           "faint, "Faint": reaches a contrast of 1.x:1 at 1280x800 in dark, and needs 3:1",
           "faint, "Faint": reaches a contrast of 1.x:1 at 390x844 in light, and needs 4.5:1",
           "faint, "Faint": reaches a contrast of 1.x:1 at 390x844 in dark, and needs 4.5:1",
+          "forked, yard: Its filter changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",
           "hollow, box hollow: The rule of its pseudo-element no longer matches once an element takes its place, as with :empty or :last-child. Put the words or shapes in view",
           "inheriting, act: Its CSS asks for (prefers-color-scheme: dark), and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves",
           "linedTwice, b: Several elements around its words underline them, and an act draws one line",
@@ -132,6 +130,7 @@ test(
           "passing, act: Its CSS asks for (prefers-reduced-motion: reduce), and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves",
           "pressed, box: Its place or size in the layout changes during the act, which lays out the page on every frame. Move it with translate and scale",
           "pulsing, act: Its CSS asks for (prefers-contrast: more), and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves",
+          "relayed, yard: Its filter changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",
           "ringed, box: Its outline-width changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",
           "ringed, box: Its outline-style changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",
           "sprouting, act: A ::before appears during the act. Give it its content from the start, and change its opacity or visibility instead",

@@ -228,3 +228,9 @@
     margin-block-start: 5px;
   }
 }
+.slid {
+  .replayed {
+    translate: 30vw;
+    transition: translate 0.15s ease;
+  }
+}
