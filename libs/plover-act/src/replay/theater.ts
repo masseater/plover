@@ -5,7 +5,7 @@ import { NONE, ONE, SECOND, indices } from "#/arithmetic/index.ts";
 
 import { reelOf } from "./animations.ts";
 import type { Reel } from "./animations.ts";
-import { installClock } from "./clock.ts";
+import { answered, installClock } from "./clock.ts";
 import { STAGE } from "./stage.ts";
 
 /**
@@ -80,13 +80,15 @@ export const theaterOf = ({ markup, seconds, play }: Script): Theater => {
   const reel = reelOf(stage, Option.isSome(play));
   const length = seconds * SECOND;
   const seek: Seek = (part) => clock.advance(part * length, reel).pipe(Effect.andThen(fontsLoaded));
-  const begin = Effect.sync(() => {
+  const hold = (): void => {
+    reel.seek(NONE);
+  };
+  const begin = answered(() => {
     const root = stage.firstElementChild;
     if (root instanceof HTMLElement && Option.isSome(play)) {
       play.value(root, () => clock.now() / length);
     }
-    reel.seek(NONE);
-  });
-  reel.seek(NONE);
+  }, hold);
+  hold();
   return { stage, reel, seek, start: settled(stage).pipe(Effect.andThen(begin)) };
 };

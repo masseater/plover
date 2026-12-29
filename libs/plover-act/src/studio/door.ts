@@ -113,6 +113,13 @@ export const reopened = (page: Page, [width, height]: Size): ReturnType<typeof p
     Effect.andThen(playbillIn(page)),
   );
 
+const frozen = (page: Page): Effect.Effect<void> =>
+  Effect.gen(function* stopped() {
+    const session = yield* Effect.promise(() => page.context().newCDPSession(page));
+    yield* Effect.promise(() => session.send("Animation.enable"));
+    yield* Effect.promise(() => session.send("Animation.setPlaybackRate", { playbackRate: 0 }));
+  });
+
 /** @internal */
 export const pageAt =
   (browser: Browser, stock: Stock) =>
@@ -129,6 +136,7 @@ export const pageAt =
         (opened) => Effect.promise(() => opened.close()),
       );
       const opened = yield* Effect.promise(() => context.newPage());
+      yield* frozen(opened);
       const services = yield* Effect.context();
       yield* Effect.promise(() =>
         opened.route("**/*", (route) => Effect.runPromiseWith(services)(answered(stock, route))),

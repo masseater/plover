@@ -234,3 +234,14 @@
     transition: translate 0.15s ease;
   }
 }
+.gliding {
+  animation: glide 1s linear both;
+}
+@keyframes glide {
+  to {
+    translate: 30vw;
+  }
+}
+.halting {
+  animation-play-state: paused;
+}

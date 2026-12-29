@@ -91,6 +91,7 @@ const reasons = Effect.gen(function* baked() {
     lines: linesDrawn(batch.baked),
     moved: movedActs(batch.baked),
     chased: lastPlaceOf(batch.baked, "chasing"),
+    halted: lastPlaceOf(batch.baked, "halted"),
   };
 }).pipe(Effect.scoped);
 
@@ -105,8 +106,9 @@ test(
           "--ds-primary",
           "--ds-destructive",
         ],
+        "halted": "translate: 24.5cqw 0px",
         "lines": "linedAbove, text-decoration: underline solid auto var(--ds-fg); spaced, outline: 4px solid var(--ds-destructive); spaced, outline-offset: 10px",
-        "moved": "blanked, chasing, counted, counting, entered, fading, forked, nested, relayed, replayed, retold, strobing, swung, wiping",
+        "moved": "blanked, chasing, counted, counting, entered, fading, forked, halted, nested, relayed, replayed, retold, strobing, swung, wiping",
         "problems": [
           "blanked, box counted blanked: The content of its pseudo-element changes during the act. Put the words or shapes in view, and switch their visibility instead",
           "blurring, box: Its filter changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",
