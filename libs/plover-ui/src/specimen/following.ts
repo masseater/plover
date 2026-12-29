@@ -1,6 +1,6 @@
 import { waterfallEvents } from "@r_masseater/dorvelin";
 import { verbatim } from "@r_masseater/plover-model/i18n";
-import { Array as Arr, DateTime, pipe } from "effect";
+import { Array as Arr, DateTime, Option, pipe } from "effect";
 
 import {
   CalendarMonths,
@@ -159,7 +159,7 @@ const stay: Drawing = (html, state) =>
     },
     onEmit: {
       Picked: ({ start, end }) => set({ stay: { start, end }, open: "" }),
-      Cleared: () => set({ open: "" }),
+      Cleared: () => set({ stay: Option.getOrNull(Option.none()), open: "" }),
       RequestedMonth: ({ month }) => set({ month }),
       ...opened("stay"),
     },
