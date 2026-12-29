@@ -2,6 +2,7 @@ import type { serverPageHeaders } from "@r_masseater/workers-otel/security-heade
 import {
   Array as Arr,
   MutableHashSet,
+  MutableRef,
   Option,
   Order,
   Record as Rec,
@@ -15,12 +16,12 @@ type PageSources = Parameters<typeof serverPageHeaders>[0];
 const destinations = MutableHashSet.empty<string>();
 
 /** @hime5 plover.subprocessors.user-supplied */
-const userSupplied = MutableHashSet.empty<boolean>();
+const userSupplied = MutableRef.make(false);
 
 /** @internal */
 export const declareDestinations = (hosts: readonly string[] | "user-supplied"): void => {
   if (hosts === "user-supplied") {
-    MutableHashSet.add(userSupplied, true);
+    MutableRef.set(userSupplied, true);
     return;
   }
   for (const host of hosts) {
@@ -65,5 +66,5 @@ export const subprocessorsOf = (csp: PageSources): Subprocessors => ({
     Rec.filter(Arr.isReadonlyArrayNonEmpty),
   ),
   server: pipe(Arr.fromIterable(destinations), (hosts) => Arr.sort(hosts, Order.String)),
-  userSupplied: MutableHashSet.has(userSupplied, true),
+  userSupplied: MutableRef.get(userSupplied),
 });

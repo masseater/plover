@@ -1,25 +1,15 @@
 import {
+  isSuccess,
   rpcDefect,
   serverFailure,
+  shortBody,
   tracedStreamFailure,
   transportFailure,
 } from "@r_masseater/plover-model/server-failures";
-import { Cause, Effect, Option, Predicate, Stream, String as Str } from "effect";
+import { Cause, Effect, Option, Predicate, Stream } from "effect";
 import { HttpClient, HttpClientError } from "effect/http";
 import type { HttpClientResponse } from "effect/http";
 import type { RpcClientError } from "effect/rpc";
-
-/** @hime5 plover.rpc-failures.body-limit */
-const BODY_LIMIT = 2000;
-
-/** @hime5 plover.rpc-failures.start */
-const START = 0;
-
-/** @hime5 plover.rpc-failures.success */
-const SUCCESS = 200;
-
-/** @hime5 plover.rpc-failures.redirection */
-const REDIRECTION = 300;
 
 /** @hime5 plover.rpc-failures.http-error */
 const HTTP_ERROR = "HttpError";
@@ -36,7 +26,7 @@ const statusError =
     const reason = new HttpClientError.StatusCodeError({
       request: answer.request,
       response: answer,
-      description: Str.slice(START, BODY_LIMIT)(body),
+      description: shortBody(body),
     });
     return new HttpClientError.HttpClientError({ reason });
   };
@@ -45,7 +35,7 @@ const statusFailure = (answer: Answer): Effect.Effect<Answer, HttpClientError.Ht
   answer.text.pipe(Effect.map(statusError(answer)), Effect.flatMap(Effect.fail));
 
 const checked = (answer: Answer): Effect.Effect<Answer, HttpClientError.HttpClientError> => {
-  if (answer.status >= SUCCESS && answer.status < REDIRECTION) {
+  if (isSuccess(answer.status)) {
     return Effect.succeed(answer);
   }
   return statusFailure(answer);
