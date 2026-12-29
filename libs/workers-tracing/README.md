@@ -2,10 +2,10 @@
 
 The `workers-traces` command reads the spans that Cloudflare Workers recorded back through the Workers Observability API (`otel` dataset, `view: "events"`). It prints one finding for each span you expect that is missing, and exits with 1, so CI can check after a deploy that tracing still works.
 
-It requires Node.js 26 or later and a Cloudflare API token that can read Workers Observability.
+It requires Node.js 26.13.1 or later and a Cloudflare API token that can read Workers Observability.
 
 ```sh
-vp add -D @r_masseater/workers-tracing @r_masseater/workers-otel effect
+vp add -D @r_masseater/workers-tracing effect @effect/platform-node-shared @effect/sql-sqlite-node @r_masseater/node-repo @r_masseater/quinvaro string-width
 workers-traces --request https://app.example.com/ --expect "GET /" --expect invite.load --wait 60
 ```
 

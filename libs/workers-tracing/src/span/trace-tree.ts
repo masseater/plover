@@ -1,13 +1,7 @@
 import { Array as Arr, Option, Order, Predicate, Record as Rec, String as Str, pipe } from "effect";
 
-import {
-  MARKER,
-  NANOS_PER_MILLI,
-  extractRequestUrl,
-  extractVerifyMarker,
-  isNonEmptyString,
-} from "./decode.ts";
-import type { ReceivedSpan } from "./decode.ts";
+import { NANOS_PER_MILLI, extractRequestUrl, extractVerifyMarker, nonEmpty } from "./attributes.ts";
+import type { ReceivedSpan } from "./otel-schema.ts";
 
 /** @hime5 workers-tracing.trace-tree.unknown-start */
 const UNKNOWN_START = 0n;
@@ -20,9 +14,6 @@ const NO_ANCESTORS = 0;
 
 /** @hime5 workers-tracing.trace-tree.indent */
 const INDENT = "  ";
-
-/** @hime5 workers-tracing.trace-tree.marker-prefix */
-const MARKER_PREFIX = `${MARKER}.`;
 
 /** @hime5 workers-tracing.trace-tree.unread-value */
 const UNREAD_VALUE = "";
@@ -166,42 +157,18 @@ const requestOf = (url: string): Option.Option<string> =>
     }),
   );
 
-const markerFromUrl = (url: string): Option.Option<string> =>
-  pipe(
-    parseUrl(url),
-    Option.flatMap(({ searchParams }) =>
-      pipe(
-        Arr.fromIterable(searchParams.keys()),
-        Arr.findFirst(
-          (key) => Str.startsWith(MARKER_PREFIX)(key) && key.length > MARKER_PREFIX.length,
-        ),
-      ),
-    ),
-  );
-
-const nonEmptyOption = (value: string | undefined): Option.Option<string> =>
-  Option.filter(Option.fromUndefinedOr(value), isNonEmptyString);
-
-const startedBy = (url: string, explicitMarker?: string) => {
+const startedBy = (url: string, marker: string) => {
   const sent = requestOf(url);
-  const wantedMarker = pipe(
-    nonEmptyOption(explicitMarker),
-    Option.orElse(() => markerFromUrl(url)),
-  );
   return (span: ReceivedSpan): boolean => {
     const spanMarker = pipe(
-      nonEmptyOption(span.verifyMarker),
+      nonEmpty(span.verifyMarker),
       Option.orElse(() => extractVerifyMarker(span.attributes)),
     );
-    const matchedByMarker = pipe(
-      Option.zipWith(spanMarker, wantedMarker, (received, wanted) => received === wanted),
-      Option.getOrElse(() => false),
-    );
-    if (matchedByMarker) {
+    if (Option.contains(spanMarker, marker)) {
       return true;
     }
     const spanUrl = pipe(
-      nonEmptyOption(span.requestUrl),
+      nonEmpty(span.requestUrl),
       Option.orElse(() => extractRequestUrl(span.attributes)),
     );
     return pipe(
@@ -214,11 +181,11 @@ const startedBy = (url: string, explicitMarker?: string) => {
 };
 
 export const traceOf =
-  (url: string, verifyMarker?: string) =>
+  (url: string, marker: string) =>
   (spans: readonly ReceivedSpan[]): readonly ReceivedSpan[] => {
     const traceIds = pipe(
       spans,
-      Arr.filter(startedBy(url, verifyMarker)),
+      Arr.filter(startedBy(url, marker)),
       Arr.map(({ traceId }) => traceId),
     );
     return pipe(

@@ -1,6 +1,6 @@
 import { Array as Arr, Clock, Duration, Effect, Option, pipe } from "effect";
 
-import { spansOf } from "#/span/index.ts";
+import { spansOf, wideEventSpansOf } from "#/span/index.ts";
 import type { ReceivedSpan } from "#/span/index.ts";
 
 import { queryTelemetry } from "./telemetry-api.ts";
@@ -11,6 +11,15 @@ const OTEL_DATASET = "otel";
 
 /** @hime5 workers-tracing.spans-query.workers-dataset */
 const WORKERS_DATASET = "cloudflare-workers";
+
+/** @hime5 workers-tracing.spans-query.reader */
+type Reader = (event: unknown) => readonly ReceivedSpan[];
+
+/** @hime5 workers-tracing.spans-query.marked-readers */
+const MARKED_READERS: readonly Readonly<{ dataset: string; read: Reader }>[] = [
+  { dataset: OTEL_DATASET, read: spansOf },
+  { dataset: WORKERS_DATASET, read: wideEventSpansOf },
+];
 
 /** @hime5 workers-tracing.spans-query.clock-skew-seconds */
 const CLOCK_SKEW_SECONDS = 30;
@@ -65,6 +74,7 @@ const joined = (answers: readonly Answer[]): Answer => ({
 const answered = Effect.fn(function* answered(
   { account, minutes, limit, since }: Query,
   parameters: QueryParameters,
+  read: Reader = spansOf,
 ) {
   const to = yield* Clock.currentTimeMillis;
   const from = Option.match(since, {
@@ -78,7 +88,7 @@ const answered = Effect.fn(function* answered(
     limit,
     parameters,
   });
-  return { spans: pipe(events, Arr.flatMap(spansOf)), isCut: events.length >= limit };
+  return { spans: pipe(events, Arr.flatMap(read)), isCut: events.length >= limit };
 });
 
 /** @internal */
@@ -105,12 +115,13 @@ export const spansOfTraces = Effect.fn(function* spansOfTraces(
 /** @internal */
 export const spansMarkedWith = Effect.fn(function* spansMarkedWith(query: Query, marker: string) {
   const answers = yield* Effect.forEach(
-    [OTEL_DATASET, WORKERS_DATASET],
-    (dataset) =>
-      answered(query, {
-        ...parametersOf(dataset, query.service, []),
-        needle: { value: marker },
-      }),
+    MARKED_READERS,
+    ({ dataset, read }) =>
+      answered(
+        query,
+        { ...parametersOf(dataset, query.service, []), needle: { value: marker } },
+        read,
+      ),
     { concurrency: 1 },
   );
   return joined(answers);

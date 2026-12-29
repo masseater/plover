@@ -11,6 +11,7 @@ import {
   pipe,
 } from "effect";
 import { Command, Flag } from "effect/cli";
+import { HttpClient } from "effect/http";
 
 import type { Answer } from "#/query-telemetry/index.ts";
 import { render } from "#/span/index.ts";
@@ -39,6 +40,8 @@ const retryInterval = Schedule.spaced(Duration.seconds(RETRY_SECONDS));
 
 const retryFor = (seconds: number): Schedule.Schedule<number> =>
   retryInterval.pipe(Schedule.upTo({ duration: Duration.seconds(seconds) }));
+
+const isPassing = Predicate.or(Predicate.isTagged("MissingSpans"), HttpClient.isTransientError);
 
 const cutNote = (limit: number): string =>
   `the API returned ${String(limit)} events, the most that --limit asks for, so others were left out; add --service or raise --limit`;
@@ -106,7 +109,9 @@ export const command = Command.make(
     ),
     wait: Flag.Int("wait").pipe(
       Flag.withDefault(DEFAULT_WAIT_SECONDS),
-      Flag.withDescription("Seconds to keep retrying until every expected span arrives"),
+      Flag.withDescription(
+        "Seconds to keep retrying until every expected span arrives, also when the API fails for a moment",
+      ),
     ),
   },
   ({ expect, wait, request, ...options }) =>
@@ -119,7 +124,7 @@ export const command = Command.make(
         Option.getOrElse(options.service, () => options.account),
       );
       const findings = yield* check(options, sent, expect).pipe(
-        Effect.retry({ schedule: retryFor(wait), while: Predicate.isTagged("MissingSpans") }),
+        Effect.retry({ schedule: retryFor(wait), while: isPassing }),
         Effect.flatMap((answer) => printed(answer, options.limit)),
         Effect.as<Findings>([]),
         Effect.catchTag("MissingSpans", (failure) =>
