@@ -1,6 +1,7 @@
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import { masked, painted } from "#/paints/index.ts";
+import { UNDERLINE } from "#/take/index.ts";
 
 import type { Plan } from "./plan.ts";
 
@@ -101,17 +102,6 @@ export const wordOf =
   };
 
 /**
- * @hime5 plover.plover-act.paint-names.underline-looks
- * @internal
- */
-export const UNDERLINE_LOOKS = [
-  "text-decoration-line",
-  "text-decoration-color",
-  "text-decoration-style",
-  "text-decoration-thickness",
-] as const;
-
-/**
  * @hime5 plover.plover-act.paint-names.text-looks
  * @internal
  */
@@ -122,7 +112,7 @@ export const TEXT_LOOKS: ReadonlySet<string> = new Set([
   "line-height",
   "white-space-collapse",
   "text-wrap-mode",
-  ...UNDERLINE_LOOKS,
+  ...Rec.values(UNDERLINE),
   "-webkit-text-stroke-width",
   "-webkit-text-stroke-color",
 ]);

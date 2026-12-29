@@ -1,3 +1,5 @@
+import { UNDERLINE } from "#/take/index.ts";
+
 /**
  * @hime5 plover.plover-act.replay.properties.mask
  * @internal
@@ -65,10 +67,10 @@ export const READ: readonly string[] = [
   "text-align",
   "text-shadow",
   "text-transform",
-  "text-decoration-line",
-  "text-decoration-color",
-  "text-decoration-style",
-  "text-decoration-thickness",
+  UNDERLINE.line,
+  UNDERLINE.color,
+  UNDERLINE.style,
+  UNDERLINE.thickness,
   "text-emphasis-style",
   "writing-mode",
   "white-space-collapse",
