@@ -1,4 +1,6 @@
 import type { AppGraphOf } from "@r_masseater/plover-model/app-graph";
+import { apiPath, rpcPath } from "@r_masseater/plover-model/framework-paths";
+import type { Path as BasePath } from "@r_masseater/plover-model/framework-paths";
 import { PSEUDO_LOCALE } from "@r_masseater/plover-model/i18n";
 import { LIVE_MARKER } from "@r_masseater/plover-ui/live-marker";
 import { Array as Arr, Effect, Random, String as Str, Struct, pipe } from "effect";
@@ -6,7 +8,12 @@ import type { Browser, BrowserContext, Page, Route } from "playwright-core";
 
 import type { Check, Diagnostic } from "#/build-error/index.ts";
 import { diagnosticOf } from "#/build-error/index.ts";
-import { accessibilityProblems, checkedPage, untranslatedIn } from "#/prerender-pages/index.ts";
+import {
+  accessibilityProblems,
+  checkedPage,
+  decodedPath,
+  untranslatedIn,
+} from "#/prerender-pages/index.ts";
 import { visitedPages } from "#/sample-pages.ts";
 
 import type { Scenario } from "./seeded-runtime.ts";
@@ -136,8 +143,10 @@ const UNTRANSLATED_CHECK: Check = {
   fix: 'messages.text("greeting", { name })',
 };
 
-const isRemoteCall = (url: URL): boolean =>
-  pipe(url.pathname, Str.includes("/_api/")) || pipe(url.pathname, Str.endsWith("/_rpc"));
+const isRemoteCall =
+  (base: BasePath) =>
+  ({ pathname }: URL): boolean =>
+    Str.startsWith(apiPath(base))(pathname) || pathname === rpcPath(base);
 
 const held = (): Promise<void> => Promise.resolve();
 
@@ -184,15 +193,15 @@ const untouched = (): Effect.Effect<readonly string[]> => Effect.succeed([]);
 
 /** @hime5 plover.harness.ui-oracle.state */
 interface StateCheck {
-  readonly route: (page: Page) => Effect.Effect<void>;
+  readonly route: (page: Page, base: BasePath) => Effect.Effect<void>;
   readonly settle: (page: Page) => Effect.Effect<void, string>;
   readonly erased: (page: Page) => Effect.Effect<readonly string[]>;
 }
 
 const routedWith =
   (handler: (route: Route) => Promise<void>) =>
-  (page: Page): Effect.Effect<void> =>
-    Effect.promise(() => page.route(isRemoteCall, handler)).pipe(Effect.asVoid);
+  (page: Page, base: BasePath): Effect.Effect<void> =>
+    Effect.promise(() => page.route(isRemoteCall(base), handler)).pipe(Effect.asVoid);
 
 const unrouted = (): Effect.Effect<void> => Effect.void;
 
@@ -202,6 +211,9 @@ const STATES = {
   loading: { route: routedWith(held), settle: waited(LIVE_WAIT), erased: untouched },
   failed: { route: routedWith(failed), settle: done, erased: untouched },
 } satisfies Readonly<Record<string, StateCheck>>;
+
+/** @hime5 plover.harness.ui-oracle.place */
+type Place = Readonly<{ origin: URL; base: BasePath }>;
 
 const urlOf = (site: URL, cell: Cell): string => {
   const url = new URL(pipe(cell.path, Str.slice("/".length)), site);
@@ -222,13 +234,19 @@ const opened = (
     }),
   );
 
-const seenIn = (context: BrowserContext, origin: URL, cell: Cell): Effect.Effect<Seen> =>
+const seenIn = (
+  context: BrowserContext,
+  { origin, base }: Place,
+  cell: Cell,
+): Effect.Effect<Seen> =>
   Effect.gen(function* seen() {
     const { page, errors } = yield* opened(context);
     yield* Effect.promise(() => page.addInitScript(COLLECT_VIOLATIONS)).pipe(
-      Effect.andThen(STATES[cell.state].route(page)),
+      Effect.andThen(STATES[cell.state].route(page, base)),
     );
-    yield* Effect.promise(() => page.goto(urlOf(origin, cell), { waitUntil: "domcontentloaded" }));
+    yield* Effect.promise(() =>
+      page.goto(urlOf(new URL(base, origin), cell), { waitUntil: "domcontentloaded" }),
+    );
     const unsettled = yield* STATES[cell.state]
       .settle(page)
       .pipe(Effect.match({ onFailure: Arr.of, onSuccess: (): readonly string[] => [] }));
@@ -269,12 +287,12 @@ const browserFindings = (label: string, seen: Seen): readonly Diagnostic[] => [
 
 const cellFindings = (
   context: BrowserContext,
-  origin: URL,
+  place: Place,
   cell: Cell,
 ): Effect.Effect<readonly Diagnostic[]> =>
   Effect.gen(function* checked() {
     const label = labelOf(cell);
-    const seen = yield* seenIn(context, origin, cell);
+    const seen = yield* seenIn(context, place, cell);
     const accessibility = yield* accessibilityProblems(label, seen.html);
     const untranslated = pipe(
       [cell.lang],
@@ -305,7 +323,7 @@ const routesOf = (app: App): readonly string[] =>
   );
 
 const langsOf = ({ app, staticPages }: Site, path: string): readonly string[] => {
-  if (staticPages.has(path)) {
+  if (staticPages.has(decodedPath(path))) {
     return [app.defaultLocale];
   }
   return [...app.locales, PSEUDO_LOCALE];
@@ -338,7 +356,7 @@ const cellsOf =
     );
 
 /** @hime5 plover.harness.ui-oracle.run */
-type Run = Readonly<{ scenario: Scenario; base: string }>;
+type Run = Place & Readonly<{ scenario: Scenario }>;
 
 const contextFor = (
   browser: Browser,
@@ -359,12 +377,12 @@ const contextFor = (
   });
 
 const schemeFindings =
-  (browser: Browser, origin: URL, run: Run) =>
+  (browser: Browser, run: Run) =>
   ([scheme, cells]: readonly [Scheme, readonly Cell[]]): Effect.Effect<readonly Diagnostic[]> =>
     Effect.acquireUseRelease(
       contextFor(browser, run, scheme),
       (context) =>
-        Effect.forEach(cells, (cell) => cellFindings(context, new URL(run.base, origin), cell), {
+        Effect.forEach(cells, (cell) => cellFindings(context, run, cell), {
           concurrency: 1,
         }).pipe(Effect.map(Arr.flatten)),
       (context) => Effect.promise(() => context.close()),
@@ -389,7 +407,8 @@ export const uiFindings = (
         Arr.filter((scheme) => scheme in bySchemes),
       ),
       (scheme) =>
-        schemeFindings(browser, origin, {
+        schemeFindings(browser, {
+          origin,
           scenario: context.scenario,
           base: context.graph.base,
         })([scheme, bySchemes[scheme] ?? []]),

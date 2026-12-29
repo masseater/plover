@@ -2,6 +2,8 @@ import { Array as Arr, Record as Rec, pipe } from "effect";
 import { transform } from "lightningcss";
 import type { Declaration } from "lightningcss";
 
+import { wordsIn } from "./token-words.ts";
+
 /** @hime5 plover.font-settings.default-features */
 const DEFAULT_FEATURES = [
   "ccmp",
@@ -65,19 +67,8 @@ const isWide = (declaration: Declaration): boolean => {
   return declaration.property === "font-stretch";
 };
 
-const wordsIn = (type: "ident" | "string", { value }: Custom): readonly string[] =>
-  pipe(
-    value,
-    Arr.flatMap((token) => {
-      if (token.type === "token" && token.value.type === type) {
-        return [token.value.value];
-      }
-      return [];
-    }),
-  );
-
 const customSettings = (custom: Custom): FontSettings => {
-  const words = wordsIn("string", custom);
+  const words = wordsIn("string", custom.value);
   if (custom.name === VARIATION_SETTINGS) {
     return { features: [], axes: words };
   }
@@ -85,7 +76,7 @@ const customSettings = (custom: Custom): FontSettings => {
     return { features: words, axes: [] };
   }
   const features = pipe(
-    wordsIn("ident", custom),
+    wordsIn("ident", custom.value),
     Arr.map((word) => Rec.get(FEATURES_BY_KEYWORD, word)),
     Arr.getSomes,
     Arr.flatten,

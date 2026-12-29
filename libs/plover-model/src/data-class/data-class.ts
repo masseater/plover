@@ -170,6 +170,26 @@ const holdsHidden = (ast: SchemaAST.AST): boolean =>
 /** @hime5 plover.data-class.redact */
 type Redact = (ast: SchemaAST.AST, value: unknown) => unknown;
 
+/** @hime5 plover.data-class.repeated */
+const REPEATED = 1;
+
+const itemsOf = (
+  { elements, rest }: SchemaAST.Arrays,
+  length: number,
+): ((at: number) => Option.Option<SchemaAST.AST>) => {
+  const last = pipe(rest, Arr.drop(REPEATED));
+  const lastFrom = length - last.length;
+  return (at) => {
+    if (at < elements.length) {
+      return Arr.get(elements, at);
+    }
+    if (at >= lastFrom) {
+      return Arr.get(last, at - lastFrom);
+    }
+    return Arr.head(rest);
+  };
+};
+
 const redactedArray =
   (redact: Redact) =>
   (ast: SchemaAST.Arrays, items: readonly unknown[]): readonly unknown[] =>
@@ -177,8 +197,7 @@ const redactedArray =
       items,
       Arr.map((item, at) =>
         pipe(
-          Arr.get(ast.elements, at),
-          Option.orElse(() => Arr.head(ast.rest)),
+          itemsOf(ast, items.length)(at),
           Option.match({ onNone: () => item, onSome: (element) => redact(element, item) }),
         ),
       ),

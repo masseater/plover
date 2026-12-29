@@ -1,4 +1,9 @@
 import cloudflare from "@alchemy.run/cloudflare-runtime/vite";
+import {
+  PRERENDER_HEADER,
+  PRERENDER_HOST,
+  prerenderPath,
+} from "@r_masseater/plover-model/framework-paths";
 import { Array as Arr, Effect, Option, Path, pipe } from "effect";
 import type { Scope } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
@@ -8,11 +13,7 @@ import type { PreviewServer } from "vite-plus";
 import { BuildError } from "#/build-error/index.ts";
 import { toolingCompatibility } from "#/compatibility.ts";
 
-import { PRERENDER_HEADER } from "./prerender-paths.ts";
 import type { PrerenderTarget } from "./prerender-paths.ts";
-
-/** @hime5 plover.preview-site.loopback */
-const LOOPBACK = "127.0.0.1";
 
 /** @hime5 plover.preview-site.any-port */
 const ANY_PORT = 0;
@@ -26,6 +27,7 @@ const NAME = "plover-prerender";
  */
 export interface Site {
   readonly client: HttpClient.HttpClient;
+  readonly listing: string;
 }
 
 const started = (target: PrerenderTarget, path: Path.Path): Promise<PreviewServer> =>
@@ -50,7 +52,7 @@ const started = (target: PrerenderTarget, path: Path.Path): Promise<PreviewServe
         worker: { name: NAME, bindings: [], assets: { runWorkerFirst: true } },
       }),
     ],
-    preview: { host: LOOPBACK, port: ANY_PORT, strictPort: false, open: false },
+    preview: { host: PRERENDER_HOST, port: ANY_PORT, strictPort: false, open: false },
   });
 
 const originOf = (server: PreviewServer): Effect.Effect<string, BuildError> =>
@@ -77,6 +79,7 @@ export const running = (
     const origin = yield* originOf(server);
     const client = yield* HttpClient.HttpClient;
     return {
+      listing: prerenderPath(target.base),
       client: client.pipe(
         HttpClient.mapRequest(HttpClientRequest.prependUrl(origin)),
         HttpClient.mapRequest(HttpClientRequest.setHeader(PRERENDER_HEADER, "1")),

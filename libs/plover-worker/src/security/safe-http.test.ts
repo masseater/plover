@@ -32,7 +32,7 @@ const outcome = (exit: Exit.Exit<number | string, unknown>): string =>
     onFailure: (cause) =>
       pipe(
         Cause.prettyErrors(cause),
-        Arr.findFirst((found) => Str.includes("plover refused the request")(found.message)),
+        Arr.findFirst((found) => Str.includes("plover ")(found.message)),
         Option.map((found) => found.message),
         Option.getOrElse(() => "other"),
       ),
@@ -130,6 +130,22 @@ test("only public https answers within the size and without a redirect get throu
       redirect: "Transport: plover refused the request: redirect (GET https://example.com/a)",
       large: "Transport: plover refused the request: size (GET https://example.com/a)",
       host: "Transport: plover refused the request: host (GET https://other.example/a)",
+    });
+  }).pipe(Effect.runPromise));
+
+/** @hime5 plover.safe-http.test.not-modified */
+const NOT_MODIFIED = Effect.sync(
+  () => new Response(Option.getOrNull(Option.none()), { status: 304 }),
+);
+
+test("an answer without a new body gets through, and a text that is not an absolute URL is a typed failure", () =>
+  Effect.gen(function* fetches() {
+    expect({
+      unchanged: yield* fetched("https://example.com/a", NOT_MODIFIED),
+      malformed: yield* fetched("example.com/a", OK),
+    }).toStrictEqual({
+      unchanged: "304",
+      malformed: "InvalidUrl: plover sends requests only to an absolute URL (GET example.com/a)",
     });
   }).pipe(Effect.runPromise));
 

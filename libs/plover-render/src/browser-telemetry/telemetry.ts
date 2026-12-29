@@ -9,7 +9,7 @@ import {
   rpcPath,
   tracesPath,
 } from "@r_masseater/plover-model/framework-paths";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Record as Rec } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { base, service } from "#/remotes/index.ts";
@@ -38,24 +38,24 @@ const flushedOnHide = ({ spans, logs }: Processors): void => {
 /** @hime5 plover.telemetry.urls */
 interface Urls {
   readonly page: string;
-  readonly traces: string;
-  readonly logs: string;
-  readonly metrics: string;
+  readonly exported: Readonly<Record<"traces" | "logs" | "metrics", string>>;
 }
 
 const urlsOf = (page: string): Urls => ({
   page,
-  traces: new URL(tracesPath(base), page).href,
-  logs: new URL(logsPath(base), page).href,
-  metrics: new URL(metricsPath(base), page).href,
+  exported: {
+    traces: new URL(tracesPath(base), page).href,
+    logs: new URL(logsPath(base), page).href,
+    metrics: new URL(metricsPath(base), page).href,
+  },
 });
 
-const started = ({ page, traces, logs }: Urls, processors: Processors): WebSdk => {
+const started = ({ page, exported }: Urls, processors: Processors): WebSdk => {
   const sdk = startBrowserSdk({
     serviceName: service,
     traces: { processors: [...processors.spans] },
     logs: { processors: [...processors.logs] },
-    instrumentations: instrumentations([traces, logs], tracedByEffect(page)),
+    instrumentations: instrumentations(Rec.values(exported), tracedByEffect(page)),
   });
   flushedOnHide(processors);
   return sdk;
@@ -92,7 +92,7 @@ const telemetryOf = (urls: Urls, processors: Processors, dev: boolean): Layer.La
       atomTracing,
       diagnosticsLayer,
       effectLogs(processors, dev),
-      effectMetrics(urls.metrics),
+      effectMetrics(urls.exported.metrics),
     ),
     sdkLayer(urls, processors),
   );
@@ -105,7 +105,8 @@ export const telemetryLayer = ({
   Layer.unwrap(
     Effect.gen(function* telemetry() {
       const urls = urlsOf(globalThis.location.href);
-      const processors = yield* processorsOf(urls.traces, urls.logs, browserSampleRate);
+      const { traces, logs } = urls.exported;
+      const processors = yield* processorsOf(traces, logs, browserSampleRate);
       return telemetryOf(urls, processors, dev);
     }),
   );

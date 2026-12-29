@@ -48,7 +48,7 @@ The app writes none of these, and plover does them the same way in every app.
 | Page frame       | Puts the skip link, the offline notice and the reduced-motion rule around every page                                                               |
 | Failed page      | Answers status 500 and shows the trace id of the failed request when there is one                                                                  |
 | Fixed addresses  | Serves `/robots.txt`, `/manifest.webmanifest`, `/_health` with the commit of the build, and `/_ready`, which answers 200 once D1, KV and R2 answer |
-| JSON clients     | Answers a 404 or 500 as `application/problem+json` when `Accept` asks for JSON                                                                     |
+| JSON clients     | Answers a 404, 410 or 500 without a JSON body as `application/problem+json` when `Accept` asks for JSON                                            |
 | Missing assets   | Answers 404 under `<base>assets/`, so a tab left open across a deploy does not run HTML as a script                                                |
 | Security headers | Sends HTML with a CSP of `default-src 'self'` and Trusted Types, COOP, COEP and CORP. A header the app already set is kept                         |
 | Prefetching      | Loads the queries and chunks of the next page when a link is hovered or focused for 50 ms, or touched                                              |

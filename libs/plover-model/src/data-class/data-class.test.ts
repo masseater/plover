@@ -115,3 +115,21 @@ test("a hidden field whose schema refuses the text [REDACTED] cannot be redacted
   expect(unredactable(Schema.Struct({ age: Age }))).toBe(true);
   expect(unredactable(short)).toBe(true);
 });
+
+test("a hidden item is redacted before, inside and after the repeated part of a tuple", () => {
+  const Lined = Schema.TupleWithRest(Schema.Tuple([Schema.String]), [Schema.String, PiiString]);
+  const Counted = Schema.TupleWithRest(Schema.Tuple([PiiString]), [PiiString, Schema.String]);
+
+  expect(redactBySchema(Lined)(["a", "b", "c", "ann"])).toStrictEqual([
+    "a",
+    "b",
+    "c",
+    "[REDACTED]",
+  ]);
+  expect(redactBySchema(Lined)(["a", "ann"])).toStrictEqual(["a", "[REDACTED]"]);
+  expect(redactBySchema(Counted)(["ann", "bob", "c"])).toStrictEqual([
+    "[REDACTED]",
+    "[REDACTED]",
+    "c",
+  ]);
+});
