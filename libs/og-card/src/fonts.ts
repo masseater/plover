@@ -37,24 +37,24 @@ const SANS_FONT_FILES: readonly FontFile[] = [
   {
     name: LATIN,
     weight: BOLD,
-    url: import.meta.resolve("@fontsource/noto-sans-jp/files/noto-sans-jp-latin-700-normal.woff"),
+    url: import.meta.resolve("@fontsource/noto-sans-jp/files/noto-sans-jp-latin-700-normal.woff2"),
   },
   {
     name: JAPANESE,
     weight: BOLD,
     url: import.meta
-      .resolve("@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-700-normal.woff"),
+      .resolve("@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-700-normal.woff2"),
   },
   {
     name: LATIN,
     weight: REGULAR,
-    url: import.meta.resolve("@fontsource/noto-sans-jp/files/noto-sans-jp-latin-400-normal.woff"),
+    url: import.meta.resolve("@fontsource/noto-sans-jp/files/noto-sans-jp-latin-400-normal.woff2"),
   },
   {
     name: JAPANESE,
     weight: REGULAR,
     url: import.meta
-      .resolve("@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-400-normal.woff"),
+      .resolve("@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-400-normal.woff2"),
   },
 ];
 
@@ -65,24 +65,26 @@ export const serifFontFiles: readonly FontFile[] = [
   {
     name: SERIF_LATIN,
     weight: BOLD,
-    url: import.meta.resolve("@fontsource/noto-serif-jp/files/noto-serif-jp-latin-700-normal.woff"),
+    url: import.meta
+      .resolve("@fontsource/noto-serif-jp/files/noto-serif-jp-latin-700-normal.woff2"),
   },
   {
     name: SERIF_JAPANESE,
     weight: BOLD,
     url: import.meta
-      .resolve("@fontsource/noto-serif-jp/files/noto-serif-jp-japanese-700-normal.woff"),
+      .resolve("@fontsource/noto-serif-jp/files/noto-serif-jp-japanese-700-normal.woff2"),
   },
   {
     name: SERIF_LATIN,
     weight: REGULAR,
-    url: import.meta.resolve("@fontsource/noto-serif-jp/files/noto-serif-jp-latin-400-normal.woff"),
+    url: import.meta
+      .resolve("@fontsource/noto-serif-jp/files/noto-serif-jp-latin-400-normal.woff2"),
   },
   {
     name: SERIF_JAPANESE,
     weight: REGULAR,
     url: import.meta
-      .resolve("@fontsource/noto-serif-jp/files/noto-serif-jp-japanese-400-normal.woff"),
+      .resolve("@fontsource/noto-serif-jp/files/noto-serif-jp-japanese-400-normal.woff2"),
   },
 ];
 
