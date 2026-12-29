@@ -1,10 +1,10 @@
 import { probeHeader } from "@r_masseater/plover/sourcemaps";
-import { Array as Arr, Config, Effect, Redacted, Schema, pipe } from "effect";
+import { Array as Arr, Cause, Config, Effect, Redacted, Schema } from "effect";
 import { Command } from "effect/cli";
-import { chromium, devices, webkit } from "playwright-core";
-import type { Browser, BrowserContextOptions, BrowserType, LaunchOptions } from "playwright-core";
+import { devices } from "playwright-core";
+import type { Browser, BrowserContextOptions } from "playwright-core";
 
-import { probeSteps, launched, walked } from "#/browser-walk/index.ts";
+import { inChrome, inWebkit, probeSteps, walked } from "#/browser-walk/index.ts";
 
 /** @hime5 production-probe.probe-production.time-limit */
 const TIME_LIMIT = "30 seconds";
@@ -14,42 +14,66 @@ const SITES: readonly string[] = ["https://med-db.masseater.dev/", "https://mass
 
 /** @hime5 production-probe.probe-production.engine */
 interface Engine {
-  readonly type: BrowserType;
-  readonly launch: LaunchOptions;
+  readonly opened: typeof inChrome;
   readonly device: BrowserContextOptions;
 }
 
 const ENGINES: readonly Engine[] = [
-  { type: chromium, launch: { channel: "chrome" }, device: {} },
-  { type: webkit, launch: {}, device: devices["iPhone 15"] },
+  { opened: inChrome, device: {} },
+  { opened: inWebkit, device: devices["iPhone 15"] },
 ];
 
 const taggedError = Schema.TaggedError;
 
-export class ProbeLost extends taggedError<ProbeLost, { readonly brand: unique symbol }>()(
-  "ProbeLost",
-  {
-    site: Schema.String,
-    engine: Schema.String,
-  },
+export class ProbesLost extends taggedError<ProbesLost, { readonly brand: unique symbol }>()(
+  "ProbesLost",
+  { message: Schema.String },
 ) {}
+
+/** @hime5 production-probe.probe-production.probe */
+interface Probe {
+  readonly secret: string;
+  readonly sites: readonly string[];
+}
 
 const probed =
   (browser: Browser, device: BrowserContextOptions, secret: string) =>
-  (site: string): Effect.Effect<void, ProbeLost> => {
+  (site: string): Effect.Effect<void, string> => {
     const engine = browser.browserType().name();
     return walked(browser, (path) => new URL(path, site).href, {
       steps: probeSteps(),
       context: { ...device, extraHTTPHeaders: { [probeHeader()]: secret } },
     }).pipe(
       Effect.scoped,
-      Effect.timeoutOrElse({
-        duration: TIME_LIMIT,
-        orElse: () => Effect.fail(ProbeLost.make({ site, engine })),
-      }),
+      Effect.timeout(TIME_LIMIT),
+      Effect.catchCause((cause) => Effect.fail(`${site} in ${engine}: ${Cause.pretty(cause)}`)),
       Effect.andThen(Effect.logInfo("probed", site, engine)),
     );
   };
+
+const lostIn =
+  ({ secret, sites }: Probe) =>
+  ({ opened, device }: Engine): Effect.Effect<readonly string[]> =>
+    opened.pipe(
+      Effect.flatMap((browser) =>
+        Effect.partition(sites, probed(browser, device, secret), { concurrency: 1 }),
+      ),
+      Effect.map(([, lost]) => lost),
+      Effect.scoped,
+    );
+
+/** @internal */
+export const probeAll = (
+  engines: readonly Engine[],
+  probe: Probe,
+): Effect.Effect<void, ProbesLost> =>
+  Effect.forEach(engines, lostIn(probe), { concurrency: 1 }).pipe(
+    Effect.map(Arr.flatten),
+    Effect.filterOrFail(Arr.isReadonlyArrayEmpty, (lost) =>
+      ProbesLost.make({ message: Arr.join(lost, "\n") }),
+    ),
+    Effect.asVoid,
+  );
 
 /**
  * @hime5 production-probe.probe-production.command
@@ -60,16 +84,6 @@ export const command = Command.make(
   {},
   Effect.fn(function* probe() {
     const secret = yield* Config.Redacted("PLOVER_PROBE_SECRET");
-    const inEngine = ({ type, launch, device }: Engine): Effect.Effect<void, ProbeLost> =>
-      launched(type, launch).pipe(
-        Effect.flatMap((browser) =>
-          Effect.forEach(SITES, probed(browser, device, Redacted.value(secret)), {
-            concurrency: 1,
-            discard: true,
-          }),
-        ),
-        Effect.scoped,
-      );
-    yield* pipe(ENGINES, Arr.map(inEngine), Effect.all, Effect.asVoid);
+    yield* probeAll(ENGINES, { secret: Redacted.value(secret), sites: SITES });
   }),
 );

@@ -4,7 +4,6 @@ export {
   inChrome,
   inFirefox,
   inWebkit,
-  launched,
   leave,
   logged,
   once,
