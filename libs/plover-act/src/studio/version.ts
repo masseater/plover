@@ -1,4 +1,4 @@
-import type { BakedAct } from "@r_masseater/plover-ui/design-system";
+import type { BakedAct } from "@r_masseater/plover-ui/act";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import type { Browser } from "playwright-core";
 

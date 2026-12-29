@@ -5,8 +5,9 @@ import { AsyncResult } from "effect/reactivity";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { EmptyState, FailedState, LoadingState } from "#/design-system/index.ts";
-import type { HtmlElement } from "#/design-system/index.ts";
+import type { HtmlElement } from "#/mark-element/index.ts";
+import { FailedState, LoadingState } from "#/page-states/index.ts";
+import { EmptyState } from "#/text/index.ts";
 
 /** @stability experimental */
 export type Shown<Msg> = View.Content<Msg, unknown> | View.Children<Msg, unknown>;

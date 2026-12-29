@@ -10,7 +10,7 @@ import {
   Pagination,
   Stepper,
   Waterfall,
-} from "#/design-system/index.ts";
+} from "#/draw-parts/index.ts";
 
 import { opened, set } from "./part-state.ts";
 import type { Drawing } from "./part-state.ts";

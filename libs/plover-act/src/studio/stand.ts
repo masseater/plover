@@ -1,4 +1,4 @@
-import type { BakedAct } from "@r_masseater/plover-ui/design-system";
+import type { BakedAct } from "@r_masseater/plover-ui/act";
 import { Effect } from "effect";
 import type { Scope } from "effect";
 import type { Browser, Page } from "playwright-core";

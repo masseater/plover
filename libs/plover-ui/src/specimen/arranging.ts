@@ -2,7 +2,8 @@ import { carouselEvents } from "@r_masseater/dorvelin";
 import { verbatim } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, pipe } from "effect";
 
-import { Carousel, ColorPicker, ImageCropper, Resizable, Stack } from "#/design-system/index.ts";
+import { Carousel, ColorPicker, ImageCropper, Resizable } from "#/draw-parts/index.ts";
+import { Stack } from "#/layout/index.ts";
 
 import { set } from "./part-state.ts";
 import type { Drawing } from "./part-state.ts";

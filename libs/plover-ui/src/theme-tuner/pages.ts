@@ -5,8 +5,10 @@ import { Array as Arr, Schema, pipe } from "effect";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { AppFrame, Grid, Heading, Main, Surface, Text } from "#/design-system/index.ts";
+import { AppFrame } from "#/app-frame/index.ts";
+import { Grid, Main, Surface, Text } from "#/layout/index.ts";
 import { Specimen } from "#/specimen/index.ts";
+import { Heading } from "#/text/index.ts";
 
 import { tunerMessages } from "./messages.ts";
 

@@ -3,34 +3,18 @@ import { Array as Arr, Option, pipe } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { Button, Checkbox, Switch, Tabs } from "#/draw-parts/index.ts";
+import { Field, Input, NativeSelect, TextArea, SelectOption } from "#/forms/index.ts";
+import { Badge, Cluster, Code, Grid, Stack, Surface, Text } from "#/layout/index.ts";
 import {
-  Badge,
-  Button,
-  ButtonLink,
-  Checkbox,
-  Cluster,
-  Code,
   ColumnHeadings,
-  EmptyState,
-  Field,
-  Grid,
-  Heading,
-  Input,
-  Link,
-  NativeSelect,
-  SelectOption,
-  Stack,
-  Surface,
-  Switch,
   Table,
   TableBody,
   TableCell,
   TableRow,
   TableRowHead,
-  Tabs,
-  Text,
-  TextArea,
-} from "#/design-system/index.ts";
+} from "#/table/index.ts";
+import { ButtonLink, EmptyState, Heading, Link } from "#/text/index.ts";
 
 import { set } from "./part-state.ts";
 import type { Drawing, Message } from "./part-state.ts";

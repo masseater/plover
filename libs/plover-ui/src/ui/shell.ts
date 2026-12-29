@@ -13,7 +13,8 @@ import { Router, Subscription, UiSchema, Component } from "effect/ui";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { AppFrame, FailedPage, frameServices } from "#/design-system/index.ts";
+import { AppFrame, frameServices } from "#/app-frame/index.ts";
+import { FailedPage } from "#/page-states/index.ts";
 
 import type { Content } from "./root.ts";
 import { shellHead, shownLocale } from "./shell-head.ts";

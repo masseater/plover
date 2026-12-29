@@ -5,14 +5,9 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { SliderEvents } from "effect/ui/kit";
 
-import {
-  NativeSelect,
-  SegmentedControl,
-  SelectOption,
-  Slider,
-  Stack,
-  Text,
-} from "#/design-system/index.ts";
+import { SegmentedControl, Slider } from "#/draw-parts/index.ts";
+import { NativeSelect, SelectOption } from "#/forms/index.ts";
+import { Stack, Text } from "#/layout/index.ts";
 
 import { TunerMessage } from "./tuner-message.ts";
 import type { TunerMsg } from "./tuner-message.ts";

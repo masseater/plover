@@ -8,7 +8,7 @@ import {
 import { verbatim } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, pipe } from "effect";
 
-import { PasswordInput, TextInput, TokenInput, TriggerMenu } from "#/design-system/index.ts";
+import { PasswordInput, TextInput, TokenInput, TriggerMenu } from "#/draw-parts/index.ts";
 
 import { set, unheard } from "./part-state.ts";
 import type { Drawing } from "./part-state.ts";

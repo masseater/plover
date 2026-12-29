@@ -2,7 +2,8 @@ import { verbatim } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, Record as Rec, pipe } from "effect";
 import { Html } from "effect/ui/html";
 
-import { Heading, Section, Stack } from "#/design-system/index.ts";
+import { Section, Stack } from "#/layout/index.ts";
+import { Heading } from "#/text/index.ts";
 
 import { DRAWINGS } from "./drawings.ts";
 import { PartMessage, PartState, initial } from "./part-state.ts";

@@ -11,7 +11,7 @@ import type {
 import { Array as Arr, pipe } from "effect";
 import type { View } from "effect/ui";
 
-import { Stack } from "#/design-system/index.ts";
+import { Stack } from "#/layout/index.ts";
 import { SIDES, fontsOffered, pairIn, seededPalettes, withColor } from "#/tuner-setup/index.ts";
 import type { Side, TunedSpec } from "#/tuner-setup/index.ts";
 

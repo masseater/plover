@@ -1,4 +1,4 @@
-import type { ActNode } from "@r_masseater/plover-ui/design-system";
+import type { ActNode } from "@r_masseater/plover-ui/act";
 import { Array as Arr, Option, pipe } from "effect";
 
 import { firstPlan } from "#/plan-act/index.ts";
