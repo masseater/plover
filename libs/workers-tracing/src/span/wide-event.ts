@@ -1,6 +1,6 @@
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
-import { NANOS_PER_MILLI, optionalProp } from "./attributes.ts";
+import { NANOS_PER_MILLI, nonEmpty, optionalProp } from "./attributes.ts";
 import type { ReceivedSpan } from "./otel-schema.ts";
 
 /** @hime5 workers-tracing.wide-event.wide-child-span */
@@ -51,9 +51,6 @@ const WideEnvelope = Schema.Struct({
 const decodeWidePayload = Schema.decodeUnknownOption(WidePayload);
 const decodeEnvelope = Schema.decodeUnknownOption(WideEnvelope);
 const decodeSource = Schema.decodeUnknownOption(EnvelopeSource);
-
-const nonEmpty = (value: string | undefined): Option.Option<string> =>
-  Option.filter(Option.fromUndefinedOr(value), Str.isNonEmpty);
 
 const extractWidePayload = (raw: unknown): Option.Option<typeof WidePayload.Type> => {
   const direct = decodeWidePayload(raw);

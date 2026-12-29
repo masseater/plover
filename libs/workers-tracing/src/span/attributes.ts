@@ -1,12 +1,4 @@
-import {
-  Array as Arr,
-  Option,
-  Predicate,
-  Record as Rec,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
 import {
   FlatRequestUrl,
@@ -24,7 +16,7 @@ export const TRACE_VERIFY_HEADER = "x-trace-verify";
 const HTTP_REQUEST_VERIFY_HEADER_ATTR = `http.request.header.${TRACE_VERIFY_HEADER}`;
 
 /** @hime5 workers-tracing.attributes.marker */
-export const MARKER = "workers-traces";
+const MARKER = "workers-traces";
 
 /** @hime5 workers-tracing.attributes.marked */
 const MARKED = "1";
@@ -39,26 +31,19 @@ const decodeNestedVerifyHeader = Schema.decodeUnknownOption(NestedVerifyHeader);
 const decodeUnknownRecord = Schema.decodeUnknownOption(UnknownRecord);
 const decodeStringArray = Schema.decodeUnknownOption(StringArray);
 
-export const nonEmpty = (value: Option.Option<string>): Option.Option<string> =>
-  pipe(value, Option.filter(Str.isNonEmpty));
+export const nonEmpty = (value: string | undefined): Option.Option<string> =>
+  Option.filter(Option.fromUndefinedOr(value), Str.isNonEmpty);
 
 export const firstSome = <Value>(values: readonly Option.Option<Value>[]): Option.Option<Value> =>
   pipe(values, Arr.getSomes, Arr.head);
 
 const markerValueFrom = (value: unknown): Option.Option<string> => {
   if (typeof value === "string") {
-    return nonEmpty(Option.some(value));
+    return nonEmpty(value);
   }
   return pipe(
     decodeStringArray(value),
-    Option.flatMap((items) =>
-      firstSome(
-        pipe(
-          items,
-          Arr.map((item) => nonEmpty(Option.some(item))),
-        ),
-      ),
-    ),
+    Option.flatMap((items) => firstSome(pipe(items, Arr.map(nonEmpty)))),
   );
 };
 
@@ -119,9 +104,6 @@ export const markedAt =
     marked.searchParams.set(verifyMarkerAt(sentAt), MARKED);
     return marked.href;
   };
-
-export const isNonEmptyString = (value: string | undefined): value is string =>
-  Predicate.isString(value) && Str.isNonEmpty(value);
 
 /** @hime5 workers-tracing.attributes.nanos-per-milli */
 export const NANOS_PER_MILLI = 1_000_000n;

@@ -3,8 +3,8 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Predicate, Record as Rec, pipe } from "effect";
 import { array, constantFrom, integer, record, string } from "fast-check";
 
-import { TRACE_VERIFY_HEADER, markedAt, verifyMarkerAt } from "./decode.ts";
-import type { ReceivedSpan } from "./decode.ts";
+import { TRACE_VERIFY_HEADER, markedAt, verifyMarkerAt } from "./attributes.ts";
+import type { ReceivedSpan } from "./otel-schema.ts";
 import { missingOf, render, traceIdsOf, traceOf } from "./trace-tree.ts";
 
 /** @hime5 workers-tracing.test.trace-tree.runs */

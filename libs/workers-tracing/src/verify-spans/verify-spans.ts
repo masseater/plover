@@ -56,19 +56,14 @@ const query = Effect.fn(function* query(options: Query, marked: Option.Option<Ma
   return { spans: dedupeSpans([...spans, ...matched]), isCut };
 });
 
-/** @hime5 workers-tracing.verify-spans.select */
-type Select = (spans: readonly ReceivedSpan[]) => readonly ReceivedSpan[];
-
 /** @hime5 workers-tracing.verify-spans.sent */
 export type Sent = Readonly<{
-  select: Select;
   since: Option.Option<number>;
   marked: Option.Option<MarkedTarget>;
 }>;
 
 /** @hime5 workers-tracing.verify-spans.nothing-sent */
 export const NOTHING_SENT: Sent = {
-  select: (spans) => spans,
   since: Option.none(),
   marked: Option.none(),
 };
@@ -83,7 +78,6 @@ export const send = Effect.fn(function* send(url: string) {
     HttpClient.execute,
   );
   return {
-    select: traceOf(markedUrl, marker),
     since: Option.some(sentAt),
     marked: Option.some({ url: markedUrl, marker }),
   } satisfies Sent;
@@ -92,12 +86,11 @@ export const send = Effect.fn(function* send(url: string) {
 /** @internal */
 export const check = Effect.fn(function* check(
   options: Omit<Query, "since">,
-  { select, since, marked }: Sent,
+  { since, marked }: Sent,
   expected: readonly string[],
 ) {
   const answer = yield* query({ ...options, since }, marked);
-  const spans = select(answer.spans);
-  const missing = missingOf(expected)(spans);
+  const missing = missingOf(expected)(answer.spans);
   if (Arr.isReadonlyArrayNonEmpty(missing)) {
     return yield* MissingSpans.make({
       missing,
@@ -105,5 +98,5 @@ export const check = Effect.fn(function* check(
       message: `Missing spans: ${Arr.join(missing, ", ")}`,
     });
   }
-  return { spans, isCut: answer.isCut };
+  return answer;
 });

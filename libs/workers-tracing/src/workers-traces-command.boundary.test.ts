@@ -4,6 +4,7 @@ import {
   Array as Arr,
   Cause,
   ConfigProvider,
+  Duration,
   Effect,
   Exit,
   Layer,
@@ -14,7 +15,7 @@ import {
 } from "effect";
 import { Command } from "effect/cli";
 import { FetchHttpClient, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
-import { TestConsole } from "effect/testing";
+import { TestClock, TestConsole } from "effect/testing";
 import { expect, test } from "vite-plus/test";
 
 import { TRACE_VERIFY_HEADER } from "#/span/index.ts";
@@ -183,6 +184,16 @@ const wideEvent = (marker: string): unknown => ({
   },
 });
 
+const plainLog = (marker: string): unknown => ({
+  $metadata: {
+    traceId: "trace-wide",
+    spanId: "log",
+    service: "portfolio",
+    message: "portfolio.logged",
+  },
+  source: { message: "portfolio.logged", marker },
+});
+
 const eventsFor = (
   { datasets, filters, needle }: typeof QueryParameters.Type,
   { url, marker }: Received,
@@ -194,7 +205,7 @@ const eventsFor = (
     Option.map(({ value }) => value),
   );
   if (marked && Arr.contains(datasets, "cloudflare-workers")) {
-    return [wideEvent(marker)];
+    return [wideEvent(marker), plainLog(marker)];
   }
   if (marked && Arr.contains(datasets, "otel")) {
     return [nativeSpan(url, "GET")];
@@ -249,7 +260,38 @@ test("--request shows the whole trace its marked request started, native and tai
     const { url, marker } = yield* Ref.get(received);
 
     expect(failure).toStrictEqual(Option.none());
-    expect(url).toContain("mode=check");
-    expect(url).toContain(`${marker}=1`);
+    expect(url).toMatch(new RegExp(`mode=check.*${marker}=1`, "u"));
     expect(shown).toContain("portfolio.render");
+    expect(shown).not.toContain("portfolio.logged");
   }).pipe(Effect.scoped, Effect.provide(services), Effect.runPromise));
+
+/** @hime5 workers-tracing.test.command-boundary.one-second */
+const ONE_SECOND = 1;
+
+/** @hime5 workers-tracing.test.command-boundary.busy */
+const BUSY = 429;
+
+/** @hime5 workers-tracing.test.command-boundary.passing-time */
+const passingTime = TestClock.adjust(Duration.seconds(ONE_SECOND)).pipe(
+  Effect.andThen(Effect.yieldNow),
+  Effect.forever,
+);
+
+test("--wait asks again when the API is busy for a moment", () =>
+  Effect.gen(function* busy() {
+    const statuses = yield* Ref.make([BUSY, OK]);
+    const server = yield* HttpServer.HttpServer;
+    yield* server.serve(
+      Ref.modify(statuses, ([status = OK, ...rest]) => [status, rest]).pipe(
+        Effect.map((status) => HttpServerResponse.jsonUnsafe(RECORDED_BODY, { status })),
+      ),
+    );
+    const { failure } = yield* outputOf(String(portOf(server.address)), [
+      "--expect",
+      "GET /",
+      "--wait",
+      "60",
+    ]).pipe(Effect.raceFirst(passingTime));
+
+    expect(failure).toStrictEqual(Option.none());
+  }).pipe(Effect.scoped, Effect.provide([services, TestClock.layer()]), Effect.runPromise));

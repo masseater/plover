@@ -23,18 +23,6 @@ import type {
 } from "./otel-schema.ts";
 import { wideEventSpansOf } from "./wide-event.ts";
 
-export type { ReceivedSpan } from "./otel-schema.ts";
-export {
-  MARKER,
-  NANOS_PER_MILLI,
-  TRACE_VERIFY_HEADER,
-  extractRequestUrl,
-  extractVerifyMarker,
-  isNonEmptyString,
-  markedAt,
-  verifyMarkerAt,
-} from "./attributes.ts";
-
 /** @hime5 workers-tracing.decode.raw-parts */
 interface RawParts {
   readonly event: ParsedEvent;
@@ -68,7 +56,11 @@ const decodeStatusObject = Schema.decodeUnknownOption(StatusObject);
 const pickString = <Item>(
   item: Option.Option<Item>,
   get: (value: Item) => string | undefined,
-): Option.Option<string> => pipe(item, Option.flatMapNullishOr(get), nonEmpty);
+): Option.Option<string> =>
+  pipe(
+    item,
+    Option.flatMap((value) => nonEmpty(get(value))),
+  );
 
 const pickField = <Item, Value>(
   item: Option.Option<Item>,
@@ -117,7 +109,7 @@ const statusFrom = (value: Option.Option<unknown>): Option.Option<string> =>
     value,
     Option.flatMap((raw) => {
       if (typeof raw === "string") {
-        return nonEmpty(Option.some(raw));
+        return nonEmpty(raw);
       }
       if (typeof raw === "number" && Number.isFinite(raw)) {
         return Option.some(String(raw));
