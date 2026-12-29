@@ -1,3 +1,4 @@
+import { decodedPath, encodedPath } from "@r_masseater/plover-model/app-definition";
 import { attributeOf } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
 import type { PlatformError } from "effect";
@@ -34,7 +35,7 @@ const pathnameOf = (rawHref: string): Option.Option<string> => {
   }
   const url = new URL(rawHref, ORIGIN);
   if (url.origin === ORIGIN) {
-    return Option.some(url.pathname);
+    return Option.some(encodedPath(url.pathname));
   }
   return Option.none();
 };
@@ -53,23 +54,13 @@ export const linksOf =
       Arr.dedupe,
     );
 
-const decodedSegment = (segment: string): string =>
-  pipe(
-    Option.liftThrowable(decodeURIComponent)(segment),
-    Option.filter((decoded) => !Str.includes("/")(decoded)),
-    Option.getOrElse(() => segment),
-  );
-
 /** @internal */
-export const decodedPath = (path: string): string =>
-  pipe(Str.split("/")(path), Arr.map(decodedSegment), Arr.join("/"));
-
-/** @internal */
-export const requestedPath = (page: string): string => new URL(page, ORIGIN).pathname;
+export const insideBase = (base: string, page: string): string =>
+  pipe(page, Str.slice(base.length), decodedPath);
 
 /** @internal */
 export const fileOf = (base: string, page: string): string => {
-  const relative = pipe(page, Str.slice(base.length), decodedPath);
+  const relative = insideBase(base, page);
   if (relative === "" || Str.endsWith("/")(relative)) {
     return `${relative}index.html`;
   }

@@ -1,4 +1,4 @@
-import { pagePath } from "@r_masseater/plover-model/app-definition";
+import { encodedPath, pagePath } from "@r_masseater/plover-model/app-definition";
 import type { App, Public } from "@r_masseater/plover-model/app-definition";
 import { isMultilingual } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
@@ -50,7 +50,7 @@ export const sitemapOf =
     const urls = pipe(
       pagesOf(app),
       Arr.map((path) => {
-        const url = `${origin}${pagePath(base)(path)}`;
+        const url = `${origin}${encodedPath(pagePath(base)(path))}`;
         return `<url><loc>${escaped(url)}</loc>${alternatesOf(app, url)}</url>`;
       }),
       Arr.join(""),
@@ -74,7 +74,7 @@ export const llmsOf =
           app.routes.parse(path),
           Option.map((route) => {
             const { title, description } = app.headOf(route);
-            return `- [${title}](${origin}${pagePath(base)(path)}): ${description}`;
+            return `- [${title}](${origin}${encodedPath(pagePath(base)(path))}): ${description}`;
           }),
         ),
       ),

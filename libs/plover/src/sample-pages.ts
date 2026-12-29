@@ -1,3 +1,4 @@
+import { decodedPath } from "@r_masseater/plover-model/app-definition";
 import { Array as Arr, Hash, Option, Order, String as Str, pipe } from "effect";
 
 const segmentsOf = Str.split("/");
@@ -83,3 +84,9 @@ export const visitedPages =
       Arr.getSomes,
     );
   };
+
+/** @internal */
+export const isAmong =
+  (pages: ReadonlySet<string>) =>
+  (path: string): boolean =>
+    pages.has(decodedPath(path));

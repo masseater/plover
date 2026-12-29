@@ -13,7 +13,6 @@ import {
   Path,
   Pool,
   Schema,
-  String as Str,
   pipe,
 } from "effect";
 import type { PlatformError, Scope } from "effect";
@@ -24,7 +23,7 @@ import { hasExtension } from "#/build-files/index.ts";
 import { elementsOf } from "./html-ast.ts";
 import { cardFont, ogCardOf } from "./og-card.ts";
 import type { Shown } from "./og-card.ts";
-import { decodedPath } from "./prerender-paths.ts";
+import { insideBase } from "./prerender-paths.ts";
 import type { PrerenderTarget } from "./prerender-paths.ts";
 
 const metaContent = (html: string, name: string): string =>
@@ -112,12 +111,8 @@ export const ogWritten =
     Effect.gen(function* write() {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const relative = pipe(
-        ogImageOf(target.base, page),
-        Str.slice(target.base.length),
-        decodedPath,
-      );
-      const file = path.join(target.client, relative);
+      const image = ogImageOf(target.base, page);
+      const file = path.join(target.client, insideBase(target.base, image));
       yield* fs.makeDirectory(path.dirname(file), { recursive: true });
       const png = yield* render(html);
       yield* fs.writeFile(file, png);
