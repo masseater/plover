@@ -12,11 +12,7 @@ export const run: Run<never> = runner(Layer.empty);
 
 export {
   CurrentTailSampleBuffer,
-  createTailSampleBuffer,
   formatWideEvent,
-  recordTailLog,
-  recordTailSpan,
-  shouldFlushTailSample,
   verifyMarkerIn,
   withTailSampling,
 } from "#/tail-sampling/index.ts";

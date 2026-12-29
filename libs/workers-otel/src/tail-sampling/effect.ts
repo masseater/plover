@@ -15,17 +15,10 @@ import { HttpBody, HttpEffect, HttpServerResponse } from "effect/http";
 import { passOnAfterFlush } from "./after-flush.ts";
 import { createTailSampleBuffer } from "./buffer.ts";
 import { formatWideEvent, shouldFlushTailSample } from "./decision.ts";
-import type {
-  TailSampleBuffer,
-  TailSampleLogEntry,
-  TailSampleSpanSummary,
-  WideEvent,
-} from "./decision.ts";
+import type { TailSampleBuffer, WideEvent } from "./decision.ts";
 import { createOutcomeTracker } from "./outcome.ts";
 import type { OutcomeSnapshot, OutcomeTracker } from "./outcome.ts";
 import { initialTraceIdOf, tailSamplingTracer } from "./tracer.ts";
-
-export { createTailSampleBuffer } from "./buffer.ts";
 
 /** @hime5 workers-otel.tail-sampling.effect-zero */
 const ZERO = 0;
@@ -56,22 +49,6 @@ export const PlatformTraceId = Context.Reference<Effect.Effect<Option.Option<str
   "workers-otel/PlatformTraceId",
   { defaultValue: () => Effect.succeedNone },
 );
-
-export const recordTailLog = (entry: TailSampleLogEntry): Effect.Effect<void> =>
-  Effect.gen(function* appendLog() {
-    const active = yield* CurrentTailSampleBuffer;
-    if (Option.isSome(active)) {
-      active.value.recordLog(entry);
-    }
-  });
-
-export const recordTailSpan = (summary: TailSampleSpanSummary): Effect.Effect<void> =>
-  Effect.gen(function* appendSpan() {
-    const active = yield* CurrentTailSampleBuffer;
-    if (Option.isSome(active)) {
-      active.value.recordSpan(summary);
-    }
-  });
 
 /** @hime5 workers-otel.tail-sampling.tail-sampling-options */
 export interface TailSamplingOptions {

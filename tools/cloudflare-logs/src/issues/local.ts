@@ -4,7 +4,8 @@ import { matches } from "./event.ts";
 import { groupAll } from "./group.ts";
 import { issuesFilters } from "./keys.ts";
 import { occurrencesOf, suppressedOf } from "./occurrences.ts";
-import type { ReadEvent } from "./occurrences.ts";
+import { readEventOf } from "./read-all.ts";
+import type { RawEvent } from "./read-all.ts";
 import { analysedWith, byEventOf } from "./report.ts";
 import { localSources } from "./trace.ts";
 import type { LocalWorker } from "./trace.ts";
@@ -13,12 +14,13 @@ import type { LocalWorker } from "./trace.ts";
 export const localIssues = Effect.fn(function* localIssues(
   worker: LocalWorker,
   service: string,
-  events: readonly ReadEvent[],
+  events: readonly RawEvent[],
 ) {
   const filters = issuesFilters(service);
   const failures = pipe(
     events,
-    Arr.filter((event: ReadEvent) =>
+    Arr.map(readEventOf),
+    Arr.filter((event) =>
       pipe(
         filters,
         Arr.every((filter) => matches(filter, event.flat)),

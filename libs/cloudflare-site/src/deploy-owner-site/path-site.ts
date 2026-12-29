@@ -2,6 +2,8 @@ import { StaticSite } from "@alchemy.run/cloudflare/Website";
 import { website } from "@r_masseater/plover/stack";
 import { Effect } from "effect";
 
+import { ownerSiteDefaults } from "./owner-site-defaults.ts";
+
 /** @hime5 cloudflare-site.path-site.zone */
 const ZONE = "masseater.dev";
 
@@ -16,20 +18,16 @@ const routesUnder = (basePath: string): { pattern: string; zoneName: string }[] 
 ];
 
 /** @hime5 cloudflare-site.path-site.path-site */
-export type PathSite = Readonly<{
-  basePath: string;
-  command: string;
-  outdir: string;
-}>;
+export type PathSite = Readonly<{ basePath: string }> &
+  Partial<ReturnType<typeof ownerSiteDefaults>>;
 
-export const pathSite = Effect.fn(function* pathSite({ basePath, command, outdir }: PathSite) {
+export const pathSite = Effect.fn(function* pathSite({ basePath, ...site }: PathSite) {
   return yield* StaticSite("Site", {
-    command,
-    outdir,
+    ...ownerSiteDefaults(),
+    ...site,
     logpush: true,
     routes: routesUnder(basePath),
     workersDev: false,
-    assets: { htmlHandling: "auto-trailing-slash" },
   });
 });
 

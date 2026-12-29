@@ -1,6 +1,6 @@
-import { queryObservabilityTelemetry } from "@distilled.cloud/cloudflare/workers";
-import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
 
+import { readEvents } from "#/read-events/index.ts";
 import type { TimeRange } from "#/window/index.ts";
 
 import { flatten } from "./event.ts";
@@ -67,32 +67,14 @@ const queryFilterOf = (filter: Filter): QueryFilter => {
   return { ...filter, filters: [...pipe(filter.filters, Arr.map(queryFilterOf))] };
 };
 
-/** @internal */
-export const needleOf = (needle: string): { readonly needle?: { readonly value: string } } =>
-  pipe(
-    Option.liftPredicate(needle, Str.isNonEmpty),
-    Option.match({ onNone: () => ({}), onSome: (value) => ({ needle: { value } }) }),
-  );
-
-const pageOf = Effect.fn(function* readPage(options: ReadOptions, offset: Option.Option<string>) {
-  const result = yield* queryObservabilityTelemetry({
-    accountId: options.accountId,
-    queryId: options.queryId,
-    view: "events",
+const pageOf = Effect.fn(function* pageOf(options: ReadOptions, after: Option.Option<string>) {
+  const events = yield* readEvents({
+    ...options,
     limit: PAGE,
-    timeframe: options.timeframe,
-    ...Option.match(offset, { onNone: () => ({}), onSome: (id) => ({ offset: id }) }),
-    parameters: {
-      filters: [...pipe(options.filters, Arr.map(queryFilterOf))],
-      ...needleOf(options.needle),
-    },
+    filters: [...pipe(options.filters, Arr.map(queryFilterOf))],
+    after,
   });
-  return pipe(
-    Option.fromNullishOr(result.events),
-    Option.flatMap(({ events }) => Option.fromNullishOr(events)),
-    Option.getOrElse(() => Arr.empty()),
-    Arr.map(readEventOf),
-  );
+  return pipe(events, Arr.map(readEventOf));
 });
 
 const readFrom = (

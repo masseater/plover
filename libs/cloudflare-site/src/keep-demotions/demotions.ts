@@ -78,7 +78,7 @@ const recordedAt = (
     Effect.catchTag("KeyNotFound", () => Effect.succeedNone),
   );
 
-/** @internal */
+/** @stability experimental */
 export const readDemotions: (
   accountId: string,
 ) => Effect.Effect<
@@ -99,7 +99,7 @@ export const readDemotions: (
   return Arr.getSomes(read);
 });
 
-/** @internal */
+/** @stability experimental */
 export const demotedRateOf = (
   accountId: string,
   scriptName: string,
@@ -110,7 +110,7 @@ export const demotedRateOf = (
     Effect.catchTag("DemotionsNamespaceNotFound", () => Effect.succeedNone),
   );
 
-/** @internal */
+/** @stability experimental */
 export const writeDemotion: (
   accountId: string,
   scriptName: string,
@@ -125,7 +125,7 @@ export const writeDemotion: (
   yield* putNamespaceValue({ accountId, namespaceId, keyName: scriptName, value });
 });
 
-/** @internal */
+/** @stability experimental */
 export const deleteDemotion: (
   accountId: string,
   scriptName: string,

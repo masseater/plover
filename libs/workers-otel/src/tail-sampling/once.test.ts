@@ -3,8 +3,9 @@ import type { Observation } from "@tanstack/oracles";
 import { Array as Arr, Effect, Option, Schema, Stream, String as Str, pipe } from "effect";
 import { HttpEffect, HttpServerResponse } from "effect/http";
 
+import { createTailSampleBuffer } from "./buffer.ts";
 import type { TailSampleLogEntry, WideEvent } from "./decision.ts";
-import { createTailSampleBuffer, withTailSampling } from "./index.ts";
+import { withTailSampling } from "./effect.ts";
 
 /** @hime5 workers-otel.test.once.always */
 const ALWAYS = 1;

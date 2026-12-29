@@ -3,7 +3,7 @@ import { isProbeSource } from "@r_masseater/plover/sourcemaps";
 import { plover } from "@r_masseater/plover/vite";
 import { clearTelemetry, receivedLogs } from "@r_masseater/workers-otel/vitest-otlp";
 import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
-import { localIssues, readEventOf } from "cloudflare-logs/issues";
+import { localIssues } from "cloudflare-logs/issues";
 import {
   Array as Arr,
   Duration,
@@ -28,7 +28,7 @@ type ReceivedLogRecord = Effect.Success<typeof receivedLogs>[number];
 
 type LocalWorker = Parameters<typeof localIssues>[0];
 
-type RawEvent = Parameters<typeof readEventOf>[0];
+type RawEvent = Parameters<typeof localIssues>[2][number];
 
 const { appRoot, appWorker, walk } = ploverTodo;
 const {
@@ -380,7 +380,7 @@ const reportOf = (
   records: readonly ReceivedLogRecord[],
 ): Effect.Effect<Run, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
   Effect.gen(function* report() {
-    const events = pipe(records, Arr.map(rawEventOf), Arr.getSomes, Arr.map(readEventOf));
+    const events = pipe(records, Arr.map(rawEventOf), Arr.getSomes);
     const worker = yield* localWorkerOf(variant, modules);
     const issues = yield* localIssues(worker, SERVICE, events);
     const clientMaps = yield* filesIn(`${appRoot}/dist/client`, ".map");

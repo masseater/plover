@@ -1,5 +1,4 @@
 import { CredentialsFromEnv } from "@distilled.cloud/cloudflare/Credentials";
-import { queryObservabilityTelemetry } from "@distilled.cloud/cloudflare/workers";
 import {
   Array as Arr,
   Config,
@@ -17,7 +16,8 @@ import { FetchHttpClient } from "effect/http";
 
 import { mergeLogEvents, readArchiveEvents } from "#/archive/index.ts";
 import type { LogEvent } from "#/archive/index.ts";
-import { needleOf, printIssues, readIssues, serviceKey, withFailures } from "#/issues/index.ts";
+import { printIssues, readIssues, serviceKey, withFailures } from "#/issues/index.ts";
+import { readEvents } from "#/read-events/index.ts";
 import { redactValue } from "#/redact/index.ts";
 import { splitTimeWindow } from "#/window/index.ts";
 import type { TimeRange } from "#/window/index.ts";
@@ -83,21 +83,16 @@ const queryTelemetryEvents = Effect.fn(function* queryTelemetry({
   limit,
   timeframe,
 }: TelemetryQueryOptions) {
-  const result = yield* queryObservabilityTelemetry({
+  const events = yield* readEvents({
     accountId,
     queryId: "worker-logs",
-    view: "events",
-    limit,
     timeframe,
-    parameters: {
-      filters: [{ key: serviceKey(), operation: "includes", type: "string", value: service }],
-      ...needleOf(needle),
-    },
+    filters: [{ key: serviceKey(), operation: "includes", type: "string", value: service }],
+    needle,
+    limit,
   });
   return pipe(
-    Option.fromNullishOr(result.events),
-    Option.flatMap(({ events: found }) => Option.fromNullishOr(found)),
-    Option.getOrElse(() => Arr.empty()),
+    events,
     Arr.map(({ timestamp, metadata, workers, source }): LogEvent => ({
       time: timestamp,
       ...optionalField("id", metadata.id),

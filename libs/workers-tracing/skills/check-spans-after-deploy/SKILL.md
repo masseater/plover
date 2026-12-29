@@ -7,14 +7,6 @@ description: Use when CI or a person must confirm, after a Cloudflare Worker is 
 
 `workers-traces` reads the spans a Worker recorded through the Workers Observability API and exits with a failure when a span named with `--expect` is not there. The reliable post-deploy check sends its own request with `--request`, names the spans that request must produce, and gives Cloudflare time to make them readable with `--wait`.
 
-## 出典
-
-- [workers-traces command](https://github.com/masseater/ecosystems/blob/1d3bb83167ae97c8823d06ca779ba56b0f84759d/libs/workers-tracing/src/workers-traces-command.ts)
-- [trace selection and rendering](https://github.com/masseater/ecosystems/blob/1d3bb83167ae97c8823d06ca779ba56b0f84759d/libs/workers-tracing/src/span/trace-tree.ts)
-- [verification marker](https://github.com/masseater/ecosystems/blob/1d3bb83167ae97c8823d06ca779ba56b0f84759d/libs/workers-tracing/src/span/attributes.ts)
-- [command tests](https://github.com/masseater/ecosystems/blob/1d3bb83167ae97c8823d06ca779ba56b0f84759d/libs/workers-tracing/src/workers-traces-command.boundary.test.ts)
-- [README](https://github.com/masseater/ecosystems/blob/1d3bb83167ae97c8823d06ca779ba56b0f84759d/libs/workers-tracing/README.md)
-
 ## Setup
 
 The command needs Node.js 26.13.1 or later and the package's peer dependencies:

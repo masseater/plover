@@ -1,12 +1,14 @@
-import type { Worker, WorkerProps } from "@alchemy.run/cloudflare/Workers/Worker";
+import { Worker } from "@alchemy.run/cloudflare/Workers/Worker";
+import type { WorkerProps } from "@alchemy.run/cloudflare/Workers/Worker";
+import { effect as providerLayer, tryFindProviderRegistrationByType } from "alchemy/Provider";
 import type { ProviderService } from "alchemy/Provider";
 import { noopSession } from "alchemy/Report";
-import { Effect, MutableRef, Option, pipe } from "effect";
+import { Effect, Layer, MutableRef, Option, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { tuneService } from "./workers-tracing-alchemy.ts";
+import { withWorkersTracing } from "./worker-provider.ts";
 
-type TracingOptions = NonNullable<Parameters<typeof tuneService>[0]>;
+type TracingOptions = NonNullable<Parameters<typeof withWorkersTracing<never>>[0]>;
 
 /** @hime5 workers-otel.test.workers-tracing-demotion.worker-name */
 const WORKER_NAME = "app-website";
@@ -93,28 +95,34 @@ const reconciledRates = (
     reconcile: ({ news }): Effect.Effect<never> =>
       Effect.sync(() => MutableRef.set(received, news)).pipe(Effect.andThen(Effect.die(news))),
   } satisfies WorkerService;
-  return tuneService(options)(fakeVariant)
-    .reconcile(inputOf(output))
-    .pipe(
-      Effect.catchDefect(() => Effect.void),
-      Effect.map(() => {
-        const observability = Option.fromNullishOr(MutableRef.get(received).observability);
-        return {
-          logs: pipe(
-            observability,
-            Option.flatMapNullishOr(({ logs }) => logs),
-            Option.flatMapNullishOr(({ headSamplingRate }) => headSamplingRate),
-            Option.getOrElse(rateOf),
-          ),
-          traces: pipe(
-            observability,
-            Option.flatMapNullishOr(({ traces }) => traces),
-            Option.flatMapNullishOr(({ headSamplingRate }) => headSamplingRate),
-            Option.getOrElse(rateOf),
-          ),
-        };
-      }),
-    );
+  const registration = providerLayer(Worker, Effect.succeed(fakeVariant));
+  return Layer.build(registration.pipe(withWorkersTracing(options))).pipe(
+    Effect.flatMap((context) =>
+      tryFindProviderRegistrationByType<Worker>(Worker.Type).pipe(Effect.provideContext(context)),
+    ),
+    Effect.flatMap(Effect.fromOption),
+    Effect.flatMap((service) => service.reconcile(inputOf(output))),
+    Effect.orDie,
+    Effect.scoped,
+    Effect.catchDefect(() => Effect.void),
+    Effect.map(() => {
+      const observability = Option.fromNullishOr(MutableRef.get(received).observability);
+      return {
+        logs: pipe(
+          observability,
+          Option.flatMapNullishOr(({ logs }) => logs),
+          Option.flatMapNullishOr(({ headSamplingRate }) => headSamplingRate),
+          Option.getOrElse(rateOf),
+        ),
+        traces: pipe(
+          observability,
+          Option.flatMapNullishOr(({ traces }) => traces),
+          Option.flatMapNullishOr(({ headSamplingRate }) => headSamplingRate),
+          Option.getOrElse(rateOf),
+        ),
+      };
+    }),
+  );
 };
 
 const demotedTo =

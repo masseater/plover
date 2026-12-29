@@ -1,8 +1,7 @@
-import { tailRuntimeEnv } from "@r_masseater/workers-otel/vitest-otlp/workers";
-import { Array as Arr, Effect, pipe } from "effect";
-import { Miniflare } from "miniflare";
+import { Array as Arr, Effect, Option, Stream, pipe } from "effect";
+import type { Miniflare } from "miniflare";
 
-import { heldByWorker, reopenable } from "#/miniflare.ts";
+import { openBinding } from "#/open-binding.ts";
 
 export type Bucket = Awaited<ReturnType<Miniflare["getR2Bucket"]>>;
 
@@ -16,68 +15,49 @@ export type R2 = Readonly<{
 /** @hime5 kelvorin.r2.binding */
 const BINDING = "BUCKET";
 
-/** @hime5 kelvorin.r2.empty-worker */
-const EMPTY_WORKER = "export default { fetch: () => new Response(null) };";
-
 /** @hime5 kelvorin.r2.worker-name */
 const WORKER_NAME = "r2";
 
-/** @hime5 kelvorin.r2.main-module */
-const MAIN_MODULE = "worker.mjs";
+/** @hime5 kelvorin.r2.delete-limit */
+const DELETE_LIMIT = 1000;
 
-/** @hime5 kelvorin.r2.compatibility-date */
-const COMPATIBILITY_DATE = "2026-12-01";
+type Page = Awaited<ReturnType<Bucket["list"]>>;
 
-const keysIn = (bucket: Bucket): Effect.Effect<readonly string[]> =>
-  Effect.promise(() => bucket.list()).pipe(
-    Effect.map(({ objects }) =>
-      pipe(
-        objects,
-        Arr.map((object) => object.key),
-      ),
+const pageAfter = (page: Page): Option.Option<Readonly<{ cursor?: string }>> => {
+  if (page.truncated) {
+    return Option.some({ cursor: page.cursor });
+  }
+  return Option.none();
+};
+
+const namesIn = ({ objects }: Page): readonly string[] =>
+  pipe(
+    objects,
+    Arr.map(({ key }) => key),
+  );
+
+const keysOf = (bucket: Bucket): Stream.Stream<string> =>
+  Stream.paginate({}, (from: Readonly<{ cursor?: string }>) =>
+    Effect.promise(() => bucket.list(from)).pipe(
+      Effect.map((page) => [namesIn(page), pageAfter(page)]),
     ),
   );
 
 const emptied = (bucket: Bucket): Effect.Effect<void> =>
-  keysIn(bucket).pipe(
-    Effect.flatMap((keys) =>
-      Effect.when(
-        Effect.promise(() => bucket.delete([...keys])),
-        Effect.succeed(Arr.isReadonlyArrayNonEmpty(keys)),
-      ),
-    ),
-    Effect.asVoid,
+  keysOf(bucket).pipe(
+    Stream.grouped(DELETE_LIMIT),
+    Stream.runForEach((keys) => Effect.promise(() => bucket.delete([...keys]))),
   );
 
 export const makeR2 = (): R2 => {
-  const opened = reopenable({
-    make: () =>
-      new Miniflare({
-        workers: [
-          {
-            config: {
-              name: WORKER_NAME,
-              compatibilityDate: COMPATIBILITY_DATE,
-              manifest: {
-                mainModule: MAIN_MODULE,
-                modules: { [MAIN_MODULE]: { type: "esm", contents: EMPTY_WORKER } },
-              },
-              env: { [BINDING]: { type: "r2", name: BINDING } },
-            },
-          },
-        ],
-        unsafeRuntimeEnv: tailRuntimeEnv(),
-      }),
-    prepare: (miniflare) => Effect.promise(() => miniflare.getR2Bucket(BINDING)),
+  const bucket = openBinding({
+    name: WORKER_NAME,
+    env: { [BINDING]: { type: "r2", name: BINDING } },
+    ready: (miniflare) => Effect.promise(() => miniflare.getR2Bucket(BINDING)),
   });
-  heldByWorker(opened);
-  const bucket = opened.current;
   return {
     bucket,
-    objectCount: bucket.pipe(
-      Effect.flatMap(keysIn),
-      Effect.map((keys) => keys.length),
-    ),
+    objectCount: bucket.pipe(Effect.map(keysOf), Effect.flatMap(Stream.runCount)),
     resetBucket: bucket.pipe(Effect.flatMap(emptied)),
   };
 };
