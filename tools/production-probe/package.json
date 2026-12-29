@@ -1,0 +1,27 @@
+{
+  "name": "production-probe",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Opens the probe page of the deployed plover apps in real browsers, and the browser steps that it shares with tests.",
+  "bin": {
+    "probe-production": "./bin/probe-production.ts"
+  },
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*",
+    "#package.json": "./package.json"
+  },
+  "exports": {
+    "./browser-walk": "./src/browser-walk/index.ts"
+  },
+  "dependencies": {
+    "@r_masseater/node-repo": "catalog:",
+    "@r_masseater/plover": "workspace:*",
+    "effect": "catalog:stack",
+    "playwright-core": "catalog:",
+    "vite-plus": "catalog:stack"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:"
+  }
+}

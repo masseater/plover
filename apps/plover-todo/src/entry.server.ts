@@ -1,9 +1,8 @@
 import { server } from "@r_masseater/plover/worker";
 import { Layer } from "effect";
 
-import { todoStoreLayer } from "./todo-store.ts";
-import { todosApi } from "./todos-api.ts";
-import { todoNotices } from "./todos.server.ts";
+import { footingLayer } from "#/failures/index.server.ts";
+import { todoNotices, todoStoreLayer, todosApi } from "#/todo/index.server.ts";
 
 /**
  * @hime5 plover-todo.entry.server.worker
@@ -11,5 +10,5 @@ import { todoNotices } from "./todos.server.ts";
  */
 export const worker = server({
   http: todosApi,
-  layer: Layer.mergeAll(todoStoreLayer, todoNotices),
+  layer: Layer.mergeAll(footingLayer, todoStoreLayer, todoNotices),
 });

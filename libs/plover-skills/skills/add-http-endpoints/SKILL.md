@@ -157,4 +157,4 @@ The Worker can then be made to read internal addresses. Provide `safeHttpClient`
 
 A route is not a query or command handler. Catch the error and answer it, or the caller sees a 500.
 
-This skill describes [`apps/plover-todo/src/todos-api.ts`](../../../../apps/plover-todo/src/todos-api.ts), [`libs/plover-worker/src/serve-worker/worker.ts`](../../../plover-worker/src/serve-worker/worker.ts) and [`libs/plover-worker/src/security`](../../../plover-worker/src/security).
+This skill describes [`apps/plover-todo/src/todo/todos-api.ts`](../../../../apps/plover-todo/src/todo/todos-api.ts), [`libs/plover-worker/src/serve-worker/worker.ts`](../../../plover-worker/src/serve-worker/worker.ts) and [`libs/plover-worker/src/security`](../../../plover-worker/src/security).

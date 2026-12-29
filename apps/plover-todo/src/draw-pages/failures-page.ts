@@ -6,11 +6,11 @@ import { Html } from "effect/ui/html";
 
 import {
   Collapse,
-  DieInBrowser,
   Explode,
   FailureMessage,
   Fragile,
   Ping,
+  DieInBrowser,
   ThrowTypeError,
   ThrowWithId,
 } from "#/failures/index.ts";

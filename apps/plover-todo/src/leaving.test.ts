@@ -4,7 +4,7 @@ import { Array as Arr, Effect } from "effect";
 import type { Page } from "playwright-core";
 import { expect, test } from "vite-plus/test";
 
-import { TodoRoute } from "#/config/index.ts";
+import { TodoRoute } from "#/routes/index.ts";
 
 import { app } from "./app.ts";
 

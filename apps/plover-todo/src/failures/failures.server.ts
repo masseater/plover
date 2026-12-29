@@ -1,17 +1,14 @@
 import { Duration, Effect, Ref, Stream } from "effect";
 import { HttpClientError, HttpClientRequest } from "effect/http";
 
-import {
-  Collapse,
-  Explode,
-  FailureMessage,
-  Fragile,
-  Linger,
-  Ping,
-  Ticks,
-} from "#/failures/index.ts";
-
-import { TodoStore } from "./todo-store.ts";
+import { Collapse } from "./collapse.ts";
+import { Explode } from "./explode.ts";
+import { FailureMessage } from "./failure-message.ts";
+import { Footing } from "./footing.ts";
+import { Fragile } from "./fragile.ts";
+import { Linger } from "./linger.ts";
+import { Ping } from "./ping.ts";
+import { Ticks } from "./ticks.ts";
 
 /** @hime5 plover-todo.failures.server.upstream */
 const UPSTREAM = "https://upstream.invalid/todos";
@@ -53,9 +50,9 @@ export const ExplodeLive = Explode.toLayer(
  */
 export const CollapseLive = Collapse.toLayer(
   Effect.gen(function* build() {
-    const store = yield* TodoStore;
+    const footing = yield* Footing;
     return (): Effect.Effect<typeof FailureMessage.Type> =>
-      store.collapse.pipe(Effect.andThen(collapseDefect));
+      footing.collapse.pipe(Effect.andThen(collapseDefect));
   }),
 );
 
@@ -81,9 +78,9 @@ export const LingerLive = Linger.toLayer(
  */
 export const FragileLive = Fragile.toLayer(
   Effect.gen(function* build() {
-    const store = yield* TodoStore;
+    const footing = yield* Footing;
     return (): Effect.Effect<string> =>
-      store.collapsed.pipe(
+      footing.collapsed.pipe(
         Effect.flatMap((collapsed) => {
           if (collapsed) {
             return Effect.die(new Error("the fragile query died"));

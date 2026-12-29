@@ -13,25 +13,25 @@ import type {
   Route,
 } from "playwright-core";
 
-/** @hime5 plover-todo.browser-walk.logs-sent */
+/** @hime5 production-probe.browser-walk.logs-sent */
 const LOGS_SENT = "_otlp/v1/logs";
 
-/** @hime5 plover-todo.browser-walk.hidden */
+/** @hime5 production-probe.browser-walk.hidden */
 const HIDDEN = `
 Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
 document.dispatchEvent(new Event("visibilitychange"));
 `;
 
-/** @hime5 plover-todo.browser-walk.answer */
+/** @hime5 production-probe.browser-walk.answer */
 export interface Answer {
   readonly status: number;
   readonly body: string;
 }
 
-/** @hime5 plover-todo.browser-walk.outcome */
+/** @hime5 production-probe.browser-walk.outcome */
 export type Outcome = (page: Page) => Effect.Effect<void>;
 
-/** @hime5 plover-todo.browser-walk.step */
+/** @hime5 production-probe.browser-walk.step */
 export type Step =
   | {
       readonly kind: "open";
@@ -52,7 +52,7 @@ const live: Outcome = (page) =>
 export const thrown: Outcome = (page) =>
   Effect.promise(() => page.waitForEvent("pageerror", { timeout: 0 }));
 
-/** @hime5 plover-todo.browser-walk.single */
+/** @hime5 production-probe.browser-walk.single */
 const SINGLE = 1;
 
 export const answered =
@@ -95,7 +95,7 @@ export const logged =
       ),
     );
 
-/** @hime5 plover-todo.browser-walk.summarized */
+/** @hime5 production-probe.browser-walk.summarized */
 export const summarized: Outcome = logged(suppressedBody());
 
 export const open = (path: string, ...outcomes: readonly Outcome[]): Step => ({
@@ -113,13 +113,10 @@ export const click = (selector: string, ...outcomes: readonly Outcome[]): Step =
 
 export const leave = (...outcomes: readonly Outcome[]): Step => ({ kind: "leave", outcomes });
 
-/** @hime5 plover-todo.browser-walk.leave */
-export const LEAVE: Step = leave();
-
-/** @hime5 plover-todo.browser-walk.probe-path */
+/** @hime5 production-probe.browser-walk.probe-path */
 const PROBE_PATH = "_plover/probe";
 
-/** @hime5 plover-todo.browser-walk.probe-defect */
+/** @hime5 production-probe.browser-walk.probe-defect */
 const PROBE_DEFECT = 500;
 
 const probeShown: Outcome = (page) =>
@@ -127,23 +124,25 @@ const probeShown: Outcome = (page) =>
     page.waitForSelector(`meta[name="${probeMeta()}"]`, { state: "attached", timeout: 0 }),
   );
 
-/** @hime5 plover-todo.browser-walk.probe */
-export const PROBE: readonly Step[] = [
+/** @hime5 production-probe.browser-walk.probe */
+const PROBE: readonly Step[] = [
   {
     kind: "open",
     path: PROBE_PATH,
     shown: probeShown,
     outcomes: [thrown, respondedWith(PROBE_PATH, PROBE_DEFECT), logged("TypeError")],
   },
-  LEAVE,
+  leave(),
 ];
+
+export const probeSteps = (): readonly Step[] => PROBE;
 
 export const once = (selector: string, ...outcomes: readonly Outcome[]): readonly Step[] => [
   open("failures"),
   click(selector, ...outcomes),
 ];
 
-/** @hime5 plover-todo.browser-walk.unanswered */
+/** @hime5 production-probe.browser-walk.unanswered */
 const UNANSWERED: Answer = { status: 404, body: "" };
 
 const answering = (answers: readonly Answer[]): ((route: Route) => Promise<void>) => {
@@ -206,7 +205,7 @@ const taken =
       }),
     );
 
-/** @hime5 plover-todo.browser-walk.walk */
+/** @hime5 production-probe.browser-walk.walk */
 export interface Walk {
   readonly steps: readonly Step[];
   readonly context?: BrowserContextOptions;
@@ -236,11 +235,11 @@ export const launched = (
     (browser) => Effect.promise(() => browser.close()),
   );
 
-/** @hime5 plover-todo.browser-walk.in-chrome */
+/** @hime5 production-probe.browser-walk.in-chrome */
 export const inChrome = launched(chromium, { channel: "chrome" });
 
-/** @hime5 plover-todo.browser-walk.in-firefox */
+/** @hime5 production-probe.browser-walk.in-firefox */
 export const inFirefox = launched(firefox, {});
 
-/** @hime5 plover-todo.browser-walk.in-webkit */
+/** @hime5 production-probe.browser-walk.in-webkit */
 export const inWebkit = launched(webkit, {});

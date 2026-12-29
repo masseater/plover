@@ -1,3 +1,5 @@
+import type { Collapse as service0 } from "#/failures/collapse.ts";
+import type { Explode as service1 } from "#/failures/explode.ts";
 import type {
   ExplodeLive as server0,
   CollapseLive as server1,
@@ -5,27 +7,21 @@ import type {
   FragileLive as server3,
   PingLive as server4,
   TicksLive as server5,
-} from "#/failures.server.ts";
-import type {
-  Collapse as service0,
-  Explode as service1,
-  Fragile as service2,
-  Linger as service3,
-  Ping as service4,
-  Ticks as service5,
-} from "#/failures/index.ts";
-import type {
-  AddTodo as service6,
-  ClearTodos as service7,
-  ListTodos as service8,
-  RemoveTodo as service9,
-} from "#/todo/index.ts";
+} from "#/failures/failures.server.ts";
+import type { Fragile as service2 } from "#/failures/fragile.ts";
+import type { Linger as service3 } from "#/failures/linger.ts";
+import type { Ping as service4 } from "#/failures/ping.ts";
+import type { Ticks as service5 } from "#/failures/ticks.ts";
+import type { AddTodo as service6 } from "#/todo/add-todo.ts";
+import type { ClearTodos as service7 } from "#/todo/clear-todos.ts";
+import type { ListTodos as service8 } from "#/todo/list-todos.ts";
+import type { RemoveTodo as service9 } from "#/todo/remove-todo.ts";
 import type {
   ListTodosLive as server6,
   AddTodoLive as server7,
   RemoveTodoLive as server8,
   ClearTodosLive as server9,
-} from "#/todos.server.ts";
+} from "#/todo/todos.server.ts";
 
 import type { app } from "#/app.ts";
 import type { theme } from "#/theme.ts";
