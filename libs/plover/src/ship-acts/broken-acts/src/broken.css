@@ -126,3 +126,51 @@
     background: var(--ds-accent);
   }
 }
+.counted::after {
+  content: attr(data-count);
+}
+.wrapped {
+  inset-inline: 30% auto;
+  width: 7ch;
+  white-space: normal;
+}
+.stressed em {
+  text-decoration: underline;
+}
+.hollow:empty::after {
+  content: "+";
+}
+.yard [data-count] {
+  animation: arrive 1s linear both;
+}
+@keyframes arrive {
+  from {
+    translate: 40vmin;
+  }
+}
+.fading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ds-destructive);
+  animation: fade 1s linear both;
+}
+@keyframes fade {
+  to {
+    opacity: 0;
+  }
+}
+.blank::after {
+  content: "";
+}
+.retelling::after {
+  content: attr(data-count);
+  opacity: 0.5;
+}
+.nested {
+  @media (min-width: 1px) {
+    &::after {
+      content: "#" attr(data-count) / "";
+    }
+  }
+}

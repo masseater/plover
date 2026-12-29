@@ -163,6 +163,102 @@ export const inheriting = act({ ...TIMING, view: boxed("inheriting") });
  */
 export const pulsing = act({ ...TIMING, view: boxed("pulsing") });
 
+const numbered = (html: Html.Tags<never>): View.Content<never> =>
+  html.div.class("yard").children(html.span.class("box counted").attr("data-count", "1"));
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.counted
+ */
+export const counted = act({
+  ...TIMING,
+  view: numbered,
+});
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.counting
+ */
+export const counting = act({
+  ...TIMING,
+  view: boxed("counted"),
+  play: (root, progress) => {
+    const drawn = (): void => {
+      for (const box of root.querySelectorAll("span")) {
+        box.dataset["count"] = String(Math.round(progress()));
+      }
+      requestAnimationFrame(drawn);
+    };
+    drawn();
+  },
+});
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.hollow
+ */
+export const hollow = act({ ...TIMING, view: boxed("hollow") });
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.fading
+ */
+export const fading = act({
+  ...TIMING,
+  view: (html) =>
+    html.div.class("yard").children(html.span.class("box fading").attr("data-count", "1")),
+});
+
+const marked =
+  (name: string) =>
+  (html: Html.Tags<never>): View.Content<never> =>
+    html.div.class("yard").children(html.span.class(`box counted ${name}`).attr("data-count", "1"));
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.blanked
+ */
+export const blanked = act({
+  ...TIMING,
+  view: marked("blanked"),
+  play: flicked("blank"),
+});
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.retold
+ */
+export const retold = act({
+  ...TIMING,
+  view: marked("retold"),
+  play: flicked("retelling"),
+});
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.nested
+ */
+export const nested = act({
+  ...TIMING,
+  view: marked("nested"),
+});
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.stressed
+ */
+export const stressed = act({
+  ...TIMING,
+  view: (html) => {
+    const words = html.em.children(verbatim("three"));
+    const line = html.p
+      .class("word wrapped")
+      .children(verbatim("One two "), words, verbatim(" four"));
+    return html.div.class("yard").children(line);
+  },
+  play: flicked("stressed"),
+});
+
 /**
  * @stability experimental
  * @hime5 plover.split-build.broken-acts.src.broken-act.framed
