@@ -33,7 +33,7 @@ const MEMBERS: Readonly<Record<string, Readonly<Record<string, Replacement>>>> =
   crypto: {
     randomUUID: {
       problem: "crypto.randomUUID makes ids no seed reproduces.",
-      fix: "Make ids with Random.nextUUIDv4, which a seeded Random layer replays.",
+      fix: "Make ids with uuidV4 of SecureRandom from effect/crypto/SecureRandom, which a test replaces with SecureRandom.make over seeded bytes.",
     },
   },
 };

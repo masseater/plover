@@ -1,6 +1,6 @@
 import type { KnownFace } from "@r_masseater/plover-theme/theme-fonts";
+import { sha256Of } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, HashSet, Order, String as Str, pipe } from "effect";
-import { Hex } from "effect/encoding";
 
 /** @hime5 plover.known-sheet.hash-length */
 const HASH_LENGTH = 8;
@@ -22,11 +22,8 @@ const sheetNamed = (hash: string): string => `${ASSETS}/known-fonts-${hash}.css`
  */
 export const UNNAMED_SHEET = sheetNamed(Str.repeat(HASH_LENGTH)("0"));
 
-/** @internal */
-export const hashOf = (content: Uint8Array): Effect.Effect<string> =>
-  Effect.promise(() => crypto.subtle.digest("SHA-256", Uint8Array.from(content))).pipe(
-    Effect.map((digest) => pipe(Hex.encode(new Uint8Array(digest)), Str.takeLeft(HASH_LENGTH))),
-  );
+const shortHash = (content: Uint8Array): Effect.Effect<string> =>
+  sha256Of(content).pipe(Effect.map(Str.takeLeft(HASH_LENGTH)));
 
 const hexadecimal = (character: number): string => character.toString(HEXADECIMAL);
 
@@ -62,7 +59,7 @@ export interface KnownFile {
 
 /** @internal */
 export const fileNameOf = (face: KnownFace, font: Uint8Array): Effect.Effect<string> =>
-  hashOf(font).pipe(
+  shortHash(font).pipe(
     Effect.map((hash) => `${face.name}-${Str.replace(" ", "-")(face.weight)}-known-${hash}.woff2`),
   );
 
@@ -75,4 +72,4 @@ export const sheetOf = (files: readonly KnownFile[]): string =>
 
 /** @internal */
 export const sheetNameOf = (sheet: string): Effect.Effect<string> =>
-  hashOf(new TextEncoder().encode(sheet)).pipe(Effect.map(sheetNamed));
+  shortHash(new TextEncoder().encode(sheet)).pipe(Effect.map(sheetNamed));

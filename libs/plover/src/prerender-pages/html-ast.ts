@@ -9,7 +9,10 @@ const PARSED_KEPT = 64;
 /** @hime5 plover.html-ast.parsed */
 const parsed = new Map<string, readonly DefaultTreeAdapterTypes.Element[]>();
 
-const parsedElements = (html: string): readonly DefaultTreeAdapterTypes.Element[] => {
+/** @internal */
+export const elementsIn = (
+  root: DefaultTreeAdapterTypes.Node,
+): readonly DefaultTreeAdapterTypes.Element[] => {
   const elements: DefaultTreeAdapterTypes.Element[] = [];
   const visit = (node: DefaultTreeAdapterTypes.Node): void => {
     if (defaultTreeAdapter.isElementNode(node)) {
@@ -21,7 +24,7 @@ const parsedElements = (html: string): readonly DefaultTreeAdapterTypes.Element[
       }
     }
   };
-  visit(parse(html));
+  visit(root);
   return elements;
 };
 
@@ -41,7 +44,7 @@ const kept = (
 
 /** @internal */
 export const elementsOf = (html: string): readonly DefaultTreeAdapterTypes.Element[] =>
-  parsed.get(html) ?? kept(html, parsedElements(html));
+  parsed.get(html) ?? kept(html, elementsIn(parse(html)));
 
 /** @internal */
 export const hasAttribute = (element: DefaultTreeAdapterTypes.Element, name: string): boolean =>

@@ -1,5 +1,6 @@
 import type { Baked } from "@r_masseater/plover-act/studio";
 import type { ActNode } from "@r_masseater/plover-ui/act";
+import { sha256Of } from "@r_masseater/quinvaro";
 import {
   Array as Arr,
   Effect,
@@ -16,7 +17,6 @@ import type { PlatformError } from "effect";
 import { SOURCE } from "#/app-files/index.ts";
 import type { BuildError } from "#/build-error/index.ts";
 import type { Files } from "#/build-files/index.ts";
-import { hashOf } from "#/style-theme/index.ts";
 import { formatted, writeChanged } from "#/write-modules/index.ts";
 
 /** @hime5 plover.act-files.format */
@@ -95,10 +95,10 @@ const digestOf = (
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const read = (file: string): Effect.Effect<string, PlatformError.PlatformError> =>
-      fs.readFile(path.resolve(root, file)).pipe(Effect.flatMap(hashOf));
+      fs.readFile(path.resolve(root, file)).pipe(Effect.flatMap(sha256Of));
     const hashes = yield* Effect.forEach(files, read, { concurrency: "unbounded" });
     const text = Arr.join([FORMAT, ...files, ...hashes, sheet], LINE);
-    return yield* hashOf(new TextEncoder().encode(text));
+    return yield* sha256Of(text);
   });
 
 /** @internal */

@@ -1,10 +1,13 @@
 import {
+  Arbitrary,
   Array as Arr,
   Effect,
   Option,
+  Predicate,
   Random,
   Record as Rec,
   Schema,
+  SchemaRepresentation,
   String as Str,
   pipe,
 } from "effect";
@@ -21,7 +24,6 @@ const LONG_TEXT = 4096;
 /** @hime5 plover.harness.json-samples.edge-strings */
 const EDGE_STRINGS = [
   "",
-  "a",
   "𠮷野家👨‍👩‍👧",
   "\u202Eevil",
   '<img src=x onerror="alert(1)">',
@@ -38,159 +40,116 @@ const MINUS_ONE = -1;
 /** @hime5 plover.harness.json-samples.half */
 const HALF = 0.5;
 
-/** @hime5 plover.harness.json-samples.edge-integers */
-const EDGE_INTEGERS = [ZERO, MINUS_ONE, Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER] as const;
-
 /** @hime5 plover.harness.json-samples.edge-numbers */
-const EDGE_NUMBERS = [...EDGE_INTEGERS, HALF, Number.EPSILON] as const;
+const EDGE_NUMBERS = [
+  ZERO,
+  MINUS_ONE,
+  HALF,
+  Number.MAX_SAFE_INTEGER,
+  Number.MIN_SAFE_INTEGER,
+  Number.EPSILON,
+] as const;
 
-/** @hime5 plover.harness.json-samples.deepest */
-const DEEPEST = 4;
+/** @hime5 plover.harness.json-samples.accepts */
+type Accepts = (value: unknown) => boolean;
 
-/** @hime5 plover.harness.json-samples.ref-prefix */
-const REF_PREFIX = "#/$defs/";
+const isObject = Schema.is(Schema.Record(Schema.String, Schema.Unknown));
 
-/** @hime5 plover.harness.json-samples.unknown-value */
-const UNKNOWN_VALUE = {};
+/** @hime5 plover.harness.json-samples.definitions */
+const Definitions = Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Unknown));
 
-const asSchema = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
-
-/** @hime5 plover.harness.json-samples.context */
-interface Context {
-  readonly definitions: Readonly<Record<string, JsonSchema>>;
-  readonly depth: number;
-  readonly sample: (schema: JsonSchema, context: Context) => Effect.Effect<unknown>;
-}
-
-const fieldOf = (schema: JsonSchema, name: string): Option.Option<unknown> =>
-  Option.fromUndefinedOr(schema[name]);
-
-const schemaField = (schema: JsonSchema, name: string): Option.Option<JsonSchema> =>
-  pipe(fieldOf(schema, name), Option.flatMap(asSchema));
-
-const listField = (schema: JsonSchema, name: string): Option.Option<readonly unknown[]> =>
+const definitionsOf = (given: JsonSchema): typeof Definitions.Type =>
   pipe(
-    fieldOf(schema, name),
-    Option.filter((value): value is readonly unknown[] => Arr.isArray(value)),
+    Schema.decodeUnknownOption(Definitions)(given["$defs"]),
+    Option.getOrElse(() => ({})),
   );
 
-/** @hime5 plover.harness.json-samples.step */
-const STEP = 1;
-
-const deeper = (context: Context): Context => ({ ...context, depth: context.depth + STEP });
-
-const nested = (value: unknown, context: Context): Effect.Effect<unknown> =>
-  Option.match(asSchema(value), {
-    onNone: () => Effect.succeed(UNKNOWN_VALUE),
-    onSome: (schema) => context.sample(schema, deeper(context)),
-  });
-
-const resolved = (schema: JsonSchema, context: Context): JsonSchema =>
-  pipe(
-    fieldOf(schema, "$ref"),
-    Option.filter(Str.isString),
-    Option.flatMap((ref) => Rec.get(context.definitions, pipe(ref, Str.slice(REF_PREFIX.length)))),
-    Option.getOrElse(() => schema),
-  );
-
-const chosen = (values: readonly unknown[]): Effect.Effect<unknown> =>
-  Random.choice(values).pipe(Effect.orElseSucceed(() => UNKNOWN_VALUE));
-
-const objectSample = (schema: JsonSchema, context: Context): Effect.Effect<unknown> =>
-  pipe(
-    schemaField(schema, "properties"),
-    Option.getOrElse((): JsonSchema => ({})),
-    Rec.toEntries,
-    (entries) =>
-      Effect.forEach(
-        entries,
-        ([name, property]) =>
-          nested(property, context).pipe(Effect.map((value) => [name, value] as const)),
-        { concurrency: 1 },
-      ),
-    Effect.map(Rec.fromEntries),
-  );
-
-const arraySample = (schema: JsonSchema, context: Context): Effect.Effect<unknown> =>
-  Random.nextBoolean.pipe(
-    Effect.flatMap((empty): Effect.Effect<readonly unknown[]> => {
-      if (empty) {
-        return Effect.succeed([]);
-      }
-      return nested(fieldOf(schema, "items").pipe(Option.getOrUndefined), context).pipe(
-        Effect.map(Arr.of),
-      );
-    }),
-  );
-
-/** @hime5 plover.harness.json-samples.typed */
-const TYPED: Readonly<
-  Record<string, (schema: JsonSchema, context: Context) => Effect.Effect<unknown>>
-> = {
-  object: objectSample,
-  array: arraySample,
-  string: () => chosen(EDGE_STRINGS),
-  integer: () => chosen(EDGE_INTEGERS),
-  number: () => chosen(EDGE_NUMBERS),
-  boolean: () => Random.nextBoolean,
-};
-
-const typedSample = (schema: JsonSchema, context: Context): Effect.Effect<unknown> =>
-  pipe(
-    fieldOf(schema, "type"),
-    Option.filter(Str.isString),
-    Option.flatMap((type) => Rec.get(TYPED, type)),
-    Option.match({
-      onNone: () => Effect.succeed(UNKNOWN_VALUE),
-      onSome: (sample) => sample(schema, context),
-    }),
-  );
-
-const branchSample = (
-  schema: JsonSchema,
-  context: Context,
-): Option.Option<Effect.Effect<unknown>> =>
-  pipe(
-    listField(schema, "anyOf"),
-    Option.orElse(() => listField(schema, "oneOf")),
-    Option.map((branches) =>
-      chosen(branches).pipe(Effect.flatMap((branch) => nested(branch, context))),
-    ),
-  );
-
-const sampleOf = (given: JsonSchema, context: Context): Effect.Effect<unknown> => {
-  if (context.depth > DEEPEST) {
-    return Effect.succeed(UNKNOWN_VALUE);
+const withoutExtras = (schema: JsonSchema): JsonSchema => {
+  if (Rec.has(schema, "not")) {
+    return { type: "object" };
   }
-  const schema = resolved(given, context);
-  return pipe(
-    listField(schema, "enum"),
-    Option.map(chosen),
-    Option.orElse(() => pipe(fieldOf(schema, "const"), Option.map(Effect.succeed))),
-    Option.orElse(() => branchSample(schema, context)),
-    Option.getOrElse(() => typedSample(schema, context)),
-  );
+  if (Rec.has(schema, "properties")) {
+    return { ...schema, additionalProperties: false };
+  }
+  return schema;
 };
 
-const definitionsOf = (schema: JsonSchema): Readonly<Record<string, JsonSchema>> =>
-  pipe(
-    schemaField(schema, "$defs"),
-    Option.getOrElse((): JsonSchema => ({})),
-    Rec.toEntries,
-    Arr.flatMap(([name, value]) =>
-      pipe(
-        asSchema(value),
-        Option.map((found) => [name, found] as const),
-        Option.toArray,
-      ),
-    ),
-    Rec.fromEntries,
+const schemaOf = (given: JsonSchema): Schema.Top =>
+  SchemaRepresentation.fromJsonSchemaDocument(
+    { dialect: "draft-2020-12", schema: given, definitions: definitionsOf(given) },
+    { patterns: "apply", onEnter: withoutExtras },
   );
+
+const edgeOr =
+  (value: unknown, accepts: Accepts) =>
+  (edges: readonly unknown[]): Effect.Effect<unknown> =>
+    Random.choice([value, ...edges]).pipe(
+      Effect.map((edge) => {
+        if (accepts(edge)) {
+          return edge;
+        }
+        return value;
+      }),
+      Effect.orElseSucceed(() => value),
+    );
+
+/** @hime5 plover.harness.json-samples.edged-by */
+type EdgedBy = (value: unknown, accepts: Accepts) => Effect.Effect<unknown>;
+
+const edgedList = (
+  values: readonly unknown[],
+  accepts: Accepts,
+  edgedBy: EdgedBy,
+): Effect.Effect<readonly unknown[]> =>
+  Effect.reduce(
+    values,
+    () => values,
+    (list, value, index) =>
+      edgedBy(value, (item) => accepts(list.with(index, item))).pipe(
+        Effect.map((item) => list.with(index, item)),
+      ),
+  );
+
+const edgedObject = (
+  fields: JsonSchema,
+  accepts: Accepts,
+  edgedBy: EdgedBy,
+): Effect.Effect<JsonSchema> =>
+  Effect.reduce(
+    Rec.toEntries(fields),
+    () => fields,
+    (object, [name, value]) =>
+      edgedBy(value, (field) => accepts({ ...object, [name]: field })).pipe(
+        Effect.map((field) => ({ ...object, [name]: field })),
+      ),
+  );
+
+const edged = (value: unknown, accepts: Accepts): Effect.Effect<unknown> => {
+  if (Predicate.isString(value)) {
+    return edgeOr(value, accepts)(EDGE_STRINGS);
+  }
+  if (Predicate.isNumber(value)) {
+    return edgeOr(value, accepts)(EDGE_NUMBERS);
+  }
+  if (Arr.isArray(value)) {
+    return edgedList(value, accepts, edged);
+  }
+  if (isObject(value)) {
+    return edgedObject(value, accepts, edged);
+  }
+  return Effect.succeed(value);
+};
 
 /** @internal */
-export const jsonSampleOf = (schema: JsonSchema): Effect.Effect<unknown> =>
-  sampleOf(schema, {
-    definitions: definitionsOf(schema),
-    depth: 0,
-    sample: sampleOf,
-  });
+export const jsonSamplesOf = (
+  given: JsonSchema,
+  count: number,
+): Effect.Effect<readonly unknown[]> =>
+  Effect.gen(function* samples() {
+    const schema = schemaOf(given);
+    const seed = yield* Random.nextInt;
+    const plain = yield* Arbitrary.sampleEffect(Arbitrary.schema(schema), { count, seed });
+    return yield* Effect.forEach(plain, (value) => edged(value, Schema.is(schema)), {
+      concurrency: 1,
+    });
+  }).pipe(Effect.orDie);

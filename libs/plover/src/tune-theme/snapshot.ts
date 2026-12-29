@@ -3,6 +3,8 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { defaultTreeAdapter, html as namespaces, parse, serialize } from "parse5";
 import type { DefaultTreeAdapterTypes } from "parse5";
 
+import { elementsIn } from "#/prerender-pages/index.ts";
+
 /**
  * @hime5 plover.tune-theme.app-folder
  * @internal
@@ -32,24 +34,6 @@ const POLICY = "content-security-policy";
 
 /** @hime5 plover.tune-theme.snapshot.element */
 type Element = DefaultTreeAdapterTypes.Element;
-/** @hime5 plover.tune-theme.snapshot.node */
-type Node = DefaultTreeAdapterTypes.Node;
-
-const elementsIn = (root: Node): readonly Element[] => {
-  const found: Element[] = [];
-  const visit = (node: Node): void => {
-    if (defaultTreeAdapter.isElementNode(node)) {
-      found.push(node);
-    }
-    if ("childNodes" in node) {
-      for (const child of node.childNodes) {
-        visit(child);
-      }
-    }
-  };
-  visit(root);
-  return found;
-};
 
 const relsOf = (element: Element): readonly string[] =>
   pipe(

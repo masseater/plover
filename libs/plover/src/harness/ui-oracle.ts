@@ -76,9 +76,6 @@ const READ_ERASED = `(async () => {
   return erased;
 })()`;
 
-/** @hime5 plover.harness.ui-oracle.root-base */
-const ROOT_BASE = "/";
-
 /** @hime5 plover.harness.ui-oracle.failed-body */
 const FAILED_BODY = '{"type":"about:blank","title":"Service Unavailable","status":503}';
 
@@ -107,8 +104,8 @@ const OVERFLOW_CHECK: Check = {
 /** @hime5 plover.harness.ui-oracle.accessibility-check */
 const ACCESSIBILITY_CHECK: Check = {
   invariantId: "plover:oracle/accessibility",
-  contract: "Every screen in every state, language and color scheme passes axe-core wcag22aa",
-  fix: "Use the parts of @r_masseater/plover/ui, which carry their labels and contrast",
+  contract: "Every screen in every state and language passes axe-core wcag22aa",
+  fix: "Use the parts of @r_masseater/plover/ui, which carry their labels and roles",
 };
 
 /** @hime5 plover.harness.ui-oracle.page-check */
@@ -207,7 +204,7 @@ const STATES = {
 } satisfies Readonly<Record<string, StateCheck>>;
 
 const urlOf = (site: URL, cell: Cell): string => {
-  const url = new URL(pipe(cell.path, Str.slice(ROOT_BASE.length)), site);
+  const url = new URL(pipe(cell.path, Str.slice("/".length)), site);
   url.searchParams.set("lang", cell.lang);
   return url.href;
 };
@@ -340,25 +337,12 @@ const cellsOf =
       variantsOf({ app, staticPages }),
     );
 
-const underBase =
-  (base: string) =>
-  (url: URL): boolean =>
-    base !== ROOT_BASE && pipe(url.pathname, Str.startsWith(base));
-
-const servedFromRoot =
-  (base: string) =>
-  (route: Route): Promise<void> => {
-    const url = new URL(route.request().url());
-    url.pathname = `/${pipe(url.pathname, Str.slice(base.length))}`;
-    return route.continue({ url: url.href });
-  };
-
 /** @hime5 plover.harness.ui-oracle.run */
 type Run = Readonly<{ scenario: Scenario; base: string }>;
 
 const contextFor = (
   browser: Browser,
-  { scenario, base }: Run,
+  { scenario }: Run,
   scheme: Scheme,
 ): Effect.Effect<BrowserContext> =>
   Effect.gen(function* context() {
@@ -369,7 +353,6 @@ const contextFor = (
         timezoneId: scenario.timeZone,
       }),
     );
-    yield* Effect.promise(() => made.route(underBase(base), servedFromRoot(base)));
     yield* Effect.promise(() => made.clock.install({ time: scenario.instant }));
     yield* Effect.promise(() => made.clock.resume());
     return made;

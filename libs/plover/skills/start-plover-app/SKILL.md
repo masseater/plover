@@ -27,7 +27,7 @@ A plover app is a Vite project with a few file conventions. plover generates the
 | A shared route module                | The `Route.union` of the pages                                                                                |
 | One module for each query or command | Its declaration, in a folder named after what it works on                                                     |
 | One module for each page             | The screen                                                                                                    |
-| `src/app.ts`                         | For an app with pages: `export const app = pages(routes, { pages, notFound, i18n, site, error, visibility })` |
+| `src/app.ts`                         | For an app with pages: `export const app = pages(routes, { pages, notFound, i18n, site, theme, visibility })` |
 | `src/icon.svg`                       | For an app with pages: the one icon plover makes every other icon from                                        |
 | `src/theme.ts`                       | For an app with pages: `export const theme = defineTheme({ ... })`, the only place the app chooses a color    |
 | `src/<name>.server.ts`               | The `toLayer` implementations                                                                                 |
@@ -72,6 +72,8 @@ The app writes none of these, and plover does them the same way in every app.
 | `csp`             | `{ image, frame, font }`, the other origins that pages load from                                            |
 | `preload`         | `(route) => ...` that loads code a page needs before it can draw, such as a Markdown body in its own chunk  |
 | `transitionTypes` | The view transition types of a navigation, from the route before and the route after it                     |
+| `login`           | The sign-in page of the app, as in <skill:@r_masseater/plover-skills#sign-in-users>                         |
+| `agent`           | An effect that runs once the page is live, as under Questions, toasts and an AI on the page                 |
 
 ### Pages and routes
 
@@ -174,7 +176,7 @@ A view draws only with the parts of `@r_masseater/plover/ui`.
 - `src/entry.server.ts` exists only when the app has HTTP routes or a server file requires a service. The type of `server` says when `layer` is required.
 - The Vite `base` is an absolute path and the prefix of `_api`, `_rpc` and `_otlp`. A site under a path of a shared host, such as `example.com/docs`, sets it to `/docs/` and routes the Worker with `routes: [{ pattern: "example.com/docs*", zoneName: "example.com" }]` in place of `domain`.
 - `csp` covers the Worker and the `_headers` of prerendered pages alike. `frame` drops COEP, because an embedded player cannot load under it. When a zone rule for pages on R2 needs the same sources, keep them in a library, because one app cannot import another.
-- `plover()` takes one optional option, `cloudflare`, and does nothing under Vitest, so `vite.config.ts` has no mode switch. `vp dev` runs the app in workerd with no configuration.
+- `plover()` takes two optional options, `cloudflare` and `browserSampleRate`, and does nothing under Vitest, so `vite.config.ts` has no mode switch. `vp dev` runs the app in workerd with no configuration.
 
 ### What else the build checks
 
