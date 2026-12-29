@@ -47,23 +47,21 @@ const INSTALLED_PACKAGES = ["plover", "dorvelin", "tarnivel"] as const;
 /** @hime5 plover.test.skill-tasks.published-code */
 const PUBLISHED_CODE = "/@r_masseater/plover/dist/";
 
-/** @hime5 plover.test.skill-tasks.written-by-the-app-build */
-const WRITTEN_BY_THE_APP_BUILD: readonly string[] = [
+/** @hime5 plover.test.skill-tasks.without-own-code */
+const WITHOUT_OWN_CODE: readonly string[] = [
   "implementations/index.mjs",
   "remotes/index.mjs",
+  "worker.mjs",
 ];
 
 /** @hime5 plover.test.skill-tasks.kit-folder */
 const KIT_FOLDER = "/effect/dist/ui/kit/";
 
 /** @hime5 plover.test.skill-tasks.parts-of-every-page */
-const PARTS_OF_EVERY_PAGE: readonly string[] = [
-  "Button.js",
-  "Dialog.js",
-  "DirectionProvider.js",
-  "Toast.js",
-  "Toaster.js",
-];
+const PARTS_OF_EVERY_PAGE: readonly string[] = ["DirectionProvider.js", "Toaster.js"];
+
+/** @hime5 plover.test.skill-tasks.late-chunk */
+const LATE_CHUNK = "overlays-";
 
 type Services = Layer.Success<typeof nodeServices>;
 
@@ -211,11 +209,18 @@ const gradeFiles = (
 ): Effect.Effect<void, GradeError, Services | Scope.Scope> =>
   written(files).pipe(Effect.flatMap(built));
 
-const tracedSources = Effect.fn(function* tracedSources(output: string) {
+const isMap = Str.endsWith(".map");
+
+const isMapOfEveryPage = Predicate.and(isMap, Predicate.not(Str.includes(LATE_CHUNK)));
+
+const tracedSources = Effect.fn(function* tracedSources(
+  output: string,
+  isRead: Predicate.Predicate<string> = isMap,
+) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const files = yield* fileSystem.readDirectory(output, { recursive: true });
-  const maps = pipe(files, Arr.filter(Str.endsWith(".map")));
+  const maps = pipe(files, Arr.filter(isRead));
   const texts = yield* Effect.forEach(
     maps,
     (file) => fileSystem.readFileString(path.join(output, file)),
@@ -315,7 +320,7 @@ layer(nodeServices)("an app that installs plover from npm", (it) => {
           Arr.map((source) => Str.includes("plover-worker")(source)),
         );
 
-        expect(published).toStrictEqual(WRITTEN_BY_THE_APP_BUILD);
+        expect(published).toStrictEqual(WITHOUT_OWN_CODE);
         expect(new Set(probes)).toStrictEqual(new Set([true, false]));
       }),
     TIMEOUT,
@@ -330,7 +335,8 @@ layer(nodeServices)("the pages of an app that installs plover from npm", (it) =>
         const path = yield* Path.Path;
         const root = yield* written(START_PLOVER_APP_REFERENCE);
         yield* built(root);
-        const sources = yield* tracedSources(path.join(root, "dist", "sourcemaps", "client"));
+        const maps = path.join(root, "dist", "sourcemaps", "client");
+        const sources = yield* tracedSources(maps, isMapOfEveryPage);
 
         const parts = Arr.sort(
           pipe(

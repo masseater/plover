@@ -6,18 +6,19 @@ import {
   Path,
   Record as Rec,
   Schema,
+  String as Str,
   pipe,
 } from "effect";
 import type { ViteBuilder } from "vite-plus";
 
-import { APP, CLIENT_ENTRY, THEME_SHEET_URL, exists } from "#/app-files/index.ts";
+import { APP, CLIENT_ENTRY, PAGE_ID, THEME_SHEET_URL, exists } from "#/app-files/index.ts";
 import { BuildError } from "#/build-error/index.ts";
 import { CLIENT } from "#/build-files/index.ts";
 import { unnamedSheets } from "#/style-theme/index.ts";
 
 import { literal } from "./codegen.ts";
 import type { Code } from "./codegen.ts";
-import type { Failure } from "./source-context.ts";
+import type { BuiltPages, Failure } from "./source-context.ts";
 
 /**
  * @hime5 plover.page-template.page-template
@@ -30,8 +31,7 @@ export interface PageTemplate {
 }
 
 /** @hime5 plover.page-template.client-output */
-interface ClientOutput {
-  readonly template: string;
+interface ClientOutput extends BuiltPages {
   readonly screens: readonly string[];
 }
 
@@ -42,7 +42,7 @@ interface ClientOutput {
 export const NO_PAGES = "";
 
 /** @hime5 plover.page-template.no-client */
-const NO_CLIENT: ClientOutput = { template: NO_PAGES, screens: [] };
+const NO_CLIENT: ClientOutput = { template: NO_PAGES, pageTags: {}, screens: [] };
 
 /** @hime5 plover.page-template.manifest */
 const MANIFEST = ".vite/manifest.json";
@@ -149,48 +149,105 @@ const urlOf =
   (file: string): string =>
     `${base}${file}`;
 
-const reachedFrom = (manifest: Manifest, entry: Chunk): readonly Chunk[] => {
-  const found = new Set<Chunk>([entry]);
-  for (const chunk of found) {
-    for (const key of [...filesOf(chunk.imports), ...filesOf(chunk.dynamicImports)]) {
-      const next = Rec.get(manifest, key);
-      if (Option.isSome(next)) {
-        found.add(next.value);
+/** @hime5 plover.write-modules.page-template.follow */
+type Follow = (key: string) => boolean;
+
+const reachedFrom =
+  (manifest: Manifest, follow: Follow) =>
+  (start: Chunk): readonly Chunk[] => {
+    const found = new Set<Chunk>([start]);
+    for (const chunk of found) {
+      const dynamic = pipe(filesOf(chunk.dynamicImports), Arr.filter(follow));
+      for (const key of [...filesOf(chunk.imports), ...dynamic]) {
+        for (const next of Option.toArray(Rec.get(manifest, key))) {
+          found.add(next);
+        }
       }
     }
-  }
-  return Arr.fromIterable(found);
-};
+    return Arr.fromIterable(found);
+  };
 
-const templateOfEntry =
-  (manifest: Manifest, base: string, sheets: readonly string[]) =>
-  (entry: Chunk): Effect.Effect<ClientOutput, Failure> => {
+const pageNameOf = (key: string): Option.Option<string> =>
+  Option.liftPredicate(key, Str.includes(PAGE_ID)).pipe(
+    Option.flatMap(() => pipe(key, Str.split(PAGE_ID), Arr.last)),
+  );
+
+const sheetsOf = (chunks: readonly Chunk[]): readonly string[] =>
+  pipe(
+    chunks,
+    Arr.flatMap(({ css }) => filesOf(css)),
+    Arr.dedupe,
+  );
+
+/** @hime5 plover.page-template.output */
+interface Output {
+  readonly manifest: Manifest;
+  readonly base: string;
+  readonly entry: Chunk;
+}
+
+const pageTagsOf =
+  ({ manifest, base, entry }: Output) =>
+  (page: Chunk): Effect.Effect<string, Schema.SchemaError> => {
+    const reached = reachedFrom(manifest, (key) => Option.isNone(pageNameOf(key)));
+    const here = reached(page);
+    const everywhere = reached(entry);
     const url = urlOf(base);
-    const reached = reachedFrom(manifest, entry);
-    const own = pipe(
-      reached,
-      Arr.flatMap(({ css }) => filesOf(css)),
-      Arr.dedupe,
+    const styles = pipe(sheetsOf(here), Arr.difference(sheetsOf(everywhere)), Arr.map(url));
+    const modules = pipe(
+      [page.file, ...importedFiles(manifest, page)],
+      Arr.difference([entry.file, ...importedFiles(manifest, entry)]),
+      Arr.map(url),
     );
-    const styles = pipe([...own, ...sheets], Arr.map(url));
-    const preloads = pipe(importedFiles(manifest, entry), Arr.map(url));
-    return pageTemplate({ scripts: [url(entry.file)], styles, preloads }).pipe(
-      Effect.map((template) => ({
-        template,
-        screens: pipe(
-          reached,
-          Arr.map(({ file }) => file),
-        ),
-      })),
+    return Effect.all([stylesheet(styles), modulePreload(modules)], { concurrency: 1 }).pipe(
+      Effect.map((tags) => pipe(Arr.flatten(tags), Arr.join(""))),
     );
   };
 
-const templateFromManifest = (
+const templateOf = (
+  { manifest, base, entry }: Output,
+  sheets: readonly string[],
+): Effect.Effect<string, Schema.SchemaError> => {
+  const reached = reachedFrom(manifest, (key) => Option.isNone(pageNameOf(key)))(entry);
+  const url = urlOf(base);
+  return pageTemplate({
+    scripts: [url(entry.file)],
+    styles: pipe([...sheetsOf(reached), ...sheets], Arr.map(url)),
+    preloads: pipe(importedFiles(manifest, entry), Arr.map(url)),
+  });
+};
+
+const pagesIn = (manifest: Manifest): Readonly<Record<string, Chunk>> =>
+  pipe(
+    Rec.toEntries(manifest),
+    Arr.flatMap(([key, chunk]) =>
+      pipe(
+        pageNameOf(key),
+        Option.map((name) => [name, chunk] as const),
+        Option.toArray,
+      ),
+    ),
+    Rec.fromEntries,
+  );
+
+/** @internal */
+export const templateFromManifest = (
   manifest: Manifest,
   base: string,
   sheets: readonly string[],
 ): Effect.Effect<ClientOutput, Failure> =>
-  entryOf(manifest).pipe(Effect.flatMap(templateOfEntry(manifest, base, sheets)));
+  Effect.gen(function* pages() {
+    const entry = yield* entryOf(manifest);
+    const output = { manifest, base, entry };
+    const template = yield* templateOf(output, sheets);
+    const tags = Rec.map(pagesIn(manifest), pageTagsOf(output));
+    const pageTags = yield* Effect.all(tags, { concurrency: 1 });
+    const screens = pipe(
+      reachedFrom(manifest, () => true)(entry),
+      Arr.map(({ file }) => file),
+    );
+    return { template, pageTags, screens };
+  });
 
 const readManifest = (
   outDir: string,

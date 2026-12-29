@@ -3,13 +3,14 @@ import type {
   Failing,
   NotFound,
   Page,
+  PageChunk,
   PageHead,
   PageServices,
   PageTable,
   Shell,
   Tagged,
 } from "@r_masseater/plover-model/app-definition";
-import { Option, Record, Struct, pipe } from "effect";
+import { Effect, Option, Record, Struct, pipe } from "effect";
 import type { Route as UiRoute, Router, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -43,6 +44,24 @@ export const missingOf =
   (pages: PageTable) =>
   (route: Tagged): boolean =>
     Option.isNone(pageOf(pages, route));
+
+/** @internal */
+export const chunkOf =
+  (pages: PageTable) =>
+  (route: Tagged): Option.Option<PageChunk> =>
+    pageOf(pages, route).pipe(Option.flatMap(({ chunk }) => chunk));
+
+/** @internal */
+export const everyPageOf = (pages: PageTable): Effect.Effect<void> =>
+  Effect.forEach(
+    Record.values(pages),
+    ({ chunk }) =>
+      Option.match(chunk, {
+        onNone: () => Effect.void,
+        onSome: ({ arrive }) => Effect.asVoid(arrive),
+      }),
+    { concurrency: "unbounded", discard: true },
+  );
 
 /** @internal */
 export const headOf =

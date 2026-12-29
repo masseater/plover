@@ -21,8 +21,8 @@ import type { ResolvedService } from "./codegen.ts";
 import { NO_PAGES, devTemplate } from "./page-template.ts";
 import { scanServerFiles } from "./server-files.ts";
 import type { ServerFile } from "./server-files.ts";
+import type { BuiltPages, Failure, Generated, Sources } from "./source-context.ts";
 import { configOf } from "./source-context.ts";
-import type { Failure, Generated, Sources } from "./source-context.ts";
 import { layersOf, writeTypes } from "./types-file.ts";
 import { uniqueKeys } from "./unique-keys.ts";
 
@@ -164,22 +164,23 @@ export const servicesSource = ({
     ).pipe(Effect.map(Arr.join("")));
   });
 
-const templateOf = (
+const pagesOf = (
   sources: Sources,
   root: string,
-): Effect.Effect<string, Failure, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* template() {
+): Effect.Effect<BuiltPages, Failure, FileSystem.FileSystem | Path.Path> =>
+  Effect.gen(function* found() {
     if (Option.isSome(sources.built)) {
       return sources.built.value;
     }
     if (!(yield* exists(root, APP))) {
-      return NO_PAGES;
+      return { template: NO_PAGES, pageTags: {} };
     }
     const html = yield* devTemplate;
-    return yield* Option.match(sources.server, {
+    const template = yield* Option.match(sources.server, {
       onNone: () => Effect.succeed(html),
       onSome: (server) => Effect.promise(() => server.transformIndexHtml("/", html)),
     });
+    return { template, pageTags: {} };
   });
 
 /** @hime5 plover.sources.built-version */
@@ -194,13 +195,14 @@ export const serverSource = (sources: Sources): Generated =>
   Effect.gen(function* server() {
     const config = yield* configOf(sources);
     const files = yield* serverFilesOf(config);
-    const template = yield* templateOf(sources, config.root);
+    const { template, pageTags } = yield* pagesOf(sources, config.root);
     const hasApp = yield* exists(config.root, APP);
     const version = yield* builtVersion;
     return yield* serverModule({
       layers: layersOf(files),
       apps: presentIds(APP, hasApp),
       template,
+      pageTags,
       version,
     });
   });

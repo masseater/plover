@@ -1,6 +1,6 @@
 import type { Theme } from "@r_masseater/plover-theme/define-theme";
 import type { serverPageHeaders } from "@r_masseater/workers-otel/security-headers";
-import type { Effect, Schema, Scope, Types } from "effect";
+import type { Effect, Option, Schema, Scope, Types } from "effect";
 import type { AsyncResult } from "effect/reactivity";
 import type { Component, Route, Router, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -162,6 +162,16 @@ export interface Failing<Msg> {
   readonly fallback: (result: AsyncResult.Failure<never, unknown>) => View.Content<Msg>;
 }
 
+/**
+ * @hime5 plover.app.page-chunk
+ * @internal
+ */
+export interface PageChunk {
+  readonly name: string;
+  readonly arrived: () => boolean;
+  readonly arrive: Effect.Effect<boolean>;
+}
+
 /** @stability experimental */
 export interface Page<Shown> {
   readonly [PageTypeId]: Types.Contravariant<Shown>;
@@ -173,6 +183,7 @@ export interface Page<Shown> {
   readonly head: (route: unknown) => PageHead;
   readonly found: (route: unknown) => boolean;
   readonly prefetched: (route: unknown) => readonly Router.Page<AppServices>[];
+  readonly chunk: Option.Option<PageChunk>;
 }
 
 /** @stability experimental */
@@ -246,9 +257,18 @@ export interface Definition<Routes extends PageRoutes> {
 export type Held<Shown> = { readonly _tag: string } & Shown;
 
 /** @internal */
+export interface ShellModel<Shown> {
+  readonly route: Held<Shown>;
+  readonly next: Option.Option<Held<Shown>>;
+  readonly failed: boolean;
+  readonly online: boolean;
+}
+
+/** @internal */
 export type ShellMsg<Shown> =
   | { readonly _tag: "Failed" }
   | { readonly _tag: "ChangedConnection"; readonly online: boolean }
+  | { readonly _tag: "ArrivedPage" }
   | { readonly _tag: "ChangedRoute"; readonly route: Held<Shown> };
 
 /** @internal */
@@ -256,7 +276,7 @@ export interface App<Shown extends Readonly<{ _tag: string }> = Readonly<{ _tag:
   readonly root: Component.Component<
     "Plover",
     { readonly route: Held<Shown> },
-    { readonly route: Held<Shown>; readonly failed: boolean; readonly online: boolean },
+    ShellModel<Shown>,
     ShellMsg<Shown>,
     never,
     AppServices,
@@ -268,6 +288,8 @@ export interface App<Shown extends Readonly<{ _tag: string }> = Readonly<{ _tag:
   readonly i18n: Localization;
   readonly headOf: (route: Shown) => PageHead;
   readonly missing: (route: Shown) => boolean;
+  readonly chunkOf: (route: Tagged) => Option.Option<PageChunk>;
+  readonly everyPage: Effect.Effect<void>;
   readonly visibility: Visibility;
   readonly login?: LoginPage;
   readonly transitionTypes?: TransitionTypes<Shown>;

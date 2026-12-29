@@ -10,7 +10,7 @@ import type {
 } from "@r_masseater/plover-model/app-definition";
 import { Option, pipe } from "effect";
 
-import { contentOf, headOf, missingOf, prefetchOf } from "./root.ts";
+import { chunkOf, contentOf, everyPageOf, headOf, missingOf, prefetchOf } from "./root.ts";
 import { shellOf } from "./shell.ts";
 
 const loginOf = <Routes extends PageRoutes>(
@@ -41,6 +41,7 @@ export const pages = <Routes extends PageRoutes, const Shown extends Visibility>
   const { shell, pages: map, notFound, site, theme, visibility, login, ...served } = declared;
   const parts = { pages: map, notFound };
   const page = headOf<Routes["Type"]>(parts);
+  const chunk = chunkOf(map);
   return {
     ...served,
     root: shellOf({
@@ -51,6 +52,7 @@ export const pages = <Routes extends PageRoutes, const Shown extends Visibility>
       theme,
       i18n: definition.i18n,
       headOf: page,
+      chunkOf: chunk,
       visibility,
       transitionTypes: served.transitionTypes,
     }),
@@ -59,6 +61,8 @@ export const pages = <Routes extends PageRoutes, const Shown extends Visibility>
     theme,
     headOf: page,
     missing: missingOf(map),
+    chunkOf: chunk,
+    everyPage: everyPageOf(map),
     visibility,
     ...loginOf(routes, login),
   };

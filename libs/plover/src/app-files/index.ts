@@ -3,6 +3,7 @@ export {
   APP,
   CLIENT_ENTRY,
   ENTRY,
+  PAGE_ID,
   SOURCE,
   THEME,
   THEME_SHEET,
@@ -12,4 +13,5 @@ export {
   asId,
   exists,
   presentIds,
+  rootFile,
 } from "./app-files.ts";

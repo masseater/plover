@@ -20,6 +20,12 @@ export const template =
   '<html><head></head><body><div id="app"><!--app-html--></div></body></html>';
 
 /**
+ * @hime5 plover.implementations.page-tags
+ * @internal
+ */
+export const pageTags: Readonly<Record<string, string>> = {};
+
+/**
  * @hime5 plover.implementations.version
  * @internal
  */

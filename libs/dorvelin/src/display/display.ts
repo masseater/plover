@@ -3,12 +3,10 @@ import {
   Meter as KitMeter,
   NavigationLinks as KitNavigationLinks,
   Progress as KitProgress,
-  ToastProvider as KitToastProvider,
   VirtualGrid as KitVirtualGrid,
   VirtualList as KitVirtualList,
 } from "effect/ui/kit";
 
-import { clicked, shownIn } from "#/describe-choices/index.ts";
 import { describePart, performs } from "#/describe-part/index.ts";
 
 /** @stability experimental */
@@ -85,25 +83,6 @@ export const NavigationLinks = describePart(KitNavigationLinks, {
           return link;
         }),
       ),
-    ),
-  },
-});
-
-/** @hime5 dorvelin.display.toast-close */
-const TOAST_CLOSE = "close";
-
-/** @stability experimental */
-export const ToastProvider = describePart(KitToastProvider, {
-  kind: "toasts",
-  anchors: ["viewport"],
-  items: ["root", TOAST_CLOSE, "action"],
-  face: (_props, element) => ({ options: shownIn(element, "root") }),
-  actions: {
-    dismiss: performs("Dismiss one toast.", Schema.String, (element, value) =>
-      clicked(element, TOAST_CLOSE, value),
-    ),
-    press: performs("Press the button of one toast.", Schema.String, (element, value) =>
-      clicked(element, "action", value),
     ),
   },
 });

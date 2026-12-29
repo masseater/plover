@@ -2,13 +2,18 @@ import { PageTypeId } from "@r_masseater/plover-model/app-definition";
 import type {
   AppServices,
   Page,
+  PageChunk,
   PageHead,
   PageServices,
 } from "@r_masseater/plover-model/app-definition";
-import { Function as Fn, Option } from "effect";
+import { Effect, Function as Fn, Option } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import type { Component } from "effect/ui";
-import { Router } from "effect/ui";
+import { Router, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
+
+import { DeferredTypeId, isDeferred } from "#/late-parts/index.ts";
+import type { DeferredPage, EagerPage } from "#/late-parts/index.ts";
 
 /** @stability experimental */
 export type PageOptions<Shown, Props> = (Partial<Props> extends Props
@@ -34,8 +39,30 @@ export type Served<Needed> = [Needed] extends [AppServices]
 /** @hime5 plover.page.page-key */
 const PAGE_KEY = "page";
 
+/** @hime5 plover.page.no-content */
+const NO_CONTENT = View.text("");
+
 /** @hime5 plover.page.nothing */
 const NOTHING: readonly Router.Page<AppServices>[] = [];
+
+/** @hime5 plover.page.parts */
+interface PageParts {
+  readonly component: EagerPage | DeferredPage["component"];
+  readonly chunk: Option.Option<PageChunk>;
+}
+
+const partsOf = (given: EagerPage | DeferredPage): PageParts => {
+  if (isDeferred(given)) {
+    return { component: given.component, chunk: Option.some(given[DeferredTypeId]) };
+  }
+  return { component: given, chunk: Option.none() };
+};
+
+const requested = (chunk: Option.Option<PageChunk>): void => {
+  for (const { arrive } of Option.toArray(chunk)) {
+    Effect.runFork(arrive);
+  }
+};
 
 /** @stability experimental */
 export function page<
@@ -69,17 +96,10 @@ export function page<
   options: PageOptions<NoInfer<Shown>, Props>,
 ): Page<Shown>;
 export function page(
-  component: Component.Component<
-    string,
-    unknown,
-    unknown,
-    unknown,
-    never,
-    PageServices,
-    Html.Elements
-  >,
+  given: EagerPage | DeferredPage,
   options: PageOptions<unknown, unknown>,
 ): Page<unknown> {
+  const { component, chunk } = partsOf(given);
   const propsOf = (route: unknown): unknown =>
     Option.match(Option.fromUndefinedOr(options.props), {
       onNone: () => ({}),
@@ -96,17 +116,32 @@ export function page(
       onSome: (has) => has(route),
     });
   const prefetched = (route: unknown): readonly Router.Page<AppServices>[] => {
-    if (options.prefetch === false || !found(route)) {
+    if (!found(route)) {
+      return NOTHING;
+    }
+    if (options.prefetch === false) {
+      requested(chunk);
       return NOTHING;
     }
     return [Router.page(component, propsOf(route))];
   };
   return {
     [PageTypeId]: Fn.constVoid,
-    mount: (html, route, failing) =>
-      component(html, { key: keyOf(route), props: propsOf(route), ...failing }),
+    mount: (html, route, { onFailure, fallback }) =>
+      component(html, {
+        key: keyOf(route),
+        props: propsOf(route),
+        onFailure,
+        fallback: (result) => {
+          if (AsyncResult.isFailure(result)) {
+            return fallback(result);
+          }
+          return NO_CONTENT;
+        },
+      }),
     head: options.head,
     found,
     prefetched,
+    chunk,
   };
 }

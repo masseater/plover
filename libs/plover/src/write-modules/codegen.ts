@@ -46,6 +46,7 @@ export interface ServerModule {
   readonly layers: readonly LayerExport[];
   readonly apps: readonly string[];
   readonly template: string;
+  readonly pageTags: Readonly<Record<string, string>>;
   readonly version: string;
 }
 
@@ -75,6 +76,11 @@ export type Code = Effect.Effect<string, Schema.SchemaError>;
 
 /** @internal */
 export const literal = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
+
+/** @hime5 plover.codegen.text-record */
+const TextRecord = Schema.Record(Schema.String, Schema.String).pipe(Schema.fromJsonString);
+
+const jsonOf = Schema.encodeEffect(TextRecord);
 
 /** @internal */
 export const lines = (parts: readonly string[]): string => pipe([...parts, ""], Arr.join("\n"));
@@ -198,23 +204,25 @@ const appImports = (
   );
 
 /** @internal */
-export const serverModule = ({ layers, apps, template, version }: ServerModule): Code =>
+export const serverModule = ({ layers, apps, template, pageTags, version }: ServerModule): Code =>
   Effect.all(
     {
       imports: importsOf(layerBindings(layers), ""),
       defaults: appImports("app", apps),
       html: literal(template),
+      tags: jsonOf(pageTags),
       built: literal(version),
     },
     { concurrency: 1 },
   ).pipe(
-    Effect.map(({ imports, defaults, html, built }) =>
+    Effect.map(({ imports, defaults, html, tags, built }) =>
       lines([
         ...imports,
         ...defaults,
         `export const implementations = [${pipe(aliases("server", layers), Arr.join(", "))}];`,
         `export const apps = [${pipe(aliases("app", apps), Arr.join(", "))}];`,
         `export const template = ${html};`,
+        `export const pageTags = ${tags};`,
         `export const version = ${built};`,
       ]),
     ),

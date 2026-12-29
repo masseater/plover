@@ -1,5 +1,6 @@
 import { library } from "@r_masseater/msch/library";
 import { lockedCache } from "@r_masseater/msch/locked-inputs";
+import { String as Str } from "effect";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -27,6 +28,8 @@ export default defineConfig({
   },
   pack: await library({
     directory: import.meta.dirname,
+    unbundle: true,
+    outputOptions: { entryFileNames: ({ name }) => `${Str.replace("src/", "")(name)}.mjs` },
     entry: {
       "remotes/index": "../plover-render/src/remotes/index.ts",
       "implementations/index": "../plover-worker/src/implementations/index.ts",
@@ -38,6 +41,7 @@ export default defineConfig({
         "#/implementations/index.ts",
         "#/replay/index.ts",
         "cloudflare:workers",
+        "@cloudflare/workers-types",
       ],
     },
   }),
