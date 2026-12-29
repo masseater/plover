@@ -9,7 +9,7 @@ import type { Problem } from "#/take/index.ts";
 
 import { ask } from "./door.ts";
 import type { Screen } from "./door.ts";
-import { shot, shownAt } from "./stand.ts";
+import { houseOf, shot, shownAt } from "./stand.ts";
 import type { Staging } from "./stand.ts";
 
 /** @hime5 plover.plover-act.studio.legible.looks */
@@ -21,21 +21,16 @@ const INSIDE = 0.97;
 /** @hime5 plover.plover-act.studio.legible.needed */
 const NEEDED = { large: 3, small: 4.5 };
 
-/** @hime5 plover.plover-act.studio.legible.sizes */
-const SIZES = [
-  { width: 1280, height: 800 },
-  { width: 390, height: 844 },
-];
-
-const SCREENS: readonly Screen[] = pipe(
-  SIZES,
-  Arr.flatMap((size) =>
-    pipe(
-      MODES,
-      Arr.map((scheme) => ({ ...size, scheme })),
+const screensOf = (staging: Staging): readonly Screen[] =>
+  pipe(
+    houseOf(staging).read,
+    Arr.flatMap(([width, height]) =>
+      pipe(
+        MODES,
+        Arr.map((scheme) => ({ width, height, scheme })),
+      ),
     ),
-  ),
-);
+  );
 
 /** @hime5 plover.plover-act.studio.legible.glimpse */
 interface Glimpse extends WordsShown {
@@ -146,6 +141,6 @@ const problemsAt =
 
 /** @internal */
 export const legibleProblems = (staging: Staging): Effect.Effect<readonly Problem[], ActFailure> =>
-  Effect.forEach(SCREENS, problemsAt(staging), { concurrency: SCREENS.length }).pipe(
+  Effect.forEach(screensOf(staging), problemsAt(staging), { concurrency: "unbounded" }).pipe(
     Effect.map(Arr.flatten),
   );

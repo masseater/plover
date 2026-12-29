@@ -6,9 +6,9 @@ import type { ActFailure } from "#/open-browser/index.ts";
 import type { Problem } from "#/take/index.ts";
 
 import { ask } from "./door.ts";
-import { UNSEEN, sizeText } from "./screens.ts";
+import { sizeText } from "./screens.ts";
 import type { Size } from "./screens.ts";
-import { rehearsedAt, shot, shownAt } from "./stand.ts";
+import { houseOf, rehearsedAt, shot, shownAt } from "./stand.ts";
 import type { Staging } from "./stand.ts";
 
 /** @hime5 plover.plover-act.studio.faithful.looks */
@@ -47,7 +47,7 @@ export const gapsAt =
 /** @internal */
 export const faithfulProblems = (staging: Staging): Effect.Effect<readonly Problem[], ActFailure> =>
   Effect.forEach(
-    UNSEEN,
+    houseOf(staging).unseen,
     (size) =>
       gapsAt(staging)(size).pipe(
         Effect.map((gaps) =>
@@ -63,5 +63,5 @@ export const faithfulProblems = (staging: Staging): Effect.Effect<readonly Probl
           ),
         ),
       ),
-    { concurrency: UNSEEN.length },
+    { concurrency: "unbounded" },
   ).pipe(Effect.map(Arr.flatten));

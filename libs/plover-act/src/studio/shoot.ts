@@ -8,7 +8,7 @@ import type { Take } from "#/take/index.ts";
 import { ask, pageAt, playbillIn } from "./door.ts";
 import type { Stock } from "./door.ts";
 import { stepsOf } from "./pace.ts";
-import { LEARNED, SPARE, enoughSizes } from "./screens.ts";
+import { enoughSizes, houseFor } from "./screens.ts";
 import type { Sighting, Size } from "./screens.ts";
 
 /** @hime5 plover.plover-act.studio.shoot.together */
@@ -21,8 +21,10 @@ const FIRST_SCREEN = { width: 1280, height: 800, scheme: "light" } as const;
 export const sizesFor = (
   browser: Browser,
   stock: Stock,
+  { stage }: Billing,
 ): Effect.Effect<readonly Size[], ActFailure> =>
   Effect.gen(function* sizes() {
+    const house = houseFor(stage);
     const page = yield* pageAt(browser, stock)(FIRST_SCREEN);
     const sightingAt = (size: Size): Effect.Effect<Sighting, ActFailure> => {
       const [width, height] = size;
@@ -31,8 +33,8 @@ export const sizesFor = (
         Effect.map((holds) => ({ size, holds })),
       );
     };
-    const learned = yield* Effect.forEach(LEARNED, sightingAt, { concurrency: 1 });
-    const spare = yield* Effect.forEach(SPARE, sightingAt, { concurrency: 1 });
+    const learned = yield* Effect.forEach(house.learned, sightingAt, { concurrency: 1 });
+    const spare = yield* Effect.forEach(house.spare, sightingAt, { concurrency: 1 });
     return enoughSizes(learned, spare);
   }).pipe(Effect.scoped);
 

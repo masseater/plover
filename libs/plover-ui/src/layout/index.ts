@@ -15,6 +15,7 @@ export {
   Split,
   Stack,
   Surface,
+  SurfaceBar,
   Text,
   VisuallyHidden,
 } from "./layout.ts";

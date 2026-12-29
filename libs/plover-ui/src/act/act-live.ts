@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Number as Num, Option, Stream, pipe } from "effect";
+import { Array as Arr, Effect, Number as Num, Option, Predicate, Stream, pipe } from "effect";
 import { Mount } from "effect/ui";
 
 import type { ActClock } from "./act-clock.ts";
@@ -84,24 +84,36 @@ const PlayWhenSeen = Mount.makeStream("PlayWhenSeen", {}, mounted(startedWhenSee
  */
 export const PLAY_WHEN_SEEN = PlayWhenSeen();
 
-const scrolledPart = (node: HTMLElement): number => {
-  const { top, height } = node.getBoundingClientRect();
-  const span = height - node.ownerDocument.documentElement.clientHeight;
-  return pipe(-top / span, Num.clamp(WHOLE));
-};
+/** @hime5 plover.design-system.act-live.pointer */
+const POINTER = "plover-act-on";
+
+const isPointer = (animation: Animation): boolean =>
+  animation instanceof CSSAnimation && animation.animationName === POINTER;
+
+const scrolledPart = (node: HTMLElement, still: number): number =>
+  pipe(
+    node.getAnimations(),
+    Arr.findFirst(isPointer),
+    Option.flatMapNullishOr(({ effect }) => effect),
+    Option.flatMapNullishOr((effect) => effect.getComputedTiming().progress),
+    Option.getOrElse(() => still),
+  );
 
 /** @hime5 plover.design-system.act-live.root */
 const ROOT = ":scope > * > *";
 
+const playedIn = (node: HTMLElement): readonly Animation[] =>
+  pipe(node.getAnimations({ subtree: true }), Arr.filter(Predicate.not(isPointer)));
+
 const seekAll = (node: HTMLElement, at: number): void => {
-  for (const animation of node.getAnimations({ subtree: true })) {
+  for (const animation of playedIn(node)) {
     animation.pause();
     animation.currentTime = at;
   }
 };
 
 const playAll = (node: HTMLElement): void => {
-  for (const animation of node.getAnimations({ subtree: true })) {
+  for (const animation of playedIn(node)) {
     animation.play();
   }
 };
@@ -125,35 +137,52 @@ const perform = (node: HTMLElement, play: Option.Option<Play>, progress: () => n
   }
 };
 
+/** @hime5 plover.design-system.act-live.staged */
+interface Staged {
+  readonly node: HTMLElement;
+  readonly length: number;
+  readonly play: Option.Option<Play>;
+}
+
+const followed = ({ node, length, play }: Staged, progress: () => number): (() => void) => {
+  perform(node, play, progress);
+  return eachFrame(() => {
+    seekAll(node, progress() * length);
+  });
+};
+
+const playedOnce = ({ node, length, play }: Staged): (() => void) => {
+  const release = eachFrame(() => {
+    seekAll(node, WHOLE.minimum);
+  });
+  const unwatch = onceSeen(node, () => {
+    const from = performance.now();
+    release();
+    playAll(node);
+    perform(node, play, () => pipe((performance.now() - from) / length, Num.clamp(WHOLE)));
+  });
+  return () => {
+    release();
+    unwatch();
+  };
+};
+
 const performed =
   ({ clock, still, play }: Performance) =>
   (node: HTMLElement): (() => void) => {
     const length = clock.seconds * SECOND;
+    const staged = { node, length, play };
     if (globalThis.matchMedia(REDUCED_MOTION).matches) {
-      perform(node, play, () => still);
-      return eachFrame(() => {
-        seekAll(node, still * length);
-      });
+      return followed(staged, () => still);
     }
     if (clock.kind === "scrolled") {
-      perform(node, play, () => scrolledPart(node));
-      return eachFrame(() => {
-        seekAll(node, scrolledPart(node) * length);
-      });
+      return followed(staged, () => scrolledPart(node, still));
     }
-    const release = eachFrame(() => {
-      seekAll(node, WHOLE.minimum);
-    });
-    const unwatch = onceSeen(node, () => {
+    if (clock.kind === "looped") {
       const from = performance.now();
-      release();
-      playAll(node);
-      perform(node, play, () => pipe((performance.now() - from) / length, Num.clamp(WHOLE)));
-    });
-    return () => {
-      release();
-      unwatch();
-    };
+      return followed(staged, () => ((performance.now() - from) % length) / length);
+    }
+    return playedOnce(staged);
   };
 
 /** @internal */

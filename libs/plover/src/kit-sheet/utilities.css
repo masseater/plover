@@ -28,7 +28,7 @@ button[data-visually-hidden]:focus-visible {
 }
 
 [data-sticky="none"] {
-  --offset: 0;
+  --offset: 0px;
 }
 
 [data-sticky="sm"] {
@@ -148,6 +148,11 @@ button[data-visually-hidden]:focus-visible {
   background: color-mix(in oklab, var(--t, var(--ds-warning)) 45%, transparent);
 }
 
+[data-highlight][data-highlight-marker] {
+  border-radius: 0;
+  background: linear-gradient(transparent 60%, var(--t, var(--ds-warning)) 60%);
+}
+
 [data-highlight][data-highlight-dashed] {
   text-decoration-line: underline;
   text-decoration-style: dashed;
@@ -176,7 +181,7 @@ button[data-visually-hidden]:focus-visible {
     animation-delay: 0.48s;
   }
 
-  [data-overlay-at] {
+  [data-overlay-at]:not([data-cue]) {
     animation: plover-reveal 0.7s ease-out both;
   }
 }

@@ -18,7 +18,10 @@ const BOXED = { words: false };
 const sizeLinesOf = (plan: Plan, part: number): readonly Line[] => {
   const put = across(plan, part);
   if (plan.flows.has(part)) {
-    return [...put(closeSizing(INLINE)), ...put(closeSizing(BLOCK))];
+    return pipe(
+      [...put(closeSizing(INLINE)), ...put(closeSizing(BLOCK))],
+      Arr.filter(({ kind }) => kind !== "problem"),
+    );
   }
   const width = put(sizing(plan, INLINE));
   return pipe(

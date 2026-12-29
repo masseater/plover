@@ -6,7 +6,7 @@ import type { Look } from "#/take/index.ts";
 import { READ } from "./properties.ts";
 
 /** @hime5 plover.plover-act.replay.paint.other-color */
-const OTHER_COLOR = /(?:oklch|rgba?|color|lab|lch|hsla?|color-mix)\([^()]*\)/gu;
+const OTHER_COLOR = /\b(?:oklch|rgba?|color|lab|lch|hsla?|color-mix)\([^()]*\)/gu;
 
 /**
  * @hime5 plover.plover-act.replay.paint.reader

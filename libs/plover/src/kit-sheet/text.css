@@ -11,6 +11,26 @@
   --heading-size: 1.5rem;
 }
 
+[data-slot="heading"][data-lead][data-size="xl"] {
+  --heading-size: 2.25rem;
+}
+
+[data-slot="heading"][data-lead][data-size="lg"] {
+  --heading-size: 1.5rem;
+}
+
+@media (width >= 40rem) {
+  [data-slot="heading"][data-lead][data-size="xl"] {
+    --heading-size: 3rem;
+  }
+}
+
+@media (width >= 48rem) {
+  [data-slot="heading"][data-lead][data-size="lg"] {
+    --heading-size: 1.875rem;
+  }
+}
+
 [data-slot="heading"][data-size="md"] {
   --heading-size: 1.25rem;
 }
@@ -21,6 +41,13 @@
 
 [data-slot="heading"][data-size="xs"] {
   --heading-size: 0.9375rem;
+}
+
+[data-slot="heading"][data-plain] {
+  --heading-size: 1rem;
+  font-family: var(--ds-font-body);
+  font-weight: 700;
+  line-height: 1.5;
 }
 
 [data-text][data-text-size="xs"] {
@@ -255,6 +282,10 @@ pre[data-slot="code"] {
   font-weight: min(400, var(--ds-heading-weight, 700));
 }
 
+[data-text][data-text-display][data-text-bold] {
+  font-weight: var(--ds-heading-weight, 700);
+}
+
 [data-text][data-text-lines] {
   display: -webkit-box;
   overflow: hidden;
@@ -311,4 +342,50 @@ a[data-slot="badge"][data-outline]:hover,
 
 [data-sidebar-item] > [data-slot="icon"] {
   flex: none;
+}
+
+[data-slot="badge"][data-shape] {
+  border: 0;
+  font-weight: 700;
+}
+
+[data-slot="badge"][data-shape="tag"] {
+  padding-block: 0;
+}
+
+[data-slot="badge"][data-shape="square"] {
+  padding: 0 0.375rem;
+  border-radius: calc(var(--ds-radius) * 0.6);
+}
+
+[data-slot="badge"][data-shape="chip"] {
+  padding: 0.25rem 0.75rem;
+  border-radius: calc(var(--ds-radius) * 0.6);
+}
+
+[data-slot="badge"][data-shape="pill"] {
+  padding: 0.25rem 0.75rem;
+}
+
+[data-slot="badge"][data-shape="edged"] {
+  padding: 0.125rem 0.75rem;
+  border: 2px solid currentColor;
+}
+
+[data-slot="badge"][data-shape="round"] {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+[data-slot="code"][data-tone] {
+  padding: 0.125rem 0.5rem;
+  border-radius: calc(var(--ds-radius) * 0.6);
+  background: var(--t);
+  color: var(--t-fg);
+  font-size: inherit;
 }

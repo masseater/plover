@@ -94,9 +94,16 @@ const linesText = numberText;
 /** @stability experimental */
 export const Grid = <Out>(
   element: Attributed<Out>,
-  options: Readonly<{ gap?: Space; min?: Size; columns?: GridColumns; ruled?: boolean }> = {},
+  options: Readonly<{
+    gap?: Space;
+    min?: Size;
+    columns?: GridColumns;
+    ruled?: boolean;
+    align?: Extract<Align, "center">;
+  }> = {},
 ): Out =>
   styled(element, "grid", {
+    "data-align": options.align,
     "data-gap": options.gap,
     "data-ruled": flagged(options.ruled),
     "data-min": shownWhen(Predicate.isUndefined(options.columns), options.min ?? "md"),
@@ -117,15 +124,28 @@ export const Split = <Out>(
 /** @stability experimental */
 export const Surface = <Out>(
   element: Attributed<Out>,
-  options: Readonly<{ tone?: RegisteredTone; padding?: Space; gap?: Space; glass?: boolean }> = {},
+  options: Readonly<{
+    tone?: RegisteredTone;
+    padding?: Space;
+    gap?: Space;
+    glass?: boolean;
+    flat?: boolean;
+  }> = {},
 ): Out =>
   trait(element, {
     "data-surface": "",
     "data-tone": options.tone ?? "card",
     "data-glass": flagged(options.glass),
+    "data-flat": flagged(options.flat),
     "data-padding": options.padding,
     "data-gap": options.gap,
   });
+
+/** @stability experimental */
+export const SurfaceBar = <Out>(
+  element: Attributed<Out>,
+  options: Readonly<{ tone?: RegisteredTone }> = {},
+): Out => styled(element, "surface-bar", { "data-tone": options.tone ?? "muted" });
 
 /** @stability experimental */
 export const Section = <Out>(
@@ -169,18 +189,28 @@ export const Text = <Out>(
     "data-text-lines": linesText(options.lines),
   });
 
+/**
+ * @hime5 plover.design-system.badge-shape
+ * @stability experimental
+ */
+export type BadgeShape = "tag" | "square" | "chip" | "pill" | "edged" | "round";
+
 /** @stability experimental */
 export const Badge = <Out>(
   element: Attributed<Out>,
-  options: Readonly<{ tone?: RegisteredTone; outline?: boolean }> = {},
+  options: Readonly<{ tone?: RegisteredTone; outline?: boolean; shape?: BadgeShape }> = {},
 ): Out =>
   styled(element, "badge", {
+    "data-shape": options.shape,
     "data-tone": options.tone ?? "secondary",
     "data-outline": flagged(options.outline),
   });
 
 /** @stability experimental */
-export const Code = <Out>(element: Attributed<Out>): Out => styled(element, "code");
+export const Code = <Out>(
+  element: Attributed<Out>,
+  options: Readonly<{ tone?: RegisteredTone }> = {},
+): Out => styled(element, "code", { "data-tone": options.tone });
 
 /** @stability experimental */
 export const Series = <Out>(

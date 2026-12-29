@@ -118,6 +118,7 @@ export {
   Stack,
   Sticky,
   Surface,
+  SurfaceBar,
   Text,
   TextOverlay,
   Visible,
@@ -180,6 +181,8 @@ export {
 export { Morph, Stage, WavyLink } from "@r_masseater/plover-ui/stage";
 export { NotFoundHeading } from "@r_masseater/plover-ui/page-states";
 export {
+  BottomBar,
+  PageFooter,
   CurrentMark,
   Gutter,
   GutterSide,
@@ -195,9 +198,12 @@ export {
   SidebarFrame,
   SidebarGroup,
   SidebarGroupLabel,
+  SidebarGroups,
+  SidebarHeading,
   SidebarInset,
   SidebarItem,
   SidebarLabel,
+  SidebarMark,
   SidebarPanel,
   SidebarRail,
   sizeSidebar,
@@ -217,6 +223,38 @@ export {
   pressToggle,
   themeColors,
 } from "@r_masseater/plover-ui/dom";
-export { Act, act, scrolled, timed } from "@r_masseater/plover-ui/act";
+export { Act, act, looped, scrolled, timed } from "@r_masseater/plover-ui/act";
+export {
+  ChatAside,
+  ChatAttachment,
+  ChatAvatar,
+  ChatBody,
+  ChatBubble,
+  ChatComposer,
+  ChatDivider,
+  ChatDots,
+  ChatEvent,
+  ChatFigure,
+  ChatHeader,
+  ChatIndent,
+  ChatLine,
+  ChatMessage,
+  ChatPost,
+  ChatReaction,
+  ChatReactions,
+  ChatReply,
+  ChatTopic,
+  ChatTyping,
+  ChatWelcome,
+} from "@r_masseater/plover-ui/chat";
+export {
+  ChapterBar,
+  ChapterPane,
+  Cue,
+  ShownWith,
+  storyline,
+  Watched,
+  watched,
+} from "@r_masseater/plover-ui/scroll-cues";
 /** @stability experimental */
 export { tones } from "@r_masseater/plover-theme/define-theme";

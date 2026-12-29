@@ -184,7 +184,6 @@ export const closeSizing = (axis: Axis): Attempt => ({
     pipe(
       closeFit(views, { words: false })(axis.own),
       Option.map((text) => [rule({ [axis.size]: text })]),
-      Option.orElseSome(() => []),
     ),
 });
 

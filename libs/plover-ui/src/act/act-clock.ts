@@ -5,7 +5,7 @@ import { Duration, pipe } from "effect";
  * @stability experimental
  */
 export interface ActClock {
-  readonly kind: "scrolled" | "timed";
+  readonly kind: "scrolled" | "timed" | "looped";
   readonly seconds: number;
 }
 
@@ -15,8 +15,17 @@ export const scrolled = (options: Readonly<{ screens: number }>): ActClock => ({
   seconds: options.screens,
 });
 
+const secondsOf = (length: Duration.Input): number =>
+  pipe(Duration.fromInputUnsafe(length), Duration.toSeconds);
+
 /** @stability experimental */
 export const timed = (length: Duration.Input): ActClock => ({
   kind: "timed",
-  seconds: pipe(Duration.fromInputUnsafe(length), Duration.toSeconds),
+  seconds: secondsOf(length),
+});
+
+/** @stability experimental */
+export const looped = (length: Duration.Input): ActClock => ({
+  kind: "looped",
+  seconds: secondsOf(length),
 });

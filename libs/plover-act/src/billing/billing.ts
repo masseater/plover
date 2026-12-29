@@ -1,4 +1,4 @@
-import type { ActClock } from "@r_masseater/plover-ui/act";
+import type { ActClock, ActStage } from "@r_masseater/plover-ui/act";
 
 /**
  * @hime5 plover.plover-act.billing.telling
@@ -16,6 +16,7 @@ export interface Telling {
 export interface Billing {
   readonly name: string;
   readonly clock: ActClock;
+  readonly stage: ActStage;
   readonly still: number;
   readonly tellings: readonly Telling[];
   readonly pseudo: string;

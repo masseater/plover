@@ -98,6 +98,13 @@ html {
   text-size-adjust: 100%;
 }
 
+@supports (word-break: auto-phrase) {
+  html:lang(ja) {
+    line-break: strict;
+    word-break: auto-phrase;
+  }
+}
+
 body {
   margin: 0;
   min-block-size: 100dvh;
@@ -280,6 +287,7 @@ video {
 :root {
   --ds-top-bar: 5.25rem;
   --ds-title-bar: 2.5rem;
+  --ds-chapter-bar: 0px;
 }
 
 @media (width >= 40rem) {
@@ -290,6 +298,22 @@ video {
 :root:has([data-slot="top-bar"]) {
   --ds-sticky-base: var(--ds-top-bar);
   scroll-padding-block-start: calc(var(--ds-top-bar) + var(--ds-space-md));
+}
+
+:root:has([data-slot="top-bar"][data-slim]) {
+  --ds-top-bar: 2.5rem;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:has([data-slot="chapter-bar"]) {
+      --ds-chapter-bar: 3rem;
+      --ds-sticky-base: calc(var(--ds-top-bar) + var(--ds-chapter-bar));
+      scroll-padding-block-start: calc(
+        var(--ds-top-bar) + var(--ds-chapter-bar) + var(--ds-space-md)
+      );
+    }
+  }
 }
 
 :root:has([data-slot="title-bar"]) {

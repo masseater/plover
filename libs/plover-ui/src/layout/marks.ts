@@ -53,6 +53,7 @@ export const Highlight = <Out>(
     tone?: RegisteredTone | undefined;
     strong?: boolean | undefined;
     dashed?: boolean | undefined;
+    marker?: boolean | undefined;
   }>,
 ): Out =>
   trait(element, {
@@ -60,6 +61,7 @@ export const Highlight = <Out>(
     "data-tone": options.tone,
     "data-highlight-strong": flagged(options.strong),
     "data-highlight-dashed": flagged(options.dashed),
+    "data-highlight-marker": flagged(options.marker),
   });
 
 /** @hime5 plover.design-system.pulse-steps */

@@ -54,6 +54,7 @@ export const tunerMessages = defineMessages({
     thin: { en: "Light", ja: "細" },
     regular: { en: "Regular", ja: "標準" },
     bold: { en: "Bold", ja: "太" },
+    black: { en: "Black", ja: "極太" },
     sending: { en: "Sending", ja: "送っている" },
     told: {
       en: "Sent to Claude. It will reply here once the app uses them.",
