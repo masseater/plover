@@ -1,1 +1,3 @@
-export { japanBucket, japanBucketName } from "./japan-bucket.ts";
+export { japanName as japanBucketName } from "#/name-japan/index.ts";
+
+export { japanBucket } from "./japan-bucket.ts";

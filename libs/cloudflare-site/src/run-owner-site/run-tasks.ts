@@ -1,4 +1,4 @@
-import { Array as Arr, Option } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
 type Tasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
@@ -61,8 +61,11 @@ const PAGE_ATTEMPTS = TOTAL_TIMEOUT_SECONDS / RETRY_DELAY_SECONDS;
 /** @hime5 cloudflare-site.run-tasks.patient-curl */
 const PATIENT_CURL = `curl --silent --show-error --retry ${RETRIES} --retry-delay ${RETRY_DELAY_SECONDS} --retry-all-errors --retry-max-time ${TOTAL_TIMEOUT_SECONDS} --connect-timeout ${CONNECT_TIMEOUT_SECONDS} --max-time ${ATTEMPT_TIMEOUT_SECONDS}`;
 
+const shellWord = (value: string): string =>
+  `'${pipe(value, Str.replaceAll("'", String.raw`'\''`))}'`;
+
 export const rejectsUnauthenticated = (mcpUrl: string): string =>
-  `test "$(${PATIENT_CURL} --output /dev/null --write-out '%{http_code}' --request POST --header 'content-type: application/json' --data '{}' ${mcpUrl})" = ${UNAUTHENTICATED}`;
+  `test "$(${PATIENT_CURL} --output /dev/null --write-out '%{http_code}' --request POST --header 'content-type: application/json' --data '{}' ${shellWord(mcpUrl)})" = ${UNAUTHENTICATED}`;
 
 /** @hime5 cloudflare-site.run-tasks.one-curl */
 const ONE_CURL = `curl --silent --show-error --fail --connect-timeout ${CONNECT_TIMEOUT_SECONDS} --max-time ${ATTEMPT_TIMEOUT_SECONDS}`;
@@ -71,7 +74,7 @@ const ONE_CURL = `curl --silent --show-error --fail --connect-timeout ${CONNECT_
 const AS_BROWSER = "--header 'Sec-Fetch-Mode: navigate' --header 'Sec-Fetch-Dest: document'";
 
 export const servesPage = ({ url, marker }: Readonly<{ url: string; marker: string }>): string =>
-  `for attempt in $(seq ${PAGE_ATTEMPTS}); do ${ONE_CURL} ${AS_BROWSER} ${url} | grep --count --fixed-strings '${marker}' > /dev/null && break; sleep ${RETRY_DELAY_SECONDS}; false; done`;
+  `for attempt in $(seq ${PAGE_ATTEMPTS}); do ${ONE_CURL} ${AS_BROWSER} ${shellWord(url)} | grep --count --fixed-strings -- ${shellWord(marker)} > /dev/null && break; sleep ${RETRY_DELAY_SECONDS}; false; done`;
 
 export const checkedBy = (
   checks: readonly [string, ...string[]],
