@@ -209,5 +209,5 @@
 }
 .chasing {
   translate: calc(var(--gone, 0) * 40vmin);
-  transition: translate 0.2s linear;
+  transition: translate 0.2s;
 }

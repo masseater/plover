@@ -1,8 +1,15 @@
 import type { ActClock } from "@r_masseater/plover-ui/act";
 
+import { ONE } from "#/arithmetic/index.ts";
+
 /** @hime5 plover.plover-act.studio.pace.frames */
-const FRAMES = { fewest: 300, second: 60 };
+const FRAMES = { second: 60, scroll: 300 };
 
 /** @internal */
-export const stepsOf = ({ seconds }: ActClock): number =>
-  Math.max(FRAMES.fewest, Math.round(seconds * FRAMES.second));
+export const stepsOf = ({ kind, seconds }: ActClock): number => {
+  const shown = Math.ceil(seconds * FRAMES.second);
+  if (kind === "scrolled") {
+    return Math.max(FRAMES.scroll, shown);
+  }
+  return Math.max(ONE, shown);
+};
