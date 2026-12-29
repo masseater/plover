@@ -1,8 +1,11 @@
 import { Notifier, notifierLayer, transactionalNotice } from "@r_masseater/plover/compliance";
 import { Effect, Metric } from "effect";
 
-import { AddTodo, ClearTodos, ListTodos, RemoveTodo, TodoMessage } from "#/todo/index.ts";
-
+import { AddTodo } from "./add-todo.ts";
+import { ClearTodos } from "./clear-todos.ts";
+import { ListTodos } from "./list-todos.ts";
+import { RemoveTodo } from "./remove-todo.ts";
+import { TodoMessage } from "./todo-message.ts";
 import { TodoStore } from "./todo-store.ts";
 
 type TransactionalNotice = ReturnType<typeof transactionalNotice>;

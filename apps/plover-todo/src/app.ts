@@ -2,11 +2,6 @@ import { makeAgent, registerWebMcp } from "@r_masseater/dorvelin/agent";
 import { page, pages, verbatim } from "@r_masseater/plover";
 import { Heading, Main } from "@r_masseater/plover/ui";
 
-import { TodoRoute } from "#/config/index.ts";
-import { messages } from "#/messages.ts";
-import { PartsPage } from "#/parts/index.ts";
-import { StagePage } from "#/stage/index.ts";
-import { theme } from "#/theme.ts";
 import {
   AboutPage,
   AccountPage,
@@ -15,7 +10,13 @@ import {
   SignInPage,
   TicksPage,
   TodosPage,
-} from "#/todos/index.ts";
+} from "#/draw-pages/index.ts";
+import { PartsPage } from "#/parts/index.ts";
+import { TodoRoute } from "#/routes/index.ts";
+import { StagePage } from "#/stage/index.ts";
+
+import { messages } from "./messages.ts";
+import { theme } from "./theme.ts";
 
 /** @hime5 plover-todo.app.site */
 const SITE = { name: "plover-todo" } as const;

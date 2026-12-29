@@ -4,15 +4,15 @@ import { Command } from "effect/cli";
 import { chromium, devices, webkit } from "playwright-core";
 import type { Browser, BrowserContextOptions, BrowserType, LaunchOptions } from "playwright-core";
 
-import { PROBE, launched, walked } from "#/browser-walk.ts";
+import { probeSteps, launched, walked } from "#/browser-walk/index.ts";
 
-/** @hime5 plover-todo.probe-production.time-limit */
+/** @hime5 production-probe.probe-production.time-limit */
 const TIME_LIMIT = "30 seconds";
 
-/** @hime5 plover-todo.probe-production.sites */
+/** @hime5 production-probe.probe-production.sites */
 const SITES: readonly string[] = ["https://med-db.masseater.dev/", "https://masseater.dev/mosaic/"];
 
-/** @hime5 plover-todo.probe-production.engine */
+/** @hime5 production-probe.probe-production.engine */
 interface Engine {
   readonly type: BrowserType;
   readonly launch: LaunchOptions;
@@ -39,7 +39,7 @@ const probed =
   (site: string): Effect.Effect<void, ProbeLost> => {
     const engine = browser.browserType().name();
     return walked(browser, (path) => new URL(path, site).href, {
-      steps: PROBE,
+      steps: probeSteps(),
       context: { ...device, extraHTTPHeaders: { [probeHeader()]: secret } },
     }).pipe(
       Effect.scoped,
@@ -52,7 +52,7 @@ const probed =
   };
 
 /**
- * @hime5 plover-todo.probe-production.command
+ * @hime5 production-probe.probe-production.command
  * @internal
  */
 export const command = Command.make(

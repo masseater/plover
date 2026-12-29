@@ -2,14 +2,13 @@ import { fileURLToPath } from "node:url";
 
 import { launchedBrowser } from "@r_masseater/plover/harness";
 import { compatibility } from "@r_masseater/plover/stack";
+import { plover } from "@r_masseater/plover/vite";
 import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import { Array as Arr, Effect, FileSystem, Path, Record as Rec, String as Str, pipe } from "effect";
 import type { PlatformError, Scope } from "effect";
 import { Miniflare } from "miniflare";
 import type { MiniflareOptions } from "miniflare";
 import { createBuilder } from "vite-plus";
-
-import * as walk from "#/browser-walk.ts";
 
 type AppWorker = NonNullable<MiniflareOptions["workers"]>[number];
 
@@ -29,6 +28,24 @@ const ENTRY = "index.js";
 const built = Effect.promise(() =>
   createBuilder({ root: ROOT, mode: "production", logLevel: "silent" }),
 ).pipe(Effect.flatMap((builder) => Effect.promise(() => builder.buildApp())));
+
+const builtWith = ({
+  base,
+  browserSampleRate,
+}: Readonly<{ base: string; browserSampleRate: number }>): Effect.Effect<void> =>
+  Effect.promise(() =>
+    createBuilder({
+      root: ROOT,
+      configFile: false,
+      mode: "production",
+      logLevel: "silent",
+      base,
+      plugins: [plover({ browserSampleRate })],
+    }),
+  ).pipe(
+    Effect.flatMap((builder) => Effect.promise(() => builder.buildApp())),
+    Effect.asVoid,
+  );
 
 /** @hime5 plover-todo.vitest-setup.ssr-modules */
 const ssrModules = Effect.gen(function* modules() {
@@ -139,13 +156,13 @@ const migrated = (
 const environment = {
   appRoot: ROOT,
   built,
+  builtWith,
   appWorker,
   running,
   migrated,
   withMiniflare,
   withTracedMiniflare,
   withBrowser: launchedBrowser,
-  walk,
 } as const;
 
 declare global {

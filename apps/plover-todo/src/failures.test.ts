@@ -1,6 +1,5 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { isProbeSource } from "@r_masseater/plover/sourcemaps";
-import { plover } from "@r_masseater/plover/vite";
 import { clearTelemetry, receivedLogs } from "@r_masseater/workers-otel/vitest-otlp";
 import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import { localIssues } from "cloudflare-logs/issues";
@@ -21,19 +20,8 @@ import {
 } from "effect";
 import type { PlatformError, Scope } from "effect";
 import { Miniflare } from "miniflare";
-import { createBuilder } from "vite-plus";
-import { expect, test } from "vite-plus/test";
-
-type ReceivedLogRecord = Effect.Success<typeof receivedLogs>[number];
-
-type LocalWorker = Parameters<typeof localIssues>[0];
-
-type RawEvent = Parameters<typeof localIssues>[2][number];
-
-const { appRoot, appWorker, walk } = ploverTodo;
-const {
-  LEAVE,
-  PROBE,
+import {
+  probeSteps,
   answered,
   click,
   inChrome,
@@ -47,9 +35,18 @@ const {
   summarized,
   thrown,
   walked,
-} = walk;
+} from "production-probe/browser-walk";
+import { expect, test } from "vite-plus/test";
 
-type Step = typeof LEAVE;
+type ReceivedLogRecord = Effect.Success<typeof receivedLogs>[number];
+
+type LocalWorker = Parameters<typeof localIssues>[0];
+
+type RawEvent = Parameters<typeof localIssues>[2][number];
+
+const { appRoot, appWorker, builtWith } = ploverTodo;
+
+type Step = ReturnType<typeof leave>;
 
 /** @hime5 plover-todo.failures.test.service */
 const SERVICE = "plover-todo";
@@ -88,10 +85,10 @@ const THROWN_FILE = sourceOf("./failures/thrown.ts");
 const THROWN_PATH = new URL("./failures/thrown.ts", import.meta.url).pathname;
 
 /** @hime5 plover-todo.failures.test.server-file */
-const SERVER_FILE = sourceOf("./failures.server.ts");
+const SERVER_FILE = sourceOf("./failures/failures.server.ts");
 
 /** @hime5 plover-todo.failures.test.server-path */
-const SERVER_PATH = new URL("./failures.server.ts", import.meta.url).pathname;
+const SERVER_PATH = new URL("./failures/failures.server.ts", import.meta.url).pathname;
 
 /** @hime5 plover-todo.failures.test.first-line */
 const FIRST_LINE = 1;
@@ -128,21 +125,6 @@ const decodeLine = Schema.decodeUnknownOption(Schema.fromJsonString(Line));
 const jsonOf = Schema.encodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 
 const textOf = (value: unknown): string => Option.getOrElse(jsonOf(value), () => "");
-
-const builtWith = (variant: Variant): Effect.Effect<void> =>
-  Effect.promise(() =>
-    createBuilder({
-      root: appRoot,
-      configFile: false,
-      mode: "production",
-      logLevel: "silent",
-      base: variant.base,
-      plugins: [plover({ browserSampleRate: variant.browserSampleRate })],
-    }),
-  ).pipe(
-    Effect.flatMap((builder) => Effect.promise(() => builder.buildApp())),
-    Effect.asVoid,
-  );
 
 type Files<Needs> = Effect.Effect<readonly string[], PlatformError.PlatformError, Needs>;
 
@@ -300,15 +282,15 @@ const EVERYWHERE: readonly Step[] = [
   open("ticks", answered("_rpc/")),
   { kind: "answer", pattern: "**/_rpc/", answers: [{ status: 403, body: "denied" }] },
   open("ticks", logged("HTTP 403 Ticks")),
-  LEAVE,
+  leave(),
 ];
 
 const IN_ENGINE: readonly Step[] = [
   open("failures"),
   click("#throw", thrown),
-  LEAVE,
+  leave(),
   ...once("#die", logged("the browser command died")),
-  LEAVE,
+  leave(),
 ];
 
 const failedIn = (url: (path: string) => string): Effect.Effect<void, never, Scope.Scope> =>
@@ -316,7 +298,7 @@ const failedIn = (url: (path: string) => string): Effect.Effect<void, never, Sco
     const chrome = yield* inChrome;
     yield* walked(chrome, url, { steps: EVERYWHERE });
     yield* walked(chrome, url, {
-      steps: PROBE,
+      steps: probeSteps(),
       context: { extraHTTPHeaders: { [PROBE_HEADER]: PROBE_VALUE } },
     });
     const fox = yield* inFirefox;
