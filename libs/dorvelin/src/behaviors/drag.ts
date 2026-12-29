@@ -1,9 +1,9 @@
-import { Boolean as Bool, MutableRef, Option, Schema, Struct, pipe } from "effect";
+import { Array as Arr, Boolean as Bool, MutableRef, Option, Schema, Struct, pipe } from "effect";
 
 import { KEY } from "#/keys.ts";
 import { ONE, ZERO } from "#/numbers.ts";
 
-import { swallow } from "./swallow.ts";
+import { clickLatch } from "./swallow.ts";
 
 /** @hime5 dorvelin.behaviors.settled-phases */
 const SETTLED = { start: false, move: false, end: true, cancel: true };
@@ -195,38 +195,19 @@ const grabbing =
     }
   };
 
-/** @hime5 dorvelin.behaviors.click-wait */
-const CLICK_WAIT = 300;
-
-const swallowingClicks = (
+const latched = (
   node: HTMLElement,
   signal: AbortSignal,
   pulled: PullOptions["pulled"],
 ): PullOptions["pulled"] => {
-  const until = MutableRef.make(Number.NEGATIVE_INFINITY);
-  node.addEventListener(
-    "pointerdown",
-    () => {
-      MutableRef.set(until, Number.NEGATIVE_INFINITY);
-    },
-    { signal },
+  const endings = pipe(
+    ENDINGS,
+    Arr.map(({ name }) => name),
   );
-  for (const { name } of ENDINGS) {
-    node.ownerDocument.addEventListener(
-      name,
-      ({ timeStamp }) => {
-        MutableRef.update(until, (last) => Math.min(last, timeStamp + CLICK_WAIT));
-      },
-      { signal },
-    );
-  }
-  swallow(node, "click", {
-    signal,
-    drops: ({ timeStamp }) => timeStamp <= MutableRef.getAndSet(until, Number.NEGATIVE_INFINITY),
-  });
+  const { close } = clickLatch(node, { signal, endings });
   return (pull) => {
     if (!isSettled(pull.phase)) {
-      MutableRef.set(until, Number.POSITIVE_INFINITY);
+      close();
     }
     pulled(pull);
   };
@@ -235,7 +216,7 @@ const swallowingClicks = (
 /** @internal */
 export const trackPull = (node: HTMLElement, given: PullOptions): void => {
   const { signal } = given;
-  const options = { ...given, pulled: swallowingClicks(node, signal, given.pulled) };
+  const options = { ...given, pulled: latched(node, signal, given.pulled) };
   const holding = MutableRef.make(Option.none<Held>());
   const finish = finishing(holding, options.pulled);
   node.addEventListener("pointerdown", grabbing(node, holding, options), { signal });

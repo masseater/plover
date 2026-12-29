@@ -59,7 +59,13 @@ const withView = (answerer: Answerer, anchors: readonly string[], options: objec
     return options;
   }
   const { view } = options;
-  const names = { kind: answerer.kind, anchors, items: [], option: Option.none<string>() };
+  const names = {
+    kind: answerer.kind,
+    anchors,
+    items: [],
+    option: Option.none<string>(),
+    member: Option.none<string>(),
+  };
   return { ...options, view: (parts: object): unknown => view(partsWith(answerer, names, parts)) };
 };
 

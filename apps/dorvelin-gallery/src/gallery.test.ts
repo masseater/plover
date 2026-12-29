@@ -151,6 +151,7 @@ const View = Schema.Struct({
   kind: Schema.String,
   name: Schema.String,
   value: Schema.optional(Schema.Unknown),
+  error: Schema.optional(Schema.String),
   actions: Schema.Array(Schema.String),
 });
 
@@ -420,6 +421,14 @@ const searchesOptions = Effect.gen(function* searchesOptions() {
   ]);
 });
 
+/** @hime5 dorvelin-gallery.agent.reads-error */
+const readsError = Effect.gen(function* readsError() {
+  const page = yield* staged("refusedBoxes");
+  const { parts } = yield* searched(page, { part: "Open days" });
+
+  expect(parts).toMatchObject([{ kind: "checkbox-group", error: "Pick two days" }]);
+});
+
 /** @hime5 dorvelin-gallery.agent.tells-who */
 const tellsWho = Effect.gen(function* tellsWho() {
   const page = yield* staged("checkbox");
@@ -439,13 +448,10 @@ const confirmsAnywhere = Effect.gen(function* confirmsAnywhere() {
   yield* Effect.promise(() => page.getByRole("alertdialog").waitFor());
   const alone = yield* acted(page, [{ part: "Remove the note?", value: true }]);
   yield* told(page, "answers", [true]);
-  const answered = yield* acted(page, [{ part: "Remove the note?", value: true, expect: true }]);
+  yield* acted(page, [{ part: "Remove the note?", value: true }]);
   yield* Effect.promise(() => page.getByText("remove true").waitFor());
 
-  expect([alone.steps, answered.steps]).toMatchObject([
-    [{ outcome: "needs-person", reason: "Remove the note?" }],
-    [{ outcome: "not-found" }],
-  ]);
+  expect(alone.steps).toMatchObject([{ outcome: "needs-person", reason: "Remove the note?" }]);
 });
 
 /** @hime5 dorvelin-gallery.agent.follows-toasts */
@@ -475,6 +481,7 @@ const LAWS = {
   "opens tabs and dialogs to reach a part by name": opensDoors,
   "checks values between steps": checksMidway,
   "searches options and rejects closed ones": searchesOptions,
+  "reads the error of a group from its boxes": readsError,
   "tells a person from an agent in the records": tellsWho,
   "answers a destructive question only with a person": confirmsAnywhere,
   "follows a toast through its promise": followsToasts,

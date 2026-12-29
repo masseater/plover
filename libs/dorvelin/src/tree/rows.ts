@@ -54,19 +54,20 @@ export const isBranch = (item: TreeItem): boolean =>
   item.lazy === true || Arr.isReadonlyArrayNonEmpty(childrenOf(item));
 
 /** @internal */
+export const isLeaf = (item: TreeItem): boolean => Arr.isReadonlyArrayEmpty(childrenOf(item));
+
+/** @internal */
 export const isUnloaded = (item: TreeItem): boolean =>
   item.lazy === true && Predicate.isUndefined(item.children);
 
-/** @internal */
-export const leavesOf = (item: TreeItem): readonly string[] => {
+const leavesOf = (item: TreeItem): readonly string[] => {
   if (item.disabled === true) {
     return [];
   }
-  const children = childrenOf(item);
-  if (Arr.isReadonlyArrayEmpty(children)) {
+  if (isLeaf(item)) {
     return [item.value];
   }
-  return pipe(children, Arr.flatMap(leavesOf));
+  return pipe(childrenOf(item), Arr.flatMap(leavesOf));
 };
 
 /** @hime5 dorvelin.tree.held */

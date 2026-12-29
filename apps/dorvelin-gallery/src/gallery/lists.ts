@@ -97,39 +97,60 @@ const TREE: TreeState = {
   locked: false,
 };
 
-/** @hime5 dorvelin-gallery.tree */
-const tree = scene({
-  init: TREE,
-  view: (html, { picked, locked, ...state }, set) =>
-    Tree(html, {
-      props: { ...state, label: "Files", movable: true, disabled: locked },
-      onEmit: (event) =>
-        treeEvents().match(event, {
-          Toggled: ({ value, open }) => set({ expanded: branched(state.expanded, value, open) }),
-          RequestedChildren: () => set({ items: lazily(treeFromPaths(PATHS), true) }),
-          Picked: ({ value }) => set({ picked: String(value) }),
-          Checked: ({ checked }) => set({ checked }),
-          Moved: (move) => set({ items: movedInTree(state.items, move) }),
-        }),
-      view: ({ root, row, toggle, check, rows }) => {
-        const drawn = pipe(
-          rows,
-          Arr.map(({ value, label, level, branch, open, check: checked }) => {
-            const twisty = toggle(html.span.children(mark(branch, open)), value);
-            const box = check(html.span.children(`[${checked}] `), value);
-            const indent = { paddingInlineStart: `${level}em` };
-            return row(html.div.style(indent).children(twisty, box, label), value);
+/** @hime5 dorvelin-gallery.locked-tree */
+const LOCKED_TREE: TreeState = {
+  ...TREE,
+  items: [
+    { value: "draft", label: "Draft" },
+    { value: "sealed", label: "Sealed", disabled: true },
+    {
+      value: "archive",
+      label: "Archive",
+      disabled: true,
+      children: [{ value: "old", label: "Old" }],
+    },
+  ],
+  expanded: ["archive"],
+  checked: ["sealed", "old"],
+};
+
+const treeOf = (init: TreeState): ReturnType<typeof scene> =>
+  scene({
+    init,
+    view: (html, { picked, locked, ...state }, set) =>
+      Tree(html, {
+        props: { ...state, label: "Files", movable: true, disabled: locked },
+        onEmit: (event) =>
+          treeEvents().match(event, {
+            Toggled: ({ value, open }) => set({ expanded: branched(state.expanded, value, open) }),
+            RequestedChildren: () => set({ items: lazily(treeFromPaths(PATHS), true) }),
+            Picked: ({ value }) => set({ picked: String(value) }),
+            Checked: ({ checked }) => set({ checked }),
+            Moved: (move) => set({ items: movedInTree(state.items, move) }),
           }),
-        );
-        const lock = html.button.on("click", set({ locked: true })).children("Lock");
-        return html.div.children(
-          root(html.div.children(...drawn)),
-          html.output.children(picked),
-          lock,
-        );
-      },
-    }),
-});
+        view: ({ root, row, toggle, check, rows }) => {
+          const drawn = pipe(
+            rows,
+            Arr.map(({ value, label, level, branch, open, check: checked }) => {
+              const twisty = toggle(html.span.children(mark(branch, open)), value);
+              const box = check(html.span.children(`[${checked}] `), value);
+              const indent = { paddingInlineStart: `${level}em` };
+              return row(html.div.style(indent).children(twisty, box, label), value);
+            }),
+          );
+          const lock = html.button.on("click", set({ locked: true })).children("Lock");
+          return html.div.children(
+            root(html.div.children(...drawn)),
+            html.output.children(picked),
+            lock,
+          );
+        },
+      }),
+  });
 
 /** @hime5 dorvelin-gallery.lists */
-export const LISTS = { listbox, tree } as const;
+export const LISTS = {
+  listbox,
+  tree: treeOf(TREE),
+  lockedTree: treeOf(LOCKED_TREE),
+} as const;

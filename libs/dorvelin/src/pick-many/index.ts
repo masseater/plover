@@ -2,6 +2,7 @@ export {
   allMarks,
   allState,
   chosenIn,
+  clickedIn,
   isFull,
   pickedFrom,
   selectAllItem,

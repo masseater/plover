@@ -106,6 +106,19 @@ export const STORIES: Readonly<Record<string, Story>> = {
     ],
     shows: "output:text-is('start held click')",
   },
+  "a click long after a hold that ended elsewhere is not dropped": {
+    scene: "hold",
+    steps: [
+      { does: "hover", at: "button" },
+      { does: "down" },
+      { does: "wait", millis: 400 },
+      { does: "move", dx: 300, dy: 200 },
+      { does: "up" },
+      { does: "wait", millis: 400 },
+      { does: "fire", at: "button", event: "click", init: { bubbles: true } },
+    ],
+    shows: "output:text-is('start held click')",
+  },
   "the newest entry comes first again after sending": {
     scene: "recall",
     steps: [

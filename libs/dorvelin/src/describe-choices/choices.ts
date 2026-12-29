@@ -1,6 +1,6 @@
 import { Array as Arr, Option, Result, Schema, pipe } from "effect";
 
-import { textOf } from "#/agent-marks/index.ts";
+import { spokenName } from "#/agent-marks/index.ts";
 import { OPTION_ATTRIBUTE, itemNamed, itemsIn } from "#/describe-part/index.ts";
 import type { AgentDoor, AgentOption } from "#/describe-part/index.ts";
 
@@ -37,18 +37,47 @@ export const choiceIn = <Made>(
     }),
   );
 
+/**
+ * @hime5 dorvelin.describe-choices.change
+ * @internal
+ */
+export interface Change {
+  readonly held: readonly string[];
+  readonly wanted: readonly string[];
+}
+
 /** @internal */
 export const choicesIn = <Made>(
   choices: readonly Choice[],
-  values: readonly string[],
+  { held, wanted }: Change,
   made: (values: readonly string[]) => Made,
 ): Result.Result<Made, string> =>
   pipe(
-    values,
+    wanted,
+    Arr.difference(held),
     Arr.map((value) => choiceIn(choices, value, () => value)),
     Result.all,
-    Result.map(() => made(values)),
+    Result.map(() => made(wanted)),
   );
+
+const lockedIn = (choices: readonly Choice[], values: readonly string[]): Option.Option<Choice> =>
+  pipe(
+    choices,
+    Arr.findFirst(({ value, disabled }) => disabled === true && Arr.contains(values, value)),
+  );
+
+/** @internal */
+export const togglesIn = <Made>(
+  choices: readonly Choice[],
+  change: Change,
+  made: (values: readonly string[]) => Made,
+): Result.Result<Made, string> => {
+  const dropped = pipe(change.held, Arr.difference(change.wanted));
+  return Option.match(lockedIn(choices, dropped), {
+    onNone: () => choicesIn(choices, change, made),
+    onSome: ({ value }) => Result.fail(`the option ${value} is disabled`),
+  });
+};
 
 /** @internal */
 export const shownIn = (element: Element, part: string): readonly AgentOption[] =>
@@ -56,7 +85,7 @@ export const shownIn = (element: Element, part: string): readonly AgentOption[] 
     itemsIn(element, part),
     Arr.map((item) => ({
       value: item.getAttribute(OPTION_ATTRIBUTE) ?? "",
-      label: textOf(item),
+      label: spokenName(item),
       disabled: item.matches(":disabled,[aria-disabled=true]"),
     })),
   );
@@ -64,7 +93,7 @@ export const shownIn = (element: Element, part: string): readonly AgentOption[] 
 const labelIn = (element: Element, part: string, value: string): string =>
   pipe(
     itemNamed(element, part, value),
-    Option.map(textOf),
+    Option.map(spokenName),
     Option.getOrElse(() => value),
   );
 

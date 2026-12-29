@@ -37,9 +37,10 @@ import {
   doorsBetween,
   inLimits,
   shownIn,
+  togglesIn,
 } from "#/describe-choices/index.ts";
 import { describeAs, describePart, performs, sets, takes } from "#/describe-part/index.ts";
-import type { AgentDoor, PartDescriptor } from "#/describe-part/index.ts";
+import type { AgentDoor, AgentOption, PartDescriptor } from "#/describe-part/index.ts";
 import { ONE, ZERO } from "#/numbers.ts";
 
 /** @hime5 dorvelin.selection.strings */
@@ -64,21 +65,27 @@ const opened = (props: KitAccordionProps, value: string): readonly string[] => {
   return [value];
 };
 
-const added = (values: readonly string[], held: readonly string[]): readonly string[] =>
-  pipe(values, Arr.difference(held));
-
-const fewEnough = <Made>(
-  { multiple = false }: Readonly<{ multiple?: boolean | undefined }>,
-  values: readonly string[],
-  made: Result.Result<Made, string>,
+const settable = <Made>(
+  {
+    value: held,
+    multiple = false,
+  }: Readonly<{
+    value: readonly string[];
+    multiple?: boolean | undefined;
+  }>,
+  { options, wanted }: Readonly<{ options: readonly AgentOption[]; wanted: readonly string[] }>,
+  made: (values: readonly string[]) => Made,
 ): Result.Result<Made, string> => {
-  if (multiple || Arr.length(values) <= ONE) {
-    return made;
+  if (multiple || Arr.isReadonlyArrayEmpty(wanted)) {
+    return togglesIn(options, { held, wanted }, made);
   }
-  return Result.fail("it takes one value at most");
+  if (Arr.length(wanted) > ONE) {
+    return Result.fail("it takes one value at most");
+  }
+  return choicesIn(options, { held, wanted }, made);
 };
 
-const toggled = (value: readonly string[]) => (): KitAccordionEvents =>
+const toggled = (value: readonly string[]): KitAccordionEvents =>
   KitAccordionEvents.Toggled({ value, reason: PRESSED });
 
 const accordionDoors = (props: KitAccordionProps, element: Element): readonly AgentDoor[] =>
@@ -103,17 +110,15 @@ export const Accordion = describePart(KitAccordion, {
   }),
   actions: {
     open: takes("Open one section.", Schema.String, (props, value, element) =>
-      choiceIn(shownIn(element, "accordion-item"), value, toggled(opened(props, value))),
+      choiceIn(shownIn(element, "accordion-item"), value, () => toggled(opened(props, value))),
     ),
-    close: takes("Close one section.", Schema.String, (props, value) =>
-      KitAccordionEvents.Toggled({ value: withoutValue(props.value, value), reason: PRESSED }),
-    ),
-    set: sets("Set the open sections.", Strings, (props, value, element) =>
-      fewEnough(
-        props,
-        value,
-        choicesIn(shownIn(element, "accordion-item"), added(value, props.value), toggled(value)),
+    close: takes("Close one section.", Schema.String, (props, value, element) =>
+      choiceIn(shownIn(element, "accordion-item"), value, () =>
+        toggled(withoutValue(props.value, value)),
       ),
+    ),
+    set: sets("Set the open sections.", Strings, (props, wanted, element) =>
+      settable(props, { options: shownIn(element, "accordion-item"), wanted }, toggled),
     ),
   },
   doors: accordionDoors,
@@ -155,6 +160,7 @@ const CHECKS_IN_GROUP = performs("Check or uncheck.", Schema.Boolean, (element, 
 export const Checkbox = describePart(KitCheckbox, {
   kind: "checkbox",
   anchors: ["root"],
+  member: ({ value }) => value,
   face: (props, element) => ({
     value: props.checked ?? isChecked(element),
     mixed: props.indeterminate,
@@ -175,28 +181,40 @@ export const Checkbox = describePart(KitCheckbox, {
   },
 });
 
+const boxesIn = (
+  { allValues = [] }: typeof KitCheckboxGroup.props.Type,
+  element: Element,
+): readonly AgentOption[] => {
+  const shown = shownIn(element, "checkbox");
+  return pipe(
+    shown,
+    Arr.map(({ value }) => value),
+    Arr.union(allValues),
+    Arr.map((value) => ({
+      value,
+      disabled: pipe(
+        shown,
+        Arr.some((box) => box.value === value && box.disabled === true),
+      ),
+    })),
+  );
+};
+
 /** @stability experimental */
 export const CheckboxGroup = describePart(KitCheckboxGroup, {
   kind: "checkbox-group",
   anchors: ["root"],
-  face: (props) => ({
+  face: (props, element) => ({
     value: props.value,
-    options: pipe(
-      props.allValues ?? [],
-      Arr.map((value) => ({ value })),
-    ),
+    options: boxesIn(props, element),
     disabled: props.disabled,
   }),
   actions: {
-    set: sets("Set the checked values.", Strings, (props, value) => {
-      const known = pipe(
-        props.allValues ?? value,
-        Arr.map((all) => ({ value: all })),
-      );
-      return choicesIn(known, added(value, props.value), () =>
+    set: sets("Set the checked values.", Strings, (props, wanted, element) =>
+      togglesIn(boxesIn(props, element), { held: props.value, wanted }, (value) =>
         KitCheckboxGroupEvents.Updated({ value }),
-      );
-    }),
+      ),
+    ),
   },
 });
 
@@ -233,13 +251,9 @@ const TOGGLE_GROUP: PartDescriptor<KitToggleGroupProps, KitToggleGroupEvents> = 
   items: ["item"],
   face: (props) => ({ value: props.value, options: props.items, disabled: props.disabled }),
   actions: {
-    set: sets("Set the pressed items.", Strings, (props, value) =>
-      fewEnough(
-        props,
-        value,
-        choicesIn(props.items, value, (pressed) =>
-          KitToggleGroupEvents.Toggled({ value: pressed }),
-        ),
+    set: sets("Set the pressed items.", Strings, (props, wanted) =>
+      settable(props, { options: props.items, wanted }, (value) =>
+        KitToggleGroupEvents.Toggled({ value }),
       ),
     ),
   },

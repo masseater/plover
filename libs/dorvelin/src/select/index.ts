@@ -16,7 +16,7 @@ import type { Keyed, PickedItem } from "#/keyed-item.ts";
 import {
   allMarks,
   allState,
-  chosenIn,
+  clickedIn,
   pickedFrom,
   selectAllItem,
   valuesIn,
@@ -98,7 +98,7 @@ const SELECT: PartDescriptor<typeof SelectProps.Type, Event> = {
     set: sets(
       "Pick an option, or the options of a list that takes several.",
       OneOrMany,
-      (props, value) => pipe(chosenIn(props, value), Result.map(pressed)),
+      (props, value) => pipe(clickedIn(props, value), Result.map(pressed)),
     ),
     open: opens(
       () => KitSelectEvents.RequestedOpen({ reason: "trigger-press" }),

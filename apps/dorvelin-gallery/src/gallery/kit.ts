@@ -1,3 +1,4 @@
+import { DAY_GROUPS } from "./day-groups.ts";
 import { GUARDED } from "./guarded.ts";
 import { KIT_CHOICES } from "./kit-choices.ts";
 import { KIT_FIELDS } from "./kit-fields.ts";
@@ -9,6 +10,7 @@ import { NOTICES } from "./notices.ts";
 
 /** @hime5 dorvelin-gallery.kit */
 export const KIT = {
+  ...DAY_GROUPS,
   ...GUARDED,
   ...KIT_CHOICES,
   ...KIT_FIELDS,
