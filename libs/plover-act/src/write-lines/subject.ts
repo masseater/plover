@@ -1,5 +1,6 @@
-import { Array as Arr, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 
+import { ONE } from "#/arithmetic/index.ts";
 import { foreignIn, hexText } from "#/paints/index.ts";
 import { MASKED, lookIn, viewsOf } from "#/plan-act/index.ts";
 import type { Plan, View } from "#/plan-act/index.ts";
@@ -25,6 +26,14 @@ export const lookOf =
 /** @internal */
 export const looksIn = (views: readonly View[], name: string): readonly string[] =>
   pipe(views, Arr.map(lookOf(name)));
+
+/** @internal */
+export const lookShared = (views: readonly View[], name: string): Option.Option<string> =>
+  pipe(
+    Arr.dedupe(looksIn(views, name)),
+    Option.liftPredicate((looks) => looks.length === ONE),
+    Option.flatMap(Arr.head),
+  );
 
 /** @internal */
 export const isEverywhere = ({ plan, part }: Subject, name: string, value: string): boolean =>

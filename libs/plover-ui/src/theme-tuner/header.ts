@@ -30,7 +30,6 @@ const planChoices = (): readonly Choice<string>[] => [
 /** @internal */
 export const header = (html: TunerHtml, state: TunerState): View.Content<TunerMsg> => {
   const plan = listed(html, {
-    key: "plan",
     label: text("plan"),
     value: state.plan,
     choices: planChoices(),

@@ -27,6 +27,9 @@ export type HeadingElement<Msg> =
 /** @internal */
 export const headingTagOf = (level: HeadingLevel): HeadingTag => `h${level}`;
 
+/** @internal */
+export const headingSizeOf = (level: HeadingLevel): Size => SIZE_OF[level];
+
 const headingTag = <Msg>(html: Html.H<Msg>, tag: HeadingTag): HeadingElement<Msg> => html[tag];
 
 /** @stability experimental */
@@ -36,7 +39,7 @@ export const Heading = <Msg>(
 ): HeadingElement<Msg> => {
   const tag = headingTagOf(options.level);
   return styled<HeadingElement<Msg>>(headingTag(html, tag), "heading", {
-    "data-size": options.size ?? SIZE_OF[options.level],
+    "data-size": options.size ?? headingSizeOf(options.level),
     "data-visually-hidden": flagged(options.hidden),
   });
 };

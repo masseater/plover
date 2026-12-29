@@ -69,12 +69,15 @@ export const dial = (html: TunerHtml, options: Dial): View.Content<TunerMsg> =>
     },
   });
 
-interface Segments<Value extends string> {
-  readonly key: string;
+interface Listed<Value extends string> {
   readonly label: LocalizedText;
   readonly value: Value;
   readonly choices: readonly Choice<Value>[];
   readonly picked: (value: Value) => TunerMsg;
+}
+
+interface Segments<Value extends string> extends Listed<Value> {
+  readonly key: string;
 }
 
 const pickedOf =
@@ -123,15 +126,17 @@ export const segments = <Value extends string>(
 /** @internal */
 export const listed = <Value extends string>(
   html: TunerHtml,
-  options: Segments<Value>,
+  options: Listed<Value>,
 ): View.Content<TunerMsg> => {
   const chosen = pickedOf(options.choices, options.picked);
   const each = pipe(
     options.choices,
     Arr.map(({ value, label }) => SelectOption(html, { value }).key(value).children(label)),
   );
-  return NativeSelect(html, { label: options.label })
+  const named = Text(html.span, { size: "sm" }).children(options.label);
+  const select = NativeSelect(html, { label: options.label })
     .value(options.value)
     .on("change", ({ value }) => chosen(value))
     .children(each);
+  return Stack(html.div, { gap: "xs" }).children(named, select);
 };

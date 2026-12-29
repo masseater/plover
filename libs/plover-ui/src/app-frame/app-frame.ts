@@ -23,8 +23,8 @@ export const frameMessages = defineMessages({
     notifications: { en: "Notifications", ja: "通知" },
     skip: { en: "Skip to main content", ja: "本文へ移動" },
     offline: {
-      en: "You are offline. Changes wait until the connection returns.",
-      ja: "オフラインです。接続が戻るまで変更は送られません。",
+      en: "You are offline. Changes cannot be sent until the connection returns.",
+      ja: "オフラインです。接続が戻るまで変更は送れません。",
     },
   },
 });

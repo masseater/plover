@@ -1,4 +1,4 @@
-import { Option, Record as Rec, Schema, Struct, pipe } from "effect";
+import { Option, Predicate, Record as Rec, Schema, Struct, pipe } from "effect";
 
 import { OklchColorSchema, cssOf } from "#/oklch-color/index.ts";
 import type { OklchColor } from "#/oklch-color/index.ts";
@@ -200,6 +200,14 @@ export const defineTheme = <
     backdrop: spec.backdrop ?? [],
   };
 };
+
+/** @internal */
+export const backgroundsOf = (theme: Theme): Readonly<Record<string, string>> =>
+  pipe(
+    { light: theme.light, dark: theme.dark },
+    Rec.filter(Predicate.isNotUndefined),
+    Rec.map((palette) => cssOf(palette.background)),
+  );
 
 /** @internal */
 export const backgroundOf = (theme: Theme): string =>

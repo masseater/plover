@@ -1,7 +1,7 @@
 import { defineMessages } from "@r_masseater/plover-model/i18n";
 import { Confirmation, confirmed } from "@r_masseater/plover-model/remote-service";
-import { Array as Arr, Duration, Effect, Schema, Stream } from "effect";
-import { Subscription, UiSchema } from "effect/ui";
+import { Array as Arr, Duration, Effect, Option, Predicate, Schema, Stream } from "effect";
+import { Command, Router, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Button } from "#/draw-parts/index.ts";
@@ -26,6 +26,8 @@ const UNDO_WINDOW = Duration.fromInputUnsafe("5 seconds");
 const UndoMessage = UiSchema.TaggedEnum({
   ClickedUndo: {},
   Elapsed: {},
+  Leaving: { attempt: Router.Attempt },
+  Sent: {},
 });
 
 /**
@@ -49,20 +51,52 @@ const elapsed = Subscription.make(
   UNDO_WINDOW.pipe(Effect.sleep, Stream.fromEffect, Stream.as(elapsedMessage)),
 );
 
+/** @hime5 plover.design-system.undo.sent-message */
+const sentMessage = UndoMessage.Sent();
+
+/** @hime5 plover.design-system.undo.sent */
+const sent = Subscription.make("plover/undo-sent", Stream.make(sentMessage));
+
+/** @hime5 plover.design-system.undo.leave-key */
+const LEAVE_KEY = "plover/undo-leave";
+
+/** @hime5 plover.design-system.undo.committed */
+const committed = UndoEvents.Committed({ confirmation: confirmed });
+
 /** @stability experimental */
 export const UndoNotice = Html.component({
   name: "PloverUndoNotice",
-  props: Schema.Struct({ open: Schema.Boolean, label: Schema.String }),
-  model: Schema.Struct({}),
+  props: Schema.Struct({ open: Schema.Boolean, busy: Schema.Boolean, label: Schema.String }),
+  model: Schema.Struct({ leaving: Schema.optional(Router.Attempt) }),
   message: UndoMessage,
   events: UndoEvents,
 }).make({
   init: () => ({}),
   update: {
     ClickedUndo: (step) => step.emit(UndoEvents.Undone()),
-    Elapsed: (step) => step.emit(UndoEvents.Committed({ confirmation: confirmed })),
+    Elapsed: (step) => step.emit(committed),
+    Leaving: (step, { attempt }) => {
+      const waiting = step.set({ leaving: attempt });
+      if (step.props.open) {
+        return waiting.emit(committed);
+      }
+      return waiting;
+    },
+    Sent: (step) =>
+      Option.match(Option.fromUndefinedOr(step.model.leaving), {
+        onNone: () => step.model,
+        onSome: (attempt) => step.set({}).run(Router.Retry.make({ attempt }).pipe(Command.asNoop)),
+      }),
   },
-  subscriptions: ({ props }) => [props.open && elapsed],
+  subscriptions: ({ props: { open, busy }, model: { leaving } }) => {
+    const isLeaving = Predicate.isNotUndefined(leaving);
+    const isWaiting = open || busy;
+    return [
+      open && !isLeaving && elapsed,
+      isWaiting && Router.blocked(LEAVE_KEY, (attempt) => UndoMessage.Leaving({ attempt })),
+      isLeaving && !isWaiting && sent,
+    ];
+  },
   view: (html) => {
     const undo = Button(html, {
       variant: "outline",

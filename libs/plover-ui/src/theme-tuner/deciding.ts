@@ -136,11 +136,13 @@ const saved = (id: string, decided: typeof DecidedPick.Type): Effect.Effect<bool
     return Option.isSome(done);
   });
 
+const fits = (text: string): boolean => new TextEncoder().encode(text).length <= COMMENT_BYTES;
+
 const brief = (text: string): string => {
-  const bytes = new TextEncoder().encode(text);
-  if (bytes.length <= COMMENT_BYTES) {
+  if (fits(text)) {
     return text;
   }
+  const bytes = new TextEncoder().encode(text);
   const cut = new TextDecoder().decode(bytes.subarray(BYTE_START, COMMENT_BYTES));
   return `${cut}…`;
 };
@@ -159,23 +161,35 @@ const sent = (comments: Comments, text: string): Effect.Effect<boolean> =>
     return Option.isSome(posted);
   });
 
-const told = (id: string, json: string): Effect.Effect<boolean> =>
+const commentOf = (kept: Option.Option<string>, json: string): string => {
+  const where = pipe(
+    kept,
+    Option.match({ onNone: () => "", onSome: (id) => `（db の picks/${id}）` }),
+  );
+  return `この値に決めた${where}。theme.ts へ入れて。\n${json}`;
+};
+
+const told = (text: string): Effect.Effect<boolean> =>
   Effect.gen(function* tell() {
     const found = yield* ability("comments", COMMENT_WAIT);
     const comments = pipe(found, Option.filter(isComments));
     if (Option.isNone(comments)) {
       return false;
     }
-    const text = brief(`この値に決めた（db の picks/${id}）。theme.ts へ入れて。\n${json}`);
-    return yield* sent(comments.value, text);
+    return yield* sent(comments.value, brief(text));
   });
 
-const answered = (json: string, outcome: readonly [boolean, boolean]): TunerMsg => {
-  const [sentToClaude, kept] = outcome;
-  if (sentToClaude) {
+/** @hime5 plover.theme-tuner.outcome */
+interface Outcome {
+  readonly isTold: boolean;
+  readonly isKept: boolean;
+}
+
+const answered = (json: string, { isTold, isKept }: Outcome): TunerMsg => {
+  if (isTold) {
     return TunerMessage.Answered({ said: String(tunerMessages.text("told")) });
   }
-  if (kept) {
+  if (isKept) {
     return TunerMessage.Answered({ said: String(tunerMessages.text("kept")) });
   }
   return TunerMessage.Answered({ said: `${String(tunerMessages.text("paste"))}\n${json}` });
@@ -188,10 +202,14 @@ const decidedWith = (pick: TunedPick): Effect.Effect<TunerMsg> =>
     const id = pipe(at, Str.replaceAll(/\D/gu, ""));
     const dated = { at, pick };
     const json = yield* Schema.encodeEffect(DecidedJson)(dated).pipe(Effect.orDie);
-    const outcome = yield* Effect.all([told(id, json), saved(id, dated)], {
-      concurrency: "unbounded",
-    });
-    return answered(json, outcome);
+    const isKept = yield* saved(id, dated);
+    const kept = pipe(
+      Option.some(id),
+      Option.filter(() => isKept),
+    );
+    const text = commentOf(kept, json);
+    const isSent = yield* told(text);
+    return answered(json, { isTold: isSent && (isKept || fits(text)), isKept });
   });
 
 /**

@@ -1,4 +1,4 @@
-import { defineMessages, pluralMessage } from "@r_masseater/plover";
+import { defineMessages } from "@r_masseater/plover";
 
 /**
  * @hime5 plover-todo.messages.messages
@@ -83,9 +83,5 @@ export const messages = defineMessages({
     explode: { en: "Explode", ja: "破裂させる" },
     collapse: { en: "Collapse", ja: "崩す" },
     ping: { en: "Ping", ja: "疎通を確かめる" },
-    todoCount: {
-      en: pluralMessage("count", { one: "{$count} todo", other: "{$count} todos" }),
-      ja: pluralMessage("count", { other: "やること {$count} 件" }),
-    },
   },
 });

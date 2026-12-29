@@ -30,5 +30,6 @@ export {
   SemanticPaletteSchema,
   pairedTokens,
   backgroundOf,
+  backgroundsOf,
   PAIRED_TOKENS,
 } from "./define-theme.ts";

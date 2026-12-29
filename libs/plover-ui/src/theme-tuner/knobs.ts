@@ -162,7 +162,6 @@ const colorDials = (
 const colors = (html: TunerHtml, spec: TunedSpec, looking: TunerLooking): View.Content<TunerMsg> =>
   Stack(html.div, { gap: "md" }).children(
     listed(html, {
-      key: "token",
       label: text("token"),
       value: looking.token,
       choices: TOKEN_CHOICES,
@@ -194,14 +193,12 @@ const fontChoices = (base: Theme): readonly Choice<string>[] =>
 const type = (html: TunerHtml, spec: TunedSpec, base: Theme): View.Content<TunerMsg> =>
   Stack(html.div, { gap: "md" }).children(
     listed(html, {
-      key: "body",
       label: text("body"),
       value: spec.body,
       choices: fontChoices(base),
       picked: (body) => TunerMessage.Chose({ patch: { body } }),
     }),
     listed(html, {
-      key: "display",
       label: text("display"),
       value: spec.display,
       choices: fontChoices(base),

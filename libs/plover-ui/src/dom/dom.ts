@@ -1,10 +1,11 @@
 import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
 import type { IconNode } from "lucide";
 
+import { SVG_ATTRIBUTES } from "#/draw-icon/index.ts";
 import { flagged, styled, trait } from "#/mark-element/index.ts";
 import type { Attributed, Size } from "#/mark-element/index.ts";
 import type { ReplacedTag } from "#/raw-elements/index.ts";
-import { headingTagOf } from "#/text/index.ts";
+import { headingSizeOf, headingTagOf } from "#/text/index.ts";
 import type { ButtonSize, ButtonVariant, HeadingLevel } from "#/text/index.ts";
 
 /**
@@ -98,7 +99,9 @@ export const pressToggle = (node: Element, pressed: boolean): void => {
 export const DomHeading = (
   options: Readonly<{ level: HeadingLevel; size?: Size | undefined }>,
 ): DomElement<HTMLHeadingElement> =>
-  styled(created(headingTagOf(options.level)), "heading", { "data-size": options.size });
+  styled(created(headingTagOf(options.level)), "heading", {
+    "data-size": options.size ?? headingSizeOf(options.level),
+  });
 
 /** @stability experimental */
 export const DomLink = (
@@ -166,18 +169,6 @@ export const DomProgress = (
 /** @hime5 plover.design-system.dom.svg-namespace */
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
-/** @hime5 plover.design-system.dom.icon-attributes */
-const ICON_ATTRIBUTES = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  "stroke-width": "2",
-  "stroke-linecap": "round",
-  "stroke-linejoin": "round",
-  "aria-hidden": "true",
-  "data-slot": "icon",
-} as const;
-
 const svgOf = (
   tag: string,
   attributes: Readonly<Record<string, string | number | undefined>>,
@@ -197,7 +188,7 @@ export const DomIcon = (
   options: Readonly<{ size?: Extract<Size, "sm" | "md" | "lg"> }> = {},
 ): SVGElement =>
   wrap(document.createElementNS(SVG_NAMESPACE, "svg"))
-    .attrs({ ...ICON_ATTRIBUTES, "data-size": options.size })
+    .attrs({ ...SVG_ATTRIBUTES, "data-size": options.size })
     .children(
       ...pipe(
         node,

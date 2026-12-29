@@ -9,7 +9,7 @@ import type { TunedSpec, TunerSetup } from "#/tuner-setup/index.ts";
 import { DecideTheme, deciding } from "./deciding.ts";
 import { tunerMessages } from "./messages.ts";
 import { CURRENT_PLAN, PLOVER_PLAN, TunerModel } from "./model.ts";
-import type { TunerState } from "./model.ts";
+import type { SettledSpec, TunerState } from "./model.ts";
 import { TunerMessage } from "./tuner-message.ts";
 import type { TunerLooking } from "./tuner-message.ts";
 import { tunerView } from "./view.ts";
@@ -30,10 +30,10 @@ const FIRST_LOOK: TunerLooking = {
   side: "surface",
 };
 
-const settledTo = (state: TunerState, spec: TunedSpec): TunerState => ({
+const settledTo = (state: TunerState, settled: SettledSpec): TunerState => ({
   ...state,
-  spec,
-  settled: spec,
+  ...settled,
+  settled,
   past: Arr.append(state.past, state.settled),
   future: [],
 });
@@ -50,7 +50,7 @@ const undone = (state: TunerState): TunerState =>
     onNone: () => state,
     onSome: (previous) => ({
       ...state,
-      spec: previous,
+      ...previous,
       settled: previous,
       past: Arr.dropRight(state.past, ONE_STEP),
       future: Arr.prepend(state.future, state.settled),
@@ -62,7 +62,7 @@ const redone = (state: TunerState): TunerState =>
     onNone: () => state,
     onSome: (next) => ({
       ...state,
-      spec: next,
+      ...next,
       settled: next,
       past: Arr.append(state.past, state.settled),
       future: Arr.drop(state.future, ONE_STEP),
@@ -80,7 +80,7 @@ const DrawnTuner = Html.component({
     const current = specOf(props.theme);
     return {
       spec: current,
-      settled: current,
+      settled: { spec: current, plan: CURRENT_PLAN },
       past: [],
       future: [],
       plan: CURRENT_PLAN,
@@ -90,16 +90,12 @@ const DrawnTuner = Html.component({
   },
   update: {
     Moved: (step, { patch }) => ({ ...step.model, spec: { ...step.model.spec, ...patch } }),
-    Settled: (step) => settledTo(step.model, step.model.spec),
-    Chose: (step, { patch }) => settledTo(step.model, { ...step.model.spec, ...patch }),
-    PickedPlan: (step, { plan }) => ({
-      ...settledTo(step.model, plannedSpec(step.props, plan)),
-      plan,
-    }),
-    Reset: (step) => ({
-      ...settledTo(step.model, specOf(step.props.theme)),
-      plan: CURRENT_PLAN,
-    }),
+    Settled: (step) => settledTo(step.model, { spec: step.model.spec, plan: step.model.plan }),
+    Chose: ({ model }, { patch }) =>
+      settledTo(model, { spec: { ...model.spec, ...patch }, plan: model.plan }),
+    PickedPlan: (step, { plan }) =>
+      settledTo(step.model, { spec: plannedSpec(step.props, plan), plan }),
+    Reset: (step) => settledTo(step.model, { spec: specOf(step.props.theme), plan: CURRENT_PLAN }),
     Undid: (step) => undone(step.model),
     Redid: (step) => redone(step.model),
     Looked: (step, { patch }) => ({ ...step.model, looking: { ...step.model.looking, ...patch } }),

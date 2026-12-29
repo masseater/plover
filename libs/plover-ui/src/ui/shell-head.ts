@@ -11,7 +11,6 @@ import {
   isMultilingual,
 } from "@r_masseater/plover-model/i18n";
 import type { Localization, ShownLocale } from "@r_masseater/plover-model/i18n";
-import { backgroundOf } from "@r_masseater/plover-theme/define-theme";
 import type { Theme } from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, Option, pipe } from "effect";
 import { Head } from "effect/ui";
@@ -69,7 +68,6 @@ const siteEntries = ({
 }>): readonly HtmlHead.Entry[] => [
   HtmlHead.lang(documentLangOf(shownLocale(i18n), i18n.defaultLocale)),
   HtmlHead.dir(directionOf(shownLocale(i18n))),
-  HtmlHead.meta({ name: "theme-color", content: backgroundOf(theme) }),
   HtmlHead.meta({ name: "color-scheme", content: theme.colorScheme }),
   HtmlHead.meta({ property: "og:site_name", content: site.name }),
   HtmlHead.meta({ property: "og:type", content: "website" }),

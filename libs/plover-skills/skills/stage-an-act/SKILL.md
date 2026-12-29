@@ -11,7 +11,7 @@ description: >
 
 This skill exists to let an AI give a page a scene of its own, written in any CSS and JavaScript, while the app still ships only colors of the theme and motion that never lays out the page again.
 
-An act is a scene written freely. When the app builds, plover plays the act in Google Chrome on dozens of screen sizes in light and dark, records where every element is at each moment, and writes CSS that shows the same thing. The browser of a visitor gets that CSS, never the CSS or JavaScript of the act.
+An act is a scene written freely. When the app builds, plover plays the act in Google Chrome on dozens of screen sizes in light, records where every element is at each moment, and writes CSS that shows the same thing. The browser of a visitor gets that CSS, never the CSS or JavaScript of the act.
 
 ## Write the act
 
@@ -43,6 +43,7 @@ export const intro = act({
 
 - The stage is as large as the screen. Give the root element `position: absolute; inset: 0`, and size everything by the screen, as in `40vmin`, `10%` or `max(16px, 4vmin)`.
 - Colors come from the theme: `var(--ds-primary)`, `var(--ds-fg)` or a `color-mix(in oklab, ...)` of two of them. Fonts are `var(--ds-font-body)` and `var(--ds-font-display)`.
+- Ask only for the size of the screen in `@media` and `@container`. The act is recorded in light, and only the colors of the theme follow light and dark, so the build stops at `prefers-color-scheme`, `hover` and the like.
 - Write CSS animations in plain seconds, without `animation-timeline`.
 - `play` may use `requestAnimationFrame`, `setTimeout`, `performance.now()` and `Math.random()`. The build runs it on a clock and a seed of its own, so it plays the same way every time.
 - Words come from `messages.text` or `verbatim`. The act is recorded once for each locale, so it cannot show a value from a query. Draw such a value with a part next to the act.

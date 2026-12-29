@@ -2,6 +2,8 @@ import { Array as Arr, String as Str, pipe } from "effect";
 
 import type { Problem } from "#/take/index.ts";
 
+import { rulesOf } from "./sheets.ts";
+
 /** @hime5 plover.plover-act.replay.pseudo.places */
 const PLACES = [
   { pseudo: "::before", tag: "act-before", where: "afterbegin" },
@@ -67,15 +69,8 @@ const rewritten = (selector: string): string => {
   return made;
 };
 
-const rulesIn = (rule: CSSRule): readonly CSSRule[] => {
-  if (rule instanceof CSSGroupingRule || rule instanceof CSSStyleRule) {
-    return [rule, ...pipe([...rule.cssRules], Arr.flatMap(rulesIn))];
-  }
-  return [rule];
-};
-
-const rewriteRules = (rules: CSSRuleList): void => {
-  for (const rule of pipe([...rules], Arr.flatMap(rulesIn))) {
+const rewriteRules = (sheets: readonly CSSStyleSheet[]): void => {
+  for (const rule of rulesOf(sheets)) {
     if (rule instanceof CSSStyleRule) {
       rule.selectorText = rewritten(rule.selectorText);
     }
@@ -92,8 +87,6 @@ export const materializePseudo = (
     PLACES,
     Arr.flatMap((place) => grown(elements, place)),
   );
-  for (const sheet of sheets) {
-    rewriteRules(sheet.cssRules);
-  }
+  rewriteRules(sheets);
   return problems;
 };

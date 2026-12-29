@@ -14,7 +14,7 @@ import type { Router, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { messages } from "#/messages.ts";
-import { AddTodo, TodoMessage } from "#/todo/index.ts";
+import { AddTodo, ClearTodos, TodoMessage } from "#/todo/index.ts";
 
 type LocalizedText = ReturnType<typeof verbatim>;
 
@@ -77,7 +77,7 @@ export const TodoList = (
   html: Html.H<Message>,
   todos: AsyncResult.AsyncResult<readonly string[], unknown>,
   editing: Editing,
-): readonly View.Content<Message>[] => [
+): readonly View.Content<Message, Router.Router | Router.Retry>[] => [
   shownList(html, todos, {
     empty: messages.text("noTodos"),
     ready: (found) =>
@@ -100,7 +100,11 @@ export const TodoList = (
     onCancel: TodoMessage.CancelledRemove(),
   }),
   UndoNotice(html, {
-    props: { open: editing.clearing, label: messages.text("cleared") },
+    props: {
+      open: editing.clearing,
+      busy: html.isRunning(ClearTodos),
+      label: messages.text("cleared"),
+    },
     onEmit: {
       Undone: () => TodoMessage.UndidClear(),
       Committed: ({ confirmation }) => TodoMessage.CommittedClear({ confirmation }),

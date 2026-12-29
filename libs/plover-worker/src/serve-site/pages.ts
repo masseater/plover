@@ -9,6 +9,7 @@ import { apps, template } from "#/implementations/index.ts";
 import { base } from "#/remotes/index.ts";
 
 import { requestLayers } from "./request-layers.ts";
+import { withThemeColor } from "./theme-color.ts";
 
 /** @hime5 plover.pages.failed */
 const FAILED = 500;
@@ -42,11 +43,12 @@ const pageOf = ({
   root,
   routes,
   missing,
+  theme,
 }: App): Layer.Layer<never, never, Remote | ReactiveServices | HttpRouter.HttpRouter> =>
   layerHttp(root, {
     routes,
     base,
-    document: (rendered) => HtmlServer.document(template, rendered),
+    document: (rendered) => HtmlServer.document(withThemeColor(theme, template), rendered),
     status: statusOf(missing),
   });
 

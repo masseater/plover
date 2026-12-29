@@ -7,7 +7,7 @@ import type { View } from "#/plan-act/index.ts";
 import { SNAPPED_LENGTH, lengthsText } from "./lengths.ts";
 import { across, rule } from "./lines.ts";
 import type { Draft, Line } from "./lines.ts";
-import { changeProblems, foreignProblems, lookOf } from "./subject.ts";
+import { changeProblems, foreignProblems, lookOf, lookShared } from "./subject.ts";
 import type { Subject } from "./subject.ts";
 
 /** @hime5 plover.plover-act.border-lines.sides */
@@ -26,17 +26,25 @@ interface LineNames {
   readonly color: string;
 }
 
+const isUndrawn =
+  ({ width, style }: LineNames) =>
+  (view: View): boolean =>
+    lookOf(width)(view) === "0px" || lookOf(style)(view) === "none";
+
 const lineMade =
-  (subject: Subject, { shipped, width, style, color }: LineNames) =>
+  (subject: Subject, names: LineNames) =>
   (views: readonly View[]): Option.Option<readonly Draft[]> => {
+    const { shipped, width, style, color } = names;
     const { palette } = subject.plan;
+    if (pipe(views, Arr.every(isUndrawn(names)))) {
+      return Option.some([rule({ [shipped]: "0" })]);
+    }
     const widths = pipe(views, Arr.map(lookOf(width)));
     return Option.gen(function* made() {
-      const first = yield* Arr.head(views);
       const size = yield* lengthsText(views, widths, SNAPPED_LENGTH);
-      const drawn = lookOf(style)(first);
-      const paint = painted(palette)(lookOf(color)(first));
-      return [rule({ [shipped]: `${size} ${drawn} ${paint}` })];
+      const drawn = yield* lookShared(views, style);
+      const paint = yield* lookShared(views, color);
+      return [rule({ [shipped]: `${size} ${drawn} ${painted(palette)(paint)}` })];
     });
   };
 
@@ -45,13 +53,7 @@ const drawnLine =
   (names: LineNames): readonly Line[] => {
     const { plan, part } = subject;
     const { width, style, color } = names;
-    const widthOf = lookOf(width);
-    const styleOf = lookOf(style);
-    const unused = pipe(
-      viewsOf(plan, plan, part),
-      Arr.every((view) => widthOf(view) === "0px" || styleOf(view) === "none"),
-    );
-    if (unused) {
+    if (pipe(viewsOf(plan, plan, part), Arr.every(isUndrawn(names)))) {
       return [];
     }
     return [
@@ -61,7 +63,7 @@ const drawnLine =
         plan,
         part,
       )({
-        what: `Its ${width} follows no rule of the screen size`,
+        what: `Its ${width}, ${style} or ${color} follows no rule of the screen size`,
         make: lineMade(subject, names),
       }),
     ];

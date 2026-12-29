@@ -6,7 +6,7 @@ import { castProblems } from "./cast.ts";
 import { filmOf } from "./film.ts";
 import { paintReader } from "./paint.ts";
 import { materializePseudo } from "./pseudo.ts";
-import { conditionsHeld, fontTokens, markTokens } from "./sheets.ts";
+import { conditionProblems, conditionsHeld, fontTokens, markTokens } from "./sheets.ts";
 import type { Theater } from "./theater.ts";
 
 /** @hime5 plover.plover-act.replay.recorded.act-sheets */
@@ -28,7 +28,8 @@ export const recorded = (theater: Theater, steps: number): Effect.Effect<Take> =
     const palette = markTokens(paint);
     const film = yield* filmOf(theater, { paint, steps });
     const { width, height } = theater.stage.getBoundingClientRect();
-    const problems = [...pseudo, ...castProblems(theater.stage), ...theater.reel.problems];
+    const written = [...pseudo, ...conditionProblems(theater.stage, sheets)];
+    const problems = [...written, ...castProblems(theater.stage), ...theater.reel.problems];
     return {
       width,
       height,
