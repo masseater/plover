@@ -11,10 +11,11 @@ import {
 import type { Duration } from "effect";
 import { Command } from "effect/ui";
 
+import { Pick } from "#/tuner-setup/index.ts";
+import type { TunedPick } from "#/tuner-setup/index.ts";
+
 import { HostFailed } from "./host-failed.ts";
 import { tunerMessages } from "./messages.ts";
-import { Pick } from "./spec.ts";
-import type { TunedPick } from "./spec.ts";
 import { TunerMessage } from "./tuner-message.ts";
 import type { TunerMsg } from "./tuner-message.ts";
 

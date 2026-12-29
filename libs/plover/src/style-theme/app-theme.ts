@@ -1,5 +1,5 @@
-import { contrastProblems } from "@r_masseater/plover-theme/index.ts";
-import type { Theme } from "@r_masseater/plover-theme/index.ts";
+import { contrastProblems } from "@r_masseater/plover-theme/define-theme";
+import type { Theme } from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, Effect, Option, Path, Predicate } from "effect";
 import { runnerImport } from "vite-plus";
 

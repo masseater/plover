@@ -6,8 +6,8 @@ import {
   metricsPath,
   reportsPath,
   tracesPath,
-} from "@r_masseater/plover-model/config/index.ts";
-import type { Path as UrlPath } from "@r_masseater/plover-model/config/index.ts";
+} from "@r_masseater/plover-model/framework-paths";
+import type { Path as UrlPath } from "@r_masseater/plover-model/framework-paths";
 import { Array as Arr, Effect, FileSystem, Option, Path, Schema, pipe } from "effect";
 import type { PlatformError } from "effect";
 import { SqlClient } from "effect/sql";

@@ -2,6 +2,24 @@ import { Array as Arr, Effect, FileSystem, Path, String as Str, pipe } from "eff
 import type { PlatformError } from "effect";
 
 /**
+ * @hime5 plover.output-files.dist
+ * @internal
+ */
+export const DIST = "dist";
+
+/**
+ * @hime5 plover.build-app.client
+ * @internal
+ */
+export const CLIENT = "client";
+
+/**
+ * @hime5 plover.build-app.worker
+ * @internal
+ */
+export const WORKER = "ssr";
+
+/**
  * @hime5 plover.output-files.files
  * @internal
  */

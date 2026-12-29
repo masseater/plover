@@ -44,7 +44,7 @@ export const implementations = Layer.mergeAll(
   DripLive,
 );
 
-declare module "../model/register.ts" {
+declare module "../app-definition/register.ts" {
   interface Register {
     readonly remote:
       | typeof Probe

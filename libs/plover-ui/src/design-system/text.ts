@@ -1,5 +1,5 @@
-import type { LocalizedText } from "@r_masseater/plover-model/i18n/index.ts";
-import type { RegisteredTone } from "@r_masseater/plover-model/model/index.ts";
+import type { RegisteredTone } from "@r_masseater/plover-model/app-definition";
+import type { LocalizedText } from "@r_masseater/plover-model/i18n";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 

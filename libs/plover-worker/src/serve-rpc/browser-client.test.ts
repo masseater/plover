@@ -1,4 +1,5 @@
 import { layerTest } from "@effect/platform-node/NodeHttpServer";
+import type { Remote } from "@r_masseater/plover-model/app-definition";
 import {
   Add,
   Catalog,
@@ -16,9 +17,8 @@ import {
   TWO,
   fired,
   implementations,
-} from "@r_masseater/plover-model/doubles/index.ts";
-import type { Remote } from "@r_masseater/plover-model/model/index.ts";
-import { remoteLayerAt } from "@r_masseater/plover-render/hydrate-page/index.ts";
+} from "@r_masseater/plover-model/doubles";
+import { remoteLayerAt } from "@r_masseater/plover-render/browser-remote";
 import { Array as Arr, Effect, Layer, Option, Stream, String as Str, pipe } from "effect";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { expect, test } from "vite-plus/test";

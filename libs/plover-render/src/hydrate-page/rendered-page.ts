@@ -1,4 +1,4 @@
-import { LIVE_MARKER } from "@r_masseater/plover-ui/live-marker.ts";
+import { LIVE_MARKER } from "@r_masseater/plover-ui/live-marker";
 import { Effect, Layer, Schema } from "effect";
 import type { Cause } from "effect";
 import type { Component, View } from "effect/ui";

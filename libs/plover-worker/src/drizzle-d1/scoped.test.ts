@@ -1,5 +1,5 @@
 import { makeD1 } from "@r_masseater/kelvorin";
-import { AuthorizedPrincipal, Principals } from "@r_masseater/plover-model/access.ts";
+import { AuthorizedPrincipal, Principals } from "@r_masseater/plover-model/access";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import { Context, Effect, Exit, Layer, Option } from "effect";
 import { beforeEach, expect, test } from "vite-plus/test";

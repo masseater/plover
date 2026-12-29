@@ -1,11 +1,11 @@
 /** @stability experimental */
-export { pages } from "@r_masseater/plover-ui/ui/index.ts";
+export { pages } from "@r_masseater/plover-ui/ui";
 /** @stability experimental */
-export { page } from "@r_masseater/plover-ui/ui/index.ts";
+export { page } from "@r_masseater/plover-ui/ui";
 /** @stability experimental */
-export { layout } from "@r_masseater/plover-ui/ui/index.ts";
+export { layout } from "@r_masseater/plover-ui/ui";
 /** @stability experimental */
-export { plain } from "@r_masseater/plover-ui/ui/index.ts";
+export { plain } from "@r_masseater/plover-ui/ui";
 /** @stability experimental */
 export {
   principalSchema,
@@ -14,40 +14,34 @@ export {
   ownerAccess,
   publicAccess,
   signedInAccess,
-} from "@r_masseater/plover-model/access.ts";
+} from "@r_masseater/plover-model/access";
 /** @stability experimental */
-export { commandService } from "@r_masseater/plover-model/command.ts";
+export { commandService } from "@r_masseater/plover-model/remote-service";
 /** @stability experimental */
-export { versionConflictSchema, expectVersion } from "@r_masseater/plover-model/conflict.ts";
+export { versionConflictSchema, expectVersion } from "@r_masseater/plover-model/remote-service";
 /** @stability experimental */
 export {
   piiStringSchema,
   secretStringSchema,
   classified,
   redactBySchema,
-} from "@r_masseater/plover-model/data-class.ts";
+} from "@r_masseater/plover-model/data-class";
 /** @stability experimental */
-export { defineFlag } from "@r_masseater/plover-model/flags.ts";
+export { defineFlag } from "@r_masseater/plover-model/flags";
 /** @stability experimental */
-export { confirmationSchema } from "@r_masseater/plover-model/confirmation.ts";
+export { confirmationSchema } from "@r_masseater/plover-model/remote-service";
 /** @stability experimental */
 export {
   infiniteQueryService,
   queryService,
   streamQueryService,
-} from "@r_masseater/plover-model/query.ts";
+} from "@r_masseater/plover-model/remote-service";
 /** @stability experimental */
-export { NearEnd } from "@r_masseater/plover-ui/ui/index.ts";
+export { NearEnd } from "@r_masseater/plover-ui/ui";
 /** @stability experimental */
-export {
-  settled,
-  settledList,
-  shown,
-  shownList,
-  together,
-} from "@r_masseater/plover-ui/ui/index.ts";
+export { settled, settledList, shown, shownList, together } from "@r_masseater/plover-ui/ui";
 /** @stability experimental */
-export { untilUnmount, withHttpClient } from "@r_masseater/plover-ui/ui/index.ts";
+export { untilUnmount, withHttpClient } from "@r_masseater/plover-ui/ui";
 /** @stability experimental */
 export {
   currencyCodeSchema,
@@ -67,4 +61,4 @@ export {
   textMessage,
   truncateGraphemes,
   verbatim,
-} from "@r_masseater/plover-model/i18n/index.ts";
+} from "@r_masseater/plover-model/i18n";

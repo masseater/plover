@@ -3,7 +3,7 @@ import {
   metricsPath,
   reportsPath,
   tracesPath,
-} from "@r_masseater/plover-model/config/index.ts";
+} from "@r_masseater/plover-model/framework-paths";
 import { layer as workersTracing } from "@r_masseater/workers-otel/workers-tracing/effect";
 import { layer as telemetry } from "alchemy/Telemetry";
 import { Array as Arr, Effect, Layer, Option, pipe } from "effect";

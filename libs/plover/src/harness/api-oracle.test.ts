@@ -1,4 +1,4 @@
-import type { AppGraphOf } from "@r_masseater/plover-model/app-graph.ts";
+import type { AppGraphOf } from "@r_masseater/plover-model/app-graph";
 import { Array as Arr, Effect, pipe } from "effect";
 import { Response } from "miniflare";
 import { expect, test } from "vite-plus/test";

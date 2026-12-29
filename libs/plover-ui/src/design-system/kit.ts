@@ -48,7 +48,7 @@ import {
   makeTabs as KitmakeTabs,
   makeToggleGroup as KitmakeToggleGroup,
 } from "@r_masseater/dorvelin";
-import type { RegisteredTone } from "@r_masseater/plover-model/model/index.ts";
+import type { RegisteredTone } from "@r_masseater/plover-model/app-definition";
 import {
   Avatar as KitAvatar,
   DirectionProvider as KitDirectionProvider,
@@ -60,8 +60,9 @@ import {
 } from "effect/ui/kit";
 import type { ButtonElement as KitButtonElement } from "effect/ui/kit";
 
+import { kitComponent, kitElement } from "#/kit-slots/index.ts";
+
 import { flagged } from "./attributed.ts";
-import { kitComponent, kitElement } from "./slots.ts";
 import type { ButtonSize, ButtonVariant } from "./text.ts";
 
 /** @stability experimental */

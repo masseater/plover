@@ -10,7 +10,7 @@
     "#/*": "./src/*"
   },
   "exports": {
-    "./*": "./src/*"
+    "./*": "./src/*/index.ts"
   },
   "devDependencies": {
     "@capsizecss/core": "catalog:",

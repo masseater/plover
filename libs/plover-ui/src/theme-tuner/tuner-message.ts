@@ -1,8 +1,8 @@
-import { MODES, pairedTokens } from "@r_masseater/plover-theme/index.ts";
+import { MODES, pairedTokens } from "@r_masseater/plover-theme/define-theme";
 import { Schema, Struct } from "effect";
 import { UiSchema } from "effect/ui";
 
-import { SIDES, SpecPatch } from "./spec.ts";
+import { SIDES, SpecPatch } from "#/tuner-setup/index.ts";
 
 /**
  * @hime5 plover.theme-tuner.looking

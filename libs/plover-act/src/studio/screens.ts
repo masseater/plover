@@ -1,6 +1,6 @@
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 
-import { NONE } from "#/arithmetic.ts";
+import { NONE } from "#/arithmetic/index.ts";
 
 /**
  * @hime5 plover.plover-act.studio.screens.size

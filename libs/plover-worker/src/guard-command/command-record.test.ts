@@ -1,6 +1,6 @@
-import { AccessDenied } from "@r_masseater/plover-model/access.ts";
-import { Fire } from "@r_masseater/plover-model/doubles/index.ts";
-import { LimitExceeded } from "@r_masseater/plover-model/limit-errors.ts";
+import { AccessDenied } from "@r_masseater/plover-model/access";
+import { Fire } from "@r_masseater/plover-model/doubles";
+import { LimitExceeded } from "@r_masseater/plover-model/limits";
 import { DateTime, Effect, Exit, Option, Schema, String as Str } from "effect";
 import { Component } from "effect/ui";
 import { expect, test } from "vite-plus/test";

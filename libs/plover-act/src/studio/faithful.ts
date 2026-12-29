@@ -1,11 +1,11 @@
-import { MODES } from "@r_masseater/plover-theme/index.ts";
+import { MODES } from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, Effect, Number as Num, Option, Order, pipe } from "effect";
 
-import { ONE, indices } from "#/arithmetic.ts";
-import type { Problem } from "#/take.ts";
+import { ONE, indices } from "#/arithmetic/index.ts";
+import type { ActFailure } from "#/open-browser/index.ts";
+import type { Problem } from "#/take/index.ts";
 
 import { ask } from "./door.ts";
-import type { ActFailure } from "./door.ts";
 import { UNSEEN, sizeText } from "./screens.ts";
 import type { Size } from "./screens.ts";
 import { rehearsedAt, shot, shownAt } from "./stand.ts";

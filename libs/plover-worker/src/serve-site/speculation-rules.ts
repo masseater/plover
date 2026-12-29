@@ -1,4 +1,4 @@
-import { speculationRulesPath } from "@r_masseater/plover-model/config/index.ts";
+import { speculationRulesPath } from "@r_masseater/plover-model/framework-paths";
 import { Boolean as Bool, Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 

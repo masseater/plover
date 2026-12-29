@@ -152,8 +152,6 @@ export { Field, HiddenInput, Input } from "./field.ts";
 export { NativeSelect, TextArea } from "./native-controls.ts";
 /** @stability experimental */
 export type { AutofillToken, FieldControl, InputKind, Labelled } from "./field.ts";
-/** @internal */
-export { SLOT } from "./slots.ts";
 /** @stability experimental */
 export { Float, List, Prose, Scroller, Sticky, Visible } from "./content.ts";
 /** @stability experimental */

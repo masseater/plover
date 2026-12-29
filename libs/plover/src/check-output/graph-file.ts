@@ -1,4 +1,4 @@
-import { AppGraph } from "@r_masseater/plover-model/app-graph.ts";
+import { AppGraph } from "@r_masseater/plover-model/app-graph";
 import {
   Array as Arr,
   Effect,
@@ -11,6 +11,7 @@ import {
 } from "effect";
 import type { PlatformError } from "effect";
 
+import { DIST } from "#/build-files/index.ts";
 import type { Files } from "#/build-files/index.ts";
 
 /**
@@ -86,5 +87,5 @@ export const graphWritten = (
     const decoded = yield* decodeGraph(graph);
     const tables = yield* tablesIn(root);
     const text = yield* encodeGraph({ ...decoded, tables });
-    yield* fs.writeFileString(path.join(root, "dist", GRAPH_FILE), text);
+    yield* fs.writeFileString(path.join(root, DIST, GRAPH_FILE), text);
   });

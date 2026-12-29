@@ -2,9 +2,8 @@ import { exactRegex } from "@rolldown/pluginutils";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { Plugin } from "vite-plus";
 
+import { CLIENT } from "#/build-files/index.ts";
 import { IMPLEMENTATIONS, SERVER_FILE_GLOBS } from "#/write-modules/index.ts";
-
-import { CLIENT } from "./build-app.ts";
 
 /** @hime5 plover.client-guard.forbidden-prefixes */
 const FORBIDDEN_PREFIXES = ["alchemy/", "@alchemy.run/", "cloudflare:"] as const;

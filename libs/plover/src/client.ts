@@ -1,2 +1,2 @@
 /** @internal */
-export { start } from "@r_masseater/plover-render/hydrate-page/index.ts";
+export { start } from "@r_masseater/plover-render/hydrate-page";

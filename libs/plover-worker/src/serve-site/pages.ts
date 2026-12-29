@@ -1,5 +1,5 @@
-import type { ReactiveServices } from "@r_masseater/plover-model/atom/index.ts";
-import type { AnyApp, Remote } from "@r_masseater/plover-model/model/index.ts";
+import type { App, Remote } from "@r_masseater/plover-model/app-definition";
+import type { ReactiveServices } from "@r_masseater/plover-model/atom";
 import { Array as Arr, Layer, Option, pipe } from "effect";
 import type { HttpRouter } from "effect/http";
 import { HtmlServer } from "effect/ui/html";
@@ -23,7 +23,7 @@ const OK = 200;
 type ShellModel = Readonly<{ failed: boolean }>;
 
 const statusOf =
-  (missing: AnyApp["missing"]) =>
+  (missing: App["missing"]) =>
   (route: Readonly<{ _tag: string }>, { model }: HtmlServer.Rendered<ShellModel>): number => {
     const failed = pipe(
       Option.fromUndefinedOr(model),
@@ -42,7 +42,7 @@ const pageOf = ({
   root,
   routes,
   missing,
-}: AnyApp): Layer.Layer<never, never, Remote | ReactiveServices | HttpRouter.HttpRouter> =>
+}: App): Layer.Layer<never, never, Remote | ReactiveServices | HttpRouter.HttpRouter> =>
   layerHttp(root, {
     routes,
     base,

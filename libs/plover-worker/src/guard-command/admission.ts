@@ -1,7 +1,7 @@
-import { AccessDenied, CurrentPrincipal, guardOf } from "@r_masseater/plover-model/access.ts";
-import type { AccessPolicy, Guarded, Principal } from "@r_masseater/plover-model/access.ts";
-import type { Remote } from "@r_masseater/plover-model/model/index.ts";
-import type { RemoteService } from "@r_masseater/plover-model/remote.ts";
+import { AccessDenied, CurrentPrincipal, guardOf } from "@r_masseater/plover-model/access";
+import type { AccessPolicy, Guarded, Principal } from "@r_masseater/plover-model/access";
+import type { Remote } from "@r_masseater/plover-model/app-definition";
+import type { RemoteService } from "@r_masseater/plover-model/remote-service";
 import { Effect, Option } from "effect";
 
 import { rateLimited } from "./limited.ts";

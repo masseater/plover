@@ -1,6 +1,6 @@
-import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
-import { pairedTokens } from "@r_masseater/plover-theme/index.ts";
-import type { PairedToken } from "@r_masseater/plover-theme/index.ts";
+import { verbatim } from "@r_masseater/plover-model/i18n";
+import { pairedTokens } from "@r_masseater/plover-theme/define-theme";
+import type { PairedToken } from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, Schema, pipe } from "effect";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";

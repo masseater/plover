@@ -1,5 +1,5 @@
-import { defineMessages } from "@r_masseater/plover-model/i18n/index.ts";
-import type { LocalizedText } from "@r_masseater/plover-model/i18n/index.ts";
+import { defineMessages } from "@r_masseater/plover-model/i18n";
+import type { LocalizedText } from "@r_masseater/plover-model/i18n";
 import { Schema, Struct } from "effect";
 
 /**

@@ -1,14 +1,15 @@
-import type { BakedAct } from "@r_masseater/plover-ui/design-system/index.ts";
+import type { BakedAct } from "@r_masseater/plover-ui/design-system";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import type { Browser } from "playwright-core";
 
-import type { Billing, Telling } from "#/billing.ts";
-import { distill } from "#/distill.ts";
-import type { Distilled } from "#/distill.ts";
+import type { Billing, Telling } from "#/billing/index.ts";
+import { distill } from "#/distill-act/index.ts";
+import type { Distilled } from "#/distill-act/index.ts";
+import type { ActFailure } from "#/open-browser/index.ts";
 
 import { problemsIn } from "./checks.ts";
 import { ORIGIN } from "./door.ts";
-import type { ActFailure, Stock } from "./door.ts";
+import type { Stock } from "./door.ts";
 import type { Size } from "./screens.ts";
 import { takesOf } from "./shoot.ts";
 

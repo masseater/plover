@@ -1,6 +1,6 @@
 import { passkeyClient } from "@better-auth/passkey/client";
-import { authPath } from "@r_masseater/plover-model/config/index.ts";
-import { nextPage } from "@r_masseater/plover-render/next-page.ts";
+import { authPath } from "@r_masseater/plover-model/framework-paths";
+import { nextPage } from "@r_masseater/plover-render/next-page";
 import { createAuthClient } from "better-auth/client";
 import { magicLinkClient } from "better-auth/client/plugins";
 import { Effect, Option } from "effect";

@@ -6,7 +6,7 @@ import {
   treeFromPaths,
   valuesIn,
 } from "@r_masseater/dorvelin";
-import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
+import { verbatim } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, Boolean as Bool, pipe } from "effect";
 
 import {

@@ -1,16 +1,12 @@
-import {
-  CurrentLocale,
-  PSEUDO_LOCALE,
-  definedLocales,
-} from "@r_masseater/plover-model/i18n/index.ts";
-import type { ShownLocale } from "@r_masseater/plover-model/i18n/index.ts";
-import { Act } from "@r_masseater/plover-ui/design-system/index.ts";
-import type { ActSource, LiveAct } from "@r_masseater/plover-ui/design-system/index.ts";
+import { CurrentLocale, PSEUDO_LOCALE, definedLocales } from "@r_masseater/plover-model/i18n";
+import type { ShownLocale } from "@r_masseater/plover-model/i18n";
+import { Act } from "@r_masseater/plover-ui/design-system";
+import type { ActSource, LiveAct } from "@r_masseater/plover-ui/design-system";
 import { Array as Arr, Effect, Option, Predicate, Record as Rec, Schema, pipe } from "effect";
 import { Html, HtmlServer } from "effect/ui/html";
 
-import { ANY_LOCALE } from "#/billing.ts";
-import type { Billing, Playbill, Telling } from "#/billing.ts";
+import { ANY_LOCALE } from "#/billing/index.ts";
+import type { Billing, Playbill, Telling } from "#/billing/index.ts";
 
 /** @hime5 plover.plover-act.replay.playbill.placard */
 const placard = Html.component({

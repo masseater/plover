@@ -5,7 +5,7 @@ import {
   tokenPut,
   triggerMenuEvents,
 } from "@r_masseater/dorvelin";
-import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
+import { verbatim } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, pipe } from "effect";
 
 import { PasswordInput, TextInput, TokenInput, TriggerMenu } from "#/design-system/index.ts";

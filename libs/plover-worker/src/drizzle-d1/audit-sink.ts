@@ -1,5 +1,5 @@
-import { AuditSink } from "@r_masseater/plover-model/compliance/index.ts";
-import type { AuditEntry } from "@r_masseater/plover-model/compliance/index.ts";
+import { AuditSink } from "@r_masseater/plover-model/compliance";
+import type { AuditEntry } from "@r_masseater/plover-model/compliance";
 import type { AnyRelations } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 

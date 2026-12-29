@@ -1,4 +1,4 @@
-import { unsampled } from "@r_masseater/plover-model/unsampled.ts";
+import { unsampled } from "@r_masseater/plover-model/unsampled";
 import type { Layer } from "effect";
 import { Effect, Schema } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";

@@ -1,4 +1,4 @@
-import { defineMessages } from "@r_masseater/plover-model/i18n/index.ts";
+import { defineMessages } from "@r_masseater/plover-model/i18n";
 
 /**
  * @hime5 plover.theme-tuner.messages

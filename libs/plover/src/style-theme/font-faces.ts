@@ -1,4 +1,4 @@
-import { KNOWN_SUFFIX } from "@r_masseater/plover-theme/index.ts";
+import { KNOWN_SUFFIX } from "@r_masseater/plover-theme/theme-fonts";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import { FontaineTransform } from "fontaine";
 import { transform } from "lightningcss";

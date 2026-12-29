@@ -1,12 +1,13 @@
-import type { BakedAct } from "@r_masseater/plover-ui/design-system/index.ts";
+import type { BakedAct } from "@r_masseater/plover-ui/design-system";
 import { Effect } from "effect";
 import type { Scope } from "effect";
 import type { Browser, Page } from "playwright-core";
 
-import type { Call } from "#/billing.ts";
+import type { Call } from "#/billing/index.ts";
+import type { ActFailure } from "#/open-browser/index.ts";
 
 import { ask, pageAt, playbillIn } from "./door.ts";
-import type { ActFailure, Screen, Stock } from "./door.ts";
+import type { Screen, Stock } from "./door.ts";
 import { stepsOf } from "./pace.ts";
 
 /**

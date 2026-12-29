@@ -1,10 +1,10 @@
-import type { BakedAct } from "@r_masseater/plover-ui/design-system/index.ts";
+import type { BakedAct } from "@r_masseater/plover-ui/design-system";
 import { Array as Arr, Effect, Record as Rec, pipe } from "effect";
 
-import type { Billing } from "#/billing.ts";
-import type { Problem } from "#/take.ts";
+import type { Billing } from "#/billing/index.ts";
+import type { ActFailure } from "#/open-browser/index.ts";
+import type { Problem } from "#/take/index.ts";
 
-import type { ActFailure } from "./door.ts";
 import type { Size } from "./screens.ts";
 import { billed, sizesFor } from "./shoot.ts";
 import { versionOf } from "./version.ts";

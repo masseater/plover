@@ -1,5 +1,5 @@
-import { Principals, authorized } from "@r_masseater/plover-model/access.ts";
-import type { SignedIn } from "@r_masseater/plover-model/access.ts";
+import { Principals, authorized } from "@r_masseater/plover-model/access";
+import type { SignedIn } from "@r_masseater/plover-model/access";
 import type { AnyRelations, EmptyRelations } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 

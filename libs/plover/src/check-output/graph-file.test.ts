@@ -1,4 +1,4 @@
-import { AppGraph } from "@r_masseater/plover-model/app-graph.ts";
+import { AppGraph } from "@r_masseater/plover-model/app-graph";
 import { Effect, FileSystem, Path, Schema } from "effect";
 import type { PlatformError } from "effect";
 import { expect, test } from "vite-plus/test";

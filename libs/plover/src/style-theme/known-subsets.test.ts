@@ -1,12 +1,12 @@
 import { fileURLToPath } from "node:url";
 
-import { defaultTheme, knownFaces } from "@r_masseater/plover-theme/index.ts";
-import type { FontName, Theme } from "@r_masseater/plover-theme/index.ts";
+import { defaultTheme } from "@r_masseater/plover-theme/define-theme";
+import type { FontName, Theme } from "@r_masseater/plover-theme/define-theme";
+import { knownFaces } from "@r_masseater/plover-theme/theme-fonts";
 import { Array as Arr, Effect, HashSet, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
 import { nodeServices } from "#/node-services.ts";
-import { PACKAGE_URL } from "#/package-url.ts";
 
 import { settingsOf } from "./font-settings.ts";
 import { charactersIn, fontOf } from "./font-subset.ts";
@@ -17,7 +17,7 @@ import { charactersOf } from "./known-text.ts";
 const TIMEOUT = 60_000;
 
 /** @hime5 plover.known-subsets.test.root */
-const ROOT = fileURLToPath(PACKAGE_URL);
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
 /** @hime5 plover.known-subsets.test.web-fonts */
 const WEB_FONTS = [

@@ -1,13 +1,14 @@
-import { MODES } from "@r_masseater/plover-theme/index.ts";
+import { MODES } from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, Effect, Number as Num, Option, Order, Record as Rec, pipe } from "effect";
 import type { Page } from "playwright-core";
 
-import { HALF, ONE, PAIR, PERCENT, at, indices } from "#/arithmetic.ts";
+import { HALF, ONE, PAIR, PERCENT, at, indices } from "#/arithmetic/index.ts";
+import type { ActFailure } from "#/open-browser/index.ts";
 import type { WordsShown } from "#/replay/index.ts";
-import type { Problem } from "#/take.ts";
+import type { Problem } from "#/take/index.ts";
 
 import { ask } from "./door.ts";
-import type { ActFailure, Screen } from "./door.ts";
+import type { Screen } from "./door.ts";
 import { shot, shownAt } from "./stand.ts";
 import type { Staging } from "./stand.ts";
 

@@ -1,4 +1,4 @@
-import type { KnownFace } from "@r_masseater/plover-theme/index.ts";
+import type { KnownFace } from "@r_masseater/plover-theme/theme-fonts";
 import { Array as Arr, Effect, HashSet, Order, String as Str, pipe } from "effect";
 import { Hex } from "effect/encoding";
 

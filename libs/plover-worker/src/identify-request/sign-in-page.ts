@@ -1,4 +1,4 @@
-import { nextPage } from "@r_masseater/plover-render/next-page.ts";
+import { nextPage } from "@r_masseater/plover-render/next-page";
 import { Array as Arr, Context, Effect, Option, String as Str, pipe } from "effect";
 import type { Scope } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";

@@ -1,4 +1,4 @@
-import { PSEUDO_LOCALE, PSEUDO_CLOSE, PSEUDO_OPEN } from "@r_masseater/plover-model/i18n/index.ts";
+import { PSEUDO_LOCALE, PSEUDO_CLOSE, PSEUDO_OPEN } from "@r_masseater/plover-model/i18n";
 import { attributeOf, textOf } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 

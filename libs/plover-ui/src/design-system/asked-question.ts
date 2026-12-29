@@ -1,6 +1,6 @@
 import { ConfirmDialog as QuestionDialog } from "@r_masseater/dorvelin";
-import type { FrameServices, RegisteredTone } from "@r_masseater/plover-model/model/index.ts";
-import { tones } from "@r_masseater/plover-theme/index.ts";
+import type { FrameServices, RegisteredTone } from "@r_masseater/plover-model/app-definition";
+import { tones } from "@r_masseater/plover-theme/define-theme";
 import { Option, pipe } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";

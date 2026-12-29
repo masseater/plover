@@ -1,7 +1,8 @@
 import { fileURLToPath } from "node:url";
 
-import { bake, openedBrowser } from "@r_masseater/plover-act/studio/index.ts";
-import type { Baked } from "@r_masseater/plover-act/studio/index.ts";
+import { openedBrowser } from "@r_masseater/plover-act/open-browser";
+import { bake } from "@r_masseater/plover-act/studio";
+import type { Baked } from "@r_masseater/plover-act/studio";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 

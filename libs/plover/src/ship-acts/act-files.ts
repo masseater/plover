@@ -1,5 +1,5 @@
-import type { Baked } from "@r_masseater/plover-act/studio/index.ts";
-import type { ActNode } from "@r_masseater/plover-ui/design-system/index.ts";
+import type { Baked } from "@r_masseater/plover-act/studio";
+import type { ActNode } from "@r_masseater/plover-ui/design-system";
 import {
   Array as Arr,
   Effect,

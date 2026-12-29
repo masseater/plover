@@ -28,9 +28,9 @@
     "./dist/og-worker.mjs"
   ],
   "imports": {
-    "#/remotes/index.ts": "@r_masseater/plover-render/remotes/index.ts",
-    "#/implementations/index.ts": "@r_masseater/plover-worker/implementations/index.ts",
-    "#/replay/index.ts": "@r_masseater/plover-act/replay/index.ts",
+    "#/remotes/index.ts": "@r_masseater/plover-render/remotes",
+    "#/implementations/index.ts": "@r_masseater/plover-worker/implementations",
+    "#/replay/index.ts": "@r_masseater/plover-act/replay",
     "#/*": "./src/*",
     "#package.json": "./package.json"
   },

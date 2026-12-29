@@ -12,6 +12,7 @@ import type { ViteBuilder } from "vite-plus";
 
 import { APP, CLIENT_ENTRY, THEME_SHEET_URL, exists } from "#/app-files/index.ts";
 import { BuildError } from "#/build-error/index.ts";
+import { CLIENT } from "#/build-files/index.ts";
 import { unnamedSheets } from "#/style-theme/index.ts";
 
 import { literal } from "./codegen.ts";
@@ -209,7 +210,7 @@ export const takeTemplate = (
 ): Effect.Effect<ClientOutput, Failure, FileSystem.FileSystem | Path.Path> =>
   Effect.gen(function* take() {
     const path = yield* Path.Path;
-    const client = yield* Effect.fromNullishOr(builder.environments["client"]).pipe(
+    const client = yield* Effect.fromNullishOr(builder.environments[CLIENT]).pipe(
       Effect.mapError(() =>
         BuildError.make({ message: "plover needs Vite's client environment." }),
       ),

@@ -1,4 +1,4 @@
-import { methodOf } from "@r_masseater/plover-model/remote.ts";
+import { methodOf } from "@r_masseater/plover-model/remote-service";
 import { Context, Effect, Option } from "effect";
 import { Headers } from "effect/http";
 import type { HttpServerRequest } from "effect/http";

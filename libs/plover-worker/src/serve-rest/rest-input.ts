@@ -1,5 +1,5 @@
-import type { LimitExceeded } from "@r_masseater/plover-model/limit-errors.ts";
-import { cursorOf, methodOf, readQueryBody } from "@r_masseater/plover-model/remote.ts";
+import type { LimitExceeded } from "@r_masseater/plover-model/limits";
+import { cursorOf, methodOf, readQueryBody } from "@r_masseater/plover-model/remote-service";
 import { Effect, Option, pipe } from "effect";
 import type { Schema } from "effect";
 import { HttpServerRequest } from "effect/http";

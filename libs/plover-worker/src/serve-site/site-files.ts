@@ -1,6 +1,6 @@
-import { subprocessorsOf } from "@r_masseater/plover-model/compliance/index.ts";
-import type { AnyApp, Public } from "@r_masseater/plover-model/model/index.ts";
-import { backgroundOf } from "@r_masseater/plover-theme/index.ts";
+import type { App, Public } from "@r_masseater/plover-model/app-definition";
+import { subprocessorsOf } from "@r_masseater/plover-model/compliance";
+import { backgroundOf } from "@r_masseater/plover-theme/define-theme";
 import type { Layer } from "effect";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
@@ -30,7 +30,7 @@ const pngIcon = (size: number): Readonly<Record<string, string>> => ({
   type: "image/png",
 });
 
-const manifestOf = ({ site, theme, i18n }: AnyApp): Readonly<Record<string, unknown>> => ({
+const manifestOf = ({ site, theme, i18n }: App): Readonly<Record<string, unknown>> => ({
   name: site.name,
   short_name: site.name,
   lang: i18n.defaultLocale,
@@ -46,10 +46,10 @@ const manifestOf = ({ site, theme, i18n }: AnyApp): Readonly<Record<string, unkn
   ],
 });
 
-const publicOf = ({ visibility }: AnyApp): Option.Option<Public> =>
+const publicOf = ({ visibility }: App): Option.Option<Public> =>
   Option.liftPredicate(visibility, (shown): shown is Public => shown !== "private");
 
-const indexedOf = (app: AnyApp): Option.Option<Public> =>
+const indexedOf = (app: App): Option.Option<Public> =>
   pipe(
     publicOf(app),
     Option.filter(({ indexed }) => indexed),
@@ -58,7 +58,7 @@ const indexedOf = (app: AnyApp): Option.Option<Public> =>
 /** @hime5 plover.site-files.disallow */
 const DISALLOW = "User-agent: *\nDisallow: /\n";
 
-const robotsOf = (app: AnyApp): string =>
+const robotsOf = (app: App): string =>
   Option.match(indexedOf(app), {
     onNone: () => DISALLOW,
     onSome: ({ origin }) => `User-agent: *\nAllow: /\n\nSitemap: ${origin}${base}sitemap.xml\n`,
@@ -71,7 +71,7 @@ const textFile = (path: string, body: string, contentType: string): HttpRouter.R
     Effect.succeed(HttpServerResponse.text(body, { contentType, headers: CACHE })),
   );
 
-const manifestRoute = (app: AnyApp): HttpRouter.Route =>
+const manifestRoute = (app: App): HttpRouter.Route =>
   HttpRouter.route(
     "GET",
     `${base}manifest.webmanifest`,
@@ -84,7 +84,7 @@ const manifestRoute = (app: AnyApp): HttpRouter.Route =>
 /** @hime5 plover.site-files.found-elsewhere */
 const FOUND_ELSEWHERE = 302;
 
-const ogFallbackRoutes = (app: AnyApp): readonly HttpRouter.Route[] =>
+const ogFallbackRoutes = (app: App): readonly HttpRouter.Route[] =>
   pipe(
     publicOf(app),
     Option.map(({ image }) =>
@@ -102,7 +102,7 @@ const ogFallbackRoutes = (app: AnyApp): readonly HttpRouter.Route[] =>
     Option.toArray,
   );
 
-const indexedRoutes = (app: AnyApp): readonly HttpRouter.Route[] =>
+const indexedRoutes = (app: App): readonly HttpRouter.Route[] =>
   pipe(
     indexedOf(app),
     Option.map((open) => [
@@ -112,7 +112,7 @@ const indexedRoutes = (app: AnyApp): readonly HttpRouter.Route[] =>
     Option.getOrElse((): readonly HttpRouter.Route[] => []),
   );
 
-const subprocessorsRoute = (app: AnyApp): HttpRouter.Route =>
+const subprocessorsRoute = (app: App): HttpRouter.Route =>
   HttpRouter.route(
     "GET",
     `${base}_subprocessors.json`,
@@ -123,7 +123,7 @@ const subprocessorsRoute = (app: AnyApp): HttpRouter.Route =>
     ),
   );
 
-const filesOf = (app: AnyApp): readonly HttpRouter.Route[] => [
+const filesOf = (app: App): readonly HttpRouter.Route[] => [
   subprocessorsRoute(app),
   ...retiredRoutes(app),
   ...ogFallbackRoutes(app),

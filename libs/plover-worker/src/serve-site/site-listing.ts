@@ -1,21 +1,21 @@
-import { isMultilingual } from "@r_masseater/plover-model/i18n/index.ts";
-import { pagePath } from "@r_masseater/plover-model/model/index.ts";
-import type { AnyApp, Public } from "@r_masseater/plover-model/model/index.ts";
+import { pagePath } from "@r_masseater/plover-model/app-definition";
+import type { App, Public } from "@r_masseater/plover-model/app-definition";
+import { isMultilingual } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 /** @hime5 plover.site-listing.home */
 const HOME = "/";
 
 /** @internal */
-export type Paged = Pick<AnyApp, "prerender" | "i18n">;
+export type Paged = Pick<App, "prerender" | "i18n">;
 
 /**
  * @hime5 plover.site-listing.titled
  * @internal
  */
-export type Titled = Pick<AnyApp, "prerender" | "headOf"> & {
-  readonly site: Pick<AnyApp["site"], "name">;
-  readonly routes: Pick<AnyApp["routes"], "parse">;
+export type Titled = Pick<App, "prerender" | "headOf"> & {
+  readonly site: Pick<App["site"], "name">;
+  readonly routes: Pick<App["routes"], "parse">;
 };
 
 const escaped = (text: string): string =>
@@ -26,7 +26,7 @@ const escaped = (text: string): string =>
     Str.replaceAll(">", "&gt;"),
   );
 
-const pagesOf = ({ prerender = [] }: Pick<AnyApp, "prerender">): readonly string[] =>
+const pagesOf = ({ prerender = [] }: Pick<App, "prerender">): readonly string[] =>
   pipe([HOME, ...prerender], Arr.dedupe);
 
 const alternatesOf = ({ i18n }: Paged, url: string): string => {

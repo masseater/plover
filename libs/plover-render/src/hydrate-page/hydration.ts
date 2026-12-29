@@ -1,6 +1,6 @@
-import type { Localization } from "@r_masseater/plover-model/i18n/index.ts";
-import { setPageLocale } from "@r_masseater/plover-model/i18n/index.ts";
-import type { App, AppServices } from "@r_masseater/plover-model/model/index.ts";
+import type { App, AppServices } from "@r_masseater/plover-model/app-definition";
+import type { Localization } from "@r_masseater/plover-model/i18n";
+import { setPageLocale } from "@r_masseater/plover-model/i18n";
 import { Effect, String as Str } from "effect";
 import type { Cause, Layer, Schema } from "effect";
 import { Router } from "effect/ui";

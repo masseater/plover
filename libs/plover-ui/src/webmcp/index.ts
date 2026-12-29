@@ -1,5 +1,5 @@
-import { guardOf } from "@r_masseater/plover-model/access.ts";
-import { queryBodyOf, tooLongForGet } from "@r_masseater/plover-model/remote.ts";
+import { guardOf } from "@r_masseater/plover-model/access";
+import { queryBodyOf, tooLongForGet } from "@r_masseater/plover-model/remote-service";
 import {
   Array as Arr,
   Effect,

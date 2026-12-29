@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { defaultTheme } from "@r_masseater/plover-theme/index.ts";
+import { defaultTheme } from "@r_masseater/plover-theme/define-theme";
 import { Effect, FileSystem, Option, String as Str } from "effect";
 import { expect, test } from "vite-plus/test";
 

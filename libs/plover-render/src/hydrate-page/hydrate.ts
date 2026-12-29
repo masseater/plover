@@ -1,16 +1,17 @@
-import { registryLayer } from "@r_masseater/plover-model/atom/index.ts";
-import type { App } from "@r_masseater/plover-model/model/index.ts";
-import type { UnsupportedService } from "@r_masseater/plover-model/remote.ts";
+import type { App } from "@r_masseater/plover-model/app-definition";
+import { registryLayer } from "@r_masseater/plover-model/atom";
+import type { UnsupportedService } from "@r_masseater/plover-model/remote-service";
 import { Effect, Layer, pipe } from "effect";
 import type { Cause, Fiber, Schema } from "effect";
 
+import { remoteLayer } from "#/browser-remote/index.ts";
+import { prefetchHits } from "#/browser-telemetry/index.ts";
+
 import { agentTools } from "./agent-tools.ts";
 import { routerOf } from "./document-router.ts";
-import { prefetchHits } from "./framework-metrics.ts";
 import { hydrated } from "./hydration.ts";
 import { launchedWith } from "./probe.ts";
 import type { BrowserOptions } from "./probe.ts";
-import { remoteLayer } from "./remote-layer.ts";
 
 /**
  * @hime5 plover.hydrate.start-failure

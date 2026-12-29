@@ -1,5 +1,5 @@
 import { carouselEvents } from "@r_masseater/dorvelin";
-import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
+import { verbatim } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, pipe } from "effect";
 
 import { Carousel, ColorPicker, ImageCropper, Resizable, Stack } from "#/design-system/index.ts";

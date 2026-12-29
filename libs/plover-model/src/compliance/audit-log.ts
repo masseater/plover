@@ -1,10 +1,10 @@
 import { Context, DateTime, Effect, Exit, Option, Predicate, pipe } from "effect";
 import type { Schema } from "effect";
 
-import { Principals } from "#/access.ts";
-import type { Principal } from "#/access.ts";
-import { redactBySchema } from "#/data-class.ts";
-import { unsampled } from "#/unsampled.ts";
+import { Principals } from "#/access/index.ts";
+import type { Principal } from "#/access/index.ts";
+import { redactBySchema } from "#/data-class/index.ts";
+import { unsampled } from "#/unsampled/index.ts";
 
 /**
  * @hime5 plover.audit-log.audit-entry
