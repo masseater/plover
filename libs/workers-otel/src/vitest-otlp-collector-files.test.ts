@@ -200,7 +200,10 @@ const profilePayload = ({
       },
       scopeProfiles: [
         {
-          scope: { name: "profiler" },
+          scope: {
+            name: "profiler",
+            attributes: [{ keyStrindex: 4, value: { stringValueStrindex: 5 } }],
+          },
           profiles: [
             {
               sampleType: { typeStrindex: 1, unitStrindex: 2 },
@@ -243,6 +246,11 @@ const profileSummary = (
   resource: pipe(
     Arr.head(samples),
     Option.map((sample) => sample.resource),
+    Option.getOrElse(() => ({})),
+  ),
+  scope: pipe(
+    Arr.head(samples),
+    Option.map((sample) => sample.scope),
     Option.getOrElse(() => ({})),
   ),
   linked: pipe(
@@ -290,6 +298,7 @@ oracleProperty({
       "process.pid": 42,
       tags: ["lint"],
     },
+    scope: { name: "profiler", attributes: { "service.name": "lint" } },
     linked: {
       frame: { name: functionName, file, line: 9, startLine: 7 },
       value: nanos * TWO,
