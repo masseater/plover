@@ -1,26 +1,10 @@
-import { Boolean as Bool, Option, Schema, String as Str, pipe } from "effect";
+import { Boolean as Bool, Option, Schema, Struct, pipe } from "effect";
 
+import type { AnyBox } from "#/box.ts";
 import { held } from "#/motion/index.ts";
-import { ONE } from "#/numbers.ts";
+import { ONE, ZERO } from "#/numbers.ts";
 
 import type { Way } from "./drag.ts";
-
-/**
- * @hime5 dorvelin.behaviors.box
- * @stability experimental
- */
-export const Box = Schema.Struct({
-  x: Schema.Finite,
-  y: Schema.Finite,
-  width: Schema.Finite,
-  height: Schema.Finite,
-});
-
-/** @stability experimental */
-export const boxSchema = (): typeof Box => Box;
-
-/** @stability experimental */
-export type AnyBox = typeof Box.Type;
 
 /**
  * @hime5 dorvelin.behaviors.move-limits
@@ -57,20 +41,23 @@ export const movedBox = (
   );
 };
 
+/** @hime5 dorvelin.behaviors.edges */
+const EDGES = {
+  top: { across: 0, along: -1 },
+  right: { across: 1, along: 0 },
+  bottom: { across: 0, along: 1 },
+  left: { across: -1, along: 0 },
+  "top-left": { across: -1, along: -1 },
+  "top-right": { across: 1, along: -1 },
+  "bottom-left": { across: -1, along: 1 },
+  "bottom-right": { across: 1, along: 1 },
+};
+
 /**
  * @hime5 dorvelin.behaviors.edge
  * @stability experimental
  */
-export const Edge = Schema.Enum({
-  top: "top",
-  right: "right",
-  bottom: "bottom",
-  left: "left",
-  "top-left": "top-left",
-  "top-right": "top-right",
-  "bottom-left": "bottom-left",
-  "bottom-right": "bottom-right",
-} as const);
+export const Edge = Schema.Literals(Struct.keys(EDGES));
 
 /** @stability experimental */
 export const edgeSchema = (): typeof Edge => Edge;
@@ -141,15 +128,15 @@ const pinned = (before: boolean, start: number, shrunk: number): number =>
   start + Number(before) * shrunk;
 
 const inRatio = (box: AnyBox, edge: AnyEdge, ratio: number): AnyBox => {
-  const byHeight = edge === Edge.enums.top || edge === Edge.enums.bottom;
-  const width = Bool.match(byHeight, {
+  const side = EDGES[edge];
+  const width = Bool.match(side.across === ZERO, {
     onTrue: () => box.height * ratio,
     onFalse: () => box.width,
   });
   const height = width / ratio;
   return {
-    x: pinned(Str.includes("left")(edge), box.x, box.width - width),
-    y: pinned(Str.includes("top")(edge), box.y, box.height - height),
+    x: pinned(side.across < ZERO, box.x, box.width - width),
+    y: pinned(side.along < ZERO, box.y, box.height - height),
     width,
     height,
   };
@@ -164,18 +151,19 @@ const freelyResized = (
   { minWidth = ONE, minHeight = ONE, ...limits }: ResizeLimits,
 ): AnyBox => {
   const area = Option.fromUndefinedOr(limits.within);
+  const side = EDGES[edge];
   const wide = stretched(across(box), {
     by: dx,
-    before: Str.includes("left")(edge),
-    after: Str.includes("right")(edge),
+    before: side.across < ZERO,
+    after: side.across > ZERO,
     min: minWidth,
     most: limits.maxWidth ?? UNLIMITED,
     area: pipe(area, Option.map(across)),
   });
   const high = stretched(along(box), {
     by: dy,
-    before: Str.includes("top")(edge),
-    after: Str.includes("bottom")(edge),
+    before: side.along < ZERO,
+    after: side.along > ZERO,
     min: minHeight,
     most: limits.maxHeight ?? UNLIMITED,
     area: pipe(area, Option.map(along)),

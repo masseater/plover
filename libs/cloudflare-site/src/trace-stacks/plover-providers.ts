@@ -3,6 +3,8 @@ import { Secret as StoreSecret } from "@alchemy.run/cloudflare/SecretsStore";
 import { PloverProbeSecret, clientSourceMapsProvider } from "@r_masseater/plover/stack";
 import { Effect, Layer } from "effect";
 
+import { prodStage } from "#/reference-owner-stack/index.ts";
+
 /**
  * @hime5 cloudflare-site.plover-providers.account-id-of
  * @internal
@@ -16,7 +18,7 @@ const probeSecret = Layer.succeed(
   PloverProbeSecret,
   StoreSecret.ref("HubPLOVER_PROBE_SECRET", {
     stack: "masseater-dev-credential-broker",
-    stage: "prod",
+    stage: prodStage(),
   }),
 );
 

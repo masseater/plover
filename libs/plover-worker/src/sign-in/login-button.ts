@@ -3,8 +3,8 @@ import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { RunLogin, runLoginLayer } from "./login-commands.ts";
-import { ButtonAction, ButtonMessage, LoginModel, settled } from "./login-message.ts";
-import { buttonTextOf, loginMessages } from "./login-text.ts";
+import { ButtonMessage, LoginModel, settled } from "./login-message.ts";
+import { ButtonAction, buttonTextOf, loginMessages } from "./login-text.ts";
 
 const LoginButtonNoDeps = Html.component({
   name: "LoginButton",

@@ -1,4 +1,4 @@
-import type { PairedToken, Theme } from "@r_masseater/plover-theme/index.ts";
+import type { BuiltInTone, Theme } from "@r_masseater/plover-theme/index.ts";
 import type { Context, Layer } from "effect";
 
 /**
@@ -47,9 +47,6 @@ export type ServerIn = Layer.Services<ServerLayer>;
  * @stability experimental
  */
 export type Needs = Exclude<ServerIn | Remote, Exclude<ServerOut, ServerIn>>;
-
-/** @stability experimental */
-export type BuiltInTone = Exclude<PairedToken, "popover">;
 
 /**
  * @hime5 plover.register.registered-tone

@@ -161,8 +161,8 @@ const stars: Drawing = (html, state) =>
 const COMMANDS = [
   { value: "open", label: "Open file", group: "File", shortcut: { key: "o", mod: true } },
   { value: "theme", label: "Theme", group: "View" },
-  { value: "dark", label: "Dark", parent: "theme" },
-  { value: "light", label: "Light", parent: "theme" },
+  { value: "theme-dark", label: "Dark", parent: "theme" },
+  { value: "theme-light", label: "Light", parent: "theme" },
 ] as const;
 
 const commands: Drawing = (html, { commandPath }) =>

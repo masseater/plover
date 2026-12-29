@@ -1,5 +1,5 @@
 import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
-import { Array as Arr } from "effect";
+import { Array as Arr, pipe } from "effect";
 import type { View } from "effect/ui";
 
 import { Button, Cluster, Heading, Stack, Text } from "#/design-system/index.ts";
@@ -11,16 +11,16 @@ import { tunerMessages } from "./messages.ts";
 import { CURRENT_PLAN, PLOVER_PLAN } from "./model.ts";
 import type { TunerState } from "./model.ts";
 import type { TunedSpec } from "./spec.ts";
-import { TunerMessage } from "./tuner-message.ts";
+import { Looking, TunerMessage } from "./tuner-message.ts";
 import type { TunerLooking, TunerMsg } from "./tuner-message.ts";
 
 const { text } = tunerMessages;
 
-const schemeChoices = (): readonly Choice<TunerLooking["scheme"]>[] => [
-  { value: "light", label: text("light") },
-  { value: "dark", label: text("dark") },
-  { value: "both", label: text("both") },
-];
+const schemeChoices = (): readonly Choice<TunerLooking["scheme"]>[] =>
+  pipe(
+    Looking.fields.scheme.literals,
+    Arr.map((value) => ({ value, label: text(value) })),
+  );
 
 const planChoices = (): readonly Choice<string>[] => [
   { value: CURRENT_PLAN, label: text("current") },

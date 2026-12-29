@@ -1,4 +1,5 @@
 import type { Baked } from "@r_masseater/plover-act/studio/index.ts";
+import type { ActNode } from "@r_masseater/plover-ui/design-system/index.ts";
 import {
   Array as Arr,
   Effect,
@@ -32,20 +33,8 @@ const SHEET_NAME = "act.css";
 /** @hime5 plover.act-files.attributes */
 const Attributes = Schema.Record(Schema.String, Schema.String);
 
-/**
- * @hime5 plover.act-files.node
- * @internal
- */
-export interface Node {
-  readonly tag: string;
-  readonly name?: string;
-  readonly attrs?: typeof Attributes.Type;
-  readonly text?: string;
-  readonly children?: readonly Node[];
-}
-
 /** @hime5 plover.act-files.node-schema */
-const NodeSchema: Schema.Codec<Node> = Schema.Struct({
+const NodeSchema: Schema.Codec<ActNode> = Schema.Struct({
   tag: Schema.String,
   name: Schema.optionalKey(Schema.String),
   attrs: Schema.optionalKey(Attributes),
@@ -155,7 +144,7 @@ const actsIn = (baked: readonly Baked[]): KeptActs["acts"] =>
     Rec.fromEntries,
   );
 
-const valuesIn = ({ attrs = {}, children = [] }: Node): readonly string[] => [
+const valuesIn = ({ attrs = {}, children = [] }: ActNode): readonly string[] => [
   ...Rec.values(attrs),
   ...pipe(children, Arr.flatMap(valuesIn)),
 ];

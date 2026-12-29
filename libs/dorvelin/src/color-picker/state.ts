@@ -1,10 +1,11 @@
-import { Array as Arr, Option, Schema, pipe } from "effect";
+import { Array as Arr, Boolean as Bool, Option, Schema, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 
 import { AreaPoint } from "#/behaviors/index.ts";
 import {
   ColorFormat,
   Gamut,
+  HsvSchema,
   colorText,
   fittedIn,
   hsvToRgb,
@@ -64,19 +65,11 @@ export const ColorPickerEvents = UiSchema.TaggedEnum({
 /** @stability experimental */
 export const colorPickerEvents = (): typeof ColorPickerEvents => ColorPickerEvents;
 
-/** @hime5 dorvelin.color-picker.hsv */
-const HsvValue = Schema.Struct({
-  hue: Schema.Finite,
-  saturation: Schema.Finite,
-  value: Schema.Finite,
-  alpha: Schema.Finite,
-});
-
 /**
  * @hime5 dorvelin.color-picker.model
  * @internal
  */
-export const PickerModel = Schema.Struct({ held: HsvValue, typed: Schema.NullOr(Schema.String) });
+export const PickerModel = Schema.Struct({ held: HsvSchema, typed: Schema.NullOr(Schema.String) });
 
 /** @internal */
 export type Model = typeof PickerModel.Type;
@@ -113,7 +106,7 @@ const BLACK: Hsv = { hue: 0, saturation: 0, value: 0, alpha: 1 };
 
 const asRgb = ({ gamut = "srgb" }: Props, color: Hsv): Rgb => {
   const rgb = hsvToRgb(color);
-  if (gamut === "p3") {
+  if (gamut === Gamut.enums.p3) {
     return p3ToRgb(rgb);
   }
   return rgb;
@@ -121,7 +114,7 @@ const asRgb = ({ gamut = "srgb" }: Props, color: Hsv): Rgb => {
 
 const asHsv = ({ gamut = "srgb" }: Props, color: Rgb): Hsv => {
   const fitted = fittedIn(color, gamut);
-  if (gamut === "p3") {
+  if (gamut === Gamut.enums.p3) {
     return rgbToHsv(rgbToP3(fitted));
   }
   return rgbToHsv(fitted);
@@ -166,7 +159,13 @@ export const rewritten = (props: Props, text: string): Option.Option<string> =>
 /** @internal */
 export const pureHue = (props: Props, { hue }: Hsv): string => {
   const color = asRgb(props, { hue, saturation: 1, value: 1, alpha: 1 });
-  return colorText(color, ({ srgb: "hex", p3: "p3" } as const)[props.gamut ?? "srgb"]);
+  return colorText(
+    color,
+    Bool.match(props.gamut === Gamut.enums.p3, {
+      onFalse: () => ColorFormat.enums.hex,
+      onTrue: () => ColorFormat.enums.p3,
+    }),
+  );
 };
 
 const areaText = ({ saturation, value }: Hsv): string =>

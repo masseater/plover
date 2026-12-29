@@ -2,11 +2,11 @@ import { Effect, Schema, Stream } from "effect";
 import { Query } from "effect/ui";
 
 import { ONE } from "./numbers.double.ts";
-import { Mode, REJECTION, SECRET } from "./probe.double.ts";
+import { REJECTION, SECRET } from "./probe.double.ts";
 
 /** @stability experimental */
 export class Drip extends Query.StreamService<Drip>()("Drip", {
-  args: { mode: Mode },
+  args: { mode: Schema.Literals(["ok", "fail", "die", "slow"]) },
   success: Schema.Finite,
   error: Schema.String,
 }) {}
@@ -16,7 +16,7 @@ export class Drip extends Query.StreamService<Drip>()("Drip", {
  * @stability experimental
  */
 export const DripLive = Drip.toLayer(
-  Effect.succeed(({ mode }: Readonly<{ mode: typeof Mode.Type }>) => {
+  Effect.succeed(({ mode }) => {
     if (mode === "fail") {
       return Stream.fail(REJECTION);
     }

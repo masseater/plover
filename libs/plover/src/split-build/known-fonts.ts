@@ -20,20 +20,17 @@ import { UNNAMED_SHEET, sheetNameOf, sheetOf } from "./known-sheet.ts";
 import type { KnownFile } from "./known-sheet.ts";
 import { subsetsOf } from "./known-subsets.ts";
 import { charactersOf, textsInHtml, textsInScript } from "./known-text.ts";
-import { textFilesIn } from "./text-files.ts";
-import type { TextFile } from "./text-files.ts";
-
-/** @hime5 plover.known-fonts.files */
-type Files = FileSystem.FileSystem | Path.Path;
+import type { BuildDirectories, TextFile, Files } from "./output-files.ts";
+import { textFilesIn } from "./output-files.ts";
 
 /** @hime5 plover.known-fonts.failure */
 type Failure = BuildError | PlatformError.PlatformError;
 
-/** @hime5 plover.known-fonts.font-output */
-interface FontOutput {
-  readonly root: string;
-  readonly client: string;
-  readonly worker: string;
+/**
+ * @hime5 plover.known-fonts.font-output
+ * @internal
+ */
+export interface FontOutput extends BuildDirectories {
   readonly screens: readonly string[];
 }
 
@@ -46,7 +43,7 @@ const knownCharacters = ({
   Effect.gen(function* characters() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const pages = yield* textFilesIn(client, ".html");
+    const pages = yield* textFilesIn(client, "html");
     const written = yield* Effect.forEach(
       screens,
       (file) => fs.readFileString(path.join(client, file)).pipe(Effect.flatMap(textsInScript)),
@@ -66,8 +63,8 @@ const sheetLinked = (
   Effect.gen(function* linked() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const pages = yield* textFilesIn(output.client, ".html");
-    const scripts = yield* textFilesIn(path.dirname(output.worker), ".js");
+    const pages = yield* textFilesIn(output.client, "html");
+    const scripts = yield* textFilesIn(path.dirname(output.worker), "js");
     yield* Effect.forEach(
       pipe(
         [...pages, ...scripts],
@@ -111,7 +108,7 @@ const facesWritten = (
   faces: readonly KnownFace[],
 ): Effect.Effect<void, Failure, Files> =>
   Effect.gen(function* write() {
-    const styles = yield* textFilesIn(output.client, ".css");
+    const styles = yield* textFilesIn(output.client, "css");
     const settings = settingsOf(pipe(styles, Arr.map(textsOf)));
     const characters = yield* knownCharacters(output);
     const { root } = output;

@@ -1,14 +1,11 @@
 import { Array as Arr, Option, Predicate, Result, pipe } from "effect";
 
 import { choicesIn } from "#/describe-choices/index.ts";
+import type { AgentOption } from "#/describe-part/index.ts";
 import { truth } from "#/flag.ts";
 
-/** @hime5 dorvelin.listbox-extras.pick-many-item */
-export interface Item {
-  readonly value: string;
-  readonly label?: string | undefined;
-  readonly disabled?: boolean | undefined;
-}
+/** @stability experimental */
+export type Item = Omit<AgentOption, "group">;
 
 /**
  * @hime5 dorvelin.listbox-extras.pick-many-all
@@ -45,7 +42,10 @@ const limited = (values: readonly string[], limit: number | undefined): readonly
     onSome: (most) => pipe(values, Arr.take(most)),
   });
 
-/** @hime5 dorvelin.listbox-extras.pick-many-pool */
+/**
+ * @hime5 dorvelin.listbox-extras.pick-many-pool
+ * @stability experimental
+ */
 export interface Pool {
   readonly items: readonly Item[];
   readonly value?: string | readonly string[] | null | undefined;

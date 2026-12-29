@@ -1,11 +1,12 @@
-import { Array as Arr, Option, Predicate, Schema, pipe } from "effect";
+import { Array as Arr, Boolean as Bool, Option, Predicate, Schema, pipe } from "effect";
 import { Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { DirectionProvider } from "effect/ui/kit";
 
 import { isRightToLeft } from "#/active-list/index.ts";
 import { flag, only, said } from "#/flag.ts";
-import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
+import { HUNDRED, NEIGHBORS, ONE, TWO, ZERO } from "#/numbers.ts";
+import type { Neighbor } from "#/numbers.ts";
 import { ownStyle } from "#/own-style.ts";
 
 import { TrackSlides, TurnByItself } from "./mounts.ts";
@@ -66,11 +67,6 @@ export const trackOf = ({ slides, shown = ONE, loop = false }: Props): Track => 
 const isPlaying = ({ every, playing = true }: Props): boolean =>
   Predicate.isNotUndefined(every) && playing;
 
-/** @hime5 dorvelin.carousel.ways */
-const WAYS = { previous: -1, next: 1 } as const;
-
-type Way = keyof typeof WAYS;
-
 const wentTo = (props: Props, index: number): readonly (typeof CarouselEvents.Type)[] => {
   const reached = reachedIndex(trackOf(props), index);
   if (reached === props.index) {
@@ -109,8 +105,8 @@ const slideState = (
   };
 };
 
-/** @hime5 dorvelin.carousel.live */
-const LIVE = ["polite", "off"] as const;
+const announcedWhile = (playing: boolean): "off" | "polite" =>
+  Bool.match(playing, { onFalse: () => "polite" as const, onTrue: () => "off" as const });
 
 type Mounted<Told> = Mount.Issued<typeof CarouselMessage.Type, never, HTMLElement, Told>;
 
@@ -174,7 +170,7 @@ export const HeadlessCarousel = Html.component({
         element
           .attrs({
             "data-dragging": flag(drag !== ZERO),
-            "aria-live": LIVE[Number(playing)],
+            "aria-live": announcedWhile(playing),
           })
           .forward(ownStyle({ display: "grid", overflow: "hidden" }))
           .onMount(pushing(props)),
@@ -186,11 +182,11 @@ export const HeadlessCarousel = Html.component({
           .attrs({ "aria-hidden": said(!shown), inert: flag(!shown), "data-shown": flag(shown) })
           .forward(ownStyle({ gridArea: "1 / 1", width: `${HUNDRED / count}%`, transform }));
       }),
-      turn: part.part("button", (element, way: Way) =>
+      turn: part.part("button", (element, way: Neighbor) =>
         element
           .attr("type", "button")
-          .disabled(Arr.isReadonlyArrayEmpty(wentTo(props, index + WAYS[way])))
-          .on("click", CarouselMessage.Went({ index: index + WAYS[way] })),
+          .disabled(Arr.isReadonlyArrayEmpty(wentTo(props, index + NEIGHBORS[way])))
+          .on("click", CarouselMessage.Went({ index: index + NEIGHBORS[way] })),
       ),
       dot: part.part("button", (element, value: string) => {
         const at = slideAt(props, value);

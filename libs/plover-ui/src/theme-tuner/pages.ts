@@ -1,5 +1,6 @@
 import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
 import { pairedTokens } from "@r_masseater/plover-theme/index.ts";
+import type { PairedToken } from "@r_masseater/plover-theme/index.ts";
 import { Array as Arr, Schema, pipe } from "effect";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -8,7 +9,6 @@ import { AppFrame, Grid, Heading, Main, Surface, Text } from "#/design-system/in
 import { Specimen } from "#/specimen/index.ts";
 
 import { tunerMessages } from "./messages.ts";
-import type { PairedName } from "./spec.ts";
 
 /**
  * @hime5 plover.theme-tuner.specimen-page
@@ -32,7 +32,7 @@ export const SpecimenPage = Html.component({
 
 const swatch =
   (html: Html.H<never>) =>
-  (tone: PairedName): View.Content<never> => {
+  (tone: PairedToken): View.Content<never> => {
     const name = Text(html.p, { bold: true }).children(verbatim(tone));
     const sample = Text(html.p).children(verbatim("Aa あア 123"));
     return Surface(html.div, { tone, padding: "md", gap: "xs" }).key(tone).children(name, sample);
@@ -40,7 +40,7 @@ const swatch =
 
 const toneText =
   (html: Html.H<never>) =>
-  (tone: PairedName): View.Content<never> =>
+  (tone: PairedToken): View.Content<never> =>
     Text(html.p, { tone })
       .key(tone)
       .children(verbatim(`${tone}: Aa あア 123`));

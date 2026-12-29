@@ -11,9 +11,6 @@ const DRAWING_NAME = /^(?:[A-Z]|make)/u;
 /** @hime5 plover.themed-parts.test.not-drawn */
 const NOT_DRAWN = ["Confirmer"];
 
-/** @hime5 plover.themed-parts.test.themed */
-const themed: readonly string[] = THEMED_PARTS;
-
 test("every part of dorvelin is one that plover draws with the theme", () => {
   const drawn = pipe(
     Rec.keys(dorvelin),
@@ -21,12 +18,12 @@ test("every part of dorvelin is one that plover draws with the theme", () => {
     Arr.difference(NOT_DRAWN),
   );
 
-  expect(pipe(drawn, Arr.difference(themed))).toStrictEqual([]);
+  expect(pipe(drawn, Arr.difference(THEMED_PARTS))).toStrictEqual([]);
 });
 
 test("every themed part is a part of dorvelin or the kit", () => {
   const unknown = pipe(
-    themed,
+    THEMED_PARTS,
     Arr.filter(
       (name) => !Predicate.hasProperty(dorvelin, name) && !Predicate.hasProperty(kit, name),
     ),

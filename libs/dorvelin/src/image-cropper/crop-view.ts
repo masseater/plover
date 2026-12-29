@@ -3,24 +3,15 @@ import { Mount, UiSchema } from "effect/ui";
 import type { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { isSettled } from "#/behaviors/index.ts";
+import { Camera, isSettled } from "#/behaviors/index.ts";
 import type { Edge } from "#/behaviors/index.ts";
-import { flag, stateless } from "#/flag.ts";
+import { flag, stateless, truth } from "#/flag.ts";
 import { HUNDRED } from "#/numbers.ts";
 import { ownStyle } from "#/own-style.ts";
 
-import {
-  Crop,
-  Size,
-  WHOLE_BOX,
-  gripped,
-  imageTransform,
-  panned,
-  ratioInView,
-  withRatio,
-} from "./geometry.ts";
-import type { AnyCrop, Grip } from "./geometry.ts";
-import { Camera, MeasureImage, Pulled, TrackGrip, TrackView, alongEdge } from "./mounts.ts";
+import { Crop, Size, gripped, imageTransform, panned, ratioInView, withRatio } from "./geometry.ts";
+import type { AnyCrop } from "./geometry.ts";
+import { MeasureImage, Pulled, TrackGrip, TrackView, alongEdge } from "./mounts.ts";
 
 /**
  * @hime5 dorvelin.image-cropper.labels
@@ -157,10 +148,10 @@ const viewing = (props: Props): Mounted<typeof Camera.Type> => {
 
 const gripping = (
   { disabled = false }: Props,
-  grip: typeof Grip.Type,
+  edge?: typeof Edge.Type,
 ): Mounted<typeof Pulled.Type> =>
   pipe(
-    TrackGrip({ grip, disabled }),
+    TrackGrip({ edge, disabled }),
     Mount.map((pull) => CropperMessage.Pulled({ pull })),
   );
 
@@ -224,7 +215,7 @@ export const CropView = Html.component({
       ),
       image: part.part("img", (element) =>
         element
-          .attrs({ src: props.source, alt: props.alt, draggable: "false" })
+          .attrs({ src: props.source, alt: props.alt, draggable: truth(false) })
           .forward(ownStyle({ ...COVERING, transform: imageTransform(value) }))
           .onMount(measuring(props)),
       ),
@@ -233,7 +224,7 @@ export const CropView = Html.component({
           .attrs({ role: "group", tabindex: "0", "data-viewport-item": "" })
           .attrs({ "aria-label": labels.box, "data-pulling": flag(model.from !== stateless()) })
           .forward(ownStyle(boxPlace(value)))
-          .onMount(gripping(props, WHOLE_BOX)),
+          .onMount(gripping(props)),
       ),
       handle: part.part("button", (element, edge: typeof Edge.Type) =>
         element

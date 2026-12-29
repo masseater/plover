@@ -1,3 +1,4 @@
+import { MODES } from "@r_masseater/plover-theme/index.ts";
 import { Array as Arr, Option } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -15,13 +16,15 @@ import { tunerView } from "./view.ts";
 /** @hime5 plover.theme-tuner.one-step */
 const ONE_STEP = 1;
 
+const FIRST_MODE = Arr.headNonEmpty(MODES);
+
 /** @hime5 plover.theme-tuner.first-look */
 const FIRST_LOOK: TunerLooking = {
   knobs: "basic",
-  scheme: "light",
+  scheme: FIRST_MODE,
   preview: "specimen",
   page: "",
-  mode: "light",
+  mode: FIRST_MODE,
   token: "primary",
   side: "surface",
 };

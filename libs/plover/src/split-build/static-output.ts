@@ -8,6 +8,7 @@ import { graphWritten } from "./graph-file.ts";
 import { headersWritten } from "./headers-file.ts";
 import { iconsWritten } from "./icons.ts";
 import { knownFontsWritten } from "./known-fonts.ts";
+import type { FontOutput } from "./known-fonts.ts";
 import { withinLimits } from "./output-limits.ts";
 import { prerender } from "./prerender.ts";
 import type { BuildPlugins } from "./prerender.ts";
@@ -16,12 +17,8 @@ import type { BuildPlugins } from "./prerender.ts";
  * @hime5 plover.static-output.built-app
  * @internal
  */
-export interface BuiltApp {
-  readonly root: string;
-  readonly worker: string;
-  readonly client: string;
+export interface BuiltApp extends FontOutput {
   readonly base: string;
-  readonly screens: readonly string[];
 }
 
 /** @internal */

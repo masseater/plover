@@ -1,3 +1,4 @@
+import { MODES } from "@r_masseater/plover-theme/index.ts";
 import { Array as Arr, Effect, Number as Num, Option, Order, pipe } from "effect";
 
 import { ONE, indices } from "#/arithmetic.ts";
@@ -27,7 +28,7 @@ export const gapsAt =
   (staging: Staging) =>
   ([width, height]: Size): Effect.Effect<readonly PartGap[], ActFailure> =>
     Effect.gen(function* gaps() {
-      const screen = { width, height, scheme: "light" } as const;
+      const screen = { width, height, scheme: Arr.headNonEmpty(MODES) };
       const first = yield* rehearsedAt(staging)(screen);
       const second = yield* shownAt(staging)(screen);
       const gapAt = (look: number): Effect.Effect<PartGap, ActFailure> =>

@@ -57,7 +57,7 @@ export default Stack(
 
 ### Keep data in Japan
 
-`japanDatabase(id, { migrations, name })` from `/japan-database` and `japanBucket(id, { name, lifecycleRules })` from `/japan-bucket` create a protected D1 database and R2 bucket located in Japan. `JAPAN_PLACEMENT` from `/japan` places a Worker next to them.
+`japanDatabase(id, { migrations, name })` from `/japan-database` and `japanBucket(id, { name, lifecycleRules })` from `/japan-bucket` create a protected D1 database and R2 bucket located in Japan. `japanPlacement()` from `/japan` places a Worker next to them.
 
 ### Check the deploy
 

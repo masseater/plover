@@ -4,6 +4,7 @@ import { Html } from "effect/ui/html";
 
 import { describePart, sets } from "#/describe-part/index.ts";
 import { flag, only, shownWhen } from "#/flag.ts";
+import { KEY } from "#/keys.ts";
 
 /**
  * @hime5 dorvelin.behaviors.inline-edit-props
@@ -92,10 +93,10 @@ const Headless = Html.component({
   parts: (part, { draft, returning }) => {
     const { value, editing, multiline = false, disabled = false } = part.props;
     const committing = ({ key, ctrl, meta, composing }: Html.KeyPayload): Typed | undefined => {
-      if (key === "Escape") {
+      if (key === KEY.Escape) {
         return InlineEditMessage.Dropped();
       }
-      const commits = key === "Enter" && !composing && (!multiline || ctrl || meta);
+      const commits = key === KEY.Enter && !composing && (!multiline || ctrl || meta);
       return only(commits, InlineEditMessage.Kept());
     };
     const field = part.part(["input", "textarea"], (element) =>

@@ -2,6 +2,7 @@ import { Array as Arr, Boolean as Bool, Option, Schema, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 import { ListNavigation } from "effect/ui/kit";
 
+import { KEY } from "#/keys.ts";
 import { HUNDRED, TWO } from "#/numbers.ts";
 import { ownStyle } from "#/own-style.ts";
 
@@ -65,8 +66,8 @@ const stepFor = (
   const steps = new Map([
     [next, step],
     [previous, -step],
-    ["Home", -HUNDRED],
-    ["End", HUNDRED],
+    [KEY.Home, -HUNDRED],
+    [KEY.End, HUNDRED],
   ]);
   return Option.fromUndefinedOr(steps.get(key));
 };
@@ -95,7 +96,7 @@ export const pressedOn = (
   props: Props,
   { handle, key, rtl }: HandleKey,
 ): typeof ResizableMessage.Type | undefined => {
-  if (key === "Enter") {
+  if (key === KEY.Enter) {
     return pipe(
       foldable(props, handle),
       Option.map((value) => ResizableMessage.Folded({ value })),

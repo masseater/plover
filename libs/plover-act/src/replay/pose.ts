@@ -39,15 +39,8 @@ const LENGTH_TERM = /(?<sign>- )?(?<size>-?[\d.]+(?:e-?\d+)?)(?<unit>px|%)/gu;
 /** @hime5 plover.plover-act.replay.pose.outer-space */
 const OUTER_SPACE = / (?![^(]*\))/u;
 
-/** @hime5 plover.plover-act.replay.pose.signs */
-const SIGNS = { plus: 1, minus: -1 } as const;
-
-const signOf = (sign: Option.Option<string>): number => {
-  if (Option.isSome(sign)) {
-    return SIGNS.minus;
-  }
-  return SIGNS.plus;
-};
+const signOf = (sign: Option.Option<string>): number =>
+  Option.match(sign, { onNone: () => ONE, onSome: () => -ONE });
 
 const termOf = (groups: Readonly<Record<string, string>>, own: number): number => {
   const size =

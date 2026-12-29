@@ -7,6 +7,7 @@ import type { InputProps as KitInputProps } from "effect/ui/kit";
 import { locksOf } from "#/describe-choices/index.ts";
 import { describeElement, describePart, does, sets } from "#/describe-part/index.ts";
 import { flag, only, shownWhen } from "#/flag.ts";
+import { KEY } from "#/keys.ts";
 
 import { GrowField } from "./grow-field.ts";
 
@@ -24,18 +25,12 @@ export const Input = describeElement(
 );
 
 /**
- * @hime5 dorvelin.text-input.submit-key
- * @stability experimental
- */
-export const SubmitKey = Schema.Literals(["enter", "mod+enter", "none"]);
-
-/**
  * @hime5 dorvelin.text-input.props
  * @stability experimental
  */
 export const TextInputProps = Schema.Struct({
   value: Schema.String,
-  submitKey: Schema.optional(SubmitKey),
+  submitKey: Schema.optional(Schema.Literals(["enter", "mod+enter", "none"])),
   disabled: Schema.optional(Schema.Boolean),
   readOnly: Schema.optional(Schema.Boolean),
   required: Schema.optional(Schema.Boolean),
@@ -75,7 +70,7 @@ const typed = ({ value }: Html.ValuePayload): Message => TextInputMessage.Typed(
 const submits =
   ({ submitKey = "none" }: Props) =>
   ({ key, shift, ctrl, meta, composing }: Html.KeyPayload): Message | undefined => {
-    const enter = key === "Enter" && !composing && !shift;
+    const enter = key === KEY.Enter && !composing && !shift;
     const wanted = Bool.match(ctrl || meta, {
       onTrue: () => submitKey !== "none",
       onFalse: () => submitKey === "enter",

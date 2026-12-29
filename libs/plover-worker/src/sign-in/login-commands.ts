@@ -1,21 +1,21 @@
-import { Effect, Schema } from "effect";
+import { Effect, Schema, Struct } from "effect";
 import { Command } from "effect/ui";
 
 import { addPasskey, sendLink, signInWithPasskey, signOut } from "#/sign-in/login-client.ts";
 
-import { Action, Outcome } from "./login-message.ts";
+import { Outcome } from "./login-message.ts";
 
 /** @hime5 plover.login-commands.actions */
 const ACTIONS = {
   link: sendLink,
-  passkey: () => signInWithPasskey,
-  "add-passkey": () => addPasskey,
-  "sign-out": () => signOut,
-} as const;
+  passkey: (): typeof signInWithPasskey => signInWithPasskey,
+  "add-passkey": (): typeof addPasskey => addPasskey,
+  "sign-out": (): typeof signOut => signOut,
+};
 
 /** @internal */
 export class RunLogin extends Command.Service<RunLogin>()("plover/RunLogin", {
-  args: { action: Action, email: Schema.String },
+  args: { action: Schema.Literals(Struct.keys(ACTIONS)), email: Schema.String },
   success: Outcome,
 }) {}
 

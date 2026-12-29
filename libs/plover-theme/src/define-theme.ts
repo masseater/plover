@@ -1,76 +1,74 @@
-import { Option, pipe } from "effect";
+import { Option, Record as Rec, Schema, Struct, pipe } from "effect";
 
-import { cssOf } from "./color.ts";
+import { OklchColorSchema, cssOf } from "./color.ts";
 import type { OklchColor } from "./color.ts";
 
 /**
  * @hime5 plover.theme.tone-pair
- * @stability experimental
+ * @internal
  */
-export interface TonePair {
-  readonly surface: OklchColor;
-  readonly foreground: OklchColor;
-  readonly border?: OklchColor | undefined;
-  readonly text?: OklchColor | undefined;
-}
+export const TonePairSchema = Schema.Struct({
+  surface: OklchColorSchema,
+  foreground: OklchColorSchema,
+  border: Schema.optional(OklchColorSchema),
+  text: Schema.optional(OklchColorSchema),
+});
+
+/** @stability experimental */
+export type TonePair = typeof TonePairSchema.Type;
+
+/** @hime5 plover.theme.tone-fields */
+const TONE_FIELDS = {
+  card: TonePairSchema,
+  popover: TonePairSchema,
+  primary: TonePairSchema,
+  secondary: TonePairSchema,
+  muted: TonePairSchema,
+  accent: TonePairSchema,
+  destructive: TonePairSchema,
+  warning: TonePairSchema,
+  success: TonePairSchema,
+};
+
+/** @stability experimental */
+export type PairedToken = keyof typeof TONE_FIELDS;
+
+/** @hime5 plover.theme.tones */
+const TONES = pipe(
+  TONE_FIELDS,
+  Struct.omit(["popover"]),
+  Rec.map((_field, name) => name),
+);
+
+/** @stability experimental */
+export type BuiltInTone = keyof typeof TONES;
+
+/** @stability experimental */
+export const tones = (): typeof TONES => TONES;
 
 /**
- * @hime5 plover.theme.tone
- * @stability experimental
+ * @internal
+ * @hime5 plover.plover-theme.src.define-theme.paired-tokens
  */
-export const Tone = {
-  card: "card",
-  popover: "popover",
-  primary: "primary",
-  secondary: "secondary",
-  muted: "muted",
-  accent: "accent",
-  destructive: "destructive",
-  warning: "warning",
-  success: "success",
-} as const;
-
-/** @stability experimental */
-export const tones = (): typeof Tone => Tone;
-
-/** @stability experimental */
-export type PairedToken = (typeof Tone)[keyof typeof Tone];
-
-/** @internal */
-export const PAIRED_TOKENS = [
-  Tone.card,
-  Tone.popover,
-  Tone.primary,
-  Tone.secondary,
-  Tone.muted,
-  Tone.accent,
-  Tone.destructive,
-  Tone.warning,
-  Tone.success,
-] as const;
+export const PAIRED_TOKENS = Struct.keys(TONE_FIELDS);
 
 export const pairedTokens = (): typeof PAIRED_TOKENS => PAIRED_TOKENS;
 
 /**
  * @hime5 plover.theme.semantic-palette
- * @stability experimental
+ * @internal
  */
-export interface SemanticPalette {
-  readonly background: OklchColor;
-  readonly foreground: OklchColor;
-  readonly card: TonePair;
-  readonly popover: TonePair;
-  readonly primary: TonePair;
-  readonly secondary: TonePair;
-  readonly muted: TonePair;
-  readonly accent: TonePair;
-  readonly destructive: TonePair;
-  readonly warning: TonePair;
-  readonly success: TonePair;
-  readonly border: OklchColor;
-  readonly input: OklchColor;
-  readonly ring: OklchColor;
-}
+export const SemanticPaletteSchema = Schema.Struct({
+  background: OklchColorSchema,
+  foreground: OklchColorSchema,
+  ...TONE_FIELDS,
+  border: OklchColorSchema,
+  input: OklchColorSchema,
+  ring: OklchColorSchema,
+});
+
+/** @stability experimental */
+export type SemanticPalette = typeof SemanticPaletteSchema.Type;
 
 /**
  * @hime5 plover.theme.mode
@@ -82,13 +80,10 @@ export const MODES = ["light", "dark"] as const;
 export type Mode = (typeof MODES)[number];
 
 /**
- * @hime5 plover.theme.color-scheme
- * @internal
+ * @stability experimental
+ * @hime5 plover.plover-theme.src.define-theme.color-scheme
  */
-export const COLOR_SCHEMES = [...MODES, "light dark"] as const;
-
-/** @stability experimental */
-export type ColorScheme = (typeof COLOR_SCHEMES)[number];
+export type ColorScheme = Mode | `${(typeof MODES)[0]} ${(typeof MODES)[1]}`;
 
 /** @stability experimental */
 export type Modes<Scheme extends ColorScheme, Value> = Scheme extends "light"
@@ -98,11 +93,9 @@ export type Modes<Scheme extends ColorScheme, Value> = Scheme extends "light"
     : { readonly light: Value; readonly dark: Value };
 
 /**
- * @hime5 plover.theme.radius
- * @hime5-distinct corner radii of the theme follow their own scale, which has no extra small or extra large step
  * @stability experimental
  */
-export type Radius = "none" | "sm" | "md" | "lg";
+export type Radius = Exclude<Space, "xs" | "xl">;
 
 /**
  * @hime5 plover.theme.density

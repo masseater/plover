@@ -116,15 +116,9 @@ export const partitionsOf = (takes: readonly Take[]): Plan["partitions"] => {
 
 const lengthIn = ({ look }: Shot, name: string): number => numberIn(look[name] ?? "");
 
-/** @hime5 plover.plover-act.plan.room */
-interface Room {
-  readonly width: number;
-  readonly height: number;
-  readonly left: number;
-  readonly top: number;
-}
-
-const roomOf = (shot: Shot): Option.Option<Room> =>
+const roomOf = (
+  shot: Shot,
+): Option.Option<Readonly<Record<"width" | "height" | "left" | "top", number>>> =>
   pipe(
     Arr.head(shot.boxes),
     Option.map(({ width, height }) => {

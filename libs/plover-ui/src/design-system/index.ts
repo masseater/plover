@@ -218,7 +218,6 @@ export {
   DiagramEdges,
   DiagramGroup,
   DiagramNode,
-  DiagramStates,
   diagramStates,
 } from "./diagram.ts";
 /** @stability experimental */

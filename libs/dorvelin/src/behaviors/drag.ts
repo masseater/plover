@@ -1,17 +1,16 @@
-import { Boolean as Bool, MutableRef, Option, Schema, pipe } from "effect";
+import { Boolean as Bool, MutableRef, Option, Schema, Struct, pipe } from "effect";
 
+import { KEY } from "#/keys.ts";
 import { ONE, ZERO } from "#/numbers.ts";
+
+/** @hime5 dorvelin.behaviors.settled-phases */
+const SETTLED = { start: false, move: false, end: true, cancel: true };
 
 /**
  * @hime5 dorvelin.behaviors.phase
  * @stability experimental
  */
-export const Phase = Schema.Enum({
-  start: "start",
-  move: "move",
-  end: "end",
-  cancel: "cancel",
-} as const);
+export const Phase = Schema.Literals(Struct.keys(SETTLED));
 
 /** @stability experimental */
 export const phaseSchema = (): typeof Phase => Phase;
@@ -20,8 +19,7 @@ export const phaseSchema = (): typeof Phase => Phase;
 export type AnyPhase = typeof Phase.Type;
 
 /** @stability experimental */
-export const isSettled = (phase: AnyPhase): boolean =>
-  phase === Phase.enums.end || phase === Phase.enums.cancel;
+export const isSettled = (phase: AnyPhase): boolean => SETTLED[phase];
 
 /** @hime5 dorvelin.behaviors.way */
 export interface Way {
@@ -65,8 +63,8 @@ interface Held {
 
 /** @hime5 dorvelin.behaviors.endings */
 const ENDINGS = [
-  { name: "pointerup", phase: Phase.enums.end },
-  { name: "pointercancel", phase: Phase.enums.cancel },
+  { name: "pointerup", phase: "end" },
+  { name: "pointercancel", phase: "cancel" },
 ] as const;
 
 /** @hime5 dorvelin.behaviors.slack */
@@ -149,9 +147,9 @@ const goingOn =
         MutableRef.set(holding, Option.some({ ...next, started: next.started || starts }));
         if (starts) {
           node.setPointerCapture(event.pointerId);
-          pulled(pullOf(Phase.enums.start, next, event));
+          pulled(pullOf("start", next, event));
         } else if (next.started) {
-          pulled(pullOf(Phase.enums.move, next, event));
+          pulled(pullOf("move", next, event));
         }
         return next;
       }),
@@ -183,7 +181,7 @@ const grabbing =
     MutableRef.set(holding, Option.some(held));
     if (held.started) {
       node.setPointerCapture(event.pointerId);
-      pulled(pullOf(Phase.enums.start, held, event));
+      pulled(pullOf("start", held, event));
     }
   };
 
@@ -237,8 +235,8 @@ export const trackPull = (node: HTMLElement, given: PullOptions): void => {
   page.addEventListener(
     "keydown",
     (event) => {
-      if (event.key === "Escape") {
-        finish(Phase.enums.cancel, event);
+      if (event.key === KEY.Escape) {
+        finish("cancel", event);
       }
     },
     { signal },

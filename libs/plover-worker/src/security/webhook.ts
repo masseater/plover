@@ -62,7 +62,7 @@ const MILLIS_PER_SECOND = 1000;
  * @hime5 plover.webhook.hmac
  * @internal
  */
-export const HMAC = { name: "HMAC", hash: "SHA-256" } as const;
+export const HMAC = { name: "HMAC", hash: "SHA-256" };
 
 const refused = (reason: WebhookRefused["reason"]): WebhookRefused =>
   WebhookRefused.make({ reason });

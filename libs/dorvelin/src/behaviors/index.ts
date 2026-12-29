@@ -1,6 +1,7 @@
 export { behavior } from "#/behavior.ts";
 export { AreaPoint, TrackArea, areaPointSchema, pointSchema } from "./area.ts";
-export { Box, Edge, movedBox, resizedBox, boxSchema, edgeSchema } from "./box.ts";
+export { Box, boxSchema } from "#/box.ts";
+export { Edge, movedBox, resizedBox, edgeSchema } from "./box.ts";
 export {
   TrackCells,
   cellBounds,
@@ -38,5 +39,12 @@ export {
   dropPlaceSchema,
   rowMoveSchema,
 } from "./tree-drag.ts";
-export { TrackViewport, attachViewport, inViewport, zoomedAt, cameraSchema } from "./viewport.ts";
+export {
+  Camera,
+  TrackViewport,
+  attachViewport,
+  inViewport,
+  zoomedAt,
+  cameraSchema,
+} from "./viewport.ts";
 export { TrackWheelPicker } from "./wheel-picker.ts";

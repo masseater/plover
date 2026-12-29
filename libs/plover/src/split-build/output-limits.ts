@@ -4,14 +4,12 @@ import type { PlatformError } from "effect";
 import { BuildError } from "./build-error.ts";
 import { measuredOutput } from "./build-telemetry.ts";
 import { HEADERS_FILE } from "./headers-file.ts";
+import type { Files } from "./output-files.ts";
 import { limitProblems } from "./platform-limits.ts";
 import type { Asset } from "./platform-limits.ts";
 
 /** @hime5 plover.output-limits.not-assets */
 const NOT_ASSETS = [HEADERS_FILE, "_redirects", ".assetsignore"];
-
-/** @hime5 plover.output-limits.files */
-type Files = FileSystem.FileSystem | Path.Path;
 
 /** @hime5 plover.output-limits.output-directories */
 interface OutputDirectories {

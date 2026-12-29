@@ -1,12 +1,8 @@
 import { flagged, styled, trait } from "./attributed.ts";
 import type { Attributed, Size, Space } from "./attributed.ts";
 
-/**
- * @hime5 plover.design-system.breakpoint
- * @hime5-distinct viewport widths at which a part shows or hides follow the media queries of kit.css, not the size scale of the theme
- * @stability experimental
- */
-export type Breakpoint = "sm" | "md" | "lg";
+/** @stability experimental */
+export type Breakpoint = Exclude<Size, "xs" | "xl">;
 
 /**
  * @hime5 plover.design-system.list-marker

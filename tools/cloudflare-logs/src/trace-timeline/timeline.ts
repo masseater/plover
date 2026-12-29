@@ -9,6 +9,8 @@ import {
   pipe,
 } from "effect";
 
+import { isWideEvent, routeKey } from "#/issues/index.ts";
+
 /** @hime5 cloudflare-logs.trace-timeline.ray-attribute */
 const RAY_ATTRIBUTE = "cloudflare.ray_id";
 
@@ -23,9 +25,6 @@ const SPAN_MESSAGE = "otlp.span";
 
 /** @hime5 cloudflare-logs.trace-timeline.log-message */
 const LOG_MESSAGE = "otlp.log";
-
-/** @hime5 cloudflare-logs.trace-timeline.wide-event */
-const WIDE_EVENT = "wide_event";
 
 /** @hime5 cloudflare-logs.trace-timeline.nanos-per-ms */
 const NANOS_PER_MS = 1_000_000n;
@@ -132,7 +131,7 @@ export const msOfSqlTime = (time: string): Option.Option<number> =>
   );
 
 const rayOfRow = (row: LogRowType): Option.Option<string> => {
-  if (row.message === WIDE_EVENT) {
+  if (isWideEvent(row.message)) {
     return Option.liftPredicate(row.rayId, Str.isNonEmpty);
   }
   return textAt(row.attributes, BROWSER_RAY);
@@ -193,7 +192,7 @@ const browserLogOf = (row: LogRowType): Option.Option<Entry> =>
 
 const wideEventOf = (row: LogRowType): Option.Option<Entry> =>
   Option.all({
-    route: textAt(row.attributes, "annotations.route"),
+    route: textAt(row.attributes, routeKey()),
     startMs: numberAt(row.attributes, "annotations.timestampMs"),
   }).pipe(
     Option.map(({ route, startMs }) => ({
@@ -216,7 +215,7 @@ export const logEntryOf = (row: LogRowType): Option.Option<Entry> => {
   if (row.message === LOG_MESSAGE) {
     return browserLogOf(row);
   }
-  if (row.message === WIDE_EVENT) {
+  if (isWideEvent(row.message)) {
     return wideEventOf(row);
   }
   return Option.none();

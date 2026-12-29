@@ -29,7 +29,7 @@ export const CommandItem = Schema.Struct({
 export type Entry = typeof CommandItem.Type;
 
 /** @hime5 dorvelin.command-palette.scores */
-const SCORES = { whole: 4, start: 3, word: 2, inside: 1, none: 0 } as const;
+const SCORES = { whole: 4, start: 3, word: 2, inside: 1, none: 0 };
 
 const wordScore = (text: string, word: string): number => {
   if (text === word) {

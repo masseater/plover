@@ -1,8 +1,6 @@
 import { defineMessages } from "@r_masseater/plover-model/i18n/index.ts";
 import type { LocalizedText } from "@r_masseater/plover-model/i18n/index.ts";
-
-import { Action } from "./login-message.ts";
-import type { ButtonAction } from "./login-message.ts";
+import { Schema, Struct } from "effect";
 
 /**
  * @hime5 plover.login-text.login-messages
@@ -40,14 +38,24 @@ export interface ButtonText {
   readonly done: LocalizedText;
 }
 
-/** @internal */
-export const buttonTextOf = (action: typeof ButtonAction.Type): ButtonText => {
-  const { text } = loginMessages;
-  if (action === Action.enums.passkey) {
-    return { label: text("passkey"), done: text("passkeyDone") };
-  }
-  if (action === Action.enums.addPasskey) {
-    return { label: text("addPasskey"), done: text("addPasskeyDone") };
-  }
-  return { label: text("signOut"), done: text("signOutDone") };
+const { text } = loginMessages;
+
+/** @hime5 plover.login-text.button-texts */
+const BUTTON_TEXTS = {
+  passkey: (): ButtonText => ({ label: text("passkey"), done: text("passkeyDone") }),
+  "add-passkey": (): ButtonText => ({ label: text("addPasskey"), done: text("addPasskeyDone") }),
+  "sign-out": (): ButtonText => ({ label: text("signOut"), done: text("signOutDone") }),
 };
+
+/**
+ * @hime5 plover.login-text.button-action
+ * @stability experimental
+ */
+export const ButtonAction = Schema.Literals(Struct.keys(BUTTON_TEXTS));
+
+/** @stability experimental */
+export const buttonActionSchema = (): typeof ButtonAction => ButtonAction;
+
+/** @internal */
+export const buttonTextOf = (action: typeof ButtonAction.Type): ButtonText =>
+  BUTTON_TEXTS[action]();

@@ -1,16 +1,17 @@
 import type { Path } from "effect";
-import { Array as Arr, Effect, Layer, Number as Num, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Layer, Number as Num, pipe } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { Otlp, OtlpSerialization } from "effect/observability";
 import type { OtlpExporter } from "effect/observability";
 
+import { hasExtension } from "./output-files.ts";
 import type { Asset } from "./platform-limits.ts";
 
 /** @hime5 plover.build-telemetry.service */
 const SERVICE = "plover-build";
 
 /** @hime5 plover.build-telemetry.measured */
-const MEASURED = [".js", ".mjs", ".css", ".html", ".wasm"];
+const MEASURED = ["js", "mjs", "css", "html", "wasm"];
 
 /**
  * @hime5 plover.build-telemetry.build-telemetry
@@ -27,11 +28,7 @@ const totalOf = (files: readonly Asset[]): number =>
     Num.sumAll,
   );
 
-const isMeasured = (file: Asset): boolean =>
-  pipe(
-    MEASURED,
-    Arr.some((extension) => Str.endsWith(extension)(file.path)),
-  );
+const isMeasured = (file: Asset): boolean => hasExtension(...MEASURED)(file.path);
 
 const fileSpan =
   (side: string) =>

@@ -2,7 +2,7 @@ import { Array as Arr, Option, pipe } from "effect";
 import { Html } from "effect/ui/html";
 
 import { ShowActive, steppedTo } from "#/active-list/index.ts";
-import { only, said, stateless } from "#/flag.ts";
+import { only, said, stateless, truth } from "#/flag.ts";
 import { ONE } from "#/numbers.ts";
 
 import { entryAt, groupedCommands } from "./entries.ts";
@@ -22,14 +22,15 @@ import {
 } from "./state.ts";
 import type { Props } from "./state.ts";
 
-/** @hime5 dorvelin.command-palette.input */
-const INPUT = {
-  role: "combobox",
-  type: "text",
-  autocomplete: "off",
-  "aria-autocomplete": "list",
-  "aria-expanded": "true",
-} as const;
+const inputMarks = (label: string | undefined) =>
+  ({
+    role: "combobox",
+    type: "text",
+    autocomplete: "off",
+    "aria-autocomplete": "list",
+    "aria-expanded": truth(true),
+    "aria-label": label,
+  }) as const;
 
 const listMarks = ({
   label,
@@ -98,8 +99,7 @@ export const HeadlessPalette = Html.component({
       input: part.part("input", (element) =>
         element
           .attrs({
-            ...INPUT,
-            "aria-label": label,
+            ...inputMarks(label),
             "aria-controls": part.id("list"),
             "aria-activedescendant": only(active !== null, part.id("item", active ?? "")),
           })

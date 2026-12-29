@@ -1,9 +1,11 @@
-import { Effect, Option, Predicate, String as Str } from "effect";
+import { Effect, Option, Predicate } from "effect";
 import { parse } from "vite/rolldown/utils";
 import type { ESTree, ParseResult, ParserOptions } from "vite/rolldown/utils";
 
+import { hasExtension } from "./output-files.ts";
+
 const langOf = (file: string): NonNullable<ParserOptions["lang"]> => {
-  if (Str.endsWith(".tsx")(file)) {
+  if (hasExtension("tsx")(file)) {
     return "tsx";
   }
   return "ts";

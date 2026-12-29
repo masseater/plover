@@ -9,6 +9,7 @@ export {
   hsvToRgb,
   isInGamut,
   mixedColor,
+  oklchSchema,
   oklchToRgb,
   p3ToRgb,
   parseColor,

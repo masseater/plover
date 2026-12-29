@@ -55,6 +55,9 @@ export const builtApp = (root: string, seed: number): Effect.Effect<void> =>
     Effect.asVoid,
   );
 
+/** @hime5 plover.harness.served-app.script */
+const SCRIPT = "js";
+
 const modulesIn = (
   ssr: string,
 ): Effect.Effect<readonly Module[], PlatformError.PlatformError, Files> =>
@@ -62,7 +65,10 @@ const modulesIn = (
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const files = yield* fs.readDirectory(ssr, { recursive: true });
-    const found = pipe(files, Arr.filter(Str.endsWith(".js")));
+    const found = pipe(
+      files,
+      Arr.filter((file) => path.extname(file) === `.${SCRIPT}`),
+    );
     const scripts = Arr.sort(found, Str.Order);
     const read = (file: string): Effect.Effect<Module, PlatformError.PlatformError> =>
       fs

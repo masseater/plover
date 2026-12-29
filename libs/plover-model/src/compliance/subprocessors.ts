@@ -39,11 +39,19 @@ export interface Subprocessors {
 }
 
 /** @hime5 plover.subprocessors.source-kinds */
-const SOURCE_KINDS = ["image", "frame", "script", "style", "worker", "font", "connect"] as const;
+const SOURCE_KINDS: readonly (keyof PageSources)[] = [
+  "image",
+  "frame",
+  "script",
+  "style",
+  "worker",
+  "font",
+  "connect",
+];
 
 const isOrigin = (source: string): boolean => Str.startsWith("https://")(source);
 
-const originsOf = (csp: PageSources, kind: (typeof SOURCE_KINDS)[number]): readonly string[] =>
+const originsOf = (csp: PageSources, kind: keyof PageSources): readonly string[] =>
   pipe(
     Option.fromUndefinedOr(csp[kind]),
     Option.getOrElse((): readonly string[] => []),

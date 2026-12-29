@@ -18,8 +18,11 @@ export interface Color {
 /** @hime5 plover.plover-act.paints.oklab */
 const OKLAB = /oklab\([^()]*\)/gu;
 
-/** @hime5 plover.plover-act.paints.channels */
-const CHANNELS = { light: 0, green: 1, blue: 2, alpha: 3 } as const;
+/**
+ * @hime5 plover.plover-act.paints.channels
+ * @internal
+ */
+export const CHANNELS = { light: 0, green: 1, blue: 2, alpha: 3 } as const;
 
 /** @hime5 plover.plover-act.paints.limits */
 const LIMITS = { clear: 0.002, solid: 0.998, same: 0.002 };

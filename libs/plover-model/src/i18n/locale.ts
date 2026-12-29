@@ -95,7 +95,7 @@ export type ShownLocale = Bcp47Locale | typeof PSEUDO_LOCALE;
 export type Direction = "ltr" | "rtl";
 
 /** @hime5 plover.locale.right-to-left */
-const RIGHT_TO_LEFT: readonly ShownLocale[] = ["ar", "he", "fa", "ur"];
+const RIGHT_TO_LEFT: readonly string[] = ["ar", "he", "fa", "ur"];
 
 /** @stability experimental */
 export const directionOf = (locale: ShownLocale): Direction => {

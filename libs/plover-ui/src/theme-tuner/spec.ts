@@ -1,10 +1,12 @@
 import {
   MODES,
+  OklchColorSchema,
+  SemanticPaletteSchema,
+  defaultTheme,
+  defineTheme,
   densities,
   headingWeights,
   pairedTokens,
-  defaultTheme,
-  defineTheme,
   palettesFromSeed,
   radii,
   themeVariables,
@@ -20,56 +22,15 @@ import type {
 } from "@r_masseater/plover-theme/index.ts";
 import { Array as Arr, Option, Predicate, Schema, Struct, pipe } from "effect";
 
-/** @hime5 plover.theme-tuner.color */
-const Color = Schema.Struct({
-  lightness: Schema.Finite,
-  chroma: Schema.Finite,
-  hue: Schema.Finite,
-});
-
-/** @hime5 plover.theme-tuner.pair */
-const Pair = Schema.Struct({
-  surface: Color,
-  foreground: Color,
-  border: Schema.optional(Color),
-  text: Schema.optional(Color),
-});
-
-/** @hime5 plover.theme-tuner.palette */
-const Palette = Schema.Struct({
-  background: Color,
-  foreground: Color,
-  card: Pair,
-  popover: Pair,
-  primary: Pair,
-  secondary: Pair,
-  muted: Pair,
-  accent: Pair,
-  destructive: Pair,
-  warning: Pair,
-  success: Pair,
-  border: Color,
-  input: Color,
-  ring: Color,
-});
-
-/**
- * @internal
- * @hime5 plover.plover-ui.src.theme-tuner.spec.tuned-mode
- */
-export type TunedMode = Mode;
-
-/**
- * @internal
- * @hime5 plover.plover-ui.src.theme-tuner.spec.paired-name
- */
-export type PairedName = PairedToken;
-
 /**
  * @hime5 plover.theme-tuner.sides
  * @internal
  */
-export const SIDES = ["surface", "foreground"] as const;
+export const SIDES = pipe(
+  SemanticPaletteSchema.fields.card.fields,
+  Struct.omit(["border", "text"]),
+  Struct.keys,
+);
 
 /** @internal */
 export type Side = (typeof SIDES)[number];
@@ -86,8 +47,8 @@ export const Spec = Schema.Struct({
   headingWeight: Schema.Literals(headingWeights()),
   body: Schema.String,
   display: Schema.String,
-  light: Palette,
-  dark: Palette,
+  light: SemanticPaletteSchema,
+  dark: SemanticPaletteSchema,
 });
 
 /** @internal */
@@ -210,13 +171,13 @@ export const tunedCss = (base: Theme, spec: TunedSpec): string =>
   themeVariables(tunedTheme(base, spec));
 
 /** @internal */
-export const pairIn = (spec: TunedSpec, mode: TunedMode, name: PairedName): TonePair =>
+export const pairIn = (spec: TunedSpec, mode: Mode, name: PairedToken): TonePair =>
   spec[mode][name];
 
 /** @internal */
 export const withColor = (
   spec: TunedSpec,
-  where: Readonly<{ mode: TunedMode; name: PairedName; side: Side }>,
+  where: Readonly<{ mode: Mode; name: PairedToken; side: Side }>,
   color: OklchColor,
 ): TunedPatch => {
   const palette = spec[where.mode];
@@ -230,7 +191,7 @@ const ChangedColor = Schema.Struct({
   mode: Schema.Literals(MODES),
   name: Schema.Literals(pairedTokens()),
   side: Schema.Literals(SIDES),
-  color: Color,
+  color: OklchColorSchema,
 });
 
 type Changed = typeof ChangedColor.Type;
@@ -255,7 +216,7 @@ export type TunedPick = typeof Pick.Type;
 const sameColor = (one: OklchColor, other: OklchColor): boolean =>
   one.lightness === other.lightness && one.chroma === other.chroma && one.hue === other.hue;
 
-const changesIn = (spec: TunedSpec, mode: TunedMode): readonly Changed[] => {
+const changesIn = (spec: TunedSpec, mode: Mode): readonly Changed[] => {
   const seeded = seededPalettes(spec)[mode];
   return pipe(
     pairedTokens(),

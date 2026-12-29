@@ -1,6 +1,7 @@
 import { MutableRef, Option, Schema, pipe } from "effect";
 
 import { behavior } from "#/behavior.ts";
+import { KEY } from "#/keys.ts";
 import { ONE, ZERO } from "#/numbers.ts";
 
 /** @hime5 dorvelin.behaviors.hold-millis */
@@ -15,17 +16,12 @@ const INTERVAL = 60;
 /** @hime5 dorvelin.behaviors.drift */
 const DRIFT = 10;
 
-/**
- * @hime5 dorvelin.behaviors.hold
- * @stability experimental
- */
-export const Hold = Schema.Literals(["start", "held", "cancel"]);
-
 /** @stability experimental */
-export const holdSchema = (): typeof Hold => Hold;
+export const holdSchema = (): Schema.Literals<readonly ["start", "held", "cancel"]> =>
+  Schema.Literals(["start", "held", "cancel"]);
 
 /** @hime5 dorvelin.behaviors.press-ends */
-const PRESS_ENDS = ["pointerup", "pointercancel", "pointerleave", "keyup", "blur"] as const;
+const PRESS_ENDS = ["pointerup", "pointercancel", "pointerleave", "keyup", "blur"];
 
 /** @hime5 dorvelin.behaviors.pressing */
 interface Pressing {
@@ -80,7 +76,7 @@ const onPressKey = (node: HTMLElement, { signal, start }: Omit<Pressing, "stop">
   node.addEventListener(
     "keydown",
     ({ key, repeat }) => {
-      if (!repeat && (key === "Enter" || key === " ")) {
+      if (!repeat && (key === KEY.Enter || key === KEY.Space)) {
         start();
       }
     },
@@ -119,7 +115,7 @@ const timer = (after: (millis: number, act: () => void) => () => void): Timer =>
 };
 
 /** @stability experimental */
-export const TrackHold = behavior<typeof Hold.Type>()(
+export const TrackHold = behavior<ReturnType<typeof holdSchema>["Type"]>()(
   "DorvelinTrackHold",
   { disabled: Schema.optional(Schema.Boolean), millis: Schema.optional(Schema.Finite) },
   ({ node, signal, latest, tell, after }) => {

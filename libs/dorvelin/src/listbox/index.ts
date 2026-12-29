@@ -18,7 +18,7 @@ import {
   switched,
   typedTo,
 } from "#/active-list/index.ts";
-import type { Active } from "#/active-list/index.ts";
+import type { Active, Picking } from "#/active-list/index.ts";
 import { OneOrMany, locksOf } from "#/describe-choices/index.ts";
 import { describePart, does, sets } from "#/describe-part/index.ts";
 import { flag, only, said, truth } from "#/flag.ts";
@@ -78,13 +78,6 @@ const pickedEvent = (props: Props, values: readonly string[]): Event => {
 
 const activeIn = ({ items, value }: Props, active: string | null): Option.Option<string> =>
   shownActive(items, active, valuesIn(value));
-
-/** @hime5 dorvelin.listbox.picking */
-interface Picking {
-  readonly value: string;
-  readonly extend: boolean;
-  readonly anchor?: string | null;
-}
 
 const picking = (step: Step, { value, extend, anchor = step.model.anchor }: Picking): Stepped => {
   const { props } = step;

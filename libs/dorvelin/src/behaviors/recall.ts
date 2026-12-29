@@ -10,6 +10,7 @@ import {
 
 import { behavior } from "#/behavior.ts";
 import { isOnEdge, readCaret } from "#/caret/index.ts";
+import { KEY } from "#/keys.ts";
 import { ZERO } from "#/numbers.ts";
 
 /** @hime5 dorvelin.behaviors.kept-entries */
@@ -71,7 +72,7 @@ export const RecallInput = behavior<string>()(
         if (!isField || event.isComposing || event.shiftKey || !isEdge(target, key)) {
           return;
         }
-        const by = Number(key === "ArrowUp") - Number(key === "ArrowDown");
+        const by = Number(key === KEY.ArrowUp) - Number(key === KEY.ArrowDown);
         if (recall(target, by)) {
           event.preventDefault();
         }

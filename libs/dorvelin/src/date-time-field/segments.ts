@@ -15,17 +15,33 @@ import {
 import { ONE, ZERO } from "#/numbers.ts";
 
 /**
- * @hime5 dorvelin.date-time-field.unit
+ * @hime5 dorvelin.date-time-field.reach
  * @internal
  */
-export const Unit = Schema.Enum({
-  year: "year",
-  month: "month",
-  day: "day",
-  hour: "hour",
-  minute: "minute",
-  second: "second",
-} as const);
+export interface Reach {
+  readonly minimum: number;
+  readonly maximum: number;
+  readonly page: number;
+  readonly width: number;
+}
+
+/** @hime5 dorvelin.date-time-field.reaches */
+const REACH = {
+  year: { minimum: 1, maximum: 9999, page: 5, width: 4 },
+  month: { minimum: 1, maximum: 12, page: 3, width: 2 },
+  day: { minimum: 1, maximum: 31, page: 7, width: 2 },
+  hour: { minimum: 0, maximum: 23, page: 2, width: 2 },
+  minute: { minimum: 0, maximum: 59, page: 15, width: 2 },
+  second: { minimum: 0, maximum: 59, page: 15, width: 2 },
+} satisfies Readonly<Record<string, Reach>>;
+
+/** @hime5 dorvelin.date-time-field.segments.units */
+const UNITS = Struct.keys(REACH);
+
+/**
+ * @internal
+ */
+export const Unit = Schema.Literals(UNITS);
 
 /** @internal */
 export type TimeUnit = typeof Unit.Type;
@@ -39,13 +55,13 @@ export const Draft = Schema.Record(Schema.String, Schema.Finite);
 /** @internal */
 export type Drafted = typeof Draft.Type;
 
-/** @stability experimental */
-export const Granularity = Schema.Literals([
-  Unit.enums.day,
-  Unit.enums.hour,
-  Unit.enums.minute,
-  Unit.enums.second,
-]);
+/**
+ * @stability experimental
+ * @hime5 dorvelin.date-time-field.segments.granularity
+ */
+export const Granularity = Schema.Literals(
+  pipe(REACH, Struct.omit(["year", "month"]), Struct.keys),
+);
 
 /**
  * @hime5 dorvelin.date-time-field.clock-fields
@@ -63,8 +79,6 @@ const Clock = Schema.Struct(ClockFields);
 
 /** @internal */
 export type ClockOptions = typeof Clock.Type;
-
-const UNITS = Rec.values(Unit.enums);
 
 const shownUnits = ({ granularity = "minute" }: ClockOptions): readonly TimeUnit[] => {
   const last = pipe(
@@ -98,11 +112,11 @@ const formatOf = (options: ClockOptions): Intl.DateTimeFormatOptions => {
     });
   const format = {
     year: "numeric",
-    month: wanted(Unit.enums.month),
-    day: wanted(Unit.enums.day),
-    hour: wanted(Unit.enums.hour),
-    minute: wanted(Unit.enums.minute),
-    second: wanted(Unit.enums.second),
+    month: wanted("month"),
+    day: wanted("day"),
+    hour: wanted("hour"),
+    minute: wanted("minute"),
+    second: wanted("second"),
     hourCycle: options.hourCycle,
   } as const;
   return pipe(format, Rec.filter(Predicate.isNotUndefined));
@@ -123,27 +137,6 @@ export const segmentsOf = (options: ClockOptions): readonly DateTimeSegment[] =>
     }),
   );
 
-/**
- * @hime5 dorvelin.date-time-field.reach
- * @internal
- */
-export interface Reach {
-  readonly minimum: number;
-  readonly maximum: number;
-  readonly page: number;
-  readonly width: number;
-}
-
-/** @hime5 dorvelin.date-time-field.reaches */
-const REACH: Readonly<Record<TimeUnit, Reach>> = {
-  year: { minimum: 1, maximum: 9999, page: 5, width: 4 },
-  month: { minimum: 1, maximum: 12, page: 3, width: 2 },
-  day: { minimum: 1, maximum: 31, page: 7, width: 2 },
-  hour: { minimum: 0, maximum: 23, page: 2, width: 2 },
-  minute: { minimum: 0, maximum: 59, page: 15, width: 2 },
-  second: { minimum: 0, maximum: 59, page: 15, width: 2 },
-};
-
 /** @hime5 dorvelin.date-time-field.noon */
 const NOON = 12;
 
@@ -159,7 +152,7 @@ export const isTwelveHour = (options: ClockOptions): boolean =>
 
 /** @internal */
 export const reachOf = (unit: TimeUnit, twelve: boolean): Reach => {
-  if (unit === Unit.enums.hour && twelve) {
+  if (unit === "hour" && twelve) {
     return { ...REACH.hour, minimum: 1, maximum: NOON };
   }
   return REACH[unit];
@@ -180,7 +173,7 @@ export const digitsOf = (
   twelve: boolean,
 ): Option.Option<number> => {
   const held = Rec.get(draft, unit);
-  if (unit === Unit.enums.hour && twelve) {
+  if (unit === "hour" && twelve) {
     return pipe(held, Option.map(spokenHour));
   }
   return held;
@@ -208,7 +201,7 @@ export const withDigits = (
   { unit, twelve }: Readonly<{ unit: TimeUnit; twelve: boolean }>,
   digits: number,
 ): Drafted => {
-  if (unit === Unit.enums.hour && twelve) {
+  if (unit === "hour" && twelve) {
     const afternoon = pipe(
       isAfternoon(draft),
       Option.getOrElse(() => false),

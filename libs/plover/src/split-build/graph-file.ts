@@ -11,6 +11,8 @@ import {
 } from "effect";
 import type { PlatformError } from "effect";
 
+import type { Files } from "./output-files.ts";
+
 /**
  * @hime5 plover.graph-file.graph-file
  * @internal
@@ -33,12 +35,6 @@ const decodeSnapshot = Schema.decodeUnknownEffect(Schema.fromJsonString(Snapshot
 const encodeGraph = Schema.encodeEffect(Schema.fromJsonString(AppGraph));
 
 const decodeGraph = Schema.decodeUnknownEffect(AppGraph);
-
-/**
- * @hime5 plover.graph-file.files
- * @internal
- */
-export type Files = FileSystem.FileSystem | Path.Path;
 
 const latestSnapshot = (
   root: string,

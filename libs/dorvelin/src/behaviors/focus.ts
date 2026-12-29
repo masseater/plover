@@ -1,6 +1,7 @@
 import { Array as Arr, MutableRef, Option, Order, Schema, pipe } from "effect";
 
 import { behavior } from "#/behavior.ts";
+import { KEY } from "#/keys.ts";
 import { held } from "#/motion/index.ts";
 import { ONE, TWO, ZERO } from "#/numbers.ts";
 
@@ -97,10 +98,10 @@ const gridEdge = (
     return Option.fromUndefinedOr(edges[key]);
   }
   const start = at - (at % columns);
-  if (key === "Home") {
+  if (key === KEY.Home) {
     return Option.some(start);
   }
-  return Option.liftPredicate(Math.min(start + columns, count) - ONE, () => key === "End");
+  return Option.liftPredicate(Math.min(start + columns, count) - ONE, () => key === KEY.End);
 };
 
 /** @stability experimental */

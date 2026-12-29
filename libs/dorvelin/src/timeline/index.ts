@@ -5,6 +5,7 @@ import { behavior } from "#/behaviors/index.ts";
 import { AnyDay } from "#/calendar/index.ts";
 import { describeAs, itemNamed, performs } from "#/describe-part/index.ts";
 import { only, said, stateless } from "#/flag.ts";
+import { KEY } from "#/keys.ts";
 import { ONE } from "#/numbers.ts";
 
 /**
@@ -39,9 +40,9 @@ export const TimelineProps = Schema.Struct({
 type Props = typeof TimelineProps.Type;
 
 /** @hime5 dorvelin.timeline.page-keys */
-const PAGE_KEYS = new Map([
-  ["PageDown", ONE],
-  ["PageUp", -ONE],
+const PAGE_KEYS = new Map<string, number>([
+  [KEY.PageDown, ONE],
+  [KEY.PageUp, -ONE],
 ]);
 
 /** @hime5 dorvelin.timeline.move-articles */

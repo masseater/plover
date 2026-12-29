@@ -3,6 +3,7 @@ import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } f
 import type { PlatformError } from "effect";
 
 import { elementsOf } from "./html-ast.ts";
+import type { BuildDirectories } from "./output-files.ts";
 
 /** @hime5 plover.prerender-paths.origin */
 const ORIGIN = "http://plover.invalid";
@@ -76,10 +77,7 @@ export const fileOf = (base: string, page: string): string => {
  * @hime5 plover.prerender-paths.prerender-target
  * @internal
  */
-export interface PrerenderTarget {
-  readonly root: string;
-  readonly worker: string;
-  readonly client: string;
+export interface PrerenderTarget extends BuildDirectories {
   readonly base: string;
 }
 

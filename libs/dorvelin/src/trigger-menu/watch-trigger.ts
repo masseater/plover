@@ -1,10 +1,10 @@
 import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 import { Positioning } from "effect/ui/kit";
 
-import { LIST_KEYS } from "#/active-list/index.ts";
 import { behavior } from "#/behaviors/index.ts";
 import { caretRect, putCaret, readCaret } from "#/caret/index.ts";
 import type { Caret } from "#/caret/index.ts";
+import { KEY } from "#/keys.ts";
 import { ZERO } from "#/numbers.ts";
 
 /**
@@ -55,18 +55,12 @@ export const triggerIn = (
   );
 };
 
-/** @hime5 dorvelin.trigger-menu.menu-keys */
-const MENU_KEYS = ["ArrowUp", "ArrowDown", "Enter", "Tab", "Escape"] as const;
+const MENU_KEYS = [KEY.ArrowUp, KEY.ArrowDown, KEY.Enter, KEY.Tab, KEY.Escape] as const;
 
 /** @hime5 dorvelin.trigger-menu.settle-millis */
 const SETTLE = 16;
 
-const CARET_KEYS = [
-  LIST_KEYS.ArrowLeft,
-  LIST_KEYS.ArrowRight,
-  LIST_KEYS.Home,
-  LIST_KEYS.End,
-] as const;
+const CARET_KEYS = [KEY.ArrowLeft, KEY.ArrowRight, KEY.Home, KEY.End] as const;
 
 const putBefore = (node: HTMLElement, tail: number): void => {
   node.focus();

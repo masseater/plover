@@ -115,13 +115,17 @@ export type ParsedWorkers = typeof WorkersMeta.Type;
 
 export type ParsedWorkersRequest = typeof WorkersRequest.Type;
 
-/** @hime5 workers-tracing.decode.received-span */
-export interface ReceivedSpan {
-  readonly service?: string;
+/** @hime5 workers-tracing.decode.span-identity */
+export interface SpanIdentity {
   readonly traceId: string;
   readonly spanId: string;
-  readonly parentSpanId?: string;
   readonly spanName: string;
+}
+
+/** @hime5 workers-tracing.decode.received-span */
+export interface ReceivedSpan extends SpanIdentity {
+  readonly service?: string;
+  readonly parentSpanId?: string;
   readonly startTimeUnixNano?: bigint;
   readonly endTimeUnixNano?: bigint;
   readonly durationMs?: number;

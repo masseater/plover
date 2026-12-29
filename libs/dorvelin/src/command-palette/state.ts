@@ -3,8 +3,9 @@ import { UiSchema } from "effect/ui";
 import type { Component } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { LIST_KEYS, shownActive } from "#/active-list/index.ts";
+import { shownActive } from "#/active-list/index.ts";
 import { flag, only, said, stateless, truth } from "#/flag.ts";
+import { KEY } from "#/keys.ts";
 import { shortcutAttribute, shortcutText } from "#/shortcut/index.ts";
 
 import {
@@ -115,12 +116,7 @@ export const picking = (step: Step, value: string): ReturnType<Step["emit"]> => 
   return step.evolve({ query: "", active: stateless() }).emit(event);
 };
 
-const MOVE_KEYS = [
-  LIST_KEYS.ArrowDown,
-  LIST_KEYS.ArrowUp,
-  LIST_KEYS.PageDown,
-  LIST_KEYS.PageUp,
-] as const;
+const MOVE_KEYS = [KEY.ArrowDown, KEY.ArrowUp, KEY.PageDown, KEY.PageUp] as const;
 
 /** @internal */
 export const pressedKey = (
@@ -134,10 +130,10 @@ export const pressedKey = (
   if (Arr.contains(MOVE_KEYS, key)) {
     return PaletteMessage.Moved({ key });
   }
-  if (key === "Enter") {
+  if (key === KEY.Enter) {
     return PaletteMessage.Entered();
   }
-  const backs = key === "Escape" || (key === "Backspace" && query === "");
+  const backs = key === KEY.Escape || (key === KEY.Backspace && query === "");
   return only(backs && Arr.isReadonlyArrayNonEmpty(path), PaletteMessage.Backed());
 };
 

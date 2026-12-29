@@ -17,7 +17,7 @@ import { FetchHttpClient } from "effect/http";
 
 import { mergeLogEvents, readArchiveEvents } from "#/archive/index.ts";
 import type { LogEvent } from "#/archive/index.ts";
-import { needleOf, printIssues, readIssues, withFailures } from "#/issues/index.ts";
+import { needleOf, printIssues, readIssues, serviceKey, withFailures } from "#/issues/index.ts";
 import { redactValue } from "#/redact/index.ts";
 import { splitTimeWindow } from "#/window/index.ts";
 import type { TimeRange } from "#/window/index.ts";
@@ -90,9 +90,7 @@ const queryTelemetryEvents = Effect.fn(function* queryTelemetry({
     limit,
     timeframe,
     parameters: {
-      filters: [
-        { key: "$metadata.service", operation: "includes", type: "string", value: service },
-      ],
+      filters: [{ key: serviceKey(), operation: "includes", type: "string", value: service }],
       ...needleOf(needle),
     },
   });

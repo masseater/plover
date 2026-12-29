@@ -9,7 +9,7 @@ import subsetFont from "subset-font";
 import type { FontSettings } from "./font-settings.ts";
 
 /** @hime5 plover.font-subset.optional-axes */
-const OPTIONAL_AXES = ["wdth", "slnt"] as const;
+const OPTIONAL_AXES = ["wdth", "slnt"];
 
 /** @hime5 plover.font-subset.normal-stretch */
 const NORMAL_STRETCH = "normal";

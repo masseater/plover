@@ -15,7 +15,7 @@ const DEFAULT_FEATURES = [
   "kern",
   "halt",
   "chws",
-] as const;
+];
 
 /** @hime5 plover.font-settings.vertical-features */
 const VERTICAL_FEATURES = ["vert", "vrt2", "vkrn", "vhal", "vchw"] as const;

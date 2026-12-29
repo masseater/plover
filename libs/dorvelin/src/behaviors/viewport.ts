@@ -4,6 +4,7 @@ import { behavior } from "#/behavior.ts";
 import type { Attached } from "#/behavior.ts";
 import { held } from "#/motion/index.ts";
 import { ONE, TWO } from "#/numbers.ts";
+import { ownGestures } from "#/own-gestures.ts";
 
 import { placeAt } from "./area.ts";
 import type { AnyPoint } from "./area.ts";
@@ -194,7 +195,7 @@ const trackKeys = (attached: AttachedViewport): void => {
 export const attachViewport = (attached: AttachedViewport): void => {
   const { node, signal, latest, tell } = attached;
   const zoom = zooming(attached);
-  node.style.touchAction = "none";
+  ownGestures(node);
   trackFingers(attached);
   trackKeys(attached);
   node.addEventListener(

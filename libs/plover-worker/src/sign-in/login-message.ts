@@ -39,27 +39,6 @@ export const LoginModel = Schema.Struct({
 });
 
 /**
- * @hime5 plover.login-message.action
- * @internal
- */
-export const Action = Schema.Enum({
-  link: "link",
-  passkey: "passkey",
-  addPasskey: "add-passkey",
-  signOut: "sign-out",
-} as const);
-
-/** @stability experimental */
-export const ButtonAction = Schema.Literals([
-  Action.enums.passkey,
-  Action.enums.addPasskey,
-  Action.enums.signOut,
-]);
-
-/** @stability experimental */
-export const buttonActionSchema = (): typeof ButtonAction => ButtonAction;
-
-/**
  * @hime5 plover.login-message.settled
  * @internal
  */

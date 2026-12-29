@@ -39,9 +39,6 @@ const STARTUP_STACK = { name: "startup", stage: "test" };
 /** @hime5 kelvorin.bundled-worker.startup-id */
 const STARTUP_ID = "startup";
 
-/** @hime5 kelvorin.bundled-worker.module-type */
-const ModuleType = Schema.Literals(["ESModule", "CommonJS", "Text", "Data", "CompiledWasm"]);
-
 /** @hime5 kelvorin.bundled-worker.wasm */
 const WASM = ".wasm";
 
@@ -49,25 +46,25 @@ const WASM = ".wasm";
 type BundleFile = Readonly<{ path: string; content: string | Uint8Array; type?: string }>;
 
 /** @hime5 kelvorin.bundled-worker.manifest-type */
-const MANIFEST_TYPES = {
+const MANIFEST_TYPES: Readonly<Record<string, WorkerModule["type"]>> = {
   ESModule: "esm",
   CommonJS: "cjs",
   Text: "text",
   Data: "data",
   CompiledWasm: "wasm",
-} as const;
+};
+
+type Manifest = NonNullable<NonNullable<MiniflareOptions["workers"]>[number]["config"]["manifest"]>;
 
 /** @hime5 kelvorin.bundled-worker.worker-module */
 type WorkerModule = Readonly<{
-  type: (typeof MANIFEST_TYPES)[typeof ModuleType.Type];
+  type: Manifest["modules"][string]["type"];
   path: string;
   contents: string | Uint8Array<ArrayBuffer>;
 }>;
 
 /** @hime5 kelvorin.bundled-worker.compatibility */
 type Compatibility = Readonly<{ date: string; flags: readonly string[] }>;
-
-type Manifest = NonNullable<NonNullable<MiniflareOptions["workers"]>[number]["config"]["manifest"]>;
 
 const ownedContents = (content: string | Uint8Array): string | Uint8Array<ArrayBuffer> => {
   if (Predicate.isString(content)) {
@@ -93,12 +90,11 @@ const manifestOf = (modules: readonly WorkerModule[]): Manifest => ({
 const moduleOf = (file: BundleFile): WorkerModule => ({
   type: pipe(
     Option.fromNullishOr(file.type),
-    Option.flatMap(Schema.decodeUnknownOption(ModuleType)),
+    Option.flatMap((type) => Rec.get(MANIFEST_TYPES, type)),
     Option.orElse(() =>
-      Option.liftPredicate("CompiledWasm" as const, () => pipe(file.path, Str.endsWith(WASM))),
+      Option.liftPredicate("wasm" as const, () => pipe(file.path, Str.endsWith(WASM))),
     ),
-    Option.getOrElse(() => "ESModule" as const),
-    (type) => MANIFEST_TYPES[type],
+    Option.getOrElse(() => "esm" as const),
   ),
   path: file.path,
   contents: ownedContents(file.content),

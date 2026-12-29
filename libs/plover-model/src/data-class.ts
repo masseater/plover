@@ -1,21 +1,13 @@
 import { Array as Arr, Option, Predicate, Record as Rec, Schema, SchemaAST, pipe } from "effect";
 
-/** @hime5 plover.data-class.data-classes */
-const DATA_CLASSES = {
-  public: "public",
-  internal: "internal",
-  pii: "pii",
-  secret: "secret",
-} as const;
+/** @hime5 plover.data-class.hidden */
+const HIDDEN = { public: false, internal: false, pii: true, secret: true };
 
 /** @stability experimental */
-export type DataClass = (typeof DATA_CLASSES)[keyof typeof DATA_CLASSES];
+export type DataClass = keyof typeof HIDDEN;
 
 /** @hime5 plover.data-class.key */
 const KEY = "plover/dataClass";
-
-/** @hime5 plover.data-class.hidden */
-const HIDDEN: ReadonlySet<DataClass> = new Set([DATA_CLASSES.pii, DATA_CLASSES.secret]);
 
 /**
  * @hime5 plover.data-class.redacted
@@ -33,7 +25,7 @@ export const classified =
  * @hime5 plover.data-class.pii-string
  * @stability experimental
  */
-export const PiiString = Schema.String.pipe(classified(DATA_CLASSES.pii));
+export const PiiString = Schema.String.pipe(classified("pii"));
 
 /** @stability experimental */
 export const piiStringSchema = (): typeof PiiString => PiiString;
@@ -42,7 +34,7 @@ export const piiStringSchema = (): typeof PiiString => PiiString;
  * @hime5 plover.data-class.secret-string
  * @stability experimental
  */
-export const SecretString = Schema.String.pipe(classified(DATA_CLASSES.secret));
+export const SecretString = Schema.String.pipe(classified("secret"));
 
 /** @stability experimental */
 export const secretStringSchema = (): typeof SecretString => SecretString;
@@ -51,7 +43,7 @@ const classOf = (ast: SchemaAST.AST): Option.Option<DataClass> =>
   Option.fromUndefinedOr(SchemaAST.resolveAt<DataClass>(KEY)(ast));
 
 const isHidden = (ast: SchemaAST.AST): boolean =>
-  Option.exists(classOf(ast), (found) => HIDDEN.has(found));
+  Option.exists(classOf(ast), (found) => HIDDEN[found]);
 
 const fieldsOf = (ast: SchemaAST.AST): readonly SchemaAST.AST[] => {
   if (SchemaAST.isObjects(ast)) {
@@ -113,7 +105,7 @@ export const holdsSecret = (schema: Schema.Top): boolean =>
   pipe(
     [schema.ast, SchemaAST.toEncoded(schema.ast)],
     Arr.flatMap(classesIn(NONE_SEEN)),
-    Arr.contains<DataClass>(DATA_CLASSES.secret),
+    Arr.contains<DataClass>("secret"),
   );
 
 const fitting =
