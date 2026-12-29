@@ -67,6 +67,19 @@ test("conforming", () => expectSpanExported({ "http.response.status_code": HTTP_
 test("violating", () => expectSpanExported({ "http.response.status_code": String(HTTP_OK) }));
 `;
 
+/** @hime5 workers-otel.test.vitest-otlp-semconv.broken-weaver */
+const BROKEN_WEAVER = `#!/usr/bin/env node
+import { createServer } from "node:http";
+const port = Number(process.argv[process.argv.indexOf("--admin-port") + 1]);
+createServer((request, response) => {
+  response.statusCode = request.url === "/report" ? 500 : 200;
+  response.end("{}");
+}).listen(port, "127.0.0.1");
+`;
+
+/** @hime5 workers-otel.test.vitest-otlp-semconv.executable */
+const EXECUTABLE = 0o755;
+
 /** @hime5 workers-otel.test.vitest-otlp-semconv.run */
 interface Run {
   readonly exitCode: number;
@@ -146,6 +159,23 @@ test(
 
       expect(run.exitCode).toBe(FAILURE);
       expect(run.output).toContain("weaver did not start");
+    }).pipe(Effect.scoped, services.runPromise),
+  ENDED_TIMEOUT_MILLIS,
+);
+
+test(
+  "a weaver that answers its report with an error fails the run",
+  () =>
+    Effect.gen(function* brokenWeaver() {
+      const fs = yield* FileSystem.FileSystem;
+      const directory = yield* fs.makeTempDirectoryScoped();
+      const weaver = `${directory}/weaver.mjs`;
+      yield* fs.writeFileString(weaver, BROKEN_WEAVER);
+      yield* fs.chmod(weaver, EXECUTABLE);
+      const run = yield* runFixture("conforming", `{ weaver: "${weaver}" }`);
+
+      expect(run.output).toContain("StatusCode");
+      expect(run.exitCode).toBe(FAILURE);
     }).pipe(Effect.scoped, services.runPromise),
   ENDED_TIMEOUT_MILLIS,
 );

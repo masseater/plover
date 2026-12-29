@@ -27,7 +27,7 @@ import {
   String,
   pipe,
 } from "effect";
-import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import type { TestProject } from "vite-plus/test/node";
 
@@ -236,10 +236,11 @@ const reportOf = (
   weaver: Weaver,
 ): Effect.Effect<unknown, SemconvCheckFailed, HttpClient.HttpClient> =>
   Effect.gen(function* weaverReport() {
-    yield* HttpClient.execute(HttpClientRequest.post(`${weaver.admin}/stop`));
-    const response = yield* HttpClient.execute(HttpClientRequest.get(`${weaver.admin}/report`));
+    const client = yield* HttpClient.HttpClient.pipe(Effect.map(HttpClient.filterStatusOk));
+    yield* client.post(`${weaver.admin}/stop`);
+    const response = yield* client.get(`${weaver.admin}/report`);
     const body = yield* response.json;
-    yield* HttpClient.execute(HttpClientRequest.post(`${weaver.admin}/shutdown`));
+    yield* HttpClient.post(`${weaver.admin}/shutdown`);
     return body;
   }).pipe(Effect.mapError(checkFailed), Effect.withSpan("vitest-otlp.semconv.report"));
 
