@@ -117,14 +117,16 @@ const messagesOf = (group: readonly Analysed[]): readonly MessageCount[] =>
 
 const contextIn = (
   maps: Readonly<Record<string, TraceMap>>,
-  traced: readonly Traced[],
-): Issue["context"] =>
-  pipe(
+  { traced, place }: Analysed,
+): Issue["context"] => {
+  const placeFile = place.pipe(Option.map(({ file }) => file));
+  return pipe(
     traced,
     Arr.findFirst((entry: Traced) =>
       pipe(
         Option.all({ frame: Result.getSuccess(entry.original), mapId: entry.mapId }),
         Option.filter(({ frame }) => !Str.includes(NODE_MODULES)(frame.file)),
+        Option.filter(({ frame }) => Option.getOrElse(placeFile, () => frame.file) === frame.file),
         Option.flatMap(({ frame, mapId }) =>
           pipe(
             Rec.get(maps, mapId),
@@ -135,6 +137,7 @@ const contextIn = (
       ),
     ),
   );
+};
 
 const issueOf =
   (maps: Readonly<Record<string, TraceMap>>, suppressed: readonly Suppressed[]) =>
@@ -156,7 +159,7 @@ const issueOf =
       messages: messagesOf(group),
       first: pipe(times, Arr.min(Order.Number)),
       last: pipe(times, Arr.max(Order.Number)),
-      context: contextIn(maps, head.traced),
+      context: contextIn(maps, head),
     };
   };
 

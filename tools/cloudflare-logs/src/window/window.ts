@@ -3,6 +3,9 @@ import { Array as Arr, DateTime, Option, String as Str, pipe } from "effect";
 /** @hime5 cloudflare-logs.window.day-ms */
 const DAY_MS = 86_400_000;
 
+/** @hime5 cloudflare-logs.window.one-ms */
+const ONE_MS = 1;
+
 /** @hime5 cloudflare-logs.window.retention-days */
 const RETENTION_DAYS = 7;
 
@@ -30,7 +33,6 @@ export interface TimeWindowInput {
   readonly to: number;
   readonly now: number;
   readonly retentionMs?: number;
-  readonly includeArchiveForRecent?: boolean;
 }
 
 /** @hime5 cloudflare-logs.window.time-window-split */
@@ -46,16 +48,9 @@ const telemetryRange = (from: number, to: number): Option.Option<TimeRange> => {
   return Option.none();
 };
 
-const archiveRange = (
-  range: TimeRange,
-  retentionStart: number,
-  includeArchiveForRecent: boolean,
-): Option.Option<TimeRange> => {
-  if (includeArchiveForRecent) {
-    return Option.some(range);
-  }
+const archiveRange = (range: TimeRange, retentionStart: number): Option.Option<TimeRange> => {
   if (range.from < retentionStart) {
-    return Option.some({ from: range.from, to: Math.min(range.to, retentionStart) });
+    return Option.some({ from: range.from, to: Math.min(range.to, retentionStart - ONE_MS) });
   }
   return Option.none();
 };
@@ -65,7 +60,6 @@ export const splitTimeWindow = ({
   to,
   now,
   retentionMs = TELEMETRY_RETENTION_MS,
-  includeArchiveForRecent = false,
 }: TimeWindowInput): TimeWindowSplit => {
   if (from > to) {
     return { telemetry: Option.none(), archive: Option.none() };
@@ -73,7 +67,7 @@ export const splitTimeWindow = ({
   const retentionStart = now - retentionMs;
   return {
     telemetry: telemetryRange(Math.max(from, retentionStart), Math.min(to, now)),
-    archive: archiveRange({ from, to }, retentionStart, includeArchiveForRecent),
+    archive: archiveRange({ from, to }, retentionStart),
   };
 };
 

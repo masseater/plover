@@ -81,7 +81,21 @@ interface PlainEvent {
   readonly level: string;
   readonly service: string;
   readonly message: string;
+  readonly workers: Readonly<{ event: Readonly<{ RayID: string }> }>;
   readonly origin: LogOrigin;
+}
+
+/** @hime5 cloudflare-logs.archive.filter.test.merge-plan */
+interface MergePlan {
+  readonly telemetry: readonly PlainEvent[];
+  readonly archive: readonly PlainEvent[];
+  readonly limit: number;
+}
+
+/** @hime5 cloudflare-logs.archive.filter.test.merge-outcome */
+interface MergeOutcome {
+  readonly events: readonly PlainEvent[];
+  readonly isCut: boolean;
 }
 
 /** @hime5 cloudflare-logs.archive.filter.test.filter-event-input */
@@ -160,30 +174,23 @@ const compareMergedEvents = (left: PlainEvent, right: PlainEvent): number => {
   return ZERO;
 };
 
-const dedupeEvents = (events: readonly PlainEvent[]): PlainEvent[] => {
+const withoutCopies = (events: readonly PlainEvent[]): PlainEvent[] => {
   const seen = new Set<string>();
-  const deduped: PlainEvent[] = [];
+  const kept: PlainEvent[] = [];
   for (const event of events) {
-    const key = `${String(event.time)}\0${event.service}\0${event.message}\0${event.level}`;
+    const key = `${String(event.time)}\0${event.service}\0${event.message}\0${event.level}\0${event.workers.event.RayID}`;
     if (!seen.has(key)) {
       seen.add(key);
-      deduped.push(event);
+      kept.push(event);
     }
   }
-  return deduped;
+  return kept;
 };
 
-const expectedMerge = (
-  telemetry: readonly PlainEvent[],
-  archive: readonly PlainEvent[],
-  limit: number,
-): readonly PlainEvent[] => {
-  if (limit <= ZERO) {
-    return Arr.empty();
-  }
-  const deduped = dedupeEvents([...telemetry, ...archive]);
-  deduped.sort(compareMergedEvents);
-  return Arr.take(deduped, limit);
+const expectedMerge = (plan: MergePlan): MergeOutcome => {
+  const merged = [...plan.telemetry, ...withoutCopies(plan.archive)];
+  merged.sort(compareMergedEvents);
+  return { events: Arr.take(merged, plan.limit), isCut: merged.length >= plan.limit };
 };
 
 /** @hime5 cloudflare-logs.archive.filter.test.filter-plan-arb */
@@ -265,6 +272,7 @@ const eventBaseArb = record({
   level: constantFrom(...LEVELS),
   service: constantFrom(...SERVICES),
   message: constantFrom(...MESSAGES),
+  ray: constantFrom("ray-1", "ray-2"),
 });
 
 const withOrigin = (
@@ -273,6 +281,7 @@ const withOrigin = (
     readonly level: string;
     readonly service: string;
     readonly message: string;
+    readonly ray: string;
   }[],
   origin: LogOrigin,
 ): readonly PlainEvent[] =>
@@ -283,6 +292,7 @@ const withOrigin = (
       level: item.level,
       service: item.service,
       message: item.message,
+      workers: { event: { RayID: item.ray } },
       origin,
     })),
   );
@@ -295,7 +305,7 @@ const mergePlanArb = record({
   archive: array(eventBaseArb, { minLength: ZERO, maxLength: MAX_EVENTS }).map((items) =>
     withOrigin(items, "r2"),
   ),
-  limit: integer({ min: NEG_ONE, max: MAX_LIMIT }),
+  limit: integer({ min: ONE, max: MAX_LIMIT }),
 });
 
 oracleProperty({
@@ -303,17 +313,17 @@ oracleProperty({
   owns: ["src/archive/filter.ts#mergeLogEvents"],
   law: {
     statement:
-      "mergeLogEvents returns an empty array when limit <= 0, otherwise deduplicates telemetry then archive events by (time, service, message, level) keeping the first occurrence, sorts by time descending then service/level/message/origin ascending, and truncates to limit.",
+      "mergeLogEvents keeps every telemetry event and one of each group of equal archive events, sorts by time descending then service/level/message/origin ascending, takes the first limit events, and says that the list is cut when it reaches the limit.",
     authority: AUTHORITY,
     limits:
-      "Evaluated on generated telemetry and archive event lists with overlapping timestamps and fields.",
+      "Evaluated on generated telemetry and archive event lists with overlapping timestamps, fields and Ray IDs.",
   },
   histories: {
     arbitrary: mergePlanArb,
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
   },
-  model: (plan) => expectedMerge(plan.telemetry, plan.archive, plan.limit),
+  model: expectedMerge,
   driver: (plan, observe) => {
     observe("merged", mergeLogEvents(plan.telemetry, plan.archive, plan.limit));
   },
@@ -321,7 +331,7 @@ oracleProperty({
     checkField({
       observations,
       checkpoint: "merged",
-      law: "merged events are deduplicated, ordered, and truncated to limit",
+      law: "merged events are ordered, cut at the limit and free of archive copies",
       expected,
     }),
 });

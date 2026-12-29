@@ -9,7 +9,7 @@ import {
   pipe,
 } from "effect";
 
-import { isWideEvent, routeKey } from "#/issues/index.ts";
+import { isWideEvent, routeKey, stringAt } from "#/issues/index.ts";
 
 /** @hime5 cloudflare-logs.trace-timeline.ray-attribute */
 const RAY_ATTRIBUTE = "cloudflare.ray_id";
@@ -95,8 +95,7 @@ type SpanRowType = typeof SpanRow.Type;
 const textAt = (
   attributes: Readonly<Record<string, unknown>>,
   key: string,
-): Option.Option<string> =>
-  pipe(Rec.get(attributes, key), Option.filter(Predicate.isString), Option.filter(Str.isNonEmpty));
+): Option.Option<string> => Option.filter(stringAt(attributes, key), Str.isNonEmpty);
 
 const parsedNumber = (value: unknown): Option.Option<number> =>
   Option.flatMap(Option.liftPredicate(value, Predicate.isString), Num.parse);
@@ -190,19 +189,24 @@ const browserLogOf = (row: LogRowType): Option.Option<Entry> =>
     })),
   );
 
+const msAt = (row: LogRowType, key: string): number =>
+  Option.getOrElse(numberAt(row.attributes, key), () => ZERO);
+
 const wideEventOf = (row: LogRowType): Option.Option<Entry> =>
   Option.all({
     route: textAt(row.attributes, routeKey()),
-    startMs: numberAt(row.attributes, "annotations.timestampMs"),
+    endMs: numberAt(row.attributes, "annotations.timestampMs"),
   }).pipe(
-    Option.map(({ route, startMs }) => ({
+    Option.bindTo("wide"),
+    Option.let("durationMs", () => msAt(row, "annotations.durationMs")),
+    Option.map(({ wide: { route, endMs }, durationMs }) => ({
       layer: "worker",
       name: pipe(
         textAt(row.attributes, "annotations.method"),
         Option.match({ onNone: () => route, onSome: (method) => `${method} ${route}` }),
       ),
-      startMs,
-      durationMs: Option.getOrElse(numberAt(row.attributes, "annotations.durationMs"), () => ZERO),
+      startMs: endMs - durationMs - msAt(row, "annotations.streamMs"),
+      durationMs,
       ray: Option.liftPredicate(row.rayId, Str.isNonEmpty),
     })),
   );

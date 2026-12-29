@@ -1,6 +1,7 @@
+import { traceMapOf } from "@r_masseater/plover/sourcemaps";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, Number as Num, Option, Order, pipe } from "effect";
+import { Array as Arr, Number as Num, Option, Order, Record as Rec, Result, pipe } from "effect";
 import { array, boolean, constantFrom, integer, record } from "fast-check";
 
 import type { Analysed } from "./analyse.ts";
@@ -296,4 +297,112 @@ oracleProperty({
         expected: expected.ordered,
       }),
     ]),
+});
+
+/** @hime5 cloudflare-logs.issues.group.test.map-id */
+const MAP_ID = "map";
+
+/** @hime5 cloudflare-logs.issues.group.test.source-texts */
+const SOURCE_TEXTS: Readonly<Record<string, string>> = {
+  "node_modules/effect/src/Effect.ts": "runLoop();",
+  "libs/plover/src/run.ts": "runPage();",
+  "apps/notes/src/page.ts": "openNote();",
+};
+
+/** @hime5 cloudflare-logs.issues.group.test.files */
+const FILES = Rec.keys(SOURCE_TEXTS);
+
+/** @hime5 cloudflare-logs.issues.group.test.maps */
+const MAPS = {
+  [MAP_ID]: traceMapOf({
+    version: 3,
+    names: [],
+    mappings: "",
+    sources: FILES,
+    sourcesContent: Rec.values(SOURCE_TEXTS),
+  }),
+};
+
+/** @hime5 cloudflare-logs.issues.group.test.outside */
+const OUTSIDE = "node_modules/effect/src/Effect.ts";
+
+const tracedAt = (file: string): Analysed["traced"][number] => {
+  const frame = { file, line: ONE, column: ONE, name: "" };
+  return { generated: frame, original: Result.succeed(frame), mapId: Option.some(MAP_ID) };
+};
+
+/** @hime5 cloudflare-logs.issues.group.test.placed-plan */
+interface PlacedPlan {
+  readonly files: readonly string[];
+  readonly placed: boolean;
+}
+
+/** @hime5 cloudflare-logs.issues.group.test.placed-plan-arb */
+const placedPlanArb = record({
+  files: array(constantFrom(...FILES), { minLength: NONE, maxLength: MAX_COUNT }),
+  placed: boolean(),
+});
+
+const placeFileOf = ({ files, placed }: PlacedPlan): Option.Option<string> =>
+  pipe(
+    files,
+    Arr.last,
+    Option.filter((file) => placed && file !== OUTSIDE),
+  );
+
+const issueWith = (plan: PlacedPlan): readonly Issue[] => {
+  const analysed = analysedOf(
+    { key: "a", script: "web", fingerprint: "", probe: false, message: "", time: ONE },
+    NONE,
+  );
+  const place = placeFileOf(plan).pipe(
+    Option.map((file) => ({ file, line: ONE, unresolved: Option.none() })),
+  );
+  return groupAll(MAPS, [{ ...analysed, place, traced: pipe(plan.files, Arr.map(tracedAt)) }], [])
+    .issues;
+};
+
+oracleProperty({
+  id: "cloudflare-logs.issues.group-all.context",
+  owns: ["src/issues/group.ts#groupAll"],
+  law: {
+    statement:
+      "The source shown with an issue is from the file the issue is placed in, or from the first frame outside node_modules when the issue has no place.",
+    authority: "masseater/masseater.dev#2385, 6. 集計",
+    limits: "Evaluated on generated stacks of an app frame, a framework frame and an effect frame.",
+  },
+  histories: {
+    arbitrary: placedPlanArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan: PlacedPlan) => {
+    const inside = pipe(
+      plan.files,
+      Arr.findFirst((file) => file !== OUTSIDE),
+    );
+    const shown = Option.orElse(placeFileOf(plan), () => inside);
+    return pipe(
+      Option.toArray(shown),
+      Arr.map((file) => `${file}: ${SOURCE_TEXTS[file] ?? ""}`),
+    );
+  },
+  driver: (plan, observe) => {
+    observe(
+      "context",
+      pipe(
+        issueWith(plan),
+        Arr.map(({ context }) => context),
+        Arr.getSomes,
+        Arr.map(({ file, lines }) => `${file}: ${Arr.join(lines, "")}`),
+      ),
+    );
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "context",
+      law: "the source is from the file of the place",
+      expected,
+    }),
 });

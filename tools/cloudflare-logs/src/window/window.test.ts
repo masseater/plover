@@ -74,7 +74,6 @@ interface SplitPlan {
   readonly to: number;
   readonly now: number;
   readonly retentionMs?: number;
-  readonly includeArchiveForRecent: boolean;
 }
 
 /** @hime5 cloudflare-logs.window.test.field-check */
@@ -127,11 +126,8 @@ const expectedTelemetry = (plan: SplitPlan, cutoff: number): ObservedRange => {
 };
 
 const expectedArchive = (plan: SplitPlan, cutoff: number): ObservedRange => {
-  if (plan.includeArchiveForRecent) {
-    return { present: true, from: plan.from, to: plan.to };
-  }
   if (plan.from < cutoff) {
-    return { present: true, from: plan.from, to: Math.min(plan.to, cutoff) };
+    return { present: true, from: plan.from, to: Math.min(plan.to, cutoff - ONE) };
   }
   return NONE_RANGE;
 };
@@ -214,7 +210,6 @@ const splitPlanArb = record({
   toOffset: integer({ min: -TWENTY_FIVE * DAY_MS, max: FIVE * DAY_MS }),
   useCustomRetention: boolean(),
   customRetentionMs: integer({ min: ONE, max: FOURTEEN * DAY_MS }),
-  includeArchiveForRecent: boolean(),
 }).map((sample): SplitPlan => {
   if (sample.useCustomRetention) {
     return {
@@ -222,14 +217,12 @@ const splitPlanArb = record({
       to: sample.now + sample.toOffset,
       now: sample.now,
       retentionMs: sample.customRetentionMs,
-      includeArchiveForRecent: sample.includeArchiveForRecent,
     };
   }
   return {
     from: sample.now + sample.fromOffset,
     to: sample.now + sample.toOffset,
     now: sample.now,
-    includeArchiveForRecent: sample.includeArchiveForRecent,
   };
 });
 
@@ -238,7 +231,7 @@ oracleProperty({
   owns: ["src/window/window.ts#splitTimeWindow"],
   law: {
     statement:
-      "splitTimeWindow returns none for inverted ranges, clamps telemetry to [now - retentionMs, now], covers archive up to the retention boundary with no gap, and covers the full range in archive when includeArchiveForRecent is enabled.",
+      "splitTimeWindow returns none for inverted ranges, clamps telemetry to [now - retentionMs, now], and covers the archive up to the millisecond before the retention boundary, so no time is read twice and none is left out.",
     authority: AUTHORITY,
     limits:
       "Evaluated on generated millisecond timestamps with default and custom retention spans.",
@@ -265,7 +258,7 @@ oracleProperty({
       checkField({
         observations,
         checkpoint: "archive",
-        law: "archive window matches retention boundary and includeArchiveForRecent",
+        law: "archive window ends just before the retention boundary",
         expected: expected.archive,
       }),
     ]),

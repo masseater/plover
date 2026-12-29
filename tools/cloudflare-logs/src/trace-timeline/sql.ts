@@ -5,9 +5,7 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { TimeRange } from "#/window/index.ts";
 
 /** @hime5 cloudflare-logs.trace-timeline.sql.answer */
-const Answer = Schema.Struct({
-  result: Schema.Struct({ data: Schema.Array(Schema.Unknown) }),
-});
+const Answer = Schema.Struct({ data: Schema.Array(Schema.Unknown) });
 
 /**
  * @hime5 cloudflare-logs.trace-timeline.sql.window
@@ -40,8 +38,8 @@ export const querySql = Effect.fn(function* querySql<Row extends Schema.Top>(
     }),
   );
   const response = yield* HttpClient.execute(request);
-  const { result } = yield* HttpClientResponse.filterStatusOk(response).pipe(
+  const { data } = yield* HttpClientResponse.filterStatusOk(response).pipe(
     Effect.flatMap(HttpClientResponse.schemaBodyJson(Answer)),
   );
-  return yield* Schema.decodeEffect(Schema.Array(row))(result.data);
+  return yield* Schema.decodeEffect(Schema.Array(row))(data);
 });

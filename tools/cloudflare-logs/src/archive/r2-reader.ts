@@ -1,5 +1,5 @@
 import { getBucketObject, listBucketObjects } from "@distilled.cloud/cloudflare/r2";
-import { Array as Arr, Effect, Option, Stream, pipe } from "effect";
+import { Array as Arr, Effect, Number as Num, Option, Stream, pipe } from "effect";
 
 import { archiveDatePrefixes } from "#/window/index.ts";
 import type { TimeRange } from "#/window/index.ts";
@@ -7,7 +7,7 @@ import type { TimeRange } from "#/window/index.ts";
 import { matchesEventFilter } from "./filter.ts";
 import type { EventFilter } from "./filter.ts";
 import { decompressArchiveBytes, parseArchiveNdjson } from "./parse.ts";
-import type { LogEvent } from "./parse.ts";
+import type { Archived } from "./parse.ts";
 
 /** @hime5 cloudflare-logs.archive.r2-reader.read-archive-options */
 export interface ReadArchiveOptions {
@@ -58,7 +58,8 @@ const readObjectEvents = Effect.fn(function* readObject({
   const response = yield* getBucketObject({ accountId, bucketName, objectName });
   const bytes = yield* Stream.mkUint8Array(response.body);
   const text = yield* decompressArchiveBytes(bytes);
-  return pipe(text, parseArchiveNdjson, Arr.filter(matchesEventFilter(filter)));
+  const { events, skipped } = parseArchiveNdjson(text);
+  return { events: pipe(events, Arr.filter(matchesEventFilter(filter))), skipped };
 });
 
 /** @hime5 cloudflare-logs.archive.r2-reader.read-archive-effect */
@@ -70,24 +71,28 @@ const readArchiveEffect = Effect.fn(function* readArchive({
   filter,
 }: ReadArchiveOptions) {
   const datePrefixes = archiveDatePrefixes(range, prefixes);
-  if (Arr.isReadonlyArrayEmpty(datePrefixes)) {
-    return Arr.empty<LogEvent>();
-  }
   const keyGroups = yield* Effect.forEach(
     datePrefixes,
     (prefix) => listKeysForPrefix(accountId, bucketName, prefix),
     { concurrency: FETCH_CONCURRENCY },
   );
   const keys = pipe(keyGroups, Arr.flatten, Arr.dedupe);
-  if (Arr.isReadonlyArrayEmpty(keys)) {
-    return Arr.empty<LogEvent>();
-  }
-  const eventGroups = yield* Effect.forEach(
+  const objects = yield* Effect.forEach(
     keys,
     (objectName) => readObjectEvents({ accountId, bucketName, objectName, filter }),
     { concurrency: FETCH_CONCURRENCY },
   );
-  return Arr.flatten(eventGroups);
+  return {
+    events: pipe(
+      objects,
+      Arr.flatMap(({ events }) => events),
+    ),
+    skipped: pipe(
+      objects,
+      Arr.map(({ skipped }) => skipped),
+      Num.sumAll,
+    ),
+  } satisfies Archived;
 });
 
 /**

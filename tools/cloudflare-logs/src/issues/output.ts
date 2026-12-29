@@ -1,28 +1,11 @@
-import { Array as Arr, Console, Effect, Option, Record as Rec, Schema, pipe } from "effect";
+import { Array as Arr, Console, Effect, Option, Record as Rec, pipe } from "effect";
 
-import { redactValue } from "#/redact/index.ts";
+import { present, printJson } from "#/print-json/index.ts";
+import type { Json } from "#/print-json/index.ts";
 
 import type { Denominator, WorkerCount } from "./denominator.ts";
 import type { Issue, Probe } from "./group.ts";
 import type { IssuesReport } from "./report.ts";
-
-/** @hime5 cloudflare-logs.issues.output.encode-json */
-const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
-
-/** @hime5 cloudflare-logs.issues.output.json */
-export type Json = Readonly<Record<string, unknown>>;
-
-const present = <Value>(key: string, value: Option.Option<Value>): Json =>
-  Option.match(value, { onNone: () => ({}), onSome: (found) => ({ [key]: found }) });
-
-/** @internal */
-export const printJson = (
-  value: Json,
-  verbatim: Json = {},
-): Effect.Effect<void, Schema.SchemaError> =>
-  encodeJson({ ...pipe(value, Rec.map(redactValue)), ...verbatim }).pipe(
-    Effect.flatMap((json) => Console.log(json)),
-  );
 
 const issueJson = (issue: Issue): Json => ({
   id: issue.id,

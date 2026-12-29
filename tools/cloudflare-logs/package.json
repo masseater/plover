@@ -20,10 +20,12 @@
     "@jridgewell/trace-mapping": "catalog:",
     "@r_masseater/node-repo": "catalog:",
     "@r_masseater/plover": "workspace:*",
+    "@r_masseater/quinvaro": "catalog:",
     "effect": "catalog:stack",
     "vite-plus": "catalog:stack"
   },
   "devDependencies": {
+    "@effect/platform-node": "catalog:",
     "@tanstack/oracles": "catalog:",
     "@types/node": "catalog:",
     "fast-check": "catalog:"

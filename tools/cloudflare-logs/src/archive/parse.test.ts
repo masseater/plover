@@ -87,10 +87,6 @@ interface NdjsonPlan {
   readonly scriptName: string;
   readonly logs: readonly TraceLogPlan[];
   readonly exceptions: readonly TraceExceptionPlan[];
-  readonly genericTime: number;
-  readonly genericLevel: string;
-  readonly genericService: string;
-  readonly genericMessage: string;
   readonly path: string;
 }
 
@@ -213,7 +209,6 @@ const expectedTraceEvent = (plan: NdjsonPlan): Readonly<Record<string, unknown>>
     service: plan.scriptName,
     message: resolveMessageText(plan, errorText),
     workers: buildWorkersField(plan, rawEvent),
-    source: rawEvent,
     origin: "r2",
   };
   if (Option.isSome(errorText)) {
@@ -221,15 +216,6 @@ const expectedTraceEvent = (plan: NdjsonPlan): Readonly<Record<string, unknown>>
   }
   return event;
 };
-
-const expectedGenericEvent = (plan: NdjsonPlan): Readonly<Record<string, unknown>> => ({
-  time: plan.genericTime,
-  level: plan.genericLevel,
-  service: plan.genericService,
-  message: plan.genericMessage,
-  source: { path: `/${plan.path}` },
-  origin: "r2",
-});
 
 /** @hime5 cloudflare-logs.archive.parse.test.decompress-plan-arb */
 const decompressPlanArb = record({
@@ -298,6 +284,9 @@ const traceExceptionArb = record({
   message: stringMatching(WORD_PATTERN),
 });
 
+/** @hime5 cloudflare-logs.archive.parse.test.unreadable-lines */
+const UNREADABLE_LINES = 2;
+
 /** @hime5 cloudflare-logs.archive.parse.test.ndjson-plan-arb */
 const ndjsonPlanArb = record({
   traceTime: integer({ min: MIN_EPOCH_MS, max: MAX_EPOCH_MS }),
@@ -306,10 +295,6 @@ const ndjsonPlanArb = record({
   scriptName: stringMatching(WORD_PATTERN),
   logs: array(traceLogArb, { minLength: ZERO, maxLength: MAX_LOGS }),
   exceptions: array(traceExceptionArb, { minLength: ZERO, maxLength: MAX_EXCEPTIONS }),
-  genericTime: integer({ min: MIN_EPOCH_MS, max: MAX_EPOCH_MS }),
-  genericLevel: constantFrom(...LOG_LEVELS),
-  genericService: stringMatching(WORD_PATTERN),
-  genericMessage: stringMatching(WORD_PATTERN),
   path: stringMatching(WORD_PATTERN),
 });
 
@@ -318,17 +303,17 @@ oracleProperty({
   owns: ["src/archive/parse.ts#parseArchiveNdjson"],
   law: {
     statement:
-      "parseArchiveNdjson skips blank and malformed lines, parses Workers trace records with error/level/message precedence, and parses generic log records with origin 'r2'.",
+      "parseArchiveNdjson parses Workers trace records with error/level/message precedence, leaves out blank lines, and counts the lines that are not JSON or have no time.",
     authority: AUTHORITY,
     limits:
-      "Evaluated on generated mixed NDJSON containing trace, generic, blank, and malformed lines.",
+      "Evaluated on generated mixed NDJSON containing trace, blank, malformed and undated lines.",
   },
   histories: {
     arbitrary: ndjsonPlanArb,
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
   },
-  model: (plan) => [expectedTraceEvent(plan), expectedGenericEvent(plan)],
+  model: (plan) => ({ events: [expectedTraceEvent(plan)], skipped: UNREADABLE_LINES }),
   driver: (plan, observe) =>
     Effect.runPromise(
       Effect.gen(function* runParse() {
@@ -341,22 +326,15 @@ oracleProperty({
           Logs: buildRawLogs(plan),
           Exceptions: buildRawExceptions(plan),
         });
-        const genericLine = yield* encodeJson({
-          time: plan.genericTime,
-          level: plan.genericLevel,
-          service: plan.genericService,
-          message: plan.genericMessage,
-          source: { path: `/${plan.path}` },
-        });
-        const ndjson = Arr.join(["", "not-json", traceLine, genericLine, "   "], "\n");
-        observe("events", parseArchiveNdjson(ndjson));
+        const ndjson = Arr.join(["", "not-json", traceLine, `{"Outcome":"ok"}`, "   "], "\n");
+        observe("archived", parseArchiveNdjson(ndjson));
       }),
     ),
   check: (_plan, observations, expected) =>
     checkField({
       observations,
-      checkpoint: "events",
-      law: "parsed NDJSON events match trace and generic normalization rules",
+      checkpoint: "archived",
+      law: "the trace record is parsed and the unreadable lines are counted",
       expected,
     }),
 });

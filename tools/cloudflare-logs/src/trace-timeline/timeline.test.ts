@@ -382,6 +382,9 @@ interface LogEntryPlan {
   readonly method: string;
 }
 
+/** @hime5 cloudflare-logs.trace-timeline.test.stream-ms */
+const STREAM_MS = 7;
+
 const nanosOf = (ms: number, subMsNanos: number): string =>
   String(BigInt(ms) * NANOS_PER_MS + BigInt(subMsNanos));
 
@@ -406,6 +409,7 @@ const logRowOf = (plan: LogEntryPlan): LogRowInput => {
       "annotations.route": "/_rpc",
       "annotations.timestampMs": plan.ms,
       "annotations.durationMs": plan.durationMs,
+      "annotations.streamMs": STREAM_MS,
     },
   };
 };
@@ -427,7 +431,7 @@ const expectedLogEntry = (plan: LogEntryPlan): readonly ObservedEntry[] => {
       {
         layer: "worker",
         name: `${plan.method} /_rpc`,
-        startMs: plan.ms,
+        startMs: plan.ms - plan.durationMs - STREAM_MS,
         durationMs: plan.durationMs,
         ray: [plan.ray],
       },
@@ -441,7 +445,7 @@ oracleProperty({
   owns: ["src/trace-timeline/timeline.ts#logEntryOf"],
   law: {
     statement:
-      "logEntryOf puts a browser span on the browser layer with its start and length in whole milliseconds and the Ray ID it recorded, puts a wide_event on the worker layer as method and route with the Ray ID of its row, and drops other rows.",
+      "logEntryOf puts a browser span on the browser layer with its start and length in whole milliseconds and the Ray ID it recorded, puts a wide_event, whose time is the end of the request, on the worker layer as method and route from the start of the request with the Ray ID of its row, and drops other rows.",
     authority: AUTHORITY,
     limits: "Evaluated on generated otlp.span, wide_event and request rows.",
   },

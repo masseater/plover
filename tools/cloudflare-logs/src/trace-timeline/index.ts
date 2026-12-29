@@ -1,5 +1,5 @@
 export { querySql } from "./sql.ts";
-export { logsOfTrace, spansOfRays, spansOfTraces, wideEventsOfRay } from "./queries.ts";
+export { isCut, logsOfTrace, spansOfRays, spansOfTraces, wideEventsOfRay } from "./queries.ts";
 export {
   HexId,
   LogRow,

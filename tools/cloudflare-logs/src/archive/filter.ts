@@ -1,5 +1,6 @@
 import {
   Array as Arr,
+  MutableHashSet,
   Number as Num,
   Order,
   Predicate,
@@ -17,9 +18,6 @@ export interface EventFilter {
   readonly from: number;
   readonly to: number;
 }
-
-/** @hime5 cloudflare-logs.archive.filter.zero */
-const ZERO = 0;
 
 const collectSearchableText = (value: unknown): readonly string[] => {
   if (Predicate.isString(value)) {
@@ -66,9 +64,6 @@ export const matchesEventFilter =
     return matchesNeedle(event, filter.needle);
   };
 
-const eventDedupeKey = (event: LogEvent): string =>
-  `${String(event.time)}\0${event.service ?? ""}\0${event.message ?? ""}\0${event.level ?? ""}`;
-
 /** @hime5 cloudflare-logs.archive.filter.log-event-order */
 const LOG_EVENT_ORDER: Order.Order<LogEvent> = Order.combineAll([
   Order.flip(Order.mapInput(Order.Number, (event: LogEvent) => event.time)),
@@ -78,25 +73,29 @@ const LOG_EVENT_ORDER: Order.Order<LogEvent> = Order.combineAll([
   Order.mapInput(Order.String, (event: LogEvent) => event.origin),
 ]);
 
+/** @hime5 cloudflare-logs.archive.filter.merged */
+export interface Merged {
+  readonly events: readonly LogEvent[];
+  readonly isCut: boolean;
+}
+
+const withoutCopies = (events: readonly LogEvent[]): readonly LogEvent[] => {
+  const seen = MutableHashSet.empty<LogEvent>();
+  return pipe(
+    events,
+    Arr.filter((event) => {
+      const isNew = !MutableHashSet.has(seen, event);
+      MutableHashSet.add(seen, event);
+      return isNew;
+    }),
+  );
+};
+
 export const mergeLogEvents = (
   telemetry: readonly LogEvent[],
   archive: readonly LogEvent[],
   limit: number,
-): readonly LogEvent[] => {
-  if (limit <= ZERO) {
-    return Arr.empty();
-  }
-  const seen = new Set<string>();
-  const unique = pipe(
-    [...telemetry, ...archive],
-    Arr.filter((event) => {
-      const key = eventDedupeKey(event);
-      if (seen.has(key)) {
-        return false;
-      }
-      seen.add(key);
-      return true;
-    }),
-  );
-  return pipe(unique, Arr.sortBy(LOG_EVENT_ORDER), Arr.take(limit));
+): Merged => {
+  const events = pipe([...telemetry, ...withoutCopies(archive)], Arr.sortBy(LOG_EVENT_ORDER));
+  return { events: Arr.take(events, limit), isCut: events.length >= limit };
 };

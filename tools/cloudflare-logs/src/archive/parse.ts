@@ -1,6 +1,6 @@
+import { gunzip } from "@r_masseater/quinvaro";
 import {
   Array as Arr,
-  DateTime,
   Effect,
   Option,
   Predicate,
@@ -9,6 +9,8 @@ import {
   String as Str,
   pipe,
 } from "effect";
+
+import { present } from "#/print-json/index.ts";
 
 /** @hime5 cloudflare-logs.archive.parse.log-origin */
 export type LogOrigin = "telemetry" | "r2";
@@ -25,14 +27,6 @@ export interface LogEvent {
   readonly source?: unknown;
   readonly origin: LogOrigin;
 }
-
-/** @hime5 cloudflare-logs.archive.parse.tagged-error */
-const taggedError = Schema.TaggedError;
-
-export class DecompressError extends taggedError<
-  DecompressError,
-  { readonly brand: unique symbol }
->()("DecompressError", { cause: Schema.Unknown }) {}
 
 /** @hime5 cloudflare-logs.archive.parse.trace-message-input */
 interface TraceMessageInput {
@@ -87,34 +81,21 @@ const isGzipBytes = (bytes: Uint8Array): boolean =>
   bytes[ZERO] === GZIP_MAGIC_FIRST &&
   bytes[ONE] === GZIP_MAGIC_SECOND;
 
+const unpacked = (bytes: Uint8Array): ReturnType<typeof gunzip> | Effect.Effect<Uint8Array> => {
+  if (!isGzipBytes(bytes)) {
+    return Effect.succeed(bytes);
+  }
+  return gunzip(bytes);
+};
+
 export const decompressArchiveBytes = (
   bytes: Uint8Array,
-): Effect.Effect<string, DecompressError> => {
-  if (!isGzipBytes(bytes)) {
-    return Effect.succeed(UTF8_DECODER.decode(bytes));
-  }
-  return Effect.tryPromise({
-    try: () =>
-      new Response(
-        new Blob([Uint8Array.from(bytes)]).stream().pipeThrough(new DecompressionStream("gzip")),
-      ).text(),
-    catch: (cause) => DecompressError.make({ cause }),
-  });
-};
+): Effect.Effect<string, Effect.Error<ReturnType<typeof gunzip>>> =>
+  unpacked(bytes).pipe(Effect.map((plain) => UTF8_DECODER.decode(plain)));
 
 const nonEmptyString = (value: unknown): Option.Option<string> => {
   if (Predicate.isString(value)) {
     return Option.liftPredicate(value, Str.isNonEmpty);
-  }
-  return Option.none();
-};
-
-const finiteTimestamp = (value: unknown): Option.Option<number> => {
-  if (Predicate.isNumber(value) && Number.isFinite(value)) {
-    return Option.some(value);
-  }
-  if (Predicate.isString(value) && Str.isNonEmpty(value)) {
-    return Option.map(DateTime.make(value), DateTime.toEpochMillis);
   }
   return Option.none();
 };
@@ -219,21 +200,6 @@ const arrayField = (record: Readonly<Record<string, unknown>>, key: string): rea
     },
   });
 
-const optionalEntry = (
-  key: string,
-  value: Option.Option<unknown>,
-): Readonly<Record<string, unknown>> =>
-  Option.match(value, {
-    onNone: () => ({}),
-    onSome: (found) => ({ [key]: found }),
-  });
-
-const isTraceRecord = (record: Readonly<Record<string, unknown>>): boolean =>
-  Rec.has(record, "EventTimestampMs") ||
-  Rec.has(record, "ScriptName") ||
-  Rec.has(record, "Outcome") ||
-  Rec.has(record, "EventType");
-
 const traceError = (
   exceptions: readonly unknown[],
   outcome: Option.Option<string>,
@@ -283,57 +249,40 @@ const buildTraceEvent = (time: number, record: Readonly<Record<string, unknown>>
       onSome: () => "error",
       onNone: () => Option.getOrElse(highestLogLevel(logs), () => "info"),
     }),
-    ...optionalEntry("service", firstOfKeys(record, ["ScriptName", "service"], nonEmptyString)),
-    ...optionalEntry("message", traceMessage({ logMessages, error, eventType, outcome })),
-    ...optionalEntry("error", error),
+    ...present("service", firstOfKeys(record, ["ScriptName"], nonEmptyString)),
+    ...present("message", traceMessage({ logMessages, error, eventType, outcome })),
+    ...present("error", error),
     workers: {
-      ...optionalEntry("eventType", eventType),
-      ...optionalEntry("outcome", outcome),
-      ...optionalEntry("event", rawEvent),
-      ...optionalEntry("logs", Option.liftPredicate(logs, Arr.isReadonlyArrayNonEmpty)),
-      ...optionalEntry("exceptions", Option.liftPredicate(exceptions, Arr.isReadonlyArrayNonEmpty)),
+      ...present("eventType", eventType),
+      ...present("outcome", outcome),
+      ...present("event", rawEvent),
+      ...present("logs", Option.liftPredicate(logs, Arr.isReadonlyArrayNonEmpty)),
+      ...present("exceptions", Option.liftPredicate(exceptions, Arr.isReadonlyArrayNonEmpty)),
     },
-    ...optionalEntry(
-      "source",
-      Option.orElse(Rec.get(record, "source"), () => rawEvent),
-    ),
     origin: "r2",
   };
 };
 
-const parseTraceEvent = (record: Readonly<Record<string, unknown>>): Option.Option<LogEvent> =>
-  Option.map(
-    firstOfKeys(record, ["EventTimestampMs", "timestamp", "time"], finiteTimestamp),
-    (time) => buildTraceEvent(time, record),
-  );
-
-const parseGenericEvent = (record: Readonly<Record<string, unknown>>): Option.Option<LogEvent> =>
-  Option.map(firstOfKeys(record, ["time", "timestamp", "ts"], finiteTimestamp), (time) => ({
-    time,
-    ...optionalEntry("level", firstOfKeys(record, ["level"], nonEmptyString)),
-    ...optionalEntry("service", firstOfKeys(record, ["service", "scriptName"], nonEmptyString)),
-    ...optionalEntry("message", firstOfKeys(record, ["message", "msg"], nonEmptyString)),
-    ...optionalEntry("error", firstOfKeys(record, ["error"], nonEmptyString)),
-    ...optionalEntry("workers", Rec.get(record, "workers")),
-    source: Option.getOrElse(Rec.get(record, "source"), () => record),
-    origin: "r2",
-  }));
-
-const parseLine = (line: string): Option.Option<LogEvent> => {
-  const trimmed = Str.trim(line);
-  if (Str.isEmpty(trimmed)) {
-    return Option.none();
-  }
-  return Option.flatMap(decodeJsonRecord(trimmed), (record) => {
-    if (isTraceRecord(record)) {
-      return parseTraceEvent(record);
-    }
-    return parseGenericEvent(record);
-  });
-};
-
-export const parseArchiveNdjson = (text: string): readonly LogEvent[] =>
+const parseLine = (line: string): Option.Option<LogEvent> =>
   pipe(
-    Str.split(text, "\n"),
-    Arr.flatMap((line) => Arr.fromOption(parseLine(line))),
+    decodeJsonRecord(line),
+    Option.flatMap((record) =>
+      pipe(
+        Rec.get(record, "EventTimestampMs"),
+        Option.filter(Predicate.isNumber),
+        Option.map((time) => buildTraceEvent(time, record)),
+      ),
+    ),
   );
+
+/** @hime5 cloudflare-logs.archive.parse.archived */
+export interface Archived {
+  readonly events: readonly LogEvent[];
+  readonly skipped: number;
+}
+
+export const parseArchiveNdjson = (text: string): Archived => {
+  const lines = pipe(Str.split(text, "\n"), Arr.map(Str.trim), Arr.filter(Str.isNonEmpty));
+  const events = pipe(lines, Arr.map(parseLine), Arr.getSomes);
+  return { events, skipped: lines.length - events.length };
+};

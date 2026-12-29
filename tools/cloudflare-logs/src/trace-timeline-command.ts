@@ -17,6 +17,7 @@ import {
   HexId,
   LogRow,
   SpanRow,
+  isCut as reachedLimit,
   lineOf,
   logEntryOf,
   logsOfTrace,
@@ -69,6 +70,7 @@ interface Printed {
   readonly rays: readonly string[];
   readonly entries: readonly Entry[];
   readonly to: number;
+  readonly isCut: boolean;
 }
 
 const rowsOf = Effect.fn(function* rowsOf<Row extends Schema.Top>(
@@ -107,10 +109,19 @@ const traceIdsOfStart = Effect.fn(function* traceIdsOfStart({ window, traceId, r
   return yield* NoTraceGiven.make({ message: "Set TRACE_ID or RAY_ID." });
 });
 
-const printTimeline = Effect.fn(function* printTimeline({ traceIds, rays, entries, to }: Printed) {
+const printTimeline = Effect.fn(function* printTimeline({
+  traceIds,
+  rays,
+  entries,
+  to,
+  isCut,
+}: Printed) {
   yield* Console.log(
     `trace ${Arr.join(traceIds, ",")} rays ${Arr.join(rays, ",")} entries ${String(entries.length)}`,
   );
+  if (isCut) {
+    yield* Console.log("cut: a query reached its row limit, so later rows are missing");
+  }
   const origin = pipe(
     Arr.head(entries),
     Option.match({ onNone: () => to, onSome: ({ startMs }) => startMs }),
@@ -136,6 +147,7 @@ const traceTimeline = Effect.gen(function* traceTimeline() {
     traceIds,
     rays,
     to,
+    isCut: reachedLimit(logs) || reachedLimit(spans),
     entries: timelineOf([...logEntries, ...spanEntries]),
   });
 });
