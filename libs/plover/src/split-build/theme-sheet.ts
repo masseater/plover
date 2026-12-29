@@ -1,7 +1,7 @@
 import { fontSlices, themeVariables } from "@r_masseater/plover-theme/index.ts";
 import type { Theme } from "@r_masseater/plover-theme/index.ts";
 import { exactRegex } from "@rolldown/pluginutils";
-import { Array as Arr, Effect, FileSystem, Path, pipe } from "effect";
+import { Array as Arr, Effect, FileSystem, Function, Path, pipe } from "effect";
 import type { Plugin } from "vite-plus";
 
 import { nodeServices } from "#/node-services.ts";
@@ -50,7 +50,7 @@ export const themeSheetOf = (
   });
 
 /** @internal */
-export const themeSheet = (): Plugin => ({
+export const themeSheet = (seen: (file: string) => void = Function.constVoid): Plugin => ({
   name: "plover:theme",
   resolveId: {
     filter: { id: [exactRegex(THEME_SHEET)] },
@@ -62,6 +62,7 @@ export const themeSheet = (): Plugin => ({
       return Effect.runPromise(
         themeSheetOf(this.environment.config.root, (file) => {
           this.addWatchFile(file);
+          seen(file);
         }).pipe(
           Effect.catchTag("BuildError", ({ message }) => Effect.sync(() => this.error(message))),
           Effect.provide(nodeServices),

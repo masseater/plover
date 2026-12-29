@@ -209,6 +209,10 @@ export {
   TimelineHeads,
   TimelineLanes,
   themeColors,
+  Act,
+  act,
+  scrolled,
+  timed,
 } from "@r_masseater/plover-ui/design-system/index.ts";
 /** @stability experimental */
 export { tones } from "@r_masseater/plover-theme/index.ts";

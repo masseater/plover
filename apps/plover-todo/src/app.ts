@@ -5,6 +5,7 @@ import { Heading, Main } from "@r_masseater/plover/ui";
 import { TodoRoute } from "#/config/index.ts";
 import { messages } from "#/messages.ts";
 import { PartsPage } from "#/parts/index.ts";
+import { StagePage } from "#/stage/index.ts";
 import { theme } from "#/theme.ts";
 import {
   AboutPage,
@@ -44,6 +45,9 @@ export const app = pages(TodoRoute, {
     }),
     Parts: page(PartsPage, {
       head: () => ({ title: text("parts"), description: text("partsDescription") }),
+    }),
+    Stage: page(StagePage, {
+      head: () => ({ title: text("stage"), description: text("stageDescription") }),
     }),
     SignIn: page(SignInPage, {
       head: () => ({ title: text("signIn"), description: text("signInDescription") }),

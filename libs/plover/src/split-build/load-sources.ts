@@ -39,6 +39,12 @@ export const REMOTES = fileURLToPath(import.meta.resolve("#/remotes/index.ts"));
 export const IMPLEMENTATIONS = fileURLToPath(import.meta.resolve("#/implementations/index.ts"));
 
 /**
+ * @hime5 plover.load-sources.replay
+ * @internal
+ */
+export const REPLAY = fileURLToPath(import.meta.resolve("#/replay/index.ts"));
+
+/**
  * @hime5 plover.load-sources.generated
  * @internal
  */

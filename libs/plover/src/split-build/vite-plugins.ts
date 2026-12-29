@@ -5,6 +5,7 @@ import type { Plugin, PluginOption, UserConfig } from "vite-plus";
 
 import { toolingCompatibility } from "#/compatibility.ts";
 
+import { actPlugins } from "./act-plugins.ts";
 import { gates } from "./gates.ts";
 import { clientGuard, keys, plover } from "./plugin.ts";
 import { publishedMaps } from "./published-maps.ts";
@@ -97,6 +98,7 @@ export const plugin = (options: PloverOptions = {}): Promise<Plugin[]> =>
       const alchemy = yield* injected;
       const found = yield* flattened([
         themeSheet(),
+        actPlugins(),
         plover(options.browserSampleRate ?? ALL_SAMPLED),
         publishedMaps(),
         clientGuard(),

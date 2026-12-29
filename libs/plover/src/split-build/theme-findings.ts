@@ -35,7 +35,8 @@ export const SHEETS: ReadonlySet<string> = new Set([".css", ".scss", ".sass", ".
 
 const pathOf = (source: string): string => pipe(source, Str.split("?"), Arr.headNonEmpty);
 
-const isSheet = (source: string): boolean =>
+/** @internal */
+export const isSheet = (source: string): boolean =>
   pipe(
     Arr.fromIterable(SHEETS),
     Arr.some((extension) => Str.endsWith(extension)(pathOf(source))),
