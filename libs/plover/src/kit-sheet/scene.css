@@ -1,0 +1,96 @@
+[data-slot="scene"] {
+  position: relative;
+  block-size: 100dvh;
+  overflow: hidden;
+}
+
+[data-slot="scene-host"] {
+  position: absolute;
+  inset: 0;
+}
+
+[data-slot="scene-loading"] {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-sm);
+  background: var(--ds-bg);
+  color: var(--ds-muted-fg);
+  font-size: 0.875rem;
+}
+
+[data-slot="scene-loading"]::after {
+  content: "";
+  inline-size: 6rem;
+  block-size: 1px;
+  background:
+    linear-gradient(90deg, transparent 0 33%, var(--ds-fg) 33% 66%, transparent 66%) 0 0 / 300% 100%,
+    color-mix(in oklch, var(--ds-muted-fg) 30%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="scene-loading"]::after {
+    animation: plover-scene-loading 1.2s ease-in-out infinite;
+  }
+}
+@keyframes plover-scene-loading {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+[data-slot="scene-host"][data-scene="drawn"] ~ [data-slot="scene-loading"],
+[data-slot="scene-host"][data-scene="unsupported"] ~ [data-slot="scene-loading"] {
+  display: none;
+}
+
+[data-slot="scene-fallback"] {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  overflow-y: auto;
+  padding: var(--ds-space-lg);
+  background: color-mix(in oklch, var(--ds-bg) 90%, transparent);
+}
+
+[data-slot="scene-host"]:not([data-scene="unsupported"]) {
+  ~ [data-slot="scene-fallback"] {
+    &:not(:focus-within) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}
+
+[data-slot="scene-fallback"]:focus-within {
+  z-index: 30;
+}
+
+@media (scripting: none) {
+  [data-slot="scene-loading"] {
+    display: none;
+  }
+
+  [data-slot="scene"] [data-slot="scene-fallback"] {
+    &:not(:focus-within) {
+      inline-size: auto;
+      block-size: auto;
+      padding: var(--ds-space-lg);
+      overflow-y: auto;
+      clip-path: none;
+      white-space: normal;
+    }
+  }
+}

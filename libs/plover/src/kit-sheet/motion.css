@@ -1,0 +1,133 @@
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+::view-transition-group(*) {
+  animation-duration: 0.3s;
+  animation-timing-function: cubic-bezier(0.34, 1.2, 0.64, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(backdrop),
+::view-transition-new(backdrop) {
+  animation: none;
+}
+
+::view-transition-old(backdrop) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
+::view-transition-group(top-bar) {
+  z-index: 1;
+}
+
+::view-transition-old(top-bar) {
+  display: none;
+}
+
+::view-transition-new(top-bar) {
+  animation: none;
+}
+
+::view-transition-group(current-mark) {
+  z-index: 2;
+  animation-duration: 0.3s;
+  animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+::view-transition-old(current-mark),
+::view-transition-new(current-mark) {
+  animation: none;
+}
+
+::view-transition-old(current-mark) {
+  display: none;
+}
+
+::view-transition-group(.morph-shape),
+::view-transition-group(.morph-text) {
+  z-index: 2;
+}
+
+::view-transition-group(.morph-text) {
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+::view-transition-old(.morph-text),
+::view-transition-new(.morph-text) {
+  inline-size: auto;
+  block-size: 100%;
+}
+
+::view-transition-old(.morph-text) {
+  animation: plover-fade-out 0.12s ease-out both;
+}
+
+::view-transition-new(.morph-text) {
+  animation: plover-fade-in 0.24s ease-out 0.06s both;
+}
+
+:active-view-transition-type(forward)::view-transition-old(.page),
+:active-view-transition-type(forward)::view-transition-old(.morph-text):only-child {
+  animation: plover-out-start 0.3s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+:active-view-transition-type(forward)::view-transition-new(.page),
+:active-view-transition-type(forward)::view-transition-new(.morph-text):only-child {
+  animation: plover-in-end 0.3s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+:active-view-transition-type(backward)::view-transition-old(.page),
+:active-view-transition-type(backward)::view-transition-old(.morph-text):only-child {
+  animation: plover-out-end 0.3s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+:active-view-transition-type(backward)::view-transition-new(.page),
+:active-view-transition-type(backward)::view-transition-new(.morph-text):only-child {
+  animation: plover-in-start 0.3s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+@keyframes plover-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes plover-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes plover-out-start {
+  to {
+    transform: translateX(-100vw);
+  }
+}
+
+@keyframes plover-out-end {
+  to {
+    transform: translateX(100vw);
+  }
+}
+
+@keyframes plover-in-end {
+  from {
+    transform: translateX(100vw);
+  }
+}
+
+@keyframes plover-in-start {
+  from {
+    transform: translateX(-100vw);
+  }
+}

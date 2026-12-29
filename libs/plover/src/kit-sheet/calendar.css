@@ -1,0 +1,139 @@
+[data-slot="calendar-root"],
+[data-slot="range-calendar-root"] {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--ds-space-sm);
+}
+
+[data-slot="calendar-months"] {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-md);
+}
+
+[data-slot="calendar-months"] > button {
+  position: absolute;
+  inset-block-start: 0;
+}
+
+[data-slot="calendar-months"] > button:first-child {
+  inset-inline-start: 0;
+}
+
+[data-slot="calendar-months"] > button:last-child {
+  inset-inline-end: 0;
+}
+
+[data-slot="date-range-picker-popup"],
+[data-slot="date-picker-popup"] {
+  padding: var(--ds-space-md);
+}
+
+[data-slot="calendar-title"] {
+  margin: 0;
+  line-height: 2.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+[data-slot="calendar-months"] > button,
+[data-slot="calendar-day"] {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ds-radius);
+  background: transparent;
+  color: var(--ds-fg);
+  font: inherit;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+[data-slot="calendar-months"] > button:hover,
+[data-slot="calendar-day"]:hover {
+  background: var(--ds-accent);
+  color: var(--ds-accent-fg);
+}
+
+[data-slot="calendar-grid"] {
+  border-collapse: collapse;
+}
+
+[data-slot="calendar-grid"] th,
+[data-slot="calendar-grid"] td {
+  padding: 0;
+  text-align: center;
+}
+
+[data-slot="calendar-grid"] th {
+  color: var(--ds-muted-fg);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+[data-slot="calendar-grid"] td {
+  &:has([data-in-range]) {
+    background: var(--ds-accent);
+  }
+}
+
+[data-slot="calendar-day"][data-outside-month] {
+  color: var(--ds-muted-fg);
+}
+
+[data-slot="calendar-day"][data-today] {
+  box-shadow: inset 0 0 0 1px var(--ds-primary);
+}
+
+[data-slot="calendar-day"][data-selected]:not([data-in-range]),
+[data-slot="calendar-day"][data-range-start],
+[data-slot="calendar-day"][data-range-end] {
+  background: var(--ds-primary);
+  color: var(--ds-primary-fg);
+}
+
+[data-slot="calendar-day"]:is(:disabled, [data-unavailable]) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+[data-slot="date-time-field-root"] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  inline-size: auto;
+}
+
+[data-slot="date-time-field-segment"],
+[data-slot="date-time-field-period"] {
+  inline-size: 2.5ch;
+  min-block-size: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--ds-radius) / 2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+[data-slot="date-time-field-segment"]::placeholder {
+  color: var(--ds-muted-fg);
+  opacity: 1;
+}
+
+[data-slot="date-time-field-segment"][data-segment="year"] {
+  inline-size: 4.5ch;
+}
+
+[data-slot="date-time-field-period"] {
+  inline-size: auto;
+}

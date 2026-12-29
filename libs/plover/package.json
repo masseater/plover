@@ -20,7 +20,7 @@
     "dist",
     "skills",
     "migrations",
-    "src/design-system/kit.css"
+    "src/kit-sheet"
   ],
   "type": "module",
   "sideEffects": [
@@ -53,7 +53,6 @@
     "./theme": "./src/theme.ts",
     "./specimen": "./src/specimen.ts",
     "./theme-tuner": "./src/theme-tuner.ts",
-    "./kit.css": "./src/design-system/kit.css",
     "./harness": "./src/harness.ts",
     "./oxlint-plugin": "./src/oxlint-plugin.ts"
   },
@@ -82,7 +81,6 @@
       "./theme": "./dist/theme.mjs",
       "./specimen": "./dist/specimen.mjs",
       "./theme-tuner": "./dist/theme-tuner.mjs",
-      "./kit.css": "./src/design-system/kit.css",
       "./harness": "./dist/harness.mjs",
       "./oxlint-plugin": "./dist/oxlint-plugin.mjs"
     },

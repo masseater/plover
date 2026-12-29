@@ -1,0 +1,144 @@
+[data-slot="fullscreen"] {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ds-bg);
+}
+
+[data-overlay-at] {
+  position: absolute;
+  z-index: 1;
+  max-inline-size: calc(100% - 2 * var(--ds-space-md));
+}
+
+[data-overlay-at="fill"] {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  max-inline-size: none;
+}
+
+[data-overlay-at^="top"] {
+  inset-block-start: var(--ds-space-md);
+}
+
+[data-overlay-at^="bottom"] {
+  inset-block-end: var(--ds-space-md);
+}
+
+[data-overlay-at$="-start"] {
+  inset-inline-start: var(--ds-space-md);
+}
+
+[data-overlay-at$="-end"] {
+  inset-inline-end: var(--ds-space-md);
+}
+
+[data-overlay-at="top"],
+[data-overlay-at="bottom"] {
+  inset-inline: var(--ds-space-md);
+  max-inline-size: none;
+}
+
+[data-overlay-width="xs"] {
+  inline-size: 12rem;
+}
+
+[data-overlay-width="sm"] {
+  inline-size: 18rem;
+}
+
+[data-overlay-width="md"] {
+  inline-size: 24rem;
+}
+
+[data-overlay-width="lg"] {
+  inline-size: 30rem;
+}
+
+[data-overlay-width="xl"] {
+  inline-size: 40rem;
+}
+
+[data-slot="pannable"] {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+[data-slot="pannable"]:active {
+  cursor: grabbing;
+}
+
+[data-slot="frame"] {
+  display: block;
+  inline-size: 100%;
+  border-radius: var(--ds-radius);
+  background: var(--ds-muted);
+  object-fit: cover;
+}
+
+[data-slot="frame"][data-ratio="video"] {
+  aspect-ratio: 16 / 9;
+}
+
+[data-slot="frame"][data-ratio="square"] {
+  aspect-ratio: 1;
+}
+
+[data-slot="frame"][data-ratio="wide"] {
+  aspect-ratio: 21 / 9;
+}
+
+[data-slot="frame"][data-ratio="page"] {
+  aspect-ratio: auto;
+  block-size: 80vh;
+  border: 1px solid var(--ds-border);
+}
+
+[data-slot="frame"]:not(canvas, img) {
+  &:not(iframe, video) {
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+}
+
+[data-slot="frame"] > img,
+[data-slot="frame"] > iframe,
+[data-slot="frame"] > video,
+[data-slot="frame"] > canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+[data-overlay-at][data-overlay-fixed] {
+  position: fixed;
+  z-index: 10;
+  margin: var(--ds-space-md);
+}
+
+[data-overlay-at][data-overlay-scrim] {
+  inset-inline: 0;
+  max-inline-size: none;
+  padding: var(--ds-space-sm);
+  background: linear-gradient(to bottom, oklch(0 0 0 / 70%), transparent);
+  color: oklch(1 0 0);
+}
+
+[data-overlay-at^="top"][data-overlay-scrim] {
+  inset-block-start: 0;
+}
+
+[data-overlay-at^="bottom"][data-overlay-scrim] {
+  inset-block-end: 0;
+  background: linear-gradient(to top, oklch(0 0 0 / 70%), transparent);
+}

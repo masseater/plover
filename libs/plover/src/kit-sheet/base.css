@@ -1,0 +1,324 @@
+@property --gap {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --pad {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --t {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --t-fg {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --t-border {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --t-text {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --series {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --offset {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --min {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --columns {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --side-width {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --page-width {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --float-width {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --heading-size {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --scroll-height {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --scroll-max {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --lines {
+  syntax: "*";
+  inherits: false;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ds-bg);
+  color: var(--ds-fg);
+  font-family: var(--ds-font-body);
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-weight: var(--ds-heading-weight, 700);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+p,
+li,
+dd,
+blockquote,
+figcaption {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+ul,
+ol,
+dl,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul:where([data-slot]),
+ol:where([data-slot]) {
+  list-style: none;
+}
+
+:where(h1),
+:where(h2),
+:where(h3),
+:where(h4),
+:where(h5),
+:where(h6),
+:where(p),
+:where(li),
+:where(dd),
+:where(dt),
+:where(td),
+:where(th),
+:where(a),
+:where(code),
+:where(span) {
+  overflow-wrap: anywhere;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-inline-size: 100%;
+}
+
+img,
+video {
+  block-size: auto;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ds-ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--ds-accent);
+  color: var(--ds-accent-fg);
+}
+
+[data-gap="none"] {
+  --gap: 0;
+}
+
+[data-gap="xs"] {
+  --gap: var(--ds-space-xs);
+}
+
+[data-gap="sm"] {
+  --gap: var(--ds-space-sm);
+}
+
+[data-gap="md"] {
+  --gap: var(--ds-space-md);
+}
+
+[data-gap="lg"] {
+  --gap: var(--ds-space-lg);
+}
+
+[data-gap="xl"] {
+  --gap: var(--ds-space-xl);
+}
+
+[data-padding="none"] {
+  --pad: 0;
+}
+
+[data-padding="xs"] {
+  --pad: var(--ds-space-xs);
+}
+
+[data-padding="sm"] {
+  --pad: var(--ds-space-sm);
+}
+
+[data-padding="md"] {
+  --pad: var(--ds-space-md);
+}
+
+[data-padding="lg"] {
+  --pad: var(--ds-space-lg);
+}
+
+[data-padding="xl"] {
+  --pad: var(--ds-space-xl);
+}
+
+[data-align="start"] {
+  align-items: start;
+}
+
+[data-align="center"] {
+  align-items: center;
+}
+
+[data-align="end"] {
+  align-items: end;
+}
+
+[data-align="stretch"] {
+  align-items: stretch;
+}
+
+[data-align="baseline"] {
+  align-items: baseline;
+}
+
+[data-justify="start"] {
+  justify-content: start;
+}
+
+[data-justify="center"] {
+  justify-content: center;
+}
+
+[data-justify="end"] {
+  justify-content: end;
+}
+
+[data-justify="between"] {
+  justify-content: space-between;
+}
+
+:has(> [data-slot="icon"]) {
+  [data-link]:where(&) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+}
+
+:has(> [data-slot="input"]) {
+  [data-slot="form-root"]& {
+    display: flex;
+    gap: var(--ds-space-sm);
+  }
+}
+
+:root {
+  --ds-top-bar: 5.25rem;
+  --ds-title-bar: 2.5rem;
+}
+
+@media (width >= 40rem) {
+  :root {
+    --ds-top-bar: 3.75rem;
+  }
+}
+:root:has([data-slot="top-bar"]) {
+  --ds-sticky-base: var(--ds-top-bar);
+  scroll-padding-block-start: calc(var(--ds-top-bar) + var(--ds-space-md));
+}
+
+:root:has([data-slot="title-bar"]) {
+  --ds-sticky-base: calc(var(--ds-top-bar) + var(--ds-title-bar));
+  scroll-padding-block-start: calc(var(--ds-top-bar) + var(--ds-title-bar) + var(--ds-space-md));
+}
+
+@property --title-out {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+:has(> [data-slot="button"]) {
+  [data-slot="timeline-head"]& {
+    padding-inline: 0 var(--ds-space-xs);
+  }
+}
+
+main[id="main"]:focus {
+  outline: none;
+}
+
+:has(> [data-slot="password-input-toggle"]),
+:has(> [data-slot="text-input-clear"]),
+:has(> [data-slot="carousel-dot"]) {
+  :where(&) {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-xs);
+  }
+}

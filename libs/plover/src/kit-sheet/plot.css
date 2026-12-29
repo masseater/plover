@@ -1,0 +1,211 @@
+[data-slot="series"] {
+  color: var(--series);
+}
+
+[data-slot="series"][data-shape="fill"] {
+  fill: var(--series);
+}
+
+[data-slot="series"][data-shape="stroke"] {
+  fill: none;
+  stroke: var(--series);
+}
+
+[data-slot="series"][data-shape="swatch"] {
+  display: inline-block;
+  flex-shrink: 0;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: 2px;
+  background: var(--series);
+}
+
+[data-slot="series"][data-shape="bar"] {
+  display: block;
+  min-block-size: 0.5rem;
+  border-radius: 2px;
+  background: var(--series);
+}
+
+[data-slot="plot"] {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  font-size: 0.75rem;
+}
+
+[data-slot="plot"][data-fixed] {
+  aspect-ratio: auto;
+  block-size: var(--plot-height);
+}
+
+[data-slot="plot-area"] {
+  position: absolute;
+  overflow: visible;
+  inset-block-start: var(--plot-top);
+  inset-inline-start: var(--plot-left);
+  inline-size: calc(100% - var(--plot-left) - var(--plot-right));
+  block-size: calc(100% - var(--plot-top) - var(--plot-bottom));
+}
+
+[data-slot="plot-area"][data-overlay] {
+  pointer-events: none;
+}
+
+[data-slot="plot-note"] {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-inline-size: 14rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ds-popover-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-popover);
+  color: var(--ds-popover-fg);
+  box-shadow: 0 0.5rem 1.5rem oklch(0% 0 0 / 18%);
+}
+
+[data-slot="plot-note"][data-x="start"] {
+  inset-inline-start: 0;
+}
+
+[data-slot="plot-note"][data-x="end"] {
+  inset-inline-end: 0;
+}
+
+[data-slot="plot-note"][data-y="top"] {
+  inset-block-start: 0;
+}
+
+[data-slot="plot-note"][data-y="bottom"] {
+  inset-block-end: 0;
+}
+
+[data-slot="plot-label"] {
+  fill: var(--ds-muted-fg);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-slot="plot-label"][data-strong] {
+  fill: var(--ds-fg);
+  font-weight: 700;
+}
+
+[data-slot="plot-label"][data-halo] {
+  paint-order: stroke;
+  stroke: var(--ds-card);
+  stroke-linejoin: round;
+  stroke-width: 4px;
+}
+
+[data-slot="plot-label"] [data-slot="plot-label"] {
+  stroke: none;
+}
+
+[data-slot="plot-rule"] {
+  stroke: var(--ds-input);
+}
+
+[data-slot="plot-rule"][data-faint] {
+  stroke: var(--ds-border);
+}
+
+[data-slot="plot-canvas"] {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+
+[data-slot="plot-canvas"][data-min="xs"] {
+  min-inline-size: 16rem;
+}
+
+[data-slot="plot-canvas"][data-min="sm"] {
+  min-inline-size: 24rem;
+}
+
+[data-slot="plot-canvas"][data-min="md"] {
+  min-inline-size: 36rem;
+}
+
+[data-slot="plot-canvas"][data-min="lg"] {
+  min-inline-size: 48rem;
+}
+
+[data-slot="plot-canvas"][data-min="xl"] {
+  min-inline-size: 60rem;
+}
+
+[data-slot="plot-frame"] {
+  position: relative;
+  min-inline-size: min-content;
+}
+
+[data-slot="plot-columns"] {
+  position: absolute;
+  inset-block: var(--plot-top, 0) var(--plot-bottom, 0);
+  inset-inline: var(--plot-left, 0) var(--plot-right, 0);
+  display: flex;
+}
+
+[data-slot="plot-column"] {
+  position: relative;
+  flex: 1;
+  border-radius: 2px;
+  outline: none;
+}
+
+[data-slot="plot-column"]:is(:hover, :focus-visible) {
+  background: color-mix(in oklch, var(--ds-fg) 5%, transparent);
+}
+
+[data-slot="plot-column"]:focus-visible {
+  box-shadow: 0 0 0 2px var(--ds-ring);
+}
+
+[data-slot="plot-tip"] {
+  position: absolute;
+  inset-block-start: 0.25rem;
+  inset-inline-start: 50%;
+  z-index: 1;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--ds-popover-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-popover);
+  color: var(--ds-popover-fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% 0;
+  visibility: hidden;
+}
+
+[data-slot="plot-tip"] > :first-child {
+  font-weight: 700;
+}
+
+[data-slot="plot-column"]:hover > [data-slot="plot-tip"],
+[data-slot="plot-column"]:focus-visible > [data-slot="plot-tip"] {
+  visibility: visible;
+}
+
+[data-slot="mark"][data-shape="fill"] {
+  fill: var(--t);
+}
+
+[data-slot="mark"][data-shape="stroke"] {
+  fill: none;
+  stroke: var(--t-border, var(--t));
+}
+
+[data-slot="series"][data-shape="indicator"] {
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 2px;
+  background: var(--series);
+  opacity: 0.5;
+}
