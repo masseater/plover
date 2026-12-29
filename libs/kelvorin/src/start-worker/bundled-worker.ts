@@ -39,20 +39,24 @@ const STARTUP_STACK = { name: "startup", stage: "test" };
 /** @hime5 kelvorin.bundled-worker.startup-id */
 const STARTUP_ID = "startup";
 
-/** @hime5 kelvorin.bundled-worker.wasm */
-const WASM = ".wasm";
-
 /** @hime5 kelvorin.bundled-worker.bundle-file */
 type BundleFile = Readonly<{ path: string; content: string | Uint8Array; type?: string }>;
 
 /** @hime5 kelvorin.bundled-worker.manifest-type */
 const MANIFEST_TYPES: Readonly<Record<string, WorkerModule["type"]>> = {
-  ESModule: "esm",
-  CommonJS: "cjs",
   Text: "text",
   Data: "data",
   CompiledWasm: "wasm",
 };
+
+/** @hime5 kelvorin.bundled-worker.extension-type */
+const EXTENSION_TYPES: readonly (readonly [extension: string, type: WorkerModule["type"]])[] = [
+  [".txt", "text"],
+  [".html", "text"],
+  [".sql", "text"],
+  [".bin", "data"],
+  [".wasm", "wasm"],
+];
 
 type Manifest = NonNullable<NonNullable<MiniflareOptions["workers"]>[number]["config"]["manifest"]>;
 
@@ -87,13 +91,18 @@ const manifestOf = (modules: readonly WorkerModule[]): Manifest => ({
   ),
 });
 
+const typeByExtension = (path: string): Option.Option<WorkerModule["type"]> =>
+  pipe(
+    EXTENSION_TYPES,
+    Arr.findFirst(([extension]) => pipe(path, Str.endsWith(extension))),
+    Option.map(([, type]) => type),
+  );
+
 const moduleOf = (file: BundleFile): WorkerModule => ({
   type: pipe(
     Option.fromNullishOr(file.type),
     Option.flatMap((type) => Rec.get(MANIFEST_TYPES, type)),
-    Option.orElse(() =>
-      Option.liftPredicate("wasm" as const, () => pipe(file.path, Str.endsWith(WASM))),
-    ),
+    Option.orElse(() => typeByExtension(file.path)),
     Option.getOrElse(() => "esm" as const),
   ),
   path: file.path,

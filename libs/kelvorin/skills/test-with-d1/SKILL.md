@@ -58,7 +58,7 @@ A table that is not listed keeps its rows from one test to the next, so a test p
 
 ### HIGH: Pointing migrations at the wrong folder
 
-`migrations` is the folder of the migrations, written as a URL relative to the file that calls `makeD1`, not the path of one `migration.sql`. A wrong folder fails at the first query with a missing table.
+`migrations` is the folder of the migrations, written as a URL relative to the file that calls `makeD1`, not the path of one `migration.sql`. A folder that does not exist, or that holds folders without a `migration.sql`, fails before the first test with a file error. An empty folder passes that step and fails at the first query with a missing table.
 
 ### MEDIUM: Making or closing the database inside a test
 
