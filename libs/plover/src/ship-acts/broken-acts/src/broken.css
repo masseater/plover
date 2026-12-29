@@ -61,6 +61,16 @@
     inset-block-start: 50%;
   }
 }
+@media (hover: hover) {
+  .touched:hover {
+    background: var(--ds-fg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brief {
+    background: var(--ds-fg);
+  }
+}
 .framed {
   border: 1px solid var(--ds-primary);
 }

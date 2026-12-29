@@ -71,6 +71,27 @@ export const strange = act({ ...TIMING, view: boxed("strange") });
  */
 export const nocturnal = act({ ...TIMING, view: boxed("nocturnal") });
 
+/** @hime5 plover.broken-acts.brief-span */
+const BRIEF = { from: 0.4, to: 0.6 };
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.passing
+ */
+export const passing = act({
+  ...TIMING,
+  view: boxed("touched"),
+  play: (root, progress) => {
+    const [box = root] = root.children;
+    const drawn = (): void => {
+      const part = progress();
+      box.classList.toggle("brief", part > BRIEF.from && part < BRIEF.to);
+      requestAnimationFrame(drawn);
+    };
+    drawn();
+  },
+});
+
 /**
  * @stability experimental
  * @hime5 plover.split-build.broken-acts.src.broken-act.framed

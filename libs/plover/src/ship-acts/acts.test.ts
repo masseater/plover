@@ -71,6 +71,8 @@ test(
           "outside, "A sentence that is far too long to fit on one line of any phone in the world": is 50% outside the screen at 390x844 in light",
           "outside, "A sentence that is far too long to fit on one line of any phone in the world": is 50% outside the screen at 390x844 in dark",
           "painted, box: The inside of canvas cannot be read. Build the picture from elements moved by CSS or JavaScript",
+          "passing, act: Its CSS asks for (hover: hover), and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves",
+          "passing, act: Its CSS asks for (prefers-reduced-motion: reduce), and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves",
           "strange, box: Its background-color uses #e4007f, which is not a color of the theme. Write var(--ds-...) or color-mix(in oklab, ...) of two of them",
           "strobing, the whole screen: flashes 5 times within one second, and at most 3 are allowed",
           "widening, box: Its place or size in the layout changes during the act, which lays out the page on every frame. Move it with translate and scale",
