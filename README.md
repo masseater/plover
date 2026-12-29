@@ -76,7 +76,7 @@ Each package has its own README on npm.
 - [@r_masseater/og-card](https://www.npmjs.com/package/@r_masseater/og-card) draws the link preview image of a site at build time.
 - [@r_masseater/cloudflare-site](https://www.npmjs.com/package/@r_masseater/cloudflare-site) holds the Alchemy stack parts and the deploy task that masseater's apps use to deploy to Cloudflare. It is made for masseater's account and zone.
 
-The repository also holds the sample app that runs Plover end to end, a browser demo of [@r_masseater/injection-bisect](https://www.npmjs.com/package/@r_masseater/injection-bisect) that runs at [masseater.dev/injection-bisect](https://masseater.dev/injection-bisect/), a gallery that draws every part of `@r_masseater/dorvelin`, and a tool that reads the run logs of Workers.
+The repository also holds the sample app that runs Plover end to end, a browser demo of [@r_masseater/injection-bisect](https://www.npmjs.com/package/@r_masseater/injection-bisect) that runs at [masseater.dev/injection-bisect](https://masseater.dev/injection-bisect/), a gallery that draws every part of `@r_masseater/dorvelin`, a tool that reads the run logs of Workers, and one that opens the deployed apps in real browsers to check that their errors reach those logs.
 
 ## Development
 
