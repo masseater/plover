@@ -101,6 +101,17 @@ export const wordOf =
   };
 
 /**
+ * @hime5 plover.plover-act.paint-names.underline-looks
+ * @internal
+ */
+export const UNDERLINE_LOOKS = [
+  "text-decoration-line",
+  "text-decoration-color",
+  "text-decoration-style",
+  "text-decoration-thickness",
+] as const;
+
+/**
  * @hime5 plover.plover-act.paint-names.text-looks
  * @internal
  */
@@ -111,10 +122,7 @@ export const TEXT_LOOKS: ReadonlySet<string> = new Set([
   "line-height",
   "white-space-collapse",
   "text-wrap-mode",
-  "text-decoration-line",
-  "text-decoration-color",
-  "text-decoration-style",
-  "text-decoration-thickness",
+  ...UNDERLINE_LOOKS,
   "-webkit-text-stroke-width",
   "-webkit-text-stroke-color",
 ]);

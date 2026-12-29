@@ -79,3 +79,50 @@
     border-color: var(--ds-destructive);
   }
 }
+.ringed {
+  outline: 4px solid var(--ds-destructive);
+}
+.spaced {
+  outline-offset: 10px;
+}
+.underlined {
+  text-decoration: underline;
+}
+.overlined {
+  text-decoration: overline;
+}
+.sprouting::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ds-destructive);
+}
+.dotted::after {
+  content: "+";
+}
+.dotted.turning::after {
+  content: "*";
+}
+@media (prefers-color-scheme: dark) {
+  :root:has(.inheriting) {
+    --glow: var(--ds-accent);
+  }
+}
+.pulsing {
+  animation: pulse 1s both;
+}
+@media (prefers-contrast: more) {
+  @keyframes pulse {
+    to {
+      opacity: 0.5;
+    }
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .moonlit::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--ds-accent);
+  }
+}

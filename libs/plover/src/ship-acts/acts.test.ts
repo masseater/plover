@@ -38,6 +38,26 @@ const framedColors = (baked: readonly Baked[]): readonly string[] =>
     Arr.dedupe,
   );
 
+/** @hime5 plover.acts.test.lines */
+const LINES = /(?:text-decoration|outline(?:-offset)?): (?!none)[^;]+/gu;
+
+/** @hime5 plover.acts.test.lined */
+const LINED: ReadonlySet<string> = new Set(["linedAbove", "spaced"]);
+
+const linesDrawn = (baked: readonly Baked[]): readonly string[] =>
+  pipe(
+    baked,
+    Arr.filter(({ name }) => LINED.has(name)),
+    Arr.flatMap(({ name, css }) =>
+      pipe(
+        css,
+        Arr.flatMap((text) => [...pipe(text, Str.matchAll(LINES))]),
+        Arr.map(([line]) => `${name}, ${line}`),
+      ),
+    ),
+    Arr.dedupe,
+  );
+
 /** @hime5 plover.split-build.acts-test.reasons */
 const reasons = Effect.gen(function* baked() {
   const { stock } = yield* actStock(ROOT, `${ROOT}/src/broken.act.ts`);
@@ -46,6 +66,7 @@ const reasons = Effect.gen(function* baked() {
   return {
     problems: [...pipe(batch.baked, Arr.flatMap(problemLines)), ...batch.strangers],
     framed: framedColors(batch.baked),
+    lines: linesDrawn(batch.baked),
   };
 }).pipe(Effect.scoped);
 
@@ -59,12 +80,20 @@ test(
           "--ds-primary",
           "--ds-destructive",
         ],
+        "lines": [
+          "linedAbove, text-decoration: underline solid auto var(--ds-fg)",
+          "spaced, outline: 4px solid var(--ds-destructive)",
+          "spaced, outline-offset: 10px",
+        ],
         "problems": [
           "blurring, box: Its filter changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",
           "faint, "Faint": reaches a contrast of 1.x:1 at 1280x800 in light, and needs 3:1",
           "faint, "Faint": reaches a contrast of 1.x:1 at 1280x800 in dark, and needs 3:1",
           "faint, "Faint": reaches a contrast of 1.x:1 at 390x844 in light, and needs 4.5:1",
           "faint, "Faint": reaches a contrast of 1.x:1 at 390x844 in dark, and needs 4.5:1",
+          "inheriting, act: Its CSS asks for (prefers-color-scheme: dark), and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves",
+          "linedTwice, b: Several elements around its words underline them, and an act draws one line",
+          "moonlit, act: Its CSS asks for (prefers-color-scheme: dark), and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves",
           "nocturnal, act: Its CSS asks for (prefers-color-scheme: dark) and (min-width: 1px), and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves",
           "outside, "A sentence that is far too long to fit on one line of any phone in the world": is 20% outside the screen at 1280x800 in light",
           "outside, "A sentence that is far too long to fit on one line of any phone in the world": is 20% outside the screen at 1280x800 in dark",
@@ -73,8 +102,14 @@ test(
           "painted, box: The inside of canvas cannot be read. Build the picture from elements moved by CSS or JavaScript",
           "passing, act: Its CSS asks for (hover: hover), and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves",
           "passing, act: Its CSS asks for (prefers-reduced-motion: reduce), and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves",
+          "pulsing, act: Its CSS asks for (prefers-contrast: more), and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves",
+          "ringed, box: Its outline-width changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",
+          "ringed, box: Its outline-style changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",
+          "sprouting, act: A ::before appears during the act. Give it its content from the start, and change its opacity or visibility instead",
           "strange, box: Its background-color uses #e4007f, which is not a color of the theme. Write var(--ds-...) or color-mix(in oklab, ...) of two of them",
           "strobing, the whole screen: flashes 5 times within one second, and at most 3 are allowed",
+          "turning, box dotted: The content of its pseudo-element changes during the act. Put the words or shapes in view, and switch their visibility instead",
+          "underlined, word: Its text-decoration-line changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",
           "widening, box: Its place or size in the layout changes during the act, which lays out the page on every frame. Move it with translate and scale",
           "stranger",
         ],

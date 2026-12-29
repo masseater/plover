@@ -1,17 +1,9 @@
-import {
-  Array as Arr,
-  Effect,
-  Option,
-  Predicate,
-  Record as Rec,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 
-import type { Problem } from "#/take/index.ts";
+import { ONE } from "#/arithmetic/index.ts";
 
 import { rulesIn, rulesOf } from "./sheets.ts";
-import type { Seek, Theater } from "./theater.ts";
+import type { Sighting } from "./watched.ts";
 
 /** @hime5 plover.plover-act.replay.conditions.sizing */
 const SIZING =
@@ -61,73 +53,81 @@ const styleAbove = (rule: CSSRule): Option.Option<string> =>
     ),
   );
 
+const rulesUnder = (rule: CSSRule): readonly CSSRule[] => pipe(rulesIn(rule), Arr.drop(ONE));
+
 const selectorsUnder = (rule: CSSRule): readonly string[] =>
   Option.match(styleAbove(rule), {
     onSome: (selector) => [selector],
-    onNone: () => pipe(rulesIn(rule), Arr.map(selectorOf), Arr.getSomes),
+    onNone: () => pipe(rulesUnder(rule), Arr.map(selectorOf), Arr.getSomes),
   });
+
+const animationsUnder = (rule: CSSRule): readonly string[] =>
+  pipe(
+    rulesUnder(rule),
+    Arr.flatMap((under) => {
+      if (under instanceof CSSKeyframesRule) {
+        return [under.name];
+      }
+      return [];
+    }),
+  );
 
 /** @hime5 plover.plover-act.replay.conditions.state */
 const STATE = /:(?:hover|active|focus(?:-within|-visible)?)\b/gu;
 
-const inAnyState = (selector: string): readonly string[] => [
-  selector,
-  pipe(selector, Str.replaceAll(STATE, ":is(*)")),
-];
+/** @hime5 plover.plover-act.replay.conditions.pseudo-element */
+const PSEUDO_ELEMENT = /::[\w-]+(?:\([^)]*\))?/gu;
 
-/** @hime5 plover.plover-act.replay.conditions.asked */
-interface Asked {
-  readonly condition: string;
-  readonly selectors: readonly string[];
-}
+const inAnyState = (selector: string): readonly string[] => {
+  const owner = pipe(selector, Str.replaceAll(PSEUDO_ELEMENT, ":is(*)"));
+  return [owner, pipe(owner, Str.replaceAll(STATE, ":is(*)"))];
+};
 
-const askedBeyondSize = (sheets: readonly CSSStyleSheet[]): readonly Asked[] =>
+const isStyled = (stage: Element, selector: string): boolean =>
+  Predicate.isNotNull(stage.closest(selector)) ||
+  Predicate.isNotNull(stage.querySelector(selector));
+
+const playsIn = (stage: Element): ReadonlySet<string> =>
+  new Set(
+    pipe(
+      [stage, ...stage.querySelectorAll("*")],
+      Arr.flatMap((element) => pipe(getComputedStyle(element).animationName, Str.split(", "))),
+    ),
+  );
+
+/** @internal */
+export const conditionsAsked = (
+  stage: Element,
+  sheets: readonly CSSStyleSheet[],
+): readonly Sighting[] =>
   pipe(
     rulesOf(sheets),
     Arr.flatMap((rule) => {
       const selectors = pipe(selectorsUnder(rule), Arr.flatMap(inAnyState));
+      const animations = animationsUnder(rule);
+      const isSeen = (): boolean =>
+        pipe(
+          selectors,
+          Arr.some((selector) => isStyled(stage, selector)),
+        ) ||
+        (Arr.isReadonlyArrayNonEmpty(animations) &&
+          pipe(
+            animations,
+            Arr.some((name) => playsIn(stage).has(name)),
+          ));
       return pipe(
         conditionOf(rule),
         Arr.filter((condition) => !isAboutSize(condition)),
-        Arr.map((condition) => ({ condition, selectors })),
+        Arr.map((condition) => ({
+          isSeen,
+          problem: {
+            part: "act",
+            what: `Its CSS asks for ${condition}, and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves`,
+          },
+        })),
       );
     }),
   );
-
-/**
- * @hime5 plover.plover-act.replay.conditions.watched
- * @internal
- */
-export interface Watched {
-  readonly theater: Theater;
-  readonly problems: () => readonly Problem[];
-}
-
-/** @internal */
-export const watched = (theater: Theater, sheets: readonly CSSStyleSheet[]): Watched => {
-  const asked = askedBeyondSize(sheets);
-  const met = new Set<Asked>();
-  const isOnStage = (selector: string): boolean =>
-    Predicate.isNotNull(theater.stage.querySelector(selector));
-  const look = Effect.sync(() => {
-    for (const ask of asked) {
-      if (!met.has(ask) && pipe(ask.selectors, Arr.some(isOnStage))) {
-        met.add(ask);
-      }
-    }
-  });
-  const problemsMet = (): readonly Problem[] =>
-    pipe(
-      asked,
-      Arr.filter((ask) => met.has(ask)),
-      Arr.map(({ condition }) => ({
-        part: "act",
-        what: `Its CSS asks for ${condition}, and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves`,
-      })),
-    );
-  const seek: Seek = (part) => theater.seek(part).pipe(Effect.andThen(look));
-  return { theater: { ...theater, seek }, problems: problemsMet };
-};
 
 /** @internal */
 export const conditionsHeld = (
