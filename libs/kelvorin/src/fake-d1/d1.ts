@@ -41,6 +41,9 @@ const BINDING = "DB";
 /** @hime5 kelvorin.d1.breakpoint */
 const BREAKPOINT = "--> statement-breakpoint";
 
+/** @hime5 kelvorin.d1.defer-foreign-keys */
+const DEFER_FOREIGN_KEYS = "PRAGMA defer_foreign_keys = on";
+
 /** @hime5 kelvorin.d1.worker-name */
 const WORKER_NAME = "d1";
 
@@ -68,11 +71,17 @@ const runAll = (database: D1Database, statements: readonly string[]): Effect.Eff
     discard: true,
   });
 
-const deletions = (tables: readonly string[]): readonly string[] =>
-  pipe(
+const quoted = (name: string): string => `"${pipe(name, Str.replaceAll('"', '""'))}"`;
+
+const emptyAll = (database: D1Database, tables: readonly string[]): Effect.Effect<void> => {
+  const deletions = pipe(
     tables,
-    Arr.map((table) => `DELETE FROM ${table}`),
+    Arr.map((table) => `DELETE FROM ${quoted(table)}`),
+    Arr.prepend(DEFER_FOREIGN_KEYS),
+    Arr.map((sql) => database.prepare(sql)),
   );
+  return Effect.asVoid(Effect.promise(() => database.batch(deletions)));
+};
 
 export const migratedD1 = (
   miniflare: Miniflare,
@@ -97,8 +106,6 @@ export const makeD1 = (source: Source): D1 => {
   });
   return {
     database,
-    resetDatabase: database.pipe(
-      Effect.flatMap((found) => runAll(found, deletions(source.tables))),
-    ),
+    resetDatabase: database.pipe(Effect.flatMap((found) => emptyAll(found, source.tables))),
   };
 };
