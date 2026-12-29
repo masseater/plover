@@ -1,4 +1,12 @@
-export { OneOrMany, choiceIn, choicesIn, clicked, doorsBetween, shownIn } from "./choices.ts";
+export {
+  OneOrMany,
+  choiceIn,
+  choicesIn,
+  clicked,
+  doorsBetween,
+  shownIn,
+  togglesIn,
+} from "./choices.ts";
 export {
   DayText,
   FormFields,

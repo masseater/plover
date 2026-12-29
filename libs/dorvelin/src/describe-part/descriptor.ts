@@ -26,6 +26,7 @@ export interface PartDescriptor<Props, Event> {
   readonly anchors: readonly string[];
   readonly items?: readonly string[];
   readonly option?: (props: Props) => string;
+  readonly member?: (props: Props) => string | undefined;
   readonly face: (props: Props, element: Element) => AgentFace;
   readonly actions: Readonly<Record<string, PartAction<Props, Event>>>;
   readonly doors?: (props: Props, element: Element) => readonly AgentDoor[];

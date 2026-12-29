@@ -1,6 +1,6 @@
 import { Array as Arr, Option, Predicate, Result, pipe } from "effect";
 
-import { choicesIn } from "#/describe-choices/index.ts";
+import { choicesIn, togglesIn } from "#/describe-choices/index.ts";
 import type { AgentOption } from "#/describe-part/index.ts";
 import { truth } from "#/flag.ts";
 
@@ -145,14 +145,31 @@ const whole = (pool: Pool, picked: readonly string[]): readonly string[] | strin
   return pipe(Arr.head(picked), Option.getOrNull);
 };
 
-/** @internal */
-export const chosenIn = (
+/** @hime5 dorvelin.pick-many.chosen */
+type Chosen = Result.Result<string | readonly string[] | null, string>;
+
+const chosenBy = (
+  judged: typeof choicesIn,
   pool: Pool,
   value: string | readonly string[],
-): Result.Result<string | readonly string[] | null, string> => {
+): Chosen => {
   const values = valuesIn(value);
   if (Arr.length(limited(values, pool.max)) < Arr.length(values)) {
     return Result.fail(`at most ${pool.max} values can be picked`);
   }
-  return choicesIn(pool.items, values, (picked) => whole(pool, picked));
+  return judged(pool.items, { held: valuesIn(pool.value), wanted: values }, (picked) =>
+    whole(pool, picked),
+  );
+};
+
+/** @internal */
+export const chosenIn = (pool: Pool, value: string | readonly string[]): Chosen =>
+  chosenBy(choicesIn, pool, value);
+
+/** @internal */
+export const clickedIn = (pool: Pool, value: string | readonly string[]): Chosen => {
+  if (pool.multiple === true) {
+    return chosenBy(togglesIn, pool, value);
+  }
+  return chosenIn(pool, value);
 };

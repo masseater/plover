@@ -1,6 +1,6 @@
 import { Array as Arr, DateTime, Option, Predicate, Record as Rec, Redacted, pipe } from "effect";
 
-import { confirmOf, isHidden, isMarkedSecret, textOf } from "#/agent-marks/index.ts";
+import { confirmOf, isHidden, isMarkedSecret, spokenName } from "#/agent-marks/index.ts";
 import { OPTION_ATTRIBUTE } from "#/describe-part/index.ts";
 import type { AgentAsk, AgentOption } from "#/describe-part/index.ts";
 
@@ -65,7 +65,11 @@ const viewIn =
     if (isAny(drawn, isMarkedSecret)(value)) {
       return { value: REDACTED, label: REDACTED, disabled: flagged(disabled), needsPerson };
     }
-    const text = pipe(Arr.head(drawnAs(drawn, value)), Option.map(textOf), Option.getOrUndefined);
+    const text = pipe(
+      Arr.head(drawnAs(drawn, value)),
+      Option.map(spokenName),
+      Option.getOrUndefined,
+    );
     return {
       ...option,
       label: option.label ?? text,

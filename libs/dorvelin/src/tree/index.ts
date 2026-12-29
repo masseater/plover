@@ -1,12 +1,13 @@
 import { Array as Arr, Predicate, Result, Schema, pipe } from "effect";
 
 import { DropPlace } from "#/behaviors/index.ts";
-import { choiceIn, choicesIn, locksOf, shownIn } from "#/describe-choices/index.ts";
+import { choiceIn, choicesIn, locksOf, shownIn, togglesIn } from "#/describe-choices/index.ts";
 import { describePart, sets, takes } from "#/describe-part/index.ts";
 import { ONE } from "#/numbers.ts";
 
 import { HeadlessTree } from "./headless.ts";
-import { everyItem, leavesOf } from "./rows.ts";
+import { everyItem, isLeaf } from "./rows.ts";
+import type { TreeItem } from "./rows.ts";
 import { TreeEvents, shownRows } from "./state.ts";
 import type { Props } from "./state.ts";
 
@@ -18,12 +19,8 @@ export { TreeEvents, treeEvents } from "./state.ts";
 /** @hime5 dorvelin.tree.names */
 const Names = Schema.Array(Schema.String);
 
-const checksOf = ({ items }: Props): readonly { readonly value: string }[] =>
-  pipe(
-    items,
-    Arr.flatMap(leavesOf),
-    Arr.map((value) => ({ value })),
-  );
+const checksOf = ({ items }: Props): readonly TreeItem[] =>
+  pipe(everyItem(items), Arr.filter(isLeaf));
 
 const pickedIn = (
   props: Props,
@@ -32,7 +29,9 @@ const pickedIn = (
   if (props.multiple !== true && Arr.length(values) > ONE) {
     return Result.fail("this tree takes one row");
   }
-  return choicesIn(everyItem(props.items), values, (value) => TreeEvents.Picked({ value }));
+  return choicesIn(everyItem(props.items), { held: props.value ?? [], wanted: values }, (value) =>
+    TreeEvents.Picked({ value }),
+  );
 };
 
 /** @stability experimental */
@@ -53,7 +52,9 @@ export const Tree = describePart(HeadlessTree, {
         if (Predicate.isUndefined(props.checked)) {
           return pickedIn(props, values);
         }
-        return choicesIn(checksOf(props), values, (checked) => TreeEvents.Checked({ checked }));
+        return togglesIn(checksOf(props), { held: props.checked, wanted: values }, (checked) =>
+          TreeEvents.Checked({ checked }),
+        );
       },
     ),
     pick: takes("Pick rows by value, shown or not.", Names, pickedIn),

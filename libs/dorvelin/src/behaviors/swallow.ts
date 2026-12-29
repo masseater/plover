@@ -1,3 +1,5 @@
+import { MutableRef } from "effect";
+
 /** @hime5 dorvelin.behaviors.swallow */
 interface Swallow {
   readonly signal: AbortSignal;
@@ -20,4 +22,54 @@ export const swallow = (
     },
     { signal, capture: true },
   );
+};
+
+/** @hime5 dorvelin.behaviors.click-wait */
+const CLICK_WAIT = 300;
+
+/**
+ * @hime5 dorvelin.behaviors.click-latch
+ * @internal
+ */
+export interface ClickLatch {
+  readonly close: () => void;
+  readonly open: () => void;
+  readonly isClosed: (event: Event) => boolean;
+}
+
+/** @internal */
+export const clickLatch = (
+  node: HTMLElement,
+  { signal, endings }: Readonly<{ signal: AbortSignal; endings: readonly string[] }>,
+): ClickLatch => {
+  const until = MutableRef.make(Number.NEGATIVE_INFINITY);
+  const open = (): void => {
+    MutableRef.set(until, Number.NEGATIVE_INFINITY);
+  };
+  const isClosed = ({ timeStamp }: Event): boolean => timeStamp <= MutableRef.get(until);
+  node.addEventListener("pointerdown", open, { signal });
+  for (const name of endings) {
+    node.ownerDocument.addEventListener(
+      name,
+      ({ timeStamp }) => {
+        MutableRef.update(until, (last) => Math.min(last, timeStamp + CLICK_WAIT));
+      },
+      { signal },
+    );
+  }
+  const drops = (event: Event): boolean => {
+    const dropped = isClosed(event);
+    if (Number.isFinite(MutableRef.get(until))) {
+      open();
+    }
+    return dropped;
+  };
+  swallow(node, "click", { signal, drops });
+  return {
+    open,
+    isClosed,
+    close: (): void => {
+      MutableRef.set(until, Number.POSITIVE_INFINITY);
+    },
+  };
 };

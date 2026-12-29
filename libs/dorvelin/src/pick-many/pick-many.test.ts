@@ -2,7 +2,14 @@ import { layer } from "@effect/vitest";
 import { Array as Arr, Effect, Layer, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { selectAllValue, allState, chosenIn, pickedFrom, withinLimit } from "./pick-many.ts";
+import {
+  selectAllValue,
+  allState,
+  chosenIn,
+  clickedIn,
+  pickedFrom,
+  withinLimit,
+} from "./pick-many.ts";
 
 /** @hime5 dorvelin.pick-many.test.items */
 const ITEMS = [
@@ -46,6 +53,23 @@ layer(Layer.empty)("picking many", (it) => {
       expect(chosenIn(pool, ["a", "c"])).toMatchObject({ _tag: "Failure" });
       expect(chosenIn(pool, ["b"])).toMatchObject({ _tag: "Failure" });
       expect(chosenIn(pool, "c")).toMatchObject({ _tag: "Success", success: ["c"] });
+
+      const held = { ...pool, value: ["b"], max: 2 };
+
+      expect(chosenIn(held, ["b", "c"])).toMatchObject({ _tag: "Success", success: ["b", "c"] });
+    }),
+  );
+
+  it.effect("keeps a disabled value where only clicks change the list", () =>
+    Effect.sync(() => {
+      const pool = { items: ITEMS, value: ["a", "b"], multiple: true };
+
+      expect(clickedIn(pool, ["a"])).toMatchObject({ _tag: "Failure" });
+      expect(clickedIn(pool, ["b", "c"])).toMatchObject({ _tag: "Success", success: ["b", "c"] });
+      expect(clickedIn({ ...pool, value: "b", multiple: false }, "a")).toMatchObject({
+        _tag: "Success",
+        success: "a",
+      });
     }),
   );
 });

@@ -1,6 +1,6 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { isGuarded, partsOfText, squeezed, textOf } from "#/agent-marks/index.ts";
+import { byAttribute, byIds, labelled, nonEmpty, squeezed, textOf } from "#/agent-marks/index.ts";
 import { OPTION_ATTRIBUTE } from "#/describe-part/index.ts";
 
 /** @hime5 dorvelin.operate-screen.spoken-by-content */
@@ -13,53 +13,8 @@ const FIELDS = "input,textarea,select,button,[role]";
 /** @hime5 dorvelin.operate-screen.containers */
 const HEADED = "h1,h2,h3,h4,h5,h6,legend";
 
-const nonEmpty = (text: string): Option.Option<string> =>
-  Option.liftPredicate(squeezed(text), Str.isNonEmpty);
-
-const labelText = (label: Element): string => {
-  if (label.matches("[aria-hidden=true]") && !isGuarded(label)) {
-    return pipe(Arr.fromIterable(label.childNodes), Arr.flatMap(partsOfText), Arr.join(" "));
-  }
-  return textOf(label);
-};
-
-const withId = (document: Document, id: string): readonly Element[] =>
-  Arr.fromIterable(document.querySelectorAll(`#${CSS.escape(id)}`));
-
-const byIds = (element: Element, attribute: string): Option.Option<string> =>
-  pipe(
-    Option.fromNullOr(element.getAttribute(attribute)),
-    Option.map(Str.split(" ")),
-    Option.map(Arr.flatMap((id) => withId(element.ownerDocument, id))),
-    Option.map((found) => pipe(found, Arr.map(labelText), Arr.join(" "))),
-    Option.flatMap(nonEmpty),
-  );
-
-const byAttribute = (element: Element, attribute: string): Option.Option<string> =>
-  pipe(Option.fromNullOr(element.getAttribute(attribute)), Option.flatMap(nonEmpty));
-
-const isLabelled = (
-  element: Element,
-): element is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLButtonElement =>
-  element.matches("input,textarea,select,button");
-
-const byLabel = (element: Element): Option.Option<string> => {
-  if (!isLabelled(element)) {
-    return Option.none();
-  }
-  return pipe(
-    Option.fromNullOr(element.labels),
-    Option.map((labels) => pipe(Arr.fromIterable(labels), Arr.map(textOf), Arr.join(" "))),
-    Option.flatMap(nonEmpty),
-  );
-};
-
-const labelled = (element: Element): Option.Option<string> =>
-  pipe(
-    byIds(element, "aria-labelledby"),
-    Option.orElse(() => byAttribute(element, "aria-label")),
-    Option.orElse(() => byLabel(element)),
-  );
+/** @hime5 dorvelin.operate-screen.own-invalid */
+const OWN_INVALID = `[aria-invalid=true]:not(:scope [${OPTION_ATTRIBUTE}] *)`;
 
 const byContent = (element: Element): Option.Option<string> =>
   pipe(
@@ -115,7 +70,7 @@ export const nameOf = (anchors: readonly Element[]): string =>
 export const errorOf = (anchors: readonly Element[]): Option.Option<string> =>
   pipe(
     anchors,
-    Arr.flatMap((anchor) => [anchor, ...inside(anchor, "[aria-invalid=true]")]),
+    Arr.flatMap((anchor) => [anchor, ...anchor.querySelectorAll(OWN_INVALID)]),
     Arr.filter((field) => field.matches("[aria-invalid=true]")),
     Arr.head,
     Option.map((field) =>

@@ -11,6 +11,13 @@ const PANELS = [
   { value: "log", min: 5, max: 60 },
 ];
 
+/** @hime5 dorvelin.resizable.test.loose */
+const LOOSE = [
+  { value: "list", max: 60 },
+  { value: "detail", min: 15, collapsible: true },
+  { value: "log", collapsible: true },
+];
+
 /** @hime5 dorvelin.resizable.test.sizes */
 const SIZES = pipe(
   [{ size: 30 }, { size: 50 }, { size: 20 }],
@@ -23,8 +30,34 @@ const Pull = Schema.Finite.check(Schema.isBetween({ minimum: -100, maximum: 100 
 /** @hime5 dorvelin.resizable.test.handle */
 const Handle = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1 }));
 
+/** @hime5 dorvelin.resizable.test.between */
+const BETWEEN = [
+  { value: "a" },
+  { value: "b", min: 20, collapsible: true },
+  { value: "c", min: 15 },
+];
+
+/** @hime5 dorvelin.resizable.test.middle */
+const MIDDLE = [
+  { folded: 85, open: 65 },
+  { folded: 0, open: 20 },
+  { folded: 15, open: 15 },
+];
+
+/** @hime5 dorvelin.resizable.test.narrow */
+const NARROW = [{ value: "a", min: 20, collapsible: true, collapsedSize: 5 }, { value: "b" }];
+
+/** @hime5 dorvelin.resizable.test.folds */
+const FOLDS = [
+  { size: -5, fits: false },
+  { size: 2, fits: false },
+  { size: 5, fits: true },
+  { size: 12, fits: false },
+  { size: 20, fits: true },
+];
+
 /** @hime5 dorvelin.resizable.test.whole */
-const WHOLE = { size: 100, digits: 1 };
+const WHOLE = { size: 100, digits: 1, none: 0 };
 
 layer(Layer.empty)("resizable layout", (it) => {
   it.prop("keeps every panel within its limits", [Handle, Pull], ([handle, by]) => {
@@ -53,6 +86,76 @@ layer(Layer.empty)("resizable layout", (it) => {
   it.effect("tells a screen reader how far a handle goes", () =>
     Effect.sync(() => {
       expect(handleRange(PANELS, SIZES, WHOLE.digits)).toMatchObject({ now: 50, min: 10, max: 65 });
+    }),
+  );
+});
+
+layer(Layer.empty)("resizable panels that fold", (it) => {
+  it.effect("opens a panel in the middle with room from the side that has it", () =>
+    Effect.sync(() => {
+      const folded = pipe(
+        MIDDLE,
+        Arr.map((panel) => panel.folded),
+      );
+      const open = pipe(
+        MIDDLE,
+        Arr.map((panel) => panel.open),
+      );
+
+      expect(foldToggled(BETWEEN, folded, { value: "b", before: folded })).toStrictEqual(
+        Option.some(open),
+      );
+    }),
+  );
+
+  it.effect("takes a folded panel only at its folded size", () =>
+    Effect.sync(() => {
+      const judged = pipe(
+        FOLDS,
+        Arr.map(({ size }) => ({ size, fits: areSizes(NARROW, [size, WHOLE.size - size]) })),
+      );
+
+      expect(judged).toStrictEqual(FOLDS);
+    }),
+  );
+});
+
+/** @hime5 dorvelin.resizable.test.panel-name */
+const PanelName = Schema.Literals(["list", "detail", "log"]);
+
+/** @hime5 dorvelin.resizable.test.moves */
+const Moves = Schema.Array(Schema.Tuple([PanelName, Handle, Pull]));
+
+layer(Layer.empty)("resizable panels without a smallest size", (it) => {
+  it.prop("keeps every panel within its limits after any pulls and toggles", [Moves], ([steps]) => {
+    const visited = pipe(
+      steps,
+      Arr.scan(SIZES, (sizes: readonly number[], [value, handle, by]): readonly number[] => {
+        const pulled = resized(LOOSE, sizes, { handle, by });
+        return pipe(
+          foldToggled(LOOSE, pulled, { value, before: [] }),
+          Option.getOrElse(() => pulled),
+        );
+      }),
+    );
+
+    expect(
+      pipe(
+        visited,
+        Arr.filter((sizes) => !areSizes(LOOSE, sizes)),
+      ),
+    ).toStrictEqual([]);
+  });
+
+  it.effect("opens a folded panel that has no smallest size", () =>
+    Effect.sync(() => {
+      const panels = [{ value: "a", collapsible: true }, { value: "b" }];
+      const folded = [WHOLE.none, WHOLE.size];
+      const half = WHOLE.size / panels.length;
+
+      expect(foldToggled(panels, folded, { value: "a", before: [] })).toStrictEqual(
+        Option.some([half, half]),
+      );
     }),
   );
 });

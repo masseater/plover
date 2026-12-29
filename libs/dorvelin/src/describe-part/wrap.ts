@@ -101,6 +101,15 @@ const optionMarked = (element: unknown, part: string, value: string): unknown =>
   return element;
 };
 
+const joined = (
+  { kind, member }: Readonly<{ kind: string; member: Option.Option<string> }>,
+  element: unknown,
+): unknown =>
+  Option.match(member, {
+    onNone: () => element,
+    onSome: (value) => optionMarked(element, kind, value),
+  });
+
 const optioned = (part: string, args: readonly unknown[], element: unknown): unknown =>
   Option.match(optionValueOf(args), {
     onNone: () => element,
@@ -196,6 +205,7 @@ export const partsWith = (
     anchors: readonly string[];
     items: readonly string[];
     option: Option.Option<string>;
+    member: Option.Option<string>;
   }>,
   parts: object,
 ): object =>
@@ -218,10 +228,11 @@ export const partsWith = (
         if (item) {
           return optioned(key, args, built);
         }
-        return Option.match(names.option, {
-          onNone: () => anchored(answerer, built),
-          onSome: (value) => optionMarked(built, names.kind, value),
-        });
+        return pipe(
+          names.option,
+          Option.map((value) => optionMarked(built, names.kind, value)),
+          Option.getOrElse(() => joined(names, anchored(answerer, built))),
+        );
       };
     },
   });
@@ -275,6 +286,10 @@ const described = <Props, Event>(
     option: pipe(
       Option.fromUndefinedOr(descriptor.option),
       Option.map((option) => option(props)),
+    ),
+    member: pipe(
+      Option.fromUndefinedOr(descriptor.member),
+      Option.flatMapNullishOr((member) => member(props)),
     ),
   };
   return {

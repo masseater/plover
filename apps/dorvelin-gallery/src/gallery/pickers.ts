@@ -46,36 +46,36 @@ const drawn = <Msg>(html: Html.H<Msg>, parts: ItemParts<Msg>): readonly Built<Ms
     Arr.map(({ label, value }) => parts.item({ element: html.div.children(label), value })),
   );
 
-/** @hime5 dorvelin-gallery.select */
-const select = scene({
-  init: { open: false, value: valuesIn("apple"), all: false },
-  view: (html, { open, value, all }, set) =>
-    Select(html, {
-      props: { items: grown(all), value, open, multiple: true, selectAll: "All", sheet: SMALL },
-      onEmit: (event) =>
-        SelectEvents.matchOrElse(
-          event,
-          {
-            ...opening(set),
-            Picked: (picked) => set({ value: valuesIn(picked.value) }),
-          },
-          unheard,
-        ),
-      view: (parts) => {
-        const options = drawn(html, parts);
-        const more = LoadMore(html, {
-          props: { count: Arr.length(options) },
-          onEmit: () => set({ all: true }),
-          view: ({ end }) => end(html.div.children("Loading more")),
-        });
-        const list = parts.list(html.div.children(...options));
-        const popup = parts.popup(html.div.children(list, more));
-        const label = parts.label(html.div.children("Fruit"));
-        const trigger = parts.trigger(html.button.children(String(value)));
-        return html.div.children(label, trigger, parts.positioner(html.div.children(popup)));
-      },
-    }),
-});
+const fruitsPicked = (chosen: readonly string[]): ReturnType<typeof scene> =>
+  scene({
+    init: { open: false, value: chosen, all: false },
+    view: (html, { open, value, all }, set) =>
+      Select(html, {
+        props: { items: grown(all), value, open, multiple: true, selectAll: "All", sheet: SMALL },
+        onEmit: (event) =>
+          SelectEvents.matchOrElse(
+            event,
+            {
+              ...opening(set),
+              Picked: (picked) => set({ value: valuesIn(picked.value) }),
+            },
+            unheard,
+          ),
+        view: (parts) => {
+          const options = drawn(html, parts);
+          const more = LoadMore(html, {
+            props: { count: Arr.length(options) },
+            onEmit: () => set({ all: true }),
+            view: ({ end }) => end(html.div.children("Loading more")),
+          });
+          const list = parts.list(html.div.children(...options));
+          const popup = parts.popup(html.div.children(list, more));
+          const label = parts.label(html.div.children("Fruit"));
+          const trigger = parts.trigger(html.button.children(String(value)));
+          return html.div.children(label, trigger, parts.positioner(html.div.children(popup)));
+        },
+      }),
+  });
 
 /** @hime5 dorvelin-gallery.combobox */
 const combobox = scene({
@@ -151,4 +151,9 @@ const autocomplete = scene({
 });
 
 /** @hime5 dorvelin-gallery.pickers */
-export const pickers = { select, combobox, autocomplete };
+export const pickers = {
+  select: fruitsPicked(["apple"]),
+  lockedSelect: fruitsPicked(["apple", "plum"]),
+  combobox,
+  autocomplete,
+};
