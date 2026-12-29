@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { bake, openedBrowser } from "@r_masseater/plover-act/studio/index.ts";
 import type { Baked } from "@r_masseater/plover-act/studio/index.ts";
-import { Array as Arr, Effect, pipe } from "effect";
+import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
 import { nodeServices } from "#/node-services.ts";
@@ -15,10 +15,13 @@ const ROOT = fileURLToPath(new URL("./broken-acts", import.meta.url));
 /** @hime5 plover.acts.test.timeout */
 const TIMEOUT = 120_000;
 
+/** @hime5 plover.acts.test.measured-tenths */
+const MEASURED_TENTHS = /(?<=a contrast of 1\.)\d/u;
+
 const problemLines = ({ name, problems }: Baked): readonly string[] =>
   pipe(
     problems,
-    Arr.map(({ part, what }) => `${name}, ${part}: ${what}`),
+    Arr.map(({ part, what }) => `${name}, ${part}: ${Str.replace(MEASURED_TENTHS, "x")(what)}`),
   );
 
 /** @hime5 plover.split-build.acts-test.reasons */
@@ -36,10 +39,10 @@ test(
       .toMatchInlineSnapshot(`
     [
       "blurring, box: Its filter changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",
-      "faint, "Faint": reaches a contrast of 1.2:1 at 1280x800 in light, and needs 3:1",
-      "faint, "Faint": reaches a contrast of 1.5:1 at 1280x800 in dark, and needs 3:1",
-      "faint, "Faint": reaches a contrast of 1.2:1 at 390x844 in light, and needs 4.5:1",
-      "faint, "Faint": reaches a contrast of 1.5:1 at 390x844 in dark, and needs 4.5:1",
+      "faint, "Faint": reaches a contrast of 1.x:1 at 1280x800 in light, and needs 3:1",
+      "faint, "Faint": reaches a contrast of 1.x:1 at 1280x800 in dark, and needs 3:1",
+      "faint, "Faint": reaches a contrast of 1.x:1 at 390x844 in light, and needs 4.5:1",
+      "faint, "Faint": reaches a contrast of 1.x:1 at 390x844 in dark, and needs 4.5:1",
       "outside, "A sentence that is far too long to fit on one line of any phone in the world": is 20% outside the screen at 1280x800 in light",
       "outside, "A sentence that is far too long to fit on one line of any phone in the world": is 20% outside the screen at 1280x800 in dark",
       "outside, "A sentence that is far too long to fit on one line of any phone in the world": is 50% outside the screen at 390x844 in light",

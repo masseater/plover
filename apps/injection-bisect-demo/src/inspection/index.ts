@@ -4,7 +4,8 @@ export { Opening, openedOf, unreadableOf } from "./opening.ts";
 export type { OpeningState } from "./opening.ts";
 /** @stability experimental */
 export { InspectEventSchema, UnreadableSchema } from "./event.ts";
-export type { InspectEvent } from "./event.ts";
+/** @stability experimental */
+export type { InspectEvent, Unreadable } from "./event.ts";
 export { traceOf } from "./trace.ts";
 export type { Trace, Phase, Answer, Row } from "./trace.ts";
 export { MAX_CHARS, MODELS } from "./models.ts";

@@ -6,8 +6,8 @@ import type { OutputAsset, OutputChunk, PreRenderedAsset } from "vite/rolldown";
 
 import { THEME_SHEET } from "./app-files.ts";
 import { BuildError } from "./build-error.ts";
+import { ploverRoots } from "./gate-scope.ts";
 import { REPLAY } from "./load-sources.ts";
-import { ploverRoots } from "./source-gate.ts";
 import { themeSheet } from "./theme-sheet.ts";
 
 /**

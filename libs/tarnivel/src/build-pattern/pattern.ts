@@ -18,6 +18,7 @@ const prefixWithin =
     pipe(
       searchKeyOf(text),
       Arr.fromIterable,
+      Arr.take(bytes),
       Arr.scan("", (prefix: string, point: string) => prefix + point),
       Arr.filter((prefix) => utf8.encode(prefix).byteLength <= bytes),
       Arr.last,

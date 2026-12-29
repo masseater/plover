@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import { Array, Effect, Option, Predicate, Schema, pipe } from "effect";
 import { build } from "vite-plus";
 
+import { COMPATIBILITY_DATE } from "#/config/index.ts";
+
 import type { ReceiverNotRunning } from "./vitest-otlp-current-receiver.ts";
 import { currentReceiver } from "./vitest-otlp-current-receiver.ts";
 
@@ -40,9 +42,6 @@ const DEFAULT_NAME = "vitest-otlp-tail";
 
 /** @hime5 workers-otel.vitest-otlp-workers.default-service-name */
 const DEFAULT_SERVICE_NAME = "worker";
-
-/** @hime5 workers-otel.vitest-otlp-workers.default-compatibility-date */
-const DEFAULT_COMPATIBILITY_DATE = "2026-07-01";
 
 /** @hime5 workers-otel.vitest-otlp-workers.entry */
 const ENTRY = "@r_masseater/workers-otel/vitest-otlp/tail-worker";
@@ -94,7 +93,7 @@ const bundle: Effect.Effect<string, TailWorkerBuildFailed> = Effect.tryPromise({
 
 export const tailWorker = ({
   name = DEFAULT_NAME,
-  compatibilityDate = DEFAULT_COMPATIBILITY_DATE,
+  compatibilityDate = COMPATIBILITY_DATE,
   serviceName = DEFAULT_SERVICE_NAME,
 }: TailWorkerOptions = {}): Effect.Effect<TailWorker, TailWorkerBuildFailed | ReceiverNotRunning> =>
   Effect.all([bundle, currentReceiver], { concurrency: 1 }).pipe(

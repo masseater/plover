@@ -1,10 +1,8 @@
-import type { detect } from "@r_masseater/injection-bisect";
 import { Array as Arr, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 
 import { UnreadableSchema } from "./event.ts";
-
-type Unreadable = NonNullable<Parameters<typeof detect>[1]["unreadable"]>[number];
+import type { Unreadable } from "./event.ts";
 
 /**
  * @hime5 injection-bisect-demo.opening.opening

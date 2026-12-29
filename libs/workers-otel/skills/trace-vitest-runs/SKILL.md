@@ -27,7 +27,7 @@ export default withOtelEnv(
 );
 ```
 
-`withOtelEnv` adds `untrackedEnv: ["OTEL_*"]` to `run.tasks.test.cache` and keeps the rest of the task. Vite Task passes only a fixed list of variables to a cached task, so without it `vp run test` never sees `OTEL_EXPORTER_OTLP_ENDPOINT`, and the variables still do not change the cache key.
+`withOtelEnv` adds `"OTEL_*"` to `untrackedEnv` of `run.tasks.test.cache` and keeps the rest of the task. Vite Task passes only a fixed list of variables to a cached task, so without it `vp run test` never sees `OTEL_EXPORTER_OTLP_ENDPOINT`, and the variables still do not change the cache key.
 
 ## Core Patterns
 
@@ -55,7 +55,7 @@ In a monorepo, apply both in every `vite.config.ts` that declares a `test` task;
 
 ### MEDIUM: wrapping a config that has no `test` task
 
-`withOtelEnv` creates `run.tasks.test` when it is missing, holding only `cache` and no `command`. Declare the `test` task with its command inside the wrapped config, or leave `withOtelEnv` out of a config that runs no `test` task.
+`withOtelEnv` returns a config without `run.tasks.test`, and a `test` task with `cache: false`, unchanged. Declare the `test` task with its command inside the wrapped config. An uncached task sees every variable already.
 
 ### MEDIUM: setting the endpoint after the config loaded
 

@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { Option, Predicate } from "effect";
+import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
 
 /** @hime5 workers-otel.lapse-config.sdk */
 const SDK = fileURLToPath(import.meta.resolve("@r_masseater/workers-otel/lapse/sdk"));
@@ -16,26 +16,43 @@ export const configOf = (endpoint: Option.Option<string>): Readonly<Record<strin
     }),
   });
 
-/** @hime5 workers-otel.lapse-config.tasks */
-type Tasks = Readonly<Record<string, unknown>>;
+/** @hime5 workers-otel.lapse-config.fields */
+type Fields = Readonly<Record<string, unknown>>;
 
-const recordOr = (value: unknown): Tasks =>
+const recordOr = (value: unknown): Fields =>
   Option.getOrElse(Option.liftPredicate(value, Predicate.isObject), () => ({}));
+
+const listOr = (value: unknown): readonly unknown[] => {
+  if (Arr.isArray(value)) {
+    return value;
+  }
+  return [];
+};
+
+const taskSeeingOtel = (task: unknown): unknown => {
+  if (Predicate.isString(task) || Arr.isArray(task)) {
+    return { command: task, cache: { untrackedEnv: OTEL_ENV } };
+  }
+  const { cache, ...rest } = recordOr(task);
+  if (cache === false) {
+    return task;
+  }
+  const settings = recordOr(cache);
+  const untrackedEnv = Arr.dedupe([...listOr(settings["untrackedEnv"]), ...OTEL_ENV]);
+  return { ...rest, cache: { ...settings, untrackedEnv } };
+};
 
 export const withOtelEnv = <const Config extends { readonly run?: unknown }>(
   config: Config,
 ): Config => {
   const run = recordOr(config.run);
   const tasks = recordOr(run["tasks"]);
-  const test = recordOr(tasks["test"]);
-  return {
-    ...config,
-    run: {
-      ...run,
-      tasks: {
-        ...tasks,
-        test: { ...test, cache: { ...recordOr(test["cache"]), untrackedEnv: OTEL_ENV } },
-      },
-    },
-  };
+  return pipe(
+    Rec.get(tasks, "test"),
+    Option.map(taskSeeingOtel),
+    Option.match({
+      onNone: () => config,
+      onSome: (test) => ({ ...config, run: { ...run, tasks: { ...tasks, test } } }),
+    }),
+  );
 };

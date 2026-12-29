@@ -1,21 +1,17 @@
 import { Schema } from "effect";
 
+import { UnreadableSchema } from "#/inspection/index.ts";
+
 /** @hime5 injection-bisect-demo.read-message.read-ask */
 export const ReadAskSchema = Schema.Struct({ name: Schema.String, bytes: Schema.Uint8Array });
 
 export type ReadAsk = typeof ReadAskSchema.Type;
 
-/** @hime5 injection-bisect-demo.read-message.unreadable */
-const Unreadable = Schema.Struct({ name: Schema.String, reason: Schema.String });
-
-/** @hime5 injection-bisect-demo.read-message.unreadables */
-const Unreadables = Schema.Array(Unreadable);
-
 /** @hime5 injection-bisect-demo.read-message.read-document */
 const ReadDocument = Schema.Struct({
   text: Schema.String,
   format: Schema.String,
-  unreadable: Unreadables,
+  unreadable: Schema.Array(UnreadableSchema),
 });
 
 /** @hime5 injection-bisect-demo.read-message.read-reply */

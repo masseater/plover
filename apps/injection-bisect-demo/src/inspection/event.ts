@@ -1,7 +1,8 @@
 import type { outcomeOf } from "@r_masseater/injection-bisect";
 import { Schema } from "effect";
 
-type Region = Extract<
+/** @internal */
+export type Region = Extract<
   Parameters<typeof outcomeOf>[0],
   { readonly status: "injected" }
 >["regions"][number];
@@ -28,6 +29,9 @@ const ProbeSchema = Schema.Struct(PROBE);
  * @stability experimental
  */
 export const UnreadableSchema = Schema.Struct({ name: Schema.String, reason: Schema.String });
+
+/** @stability experimental */
+export type Unreadable = typeof UnreadableSchema.Type;
 
 /** @hime5 injection-bisect-demo.event.unreadable */
 const unreadable = UnreadableSchema.pipe(Schema.Array, Schema.optionalKey);

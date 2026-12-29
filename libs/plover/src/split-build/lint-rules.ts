@@ -1,7 +1,7 @@
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 import type { ESTree } from "vite/rolldown/utils";
 
-import { checks } from "./source-gate.ts";
+import { checks } from "./gate-scope.ts";
 import type { Gate } from "./source-gate.ts";
 import { appGates } from "./source-gates.ts";
 

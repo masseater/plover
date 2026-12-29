@@ -1,6 +1,6 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, pipe } from "effect";
+import { Array as Arr, Struct, pipe } from "effect";
 import { array, boolean, constantFrom, integer, record, stringMatching } from "fast-check";
 
 import { redactLines, redactString, redactValue } from "./redact.ts";
@@ -214,29 +214,45 @@ oracleProperty({
 interface StackLine {
   readonly path: string;
   readonly secret: string;
-  readonly query: boolean;
+  readonly kind: keyof typeof LINES;
 }
 
-const rawLine = (line: StackLine): string => {
-  if (line.query) {
-    return `GET /${line.path}?branch=${line.secret}&per_page=10 - 404`;
-  }
-  return `    at run (https://a.dev/${line.path}.js:1:2)`;
+/** @hime5 cloudflare-logs.redact.test.line-text */
+type LineText = (line: StackLine) => string;
+
+const frame: LineText = ({ path }) => `    at run (https://a.dev/${path}.js:1:2)`;
+
+const prose: LineText = ({ path }) => `Error: which ${path}? it reads row?.${path} ?? none`;
+
+const request: LineText = ({ path, secret }) => `GET /${path}?branch=${secret}&per_page=10 - 404`;
+
+const answered: LineText = ({ path }) => `GET /${path} - 404`;
+
+const opaque: LineText = ({ path, secret }) => `GET https://a.dev/${path}?${secret} failed`;
+
+const failed: LineText = ({ path }) => `GET https://a.dev/${path} failed`;
+
+/** @hime5 cloudflare-logs.redact.test.lines */
+const LINES = {
+  request: { raw: request, redacted: answered },
+  opaque: { raw: opaque, redacted: failed },
+  frame: { raw: frame, redacted: frame },
+  prose: { raw: prose, redacted: prose },
 };
 
-const redactedLine = (line: StackLine): string => {
-  if (line.query) {
-    return `GET /${line.path}`;
-  }
-  return rawLine(line);
-};
+/** @hime5 cloudflare-logs.redact.redact-test.line-kinds */
+const LINE_KINDS = Struct.keys(LINES);
+
+const rawLine: LineText = (line) => LINES[line.kind].raw(line);
+
+const redactedLine: LineText = (line) => LINES[line.kind].redacted(line);
 
 /** @hime5 cloudflare-logs.redact.test.lines-plan-arb */
 const linesPlanArb = array(
   record({
     path: stringMatching(SAFE_TOKEN),
     secret: stringMatching(SAFE_TOKEN),
-    query: boolean(),
+    kind: constantFrom(...LINE_KINDS),
   }),
   { minLength: ONE, maxLength: MAX_PARTS },
 );
@@ -246,9 +262,10 @@ oracleProperty({
   owns: ["src/redact/redact.ts#redactLines", "src/redact/redact.ts#redactValue"],
   law: {
     statement:
-      "redactLines and redactValue redact each line of a text alone, so a query in one line of a message is cut from that line only and every later line, such as the frames of a stack, stays.",
+      "redactLines and redactValue redact each line of a text alone, so a query is cut from the word that holds it, and the rest of that line and every other line, such as the frames of a stack or a sentence with a question mark, stay.",
     authority: "masseater/masseater.dev#2385",
-    limits: "Evaluated on generated messages mixing request lines with queries and Chrome frames.",
+    limits:
+      "Evaluated on generated messages mixing request lines with queries, Chrome frames and sentences.",
   },
   histories: {
     arbitrary: linesPlanArb,

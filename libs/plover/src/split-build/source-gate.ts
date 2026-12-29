@@ -1,26 +1,13 @@
-import { fileURLToPath } from "node:url";
-
-import { matcher } from "@r_masseater/quinvaro/glob";
-import {
-  Array as Arr,
-  Effect,
-  FileSystem,
-  Option,
-  Order,
-  Path,
-  Record,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
+import type { FileSystem, Path } from "effect";
+import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 import type { Environment, Plugin } from "vite-plus";
 import type { ESTree } from "vite/rolldown/utils";
-
-import { PACKAGE_URL } from "#/package-url.ts";
 
 import { importersIn, servesOnlyActs } from "./act-helpers.ts";
 import { diagnosticsText } from "./build-error.ts";
 import type { PloverDiagnostic } from "./build-error.ts";
+import { checksWithin, ploverRoots, scriptFilter } from "./gate-scope.ts";
+import type { Scope } from "./gate-scope.ts";
 import { run } from "./load-sources.ts";
 import { parseSource } from "./parse-source.ts";
 
@@ -39,11 +26,9 @@ export interface Finding {
  * @hime5 plover.source-gate.gate
  * @internal
  */
-export interface Gate {
+export interface Gate extends Scope {
   readonly name: string;
   readonly contract: string;
-  readonly reach: "app" | "workspace";
-  readonly servers?: true;
   readonly findings: (program: ESTree.Program, code: string) => readonly Finding[];
   readonly allowed?: (
     file: string,
@@ -56,22 +41,6 @@ const kept = (findings: readonly Finding[], exempt: ReadonlySet<string>): readon
     Arr.filter(({ invariantId }) => !exempt.has(invariantId)),
   );
 
-/** @hime5 plover.source-gate.typescript */
-const TYPESCRIPT = ["**/*.ts", "**/*.tsx"];
-
-/** @hime5 plover.source-gate.outside-app */
-const OUTSIDE_APP = ["**/node_modules/**", "**/*.test.ts", "**/src/generated/**", "**/*.act.ts"];
-
-/** @hime5 plover.source-gate.server-files */
-const SERVER_FILES = "**/*.server.ts";
-
-const excludedBy = (gate: Gate): readonly string[] => {
-  if (gate.servers === true) {
-    return OUTSIDE_APP;
-  }
-  return [...OUTSIDE_APP, SERVER_FILES];
-};
-
 /** @hime5 plover.source-gate.first-line */
 const FIRST_LINE = 1;
 
@@ -83,84 +52,6 @@ const placeOf = (code: string, at: number): Readonly<{ line: number; column: num
   });
   return { line: lines.length, column };
 };
-
-/** @hime5 plover.source-gate.plover-package */
-const PLOVER_PACKAGE = fileURLToPath(PACKAGE_URL);
-
-/** @hime5 plover.source-gate.linked-spec */
-const LINKED_SPEC = "workspace:";
-
-/** @hime5 plover.source-gate.dependency-specs */
-const DependencySpecs = Schema.Record(Schema.String, Schema.String);
-
-/** @hime5 plover.source-gate.plover-manifest */
-const PloverManifest = Schema.fromJsonString(
-  Schema.Struct({
-    dependencies: Schema.optional(DependencySpecs),
-    devDependencies: Schema.optional(DependencySpecs),
-  }),
-);
-
-const linkedNames = ({
-  dependencies = {},
-  devDependencies = {},
-}: typeof PloverManifest.Type): readonly string[] =>
-  pipe(
-    Record.toEntries({ ...dependencies, ...devDependencies }),
-    Arr.filter(([, spec]) => Str.startsWith(LINKED_SPEC)(spec)),
-    Arr.map(([name]) => name),
-  );
-
-/** @internal */
-export const ploverRoots: Effect.Effect<
-  readonly string[],
-  never,
-  FileSystem.FileSystem | Path.Path
-> = Effect.gen(function* roots() {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const linked = yield* fs.readFileString(path.join(PLOVER_PACKAGE, "package.json")).pipe(
-    Effect.flatMap(Schema.decodeUnknownEffect(PloverManifest)),
-    Effect.map(linkedNames),
-    Effect.orElseSucceed((): readonly string[] => []),
-  );
-  const found = yield* Effect.forEach(
-    linked,
-    (name) =>
-      fs.realPath(path.join(PLOVER_PACKAGE, "node_modules", name)).pipe(
-        Effect.map((real) => `${real}/`),
-        Effect.option,
-      ),
-    { concurrency: 1 },
-  );
-  return [PLOVER_PACKAGE, ...Arr.getSomes(found)];
-});
-
-const gated =
-  (plover: readonly string[]) =>
-  (gate: Gate, root: string, id: string): boolean => {
-    if (gate.reach === "app") {
-      return Str.startsWith(`${root}/src/`)(id);
-    }
-    return !pipe(
-      plover,
-      Arr.some((own) => Str.startsWith(own)(id)),
-    );
-  };
-
-/** @hime5 plover.source-gate.typescript-file */
-const TYPESCRIPT_FILE = matcher(TYPESCRIPT);
-
-/** @internal */
-export const checksWithin =
-  (plover: readonly string[]) =>
-  (gate: Gate, root: string, id: string): boolean =>
-    gated(plover)(gate, root, id) && !matcher(excludedBy(gate))(id) && TYPESCRIPT_FILE(id);
-
-/** @internal */
-export const checks: (gate: Gate, root: string, id: string) => boolean = checksWithin([
-  PLOVER_PACKAGE,
-]);
 
 /** @internal */
 export const diagnosticsOf =
@@ -237,7 +128,7 @@ const servesActs = (environment: Environment, id: string): boolean =>
 /** @internal */
 export const sourceChecks = (name: string, gates: readonly Gate[]): Plugin => {
   const found = new Map<string, readonly (typeof PloverDiagnostic.Type)[]>();
-  let plover: readonly string[] = [PLOVER_PACKAGE];
+  let plover: readonly string[] = [];
   return {
     name,
     enforce: "pre",
@@ -248,7 +139,7 @@ export const sourceChecks = (name: string, gates: readonly Gate[]): Plugin => {
       });
     },
     transform: {
-      filter: { id: { include: TYPESCRIPT, exclude: [...OUTSIDE_APP] } },
+      filter: { id: scriptFilter() },
       handler(code, id): Promise<void> {
         const { environment } = this;
         const applying = pipe(

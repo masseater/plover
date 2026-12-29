@@ -2,7 +2,14 @@ import { Array as Arr, Layer, Option } from "effect";
 import { Command, Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { INITIAL, InspectMessage, InspectModel, isReady } from "#/inspect/inspect-model.ts";
+import {
+  ANY_FORMAT,
+  INITIAL,
+  InspectMessage,
+  InspectModel,
+  isReading,
+  isReady,
+} from "#/inspect/inspect-model.ts";
 import { EXAMPLES, Opening, openedOf, unreadableOf } from "#/inspection/index.ts";
 import { OpenFile, openFileLive, Opened } from "#/open-file/index.ts";
 import { RunInspection, runInspectionLive } from "#/run-inspection/index.ts";
@@ -23,13 +30,19 @@ export const InspectPageNoDeps = Html.component({
 }).make({
   init: () => INITIAL,
   update: {
-    EditedText: (step, { text }) => step.evolve({ text: () => text }),
+    EditedText: (step, { text }) =>
+      step.evolve({ text: () => text, opening: () => Opening.Idle() }),
     ChangedModel: (step, { model }) => step.evolve({ model: () => model }),
     ChangedFormat: (step, { format }) => step.evolve({ format: () => format }),
     PickedExample: (step, { name }) =>
       Option.match(exampleNamed(name), {
         onNone: () => step.model,
-        onSome: (text) => step.evolve({ text: () => text, opening: () => Opening.Idle() }),
+        onSome: (text) =>
+          step.evolve({
+            text: () => text,
+            format: () => ANY_FORMAT,
+            opening: () => Opening.Idle(),
+          }),
       }),
     ChoseFiles: (step, { files }) =>
       Option.match(Arr.head(files), {
@@ -43,8 +56,11 @@ export const InspectPageNoDeps = Html.component({
               ),
             ),
       }),
-    OpenedFile: (step, { opened }) =>
-      Opened.match(opened, {
+    OpenedFile: (step, { opened }) => {
+      if (!isReading(step.model, opened.name)) {
+        return step.model;
+      }
+      return Opened.match(opened, {
         Read: ({ name, text, format, unreadable }) =>
           step.evolve({
             text: () => text,
@@ -53,7 +69,8 @@ export const InspectPageNoDeps = Html.component({
           }),
         Failed: ({ name, reason }) =>
           step.evolve({ opening: () => Opening.Failed({ name, reason }) }),
-      }),
+      });
+    },
     ClickedRun: (step, { apiKey }) => {
       if (!isReady(step.model)) {
         return step.model;

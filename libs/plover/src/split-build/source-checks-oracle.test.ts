@@ -510,7 +510,11 @@ oracleProperty({
 
 oracleProperty({
   id: "plover.source-checks.build-reports-every-finding",
-  owns: ["src/split-build/source-gate.ts", "src/split-build/source-gates.ts"],
+  owns: [
+    "src/split-build/gate-scope.ts",
+    "src/split-build/source-gate.ts",
+    "src/split-build/source-gates.ts",
+  ],
   law: {
     statement:
       "For every set of app source files, the build stops with every finding the plover checks owe across all files at once, at the same lines and columns that lint reports, and a lint silencing comment (a line or a whole-file oxlint-disable) leaves those findings unchanged.",
