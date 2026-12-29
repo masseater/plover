@@ -12,7 +12,7 @@ import { NO_TRIGGER, openFace, popupDoor } from "#/describe-choices/index.ts";
 import { describeAs, describePart, sets } from "#/describe-part/index.ts";
 import type { PartDescriptor } from "#/describe-part/index.ts";
 import { flag, said, stateless } from "#/flag.ts";
-import { SheetBelow, SheetFields } from "#/listbox-extras/index.ts";
+import { SheetBelow, SheetFields } from "#/sheet/index.ts";
 
 /**
  * @hime5 dorvelin.dialog.props

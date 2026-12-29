@@ -1,10 +1,9 @@
 import { Array as Arr, DateTime, Option, Predicate, Record as Rec, Redacted, pipe } from "effect";
 
+import { confirmOf, isHidden, isMarkedSecret, textOf } from "#/agent-marks/index.ts";
 import { OPTION_ATTRIBUTE } from "#/describe-part/index.ts";
 import type { AgentAsk, AgentOption } from "#/describe-part/index.ts";
 
-import { confirmOf, isHidden, isMarkedSecret } from "./marks.ts";
-import { textOf } from "./name.ts";
 import type { FoundPart } from "./parts.ts";
 
 /**

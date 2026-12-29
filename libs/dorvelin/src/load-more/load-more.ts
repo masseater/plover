@@ -5,11 +5,11 @@ import { Html, HtmlMount } from "effect/ui/html";
 import { describePart, does } from "#/describe-part/index.ts";
 import { flag, said, stateless } from "#/flag.ts";
 
-/** @hime5 dorvelin.listbox-extras.ahead */
+/** @hime5 dorvelin.load-more.ahead */
 const AHEAD = { rootMargin: "200px" } as const;
 
 /**
- * @hime5 dorvelin.listbox-extras.load-more-props
+ * @hime5 dorvelin.load-more.props
  * @stability experimental
  */
 export const LoadMoreProps = Schema.Struct({
@@ -18,7 +18,7 @@ export const LoadMoreProps = Schema.Struct({
 });
 
 /**
- * @hime5 dorvelin.listbox-extras.load-more-events
+ * @hime5 dorvelin.load-more.events
  * @stability experimental
  */
 export const LoadMoreEvents = UiSchema.TaggedEnum({ RequestedMore: {} });
@@ -26,10 +26,10 @@ export const LoadMoreEvents = UiSchema.TaggedEnum({ RequestedMore: {} });
 /** @stability experimental */
 export const loadMoreEvents = (): typeof LoadMoreEvents => LoadMoreEvents;
 
-/** @hime5 dorvelin.listbox-extras.load-more-message */
+/** @hime5 dorvelin.load-more.message */
 const LoadMoreMessage = UiSchema.TaggedEnum({ Seen: { shown: Schema.Boolean } });
 
-/** @hime5 dorvelin.listbox-extras.load-more-headless */
+/** @hime5 dorvelin.load-more.headless */
 const Headless = Html.component({
   name: "DorvelinLoadMore",
   props: LoadMoreProps,

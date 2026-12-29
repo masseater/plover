@@ -14,15 +14,14 @@ import type { PartDescriptor } from "#/describe-part/index.ts";
 import { stateless } from "#/flag.ts";
 import type { Keyed, PickedItem } from "#/keyed-item.ts";
 import {
-  SheetBelow,
-  SheetFields,
   allMarks,
   allState,
   chosenIn,
   pickedFrom,
   selectAllItem,
   valuesIn,
-} from "#/listbox-extras/index.ts";
+} from "#/pick-many/index.ts";
+import { SheetBelow, SheetFields } from "#/sheet/index.ts";
 
 /**
  * @hime5 dorvelin.select.props

@@ -1,8 +1,8 @@
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
+import { confirmOf } from "#/agent-marks/index.ts";
 import type { AgentAction, AgentFace } from "#/describe-part/index.ts";
 
-import { confirmOf } from "./marks.ts";
 import { errorOf } from "./name.ts";
 import { REDACTED, isUndrawn, optionsOf, valueShown } from "./options.ts";
 import type { AgentOptionView } from "./options.ts";

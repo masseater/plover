@@ -1,10 +1,10 @@
 import { Array as Arr, Number as Num, Option, Order, String as Str, pipe } from "effect";
 
+import { isHidden, isSecret } from "#/agent-marks/index.ts";
 import { eventOf, exchange, markerOf } from "#/describe-part/index.ts";
 import type { AgentAsk, Description, Reply } from "#/describe-part/index.ts";
 import { ZERO } from "#/numbers.ts";
 
-import { isHidden, isSecret } from "./marks.ts";
 import { folded, nameOf } from "./name.ts";
 
 /**

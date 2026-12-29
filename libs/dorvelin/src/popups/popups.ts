@@ -67,7 +67,7 @@ export const PreviewCard = describePart(KitPreviewCard, {
   doors: popupDoor,
 });
 
-/** @hime5 dorvelin.kit-parts.context-menu-descriptor */
+/** @hime5 dorvelin.popups.context-menu-descriptor */
 const CONTEXT_MENU: PartDescriptor<KitContextMenuProps, KitMenuEvents> = {
   kind: "context-menu",
   anchors: ["trigger", "popup"],

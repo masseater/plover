@@ -1,7 +1,7 @@
 import { Array as Arr, HashSet, Option, Predicate, Schema, String as Str, pipe } from "effect";
 
-import type { HowMany } from "#/listbox-extras/index.ts";
 import { ONE } from "#/numbers.ts";
+import type { HowMany } from "#/pick-many/index.ts";
 
 /**
  * @hime5 dorvelin.tree.item-interface

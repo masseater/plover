@@ -28,7 +28,7 @@ export const Progress = describePart(KitProgress, {
 });
 
 /**
- * @hime5 dorvelin.kit-parts.scrolls
+ * @hime5 dorvelin.display.scrolls
  * @internal
  */
 export const scrolls = performs(
@@ -89,7 +89,7 @@ export const NavigationLinks = describePart(KitNavigationLinks, {
   },
 });
 
-/** @hime5 dorvelin.kit-parts.toast-close */
+/** @hime5 dorvelin.display.toast-close */
 const TOAST_CLOSE = "close";
 
 /** @stability experimental */

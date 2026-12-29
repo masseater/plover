@@ -3,21 +3,21 @@ import type { Scope } from "effect";
 import { Component, Mount } from "effect/ui";
 
 /**
- * @hime5 dorvelin.listbox-extras.sheet-fields
+ * @hime5 dorvelin.sheet.fields
  * @internal
  */
 export const SheetFields = { sheet: Schema.optional(Schema.String) };
 
-/** @hime5 dorvelin.listbox-extras.never */
+/** @hime5 dorvelin.sheet.never */
 const NEVER = "not all";
 
-/** @hime5 dorvelin.listbox-extras.sheet-attribute */
+/** @hime5 dorvelin.sheet.attribute */
 const SHEET = "data-sheet";
 
-/** @hime5 dorvelin.listbox-extras.sheet-rules */
+/** @hime5 dorvelin.sheet.rules */
 const RULES = `[${SHEET}]{position:fixed!important;inset:auto 0 0 0!important;width:auto!important;max-width:none!important;height:auto!important;max-height:85dvh!important;margin:0!important;transform:none;overflow:auto}`;
 
-/** @hime5 dorvelin.listbox-extras.ruled */
+/** @hime5 dorvelin.sheet.ruled */
 const RULED = new WeakSet<Document>();
 
 const ruled = (document: Document): void => {

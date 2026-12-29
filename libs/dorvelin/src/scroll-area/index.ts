@@ -4,8 +4,8 @@ import { Html, HtmlCommand } from "effect/ui/html";
 import { ScrollArea as KitScrollArea, ScrollAreaProps as KitScrollAreaProps } from "effect/ui/kit";
 
 import { describePart, performs } from "#/describe-part/index.ts";
+import { scrolls } from "#/display/index.ts";
 import { only, shownWhen } from "#/flag.ts";
-import { scrolls } from "#/kit-parts/index.ts";
 
 import { StickToEnd } from "./stick-to-end.ts";
 

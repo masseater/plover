@@ -4,8 +4,8 @@ import { Html } from "effect/ui/html";
 import { VirtualList as KitVirtualList } from "effect/ui/kit";
 
 import { flag, stateless } from "#/flag.ts";
-import { valuesIn } from "#/listbox-extras/index.ts";
 import { ownStyle } from "#/own-style.ts";
+import { valuesIn } from "#/pick-many/index.ts";
 import { HeadlessTree, TreeEvents } from "#/tree/index.ts";
 import type { TreeRow } from "#/tree/index.ts";
 

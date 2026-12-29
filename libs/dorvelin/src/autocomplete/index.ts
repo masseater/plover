@@ -10,7 +10,7 @@ import {
 import { choiceIn, locksOf, opens } from "#/describe-choices/index.ts";
 import { describePart, sets, takes } from "#/describe-part/index.ts";
 import { stateless } from "#/flag.ts";
-import { SheetBelow, SheetFields } from "#/listbox-extras/index.ts";
+import { SheetBelow, SheetFields } from "#/sheet/index.ts";
 
 /**
  * @hime5 dorvelin.autocomplete.props

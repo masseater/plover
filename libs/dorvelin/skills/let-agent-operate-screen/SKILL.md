@@ -32,7 +32,7 @@ export const tools = agentTools(agent);
 export const offered = registerWebMcp(agent);
 ```
 
-`registerWebMcp` needs a `Scope` and takes the tools back when it closes.
+`registerWebMcp` needs a `Scope` and takes the tools back when it closes. `offerTools` does the same for tools of your own: each has a `name`, a `description`, an `inputSchema`, `annotations` and a `run` that returns an Effect, which stops when the browser aborts the call.
 
 ### Mark what needs care
 
