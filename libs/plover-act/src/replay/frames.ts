@@ -44,7 +44,7 @@ const UNMOVED = "; transition: none !important";
 const STILL = `${UNMOVED}; transform: none !important; translate: none !important; rotate: none !important; scale: none !important`;
 
 /** @hime5 plover.plover-act.replay.frames.steady-frames */
-const STEADY_FRAMES = 12;
+const STEADY_FRAMES = 3;
 
 /** @hime5 plover.plover-act.replay.frames.resting */
 const RESTING: Pose = { inline: 0, block: 0, turn: 0, across: 1, down: 1, skewed: false };

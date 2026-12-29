@@ -12,7 +12,7 @@ import { shotOf, textsOf } from "./shots.ts";
 import type { Theater } from "./theater.ts";
 
 /** @hime5 plover.plover-act.replay.film.drawing-gap */
-const DRAWING_GAP = 24;
+const DRAWING_GAP = 5;
 
 const naturalSize = (element: Element): Readonly<Record<string, string>> => {
   if (element instanceof HTMLImageElement) {
