@@ -102,9 +102,6 @@ export const archiveDatePrefixes = (
   prefixes: readonly string[],
 ): readonly string[] => {
   const dates = utcDaysInRange(range);
-  if (Arr.isReadonlyArrayEmpty(dates)) {
-    return Arr.empty();
-  }
   return pipe(
     prefixes,
     Arr.flatMap((prefix) => Arr.fromOption(normalizePrefix(prefix))),
