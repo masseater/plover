@@ -136,7 +136,6 @@
     "@alchemy.run/cloudflare-runtime": "catalog:stack",
     "@cloudflare/workers-types": "catalog:",
     "@distilled.cloud/cloudflare": "catalog:stack",
-    "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@expo-google-fonts/dela-gothic-one": "catalog:",
     "@expo-google-fonts/dotgothic16": "catalog:",

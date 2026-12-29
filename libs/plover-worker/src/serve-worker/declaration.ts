@@ -4,27 +4,13 @@ import type { Worker as Declared } from "@alchemy.run/cloudflare/Workers/Worker"
 import type { Named } from "alchemy/Named";
 import type { PlatformIdentity } from "alchemy/Platform";
 import type { Rpc } from "alchemy/Rpc";
-import { Effect, Layer } from "effect";
-import type { Scope } from "effect";
+import { Effect } from "effect";
+import type { Layer } from "effect";
 import { HttpRouter } from "effect/http";
-import type { HttpServerError, HttpServerRequest, HttpServerResponse } from "effect/http";
 
+import type { Fetch } from "#/identify-request/index.ts";
+import { sampledFetch, tracing } from "#/record-telemetry/index.ts";
 import { service } from "#/remotes/index.ts";
-
-import { sampledFetch, tracing } from "./telemetry.ts";
-import { metricsLayer, metricsReceiver } from "./worker-metrics.ts";
-
-/**
- * @hime5 plover.declaration.fetch
- * @internal
- */
-export interface Fetch {
-  readonly fetch: Effect.Effect<
-    HttpServerResponse.HttpServerResponse,
-    HttpServerError.HttpServerError,
-    Scope.Scope | HttpServerRequest.HttpServerRequest
-  >;
-}
 
 /**
  * @hime5 plover.declaration.plover-worker
@@ -43,8 +29,8 @@ export const workerOf = (
     service,
     {},
     Effect.gen(function* construct() {
-      yield* tracing(metricsLayer);
-      const fetch = yield* app.pipe(Layer.merge(metricsReceiver), HttpRouter.toHttpEffect);
+      yield* tracing;
+      const fetch = yield* app.pipe(HttpRouter.toHttpEffect);
       return { fetch: sampledFetch(guarded(fetch)) };
     }),
   );

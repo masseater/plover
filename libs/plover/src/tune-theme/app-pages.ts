@@ -1,9 +1,9 @@
 import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
 import type { PlatformError, Scope } from "effect";
 
-import { servedApp, urlOf } from "#/harness/index.ts";
-import type { Files } from "#/harness/index.ts";
+import type { Files } from "#/build-files/index.ts";
 import { visitedPages } from "#/sample-pages.ts";
+import { servedApp } from "#/serve-built-app/index.ts";
 
 import { stillPage } from "./snapshot.ts";
 
@@ -52,7 +52,7 @@ export const stillPages = (
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const miniflare = yield* servedApp({ root: options.root });
-    const url = yield* urlOf(miniflare);
+    const url = yield* Effect.promise(() => miniflare.ready);
     const read = (page: string): Effect.Effect<Option.Option<string>> =>
       Effect.gen(function* fetched() {
         const response = yield* Effect.promise(() => miniflare.dispatchFetch(new URL(page, url)));

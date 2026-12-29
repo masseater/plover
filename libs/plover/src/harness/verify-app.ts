@@ -2,24 +2,21 @@ import type { AppGraphOf } from "@r_masseater/plover-model/app-graph.ts";
 import type { AnyApp } from "@r_masseater/plover-model/model/index.ts";
 import { Array as Arr, Effect, Option, Random, Schema, pipe } from "effect";
 
+import { diagnosticsText, diagnosticOf } from "#/build-error/index.ts";
+import type { Check, Diagnostic } from "#/build-error/index.ts";
 import { nodeServices } from "#/node-services.ts";
-import { diagnosticsText } from "#/split-build/index.ts";
-import type { Check } from "#/split-build/index.ts";
-
-import { apiFindings } from "./api-oracle.ts";
-import { findingOf } from "./findings.ts";
-import type { Finding } from "./findings.ts";
-import { scenarioOf, seedOf } from "./seeded-runtime.ts";
-import type { Scenario } from "./seeded-runtime.ts";
 import {
   builtApp,
   graphIn,
   launchedBrowser,
   servedApp,
   staticPagesIn,
-  urlOf,
-} from "./served-app.ts";
-import type { AppUnderTest } from "./served-app.ts";
+} from "#/serve-built-app/index.ts";
+import type { AppUnderTest } from "#/serve-built-app/index.ts";
+
+import { apiFindings } from "./api-oracle.ts";
+import { scenarioOf, seedOf } from "./seeded-runtime.ts";
+import type { Scenario } from "./seeded-runtime.ts";
 import { uiFindings } from "./ui-oracle.ts";
 
 /** @stability experimental */
@@ -57,7 +54,7 @@ const SERVED_CHECK: Check = {
 const servedOnly = (
   graph: AppGraphOf,
   app: ServedApp,
-): readonly [AppGraphOf, readonly Finding[]] => {
+): readonly [AppGraphOf, readonly Diagnostic[]] => {
   const apps = pipe(
     graph.apps,
     Arr.filter((node) => node.site === app.site.name),
@@ -67,23 +64,23 @@ const servedOnly = (
   }
   return [
     graph,
-    [findingOf(SERVED_CHECK, app.site.name)(`The built Worker does not serve ${app.site.name}`)],
+    [diagnosticOf(SERVED_CHECK, app.site.name)(`The built Worker does not serve ${app.site.name}`)],
   ];
 };
 
 const expected =
   (knownDefects: Readonly<Record<string, string>>) =>
-  (finding: Finding): boolean =>
+  (finding: Diagnostic): boolean =>
     finding.invariantId === DEFECT_INVARIANT && finding.file in knownDefects;
 
-const failedWith = (scenario: Scenario, findings: readonly Finding[]): OracleFailed =>
+const failedWith = (scenario: Scenario, findings: readonly Diagnostic[]): OracleFailed =>
   OracleFailed.make({
     message: `${diagnosticsText(findings)}\nPLOVER_SEED=${scenario.seed.toString()} reproduces this run (${scenario.instant} in ${scenario.timeZone})`,
   });
 
 const verdict = (
   scenario: Scenario,
-  findings: readonly Finding[],
+  findings: readonly Diagnostic[],
 ): Effect.Effect<void, OracleFailed> =>
   pipe(
     Option.liftPredicate(findings, Arr.isReadonlyArrayNonEmpty),
@@ -106,7 +103,7 @@ export const verifyPloverApp = (options: VerifyOptions): Promise<void> =>
     );
     const staticPages = yield* staticPagesIn(options.root);
     const miniflare = yield* servedApp(options);
-    const origin = yield* urlOf(miniflare);
+    const origin = yield* Effect.promise(() => miniflare.ready);
     const browser = yield* launchedBrowser;
     const api = yield* apiFindings(miniflare, origin, graph).pipe(Random.withSeed(scenario.seed));
     const ui = yield* uiFindings(browser, origin, { graph, scenario, staticPages });

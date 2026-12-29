@@ -1,1 +1,1 @@
-export { plugin as plover } from "#/split-build/index.ts";
+export { plugin as plover } from "#/vite-plugin/index.ts";

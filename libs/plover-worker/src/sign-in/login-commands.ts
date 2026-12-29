@@ -1,8 +1,7 @@
 import { Effect, Schema, Struct } from "effect";
 import { Command } from "effect/ui";
 
-import { addPasskey, sendLink, signInWithPasskey, signOut } from "#/sign-in/login-client.ts";
-
+import { addPasskey, sendLink, signInWithPasskey, signOut } from "./login-client.ts";
 import { Outcome } from "./login-message.ts";
 
 /** @hime5 plover.login-commands.actions */

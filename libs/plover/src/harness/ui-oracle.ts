@@ -4,12 +4,11 @@ import { LIVE_MARKER } from "@r_masseater/plover-ui/live-marker.ts";
 import { Array as Arr, Effect, Random, String as Str, Struct, pipe } from "effect";
 import type { Browser, BrowserContext, Page, Route } from "playwright-core";
 
+import type { Check, Diagnostic } from "#/build-error/index.ts";
+import { diagnosticOf } from "#/build-error/index.ts";
+import { accessibilityProblems, checkedPage, untranslatedIn } from "#/prerender-pages/index.ts";
 import { visitedPages } from "#/sample-pages.ts";
-import { accessibilityProblems, checkedPage, untranslatedIn } from "#/split-build/index.ts";
-import type { Check } from "#/split-build/index.ts";
 
-import { findingOf } from "./findings.ts";
-import type { Finding } from "./findings.ts";
 import type { Scenario } from "./seeded-runtime.ts";
 
 type Scheme = AppGraphOf["apps"][number]["colorSchemes"][number];
@@ -249,24 +248,24 @@ const seenIn = (context: BrowserContext, origin: URL, cell: Cell): Effect.Effect
 const labelOf = (cell: Cell): string =>
   `${cell.path}?lang=${cell.lang} [${cell.scheme}, ${cell.state}]`;
 
-const browserFindings = (label: string, seen: Seen): readonly Finding[] => [
+const browserFindings = (label: string, seen: Seen): readonly Diagnostic[] => [
   ...pipe(
     seen.unsettled,
-    Arr.map((problem) => findingOf(LIVE_CHECK, label)(`${label} ${problem}`)),
+    Arr.map((problem) => diagnosticOf(LIVE_CHECK, label)(`${label} ${problem}`)),
   ),
-  ...pipe(seen.errors, Arr.map(findingOf(PAGE_ERROR_CHECK, label))),
-  ...pipe(seen.violations, Arr.map(findingOf(CSP_CHECK, label))),
+  ...pipe(seen.errors, Arr.map(diagnosticOf(PAGE_ERROR_CHECK, label))),
+  ...pipe(seen.violations, Arr.map(diagnosticOf(CSP_CHECK, label))),
   ...pipe(
     [seen.overflowing],
     Arr.filter(Str.isNonEmpty),
     Arr.map((wide) =>
-      findingOf(OVERFLOW_CHECK, label)(`${label} is wider than 320px because of ${wide}`),
+      diagnosticOf(OVERFLOW_CHECK, label)(`${label} is wider than 320px because of ${wide}`),
     ),
   ),
   ...pipe(
     seen.erased,
     Arr.map((field) =>
-      findingOf(TYPED_CHECK, label)(`${label} erases the text typed into ${field}`),
+      diagnosticOf(TYPED_CHECK, label)(`${label} erases the text typed into ${field}`),
     ),
   ),
 ];
@@ -275,7 +274,7 @@ const cellFindings = (
   context: BrowserContext,
   origin: URL,
   cell: Cell,
-): Effect.Effect<readonly Finding[]> =>
+): Effect.Effect<readonly Diagnostic[]> =>
   Effect.gen(function* checked() {
     const label = labelOf(cell);
     const seen = yield* seenIn(context, origin, cell);
@@ -287,9 +286,9 @@ const cellFindings = (
     );
     return [
       ...browserFindings(label, seen),
-      ...pipe(accessibility, Arr.map(findingOf(ACCESSIBILITY_CHECK, label))),
-      ...pipe(checkedPage(label, seen.html).problems, Arr.map(findingOf(PAGE_CHECK, label))),
-      ...pipe(untranslated, Arr.map(findingOf(UNTRANSLATED_CHECK, label))),
+      ...pipe(accessibility, Arr.map(diagnosticOf(ACCESSIBILITY_CHECK, label))),
+      ...pipe(checkedPage(label, seen.html).problems, Arr.map(diagnosticOf(PAGE_CHECK, label))),
+      ...pipe(untranslated, Arr.map(diagnosticOf(UNTRANSLATED_CHECK, label))),
     ];
   });
 
@@ -378,7 +377,7 @@ const contextFor = (
 
 const schemeFindings =
   (browser: Browser, origin: URL, run: Run) =>
-  ([scheme, cells]: readonly [Scheme, readonly Cell[]]): Effect.Effect<readonly Finding[]> =>
+  ([scheme, cells]: readonly [Scheme, readonly Cell[]]): Effect.Effect<readonly Diagnostic[]> =>
     Effect.acquireUseRelease(
       contextFor(browser, run, scheme),
       (context) =>
@@ -393,7 +392,7 @@ export const uiFindings = (
   browser: Browser,
   origin: URL,
   context: Readonly<{ graph: AppGraphOf; scenario: Scenario; staticPages: ReadonlySet<string> }>,
-): Effect.Effect<readonly Finding[]> =>
+): Effect.Effect<readonly Diagnostic[]> =>
   Effect.gen(function* ui() {
     const cellsIn = cellsOf(context.staticPages, context.scenario.seed);
     const cells = yield* Random.shuffle(pipe(context.graph.apps, Arr.flatMap(cellsIn)));

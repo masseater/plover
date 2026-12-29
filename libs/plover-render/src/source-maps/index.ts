@@ -11,7 +11,6 @@ export {
   FINGERPRINT,
   PROBE_HEADER,
   PROBE_META,
-  PROBE_SOURCES,
   SUPPRESSED_BODY,
   SUPPRESSED_COUNT,
   exceptionMessage,
@@ -20,7 +19,7 @@ export {
   fingerprint,
   probeHeader,
   probeMeta,
-  probeSources,
   suppressedBody,
   suppressedCount,
 } from "./attributes.ts";
+export { isProbeSource } from "./probe-source.ts";

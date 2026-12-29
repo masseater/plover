@@ -47,17 +47,6 @@ export const SUPPRESSED_BODY = "plover.suppressed";
 export const suppressedBody = (): typeof SUPPRESSED_BODY => SUPPRESSED_BODY;
 
 /**
- * @hime5 plover.source-maps.probe-sources
- * @internal
- */
-export const PROBE_SOURCES = [
-  "plover-worker/src/serve-worker/probe.ts",
-  "plover-render/src/hydrate-page/probe.ts",
-];
-
-export const probeSources = (): typeof PROBE_SOURCES => PROBE_SOURCES;
-
-/**
  * @hime5 plover.source-maps.probe-header
  * @internal
  */

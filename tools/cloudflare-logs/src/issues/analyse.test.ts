@@ -44,9 +44,9 @@ const FILES: readonly string[] = [
   `${INSTALLED}/plover-render/src/hydrate-page/rest-remote.ts`,
   "node_modules/effect/dist/Effect.js",
   "libs/plover-render/src/hydrate-page/probe.ts",
-  "libs/plover-worker/src/serve-worker/probe.ts",
+  "libs/plover-worker/src/check-readiness/probe.ts",
   `${INSTALLED}/plover-render/src/hydrate-page/probe.ts`,
-  `${INSTALLED}/plover-worker/src/serve-worker/probe.ts`,
+  `${INSTALLED}/plover-worker/src/check-readiness/probe.ts`,
 ];
 
 /** @hime5 cloudflare-logs.issues.analyse.test.plover-types */
@@ -62,9 +62,9 @@ const OUTSIDE_APP: readonly string[] = ["libs/plover", "node_modules"];
 
 /** @hime5 cloudflare-logs.issues.analyse.test.probe-sources */
 const PROBE_SOURCES: readonly string[] = [
-  "libs/plover-worker/src/serve-worker/probe.ts",
+  "libs/plover-worker/src/check-readiness/probe.ts",
   "libs/plover-render/src/hydrate-page/probe.ts",
-  `${INSTALLED}/plover-worker/src/serve-worker/probe.ts`,
+  `${INSTALLED}/plover-worker/src/check-readiness/probe.ts`,
   `${INSTALLED}/plover-render/src/hydrate-page/probe.ts`,
 ];
 

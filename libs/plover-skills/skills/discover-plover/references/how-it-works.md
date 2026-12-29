@@ -85,13 +85,14 @@ The Worker traces itself through `@r_masseater/workers-otel/workers-tracing`. Th
 
 ## Where the code lives
 
-| Directory           | Holds                                                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `src/`              | The four public entries: `vite.ts`, `worker.ts`, `client.ts` and `register.ts`                                           |
-| `src/split-build/`  | The Vite plugin, code generation, prerender, the limits check                                                            |
-| `src/serve-worker/` | `server`, the derived routes and the Worker's telemetry                                                                  |
-| `src/hydrate-page/` | `hydrate`, the HTTP client and the browser's telemetry                                                                   |
-| `src/model/`        | The service shapes, the path rules and the placeholders the plugin fills, with `src/remotes/` and `src/implementations/` |
-| `plover-todo`       | The sample app and its end-to-end test, in the repository of this package                                                |
+| Directory                                       | Holds                                                                                                                                           |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `libs/plover/src/`                              | The public entries, the Vite plugin and the build: reading sources, code generation, prerender, the checks of the output, and the Alchemy stack |
+| `libs/plover-model/src/`                        | The service shapes, access rules, limits, messages and flags that the build, the Worker and the browser share                                   |
+| `libs/plover-worker/src/`                       | The Worker: the derived routes, the guard of commands, sign-in, D1, security headers and telemetry                                              |
+| `libs/plover-render/src/`                       | The browser: `hydrate`, the HTTP client, telemetry, and the source maps of both sides                                                           |
+| `libs/plover-ui/src/`, `libs/plover-theme/src/` | The parts of the pages, and the theme they are drawn in                                                                                         |
+| `libs/plover-act/src/`                          | The acts and the studio they are recorded in                                                                                                    |
+| `apps/plover-todo/`                             | The sample app and its end-to-end tests                                                                                                         |
 
 When you change how an app uses the framework, update the skills in this package in the same change.

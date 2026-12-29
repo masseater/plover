@@ -1,10 +1,10 @@
 import { AccessDenied } from "@r_masseater/plover-model/access.ts";
+import { sha256Of } from "@r_masseater/quinvaro";
 import { eq, lte } from "drizzle-orm";
 import type { AnyRelations, EmptyRelations } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import type { Option } from "effect";
 import { Array as Arr, Clock, Duration, Effect, Exit } from "effect";
-import { Hex } from "effect/encoding";
 
 import type { D1 } from "#/worker-env.ts";
 
@@ -78,11 +78,6 @@ export const erasureRequested =
       Effect.asVoid,
     );
 
-const digestOf = (subject: string): Effect.Effect<string> =>
-  Effect.promise(() => crypto.subtle.digest("SHA-256", new TextEncoder().encode(subject))).pipe(
-    Effect.map((digest) => Hex.encode(new Uint8Array(digest))),
-  );
-
 const purgedOne =
   <Relations extends AnyRelations>(
     { drizzle, lifecycle, login }: Purging<Relations>,
@@ -95,7 +90,7 @@ const purgedOne =
     Effect.gen(function* purge() {
       yield* lifecycle.eraseData({ ...drizzle, subject: AuthorizedSubject.make(subject) });
       yield* loginErased(login, subject);
-      const subjectDigest = yield* digestOf(subject);
+      const subjectDigest = yield* sha256Of(subject);
       yield* drizzle.atomically([
         drizzle.db
           .insert(ploverDeletionReceipts)

@@ -13,7 +13,7 @@ import {
 import type { PlatformError } from "effect";
 import { Digest } from "effect/crypto";
 
-import { CLIENT_SOURCEMAPS } from "#/split-build/index.ts";
+import { CLIENT_SOURCEMAPS } from "#/check-output/index.ts";
 
 import type { ClientSourceMapsProps } from "./client-source-maps.ts";
 import { SourceMapsFailure } from "./client-source-maps.ts";

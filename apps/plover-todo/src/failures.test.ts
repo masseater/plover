@@ -1,4 +1,5 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { isProbeSource } from "@r_masseater/plover/sourcemaps";
 import { plover } from "@r_masseater/plover/vite";
 import { clearTelemetry, receivedLogs } from "@r_masseater/workers-otel/vitest-otlp";
 import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
@@ -602,9 +603,6 @@ const exceptionsOf =
     ),
   });
 
-const isProbeFrame = ({ file }: { readonly file: string }): boolean =>
-  Str.startsWith("libs/plover")(file) && Str.endsWith("/probe.ts")(file);
-
 const isConsoleError = ({ line, level }: ReceivedLine): boolean =>
   level === "error" && (line.message === "otlp.log" || line.message === "wide_event");
 
@@ -615,7 +613,13 @@ const observedOf = (
   clientMaps,
   probes: pipe(
     report.probes,
-    Arr.map(({ type, frames }) => ({ type, probe: pipe(frames, Arr.some(isProbeFrame)) })),
+    Arr.map(({ type, frames }) => ({
+      type,
+      probe: pipe(
+        frames,
+        Arr.some(({ file }) => isProbeSource(file)),
+      ),
+    })),
     Arr.sortWith(({ type }) => type, Str.Order),
   ),
   contexts: pipe(
