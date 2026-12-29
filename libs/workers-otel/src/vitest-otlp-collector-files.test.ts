@@ -194,6 +194,8 @@ const profilePayload = ({
         attributes: [
           { keyStrindex: 4, value: { stringValueStrindex: 5 } },
           { key: "host.name", value: { stringValue: "runner" } },
+          { key: "process.pid", value: { intValue: "42" } },
+          { key: "tags", value: { arrayValue: { values: [{ stringValueStrindex: 5 }] } } },
         ],
       },
       scopeProfiles: [
@@ -282,7 +284,12 @@ oracleProperty({
   model: ({ functionName, file, nanos }) => ({
     count: THREE,
     type: "wall/nanoseconds",
-    resource: { "service.name": "lint", "host.name": "runner" },
+    resource: {
+      "service.name": "lint",
+      "host.name": "runner",
+      "process.pid": 42,
+      tags: ["lint"],
+    },
     linked: {
       frame: { name: functionName, file, line: 9, startLine: 7 },
       value: nanos * TWO,
