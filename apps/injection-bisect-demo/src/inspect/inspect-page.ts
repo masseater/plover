@@ -2,8 +2,8 @@ import { Array as Arr, Layer, Option } from "effect";
 import { Command, Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { ANY_FORMAT } from "#/config/index.ts";
 import {
-  ANY_FORMAT,
   INITIAL,
   InspectMessage,
   InspectModel,

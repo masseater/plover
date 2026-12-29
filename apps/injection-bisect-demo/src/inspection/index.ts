@@ -16,7 +16,7 @@ export { logOf } from "./log.ts";
 export type { LogLine } from "./log.ts";
 export { EXAMPLES } from "./examples.ts";
 export type { Example } from "./examples.ts";
-export { gradeOf } from "./answer.ts";
+export { exampleOf, gradeOf } from "./answer.ts";
 export type { Grade } from "./answer.ts";
 export { piecesOf, toneOf } from "./overlay.ts";
 export type { Tone, Piece } from "./overlay.ts";

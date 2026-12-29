@@ -1,5 +1,5 @@
-import { verbatim } from "@r_masseater/plover";
-import { Array as Arr, Match, pipe } from "effect";
+import type { verbatim } from "@r_masseater/plover";
+import { Array as Arr, Match, Option, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 import { CircleX, FileX, Target } from "lucide";
 
@@ -16,8 +16,6 @@ const lineOf = ({ name, reason }: Unreadable): LocalizedText =>
 const gradeTextOf = (grade: Grade): LocalizedText =>
   Match.value(grade).pipe(
     Match.discriminatorsExhaustive("status")({
-      unknown: () => verbatim(""),
-      pending: () => verbatim(""),
       "correct-clean": () => messages.text("correctClean"),
       "false-alarm": () => messages.text("falseAlarm"),
       missed: () => messages.text("missed"),
@@ -56,15 +54,12 @@ const gradeLineOf = <Msg>({
   phase,
 }: Readonly<{ html: Html.H<Msg>; text: string; phase: Phase }>): readonly ReturnType<
   Html.H<Msg>["p"]["attr"]
->[] => {
-  const grade = gradeOf({ text, phase });
-  if (grade.status === "unknown" || grade.status === "pending") {
-    return [];
-  }
-  return [
-    Note({ html, icon: Target, text: messages.text("gradeNote", { grade: gradeTextOf(grade) }) }),
-  ];
-};
+>[] =>
+  gradeOf({ text, phase }).pipe(
+    Option.map((grade) => messages.text("gradeNote", { grade: gradeTextOf(grade) })),
+    Option.map((line) => Note({ html, icon: Target, text: line })),
+    Option.toArray,
+  );
 
 /** @stability experimental */
 export const PhaseNotes = <Msg>(

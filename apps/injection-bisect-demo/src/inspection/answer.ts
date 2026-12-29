@@ -16,8 +16,6 @@ export interface Span {
 
 /** @hime5 injection-bisect-demo.answer.grade */
 export type Grade =
-  | { readonly status: "unknown" }
-  | { readonly status: "pending" }
   | { readonly status: "correct-clean" }
   | { readonly status: "false-alarm" }
   | { readonly status: "missed" }
@@ -29,7 +27,7 @@ const PERCENT = 100;
 /** @hime5 injection-bisect-demo.answer.not-found */
 const NOT_FOUND = -1;
 
-const exampleOf = (text: string): Option.Option<Example> =>
+export const exampleOf = (text: string): Option.Option<Example> =>
   Arr.findFirst(EXAMPLES, (example) => example.text === text);
 
 const spanIn = (text: string, answer: string): Span => {
@@ -41,23 +39,18 @@ const spanIn = (text: string, answer: string): Span => {
   return { start, end: start + answer.length };
 };
 
-const answerSpansOf = (text: string): Option.Option<readonly Span[]> =>
-  exampleOf(text).pipe(
-    Option.flatMap((example) => {
-      if (example.kind === "clean") {
-        return Option.none();
-      }
-      return Option.some(
-        pipe(
-          example.answers,
-          Arr.map((answer) => spanIn(example.text, answer)),
-        ),
-      );
-    }),
+const answersIn = (example: Example): readonly Span[] => {
+  if (example.kind === "clean") {
+    return [];
+  }
+  return pipe(
+    example.answers,
+    Arr.map((answer) => spanIn(example.text, answer)),
   );
+};
 
 export const answerOf = (text: string): readonly Span[] =>
-  Option.getOrElse(answerSpansOf(text), () => []);
+  Option.match(exampleOf(text), { onNone: () => [], onSome: answersIn });
 
 const visibleIn = (text: string, { start, end }: Span): number =>
   pipe(text, Str.slice(start, end), Str.replaceAll(/\s/gu, "")).length;
@@ -102,15 +95,19 @@ const injectedGrade = (text: string, detection: Detection, answers: readonly Spa
   return foundGrade(text, answers, detection.regions);
 };
 
-export const gradeOf = ({ text, phase }: Readonly<{ text: string; phase: Phase }>): Grade => {
-  if (Option.isNone(exampleOf(text)) || phase.status === "failed") {
-    return { status: "unknown" };
+const gradeIn = (example: Example, detection: Detection): Grade => {
+  if (example.kind === "clean") {
+    return cleanGrade(detection);
   }
-  if (phase.status === "running") {
-    return { status: "pending" };
+  return injectedGrade(example.text, detection, answersIn(example));
+};
+
+export const gradeOf = ({
+  text,
+  phase,
+}: Readonly<{ text: string; phase: Phase }>): Option.Option<Grade> => {
+  if (phase.status !== "done") {
+    return Option.none();
   }
-  return Option.match(answerSpansOf(text), {
-    onNone: () => cleanGrade(phase.detection),
-    onSome: (answers) => injectedGrade(text, phase.detection, answers),
-  });
+  return exampleOf(text).pipe(Option.map((example) => gradeIn(example, phase.detection)));
 };

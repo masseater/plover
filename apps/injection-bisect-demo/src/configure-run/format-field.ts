@@ -4,14 +4,12 @@ import { Array as Arr, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 import { data as TEXT_FORMATS } from "virtual:injection-bisect-demo/text-formats";
 
-import { messages } from "#/config/index.ts";
+import { ANY_FORMAT, messages } from "#/config/index.ts";
 
 type LocalizedText = ReturnType<typeof verbatim>;
 
-const [AUTO_FORMAT] = TEXT_FORMATS;
-
 const labelOf = (format: string): LocalizedText => {
-  if (format === AUTO_FORMAT) {
+  if (format === ANY_FORMAT) {
     return messages.text("auto");
   }
   return verbatim(format);
