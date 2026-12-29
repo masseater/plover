@@ -195,22 +195,39 @@ const grabbing =
     }
   };
 
+/** @hime5 dorvelin.behaviors.click-wait */
+const CLICK_WAIT = 300;
+
 const swallowingClicks = (
   node: HTMLElement,
   signal: AbortSignal,
   pulled: PullOptions["pulled"],
 ): PullOptions["pulled"] => {
-  const dragged = MutableRef.make(false);
+  const until = MutableRef.make(Number.NEGATIVE_INFINITY);
   node.addEventListener(
     "pointerdown",
     () => {
-      MutableRef.set(dragged, false);
+      MutableRef.set(until, Number.NEGATIVE_INFINITY);
     },
     { signal },
   );
-  swallow(node, "click", { signal, drops: () => MutableRef.getAndSet(dragged, false) });
+  for (const { name } of ENDINGS) {
+    node.ownerDocument.addEventListener(
+      name,
+      ({ timeStamp }) => {
+        MutableRef.update(until, (last) => Math.min(last, timeStamp + CLICK_WAIT));
+      },
+      { signal },
+    );
+  }
+  swallow(node, "click", {
+    signal,
+    drops: ({ timeStamp }) => timeStamp <= MutableRef.getAndSet(until, Number.NEGATIVE_INFINITY),
+  });
   return (pull) => {
-    MutableRef.set(dragged, true);
+    if (!isSettled(pull.phase)) {
+      MutableRef.set(until, Number.POSITIVE_INFINITY);
+    }
     pulled(pull);
   };
 };

@@ -21,7 +21,7 @@ import type { BrowserContext, Locator, Page } from "playwright-core";
 import { build } from "vite-plus";
 import { expect } from "vite-plus/test";
 
-import { ASKS, OPENED, TYPED, UNASKED } from "./asks.test.fixture.ts";
+import { ASKS, OPENED, REFUSED, TYPED, UNASKED } from "./asks.test.fixture.ts";
 import type { AskedStep } from "./asks.test.fixture.ts";
 import { SCENES } from "./gallery/index.ts";
 import { PRESSES, PULLS } from "./gestures.test.fixture.ts";
@@ -647,6 +647,29 @@ layer(stageBrowser, { excludeTestServices: true, timeout: TOGETHER.timeout })("g
 
       expect(pipe(Rec.keys(SCENES), Arr.difference(asked))).toStrictEqual([]);
     }),
+  );
+});
+
+/** @hime5 dorvelin-gallery.one-by-one */
+const ONE_BY_ONE = { concurrency: 1 } as const;
+
+layer(stageBrowser, { excludeTestServices: true, timeout: TOGETHER.timeout })("refusals", (it) => {
+  it.effect.each(Rec.toEntries(REFUSED))(
+    "%s refuses what a person could not do",
+    ([scene, asks]) =>
+      Effect.gen(function* refuses() {
+        const page = yield* staged(scene);
+        const { length } = asks;
+        const reports = yield* Effect.forEach(asks, (ask) => acted(page, [ask]), ONE_BY_ONE);
+        const outcomes = pipe(
+          reports,
+          Arr.flatMap(({ steps }) => steps),
+          Arr.map(({ outcome }) => outcome),
+        );
+
+        expect(outcomes).toStrictEqual(Arr.makeBy(length, () => "invalid"));
+      }),
+    TOGETHER,
   );
 });
 

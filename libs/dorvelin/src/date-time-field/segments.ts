@@ -267,28 +267,15 @@ export const digitHint = ({ width }: Reach): string => Str.repeat(width)("-");
 const GREENWICH = DateTime.zoneMakeOffset(ZERO);
 
 /** @internal */
-export const zoneOf = ({
-  value,
-  timeZone,
-}: Readonly<{
-  value: DateTime.DateTime | null;
-  timeZone?: string | undefined;
-}>): DateTime.TimeZone =>
+export const zoneOf = (timeZone: string | undefined): DateTime.TimeZone =>
   pipe(
     Option.fromUndefinedOr(timeZone),
     Option.flatMap(DateTime.zoneMakeNamed),
-    Option.orElse(() =>
-      pipe(
-        Option.fromNullOr(value),
-        Option.filter(DateTime.isZoned),
-        Option.map(({ zone }) => zone),
-      ),
-    ),
     Option.getOrElse(() => GREENWICH),
   );
 
 /** @internal */
-export const draftOf = (date: DateTime.DateTime | null, zone: DateTime.TimeZone): Drafted =>
+export const draftOf = (date: DateTime.Utc | null, zone: DateTime.TimeZone): Drafted =>
   pipe(
     Option.fromNullOr(date),
     Option.map((given) => given.pipe(DateTime.setZone(zone), DateTime.toParts)),
@@ -304,6 +291,13 @@ export const isWhole = (draft: Drafted, options: ClockOptions): boolean =>
   pipe(
     shownUnits(options),
     Arr.every((unit) => Rec.has(draft, unit)),
+  );
+
+/** @internal */
+export const isEmptied = (draft: Drafted, options: ClockOptions): boolean =>
+  !pipe(
+    shownUnits(options),
+    Arr.some((unit) => Rec.has(draft, unit)),
   );
 
 /** @hime5 dorvelin.date-time-field.parts-schema */

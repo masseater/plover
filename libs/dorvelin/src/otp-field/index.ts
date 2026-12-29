@@ -1,4 +1,4 @@
-import { Array as Arr, Predicate, Redacted, Result, Schema, String as Str, pipe } from "effect";
+import { Predicate, Redacted, Result, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
@@ -10,6 +10,10 @@ import {
 import { locksOf } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
 import { stateless } from "#/flag.ts";
+
+import { fits, fittingCode } from "./fitting-code.ts";
+
+export { fittingCode } from "./fitting-code.ts";
 
 /**
  * @hime5 dorvelin.otp-field.props
@@ -27,19 +31,6 @@ type Event = KitOTPFieldEvents;
 
 /** @hime5 dorvelin.otp-field.message */
 const OTPFieldMessage = UiSchema.TaggedEnum({ Asked: { event: KitOTPFieldEvents } });
-
-/** @stability experimental */
-export const fittingCode = (text: string, pattern: string | undefined): string => {
-  if (Predicate.isUndefined(pattern)) {
-    return text;
-  }
-  const wanted = new RegExp(`^${pattern}$`, "u");
-  return pipe(
-    Str.split(text, ""),
-    Arr.filter((character) => wanted.test(character)),
-    Arr.join(""),
-  );
-};
 
 const reasonOf = (event: Event): Extract<Event["reason"], "input-change" | "input-paste"> => {
   if (event.reason === "input-paste") {
@@ -97,8 +88,8 @@ export const OTPField = describePart(Headless, {
   anchors: ["root"],
   face: (props) => ({ ...locksOf(props), value: props.value, secret: true, max: props.length }),
   actions: {
-    set: sets("Enter the code.", Schema.String, ({ length, pattern }, code) => {
-      if (fittingCode(code, pattern) !== code || Str.length(code) > length) {
+    set: sets("Enter the code.", Schema.String, (props, code) => {
+      if (!fits(code, props)) {
         return Result.fail("the code does not fit the field");
       }
       return KitOTPFieldEvents.Updated({ value: Redacted.make(code), reason: "input-change" });

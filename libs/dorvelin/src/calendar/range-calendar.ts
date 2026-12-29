@@ -21,7 +21,7 @@ import { describePart, sets } from "#/describe-part/index.ts";
 import { stateless } from "#/flag.ts";
 import { ONE } from "#/numbers.ts";
 
-import { AnyDay, gridOf, openDay, showsMonth } from "./calendar.ts";
+import { gridOf, openDay, showsMonth } from "./calendar.ts";
 import { LimitFields, dayIn, instantOf, lengthBetween, daysOf } from "./days.ts";
 
 /**
@@ -31,7 +31,7 @@ import { LimitFields, dayIn, instantOf, lengthBetween, daysOf } from "./days.ts"
 export const RangeCalendarProps = Schema.Struct({
   ...pipe(KitRangeCalendarProps.fields, Struct.omit(["value"])),
   ...LimitFields,
-  value: Schema.NullOr(Schema.Struct({ start: AnyDay, end: AnyDay })),
+  value: Schema.NullOr(Schema.Struct({ start: Schema.DateTimeUtc, end: Schema.DateTimeUtc })),
 });
 
 /** @stability experimental */

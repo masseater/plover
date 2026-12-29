@@ -35,6 +35,7 @@ export interface PartDescriptor<Props, Event> {
 export type EventFrom<Props, Value, Event> = (
   props: Props,
   value: Value,
+  element: Element,
 ) => Event | Result.Result<Event, string>;
 
 const resultOf = <Event>(
@@ -64,10 +65,10 @@ export const takes = <Props, Value, Event>(
   about,
   takes: Option.some(schema),
   sets: false,
-  request: (props, value) =>
+  request: (props, value, element) =>
     pipe(
       decoded(schema, value),
-      Result.flatMap((given) => resultOf(event(props, given))),
+      Result.flatMap((given) => resultOf(event(props, given, element))),
     ),
 });
 

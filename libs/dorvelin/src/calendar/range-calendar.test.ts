@@ -4,16 +4,19 @@ import { expect } from "vite-plus/test";
 
 import { rangeText, shownRange } from "./range-calendar.ts";
 
-const inTokyo = (time: string): DateTime.Zoned =>
-  DateTime.makeZonedUnsafe(time, { timeZone: "Asia/Tokyo", adjustForTimeZone: true });
+/** @hime5 dorvelin.calendar.range-test.zone */
+const ZONE = "Asia/Tokyo";
 
 layer(Layer.empty)("range calendar", (it) => {
-  it.effect("writes the days that the grid marks, in the zone of the value", () =>
+  it.effect("writes the days that the grid marks, in the time zone of the app", () =>
     Effect.sync(() => {
-      const value = { start: inTokyo("2026-05-01T00:00"), end: inTokyo("2026-05-03T00:00") };
-      const shown = shownRange({ value, locale: "en-GB" });
+      const value = {
+        start: DateTime.makeUnsafe("2026-04-30T15:00:00Z"),
+        end: DateTime.makeUnsafe("2026-05-02T15:00:00Z"),
+      };
+      const shown = shownRange({ value, timeZone: ZONE, locale: "en-GB" });
 
-      expect([shown, rangeText({ value })]).toStrictEqual([
+      expect([shown, rangeText({ value, timeZone: ZONE })]).toStrictEqual([
         "1\u2009–\u20093 May 2026",
         { start: "2026-05-01", end: "2026-05-03" },
       ]);

@@ -183,7 +183,7 @@ export const EditTokens = behavior<TokenTold>()(
     node.addEventListener(
       "keydown",
       (event) => {
-        if (latest().locked) {
+        if (latest().locked || event.isComposing) {
           return;
         }
         if (submits(event, latest().submitKey)) {
