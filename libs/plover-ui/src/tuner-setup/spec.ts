@@ -188,12 +188,18 @@ export const withColor = (
   return { [where.mode]: changed };
 };
 
+/** @hime5 plover.theme-tuner.single-colors */
+const SINGLE_COLORS = pipe(SemanticPaletteSchema.fields, Struct.omit(pairedTokens()), Struct.keys);
+
+/** @hime5 plover.theme-tuner.pair-sides */
+const PAIR_SIDES = Struct.keys(SemanticPaletteSchema.fields.card.fields);
+
 /** @hime5 plover.theme-tuner.changed-color */
 const ChangedColor = Schema.Struct({
   mode: Schema.Literals(MODES),
-  name: Schema.Literals(pairedTokens()),
-  side: Schema.Literals(SIDES),
-  color: OklchColorSchema,
+  name: pipe(SemanticPaletteSchema.fields, Struct.keys, Schema.Literals),
+  side: pipe(PAIR_SIDES, Schema.Literals, Schema.optionalKey),
+  color: Schema.NullOr(OklchColorSchema),
 });
 
 type Changed = typeof ChangedColor.Type;
@@ -215,21 +221,43 @@ export const Pick = Schema.Struct({
 /** @internal */
 export type TunedPick = typeof Pick.Type;
 
-const sameColor = (one: OklchColor, other: OklchColor): boolean =>
-  one.lightness === other.lightness && one.chroma === other.chroma && one.hue === other.hue;
+const isSameColor = Option.makeEquivalence<OklchColor>(
+  (one, other) =>
+    one.lightness === other.lightness && one.chroma === other.chroma && one.hue === other.hue,
+);
+
+const changeOf = (
+  place: Omit<Changed, "color">,
+  { shown, seeded }: Readonly<Record<"shown" | "seeded", OklchColor | undefined>>,
+): readonly Changed[] => {
+  const color = Option.fromUndefinedOr(shown);
+  if (isSameColor(color, Option.fromUndefinedOr(seeded))) {
+    return [];
+  }
+  return [{ ...place, color: Option.getOrNull(color) }];
+};
 
 const changesIn = (spec: TunedSpec, mode: Mode): readonly Changed[] => {
-  const seeded = seededPalettes(spec)[mode];
-  return pipe(
-    pairedTokens(),
+  const palettes = { shown: spec[mode], seeded: seededPalettes(spec)[mode] };
+  const singles = pipe(
+    SINGLE_COLORS,
     Arr.flatMap((name) =>
-      pipe(
-        SIDES,
-        Arr.map((side) => ({ mode, name, side, color: spec[mode][name][side] })),
-        Arr.filter((change) => !sameColor(change.color, seeded[name][change.side])),
-      ),
+      changeOf({ mode, name }, { shown: palettes.shown[name], seeded: palettes.seeded[name] }),
     ),
   );
+  const pairs = pipe(
+    pairedTokens(),
+    Arr.flatMap((name) => {
+      const { shown, seeded } = { shown: palettes.shown[name], seeded: palettes.seeded[name] };
+      return pipe(
+        PAIR_SIDES,
+        Arr.flatMap((side) =>
+          changeOf({ mode, name, side }, { shown: shown[side], seeded: seeded[side] }),
+        ),
+      );
+    }),
+  );
+  return [...singles, ...pairs];
 };
 
 /** @internal */
