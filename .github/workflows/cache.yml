@@ -40,6 +40,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json') }}-webkit-firefox
       - working-directory: ${{ steps.setup.outputs.root }}/apps/plover-todo
         run: vp exec playwright-core install --with-deps webkit firefox
+        timeout-minutes: 15
       - uses: masseater/ecosystems/.github/shared-actions/verify@38cf9e76df3b352604640ba7ab6952de90a186ca
         timeout-minutes: 60
         with:
