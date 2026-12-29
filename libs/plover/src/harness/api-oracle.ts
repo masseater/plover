@@ -1,43 +1,20 @@
 import type { AppGraphOf } from "@r_masseater/plover-model/app-graph";
-import { GET_URL_LIMIT, queryBodyOf } from "@r_masseater/plover-model/remote-service";
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
-import type { Miniflare, RequestInit } from "miniflare";
+import { IDEMPOTENCY_HEADER } from "@r_masseater/plover-model/remote-service";
+import { Array as Arr, Effect, Schema, String as Str, pipe } from "effect";
 
 import type { Check, Diagnostic } from "#/build-error/index.ts";
 import { diagnosticOf } from "#/build-error/index.ts";
 
-import { jsonSampleOf } from "./json-samples.ts";
-
-/** @internal */
-export type Fetcher = Pick<Miniflare, "dispatchFetch">;
-
-type Service = AppGraphOf["services"][number];
-
-/** @hime5 plover.harness.api-oracle.answer */
-interface Answer {
-  readonly status: number;
-  readonly type: string;
-  readonly body: string;
-}
-
-/** @hime5 plover.harness.api-oracle.call */
-interface Call {
-  readonly host: string;
-  readonly args: string;
-  readonly headers?: Readonly<Record<string, string>>;
-}
+import { jsonSamplesOf } from "./json-samples.ts";
+import { PROBLEM_TYPE, calledBy, isQuery } from "./service-calls.ts";
+import type { Answer, Ask, Fetcher, Service, Target } from "./service-calls.ts";
+import { streamedBy } from "./stream-calls.ts";
 
 /** @hime5 plover.harness.api-oracle.local-host */
 const LOCAL_HOST = "localhost";
 
 /** @hime5 plover.harness.api-oracle.visitor-host */
 const VISITOR_HOST = "oracle.invalid";
-
-/** @hime5 plover.harness.api-oracle.problem-type */
-const PROBLEM_TYPE = "application/problem+json";
-
-/** @hime5 plover.harness.api-oracle.json-type */
-const JSON_TYPE = "application/json";
 
 /** @hime5 plover.harness.api-oracle.bad-request */
 const BAD_REQUEST = 400;
@@ -106,62 +83,7 @@ const IDEMPOTENCY_CHECK: Check = {
   fix: "Keep the command behind plover's server(), which records answers by Idempotency-Key",
 };
 
-const isQuery = (service: Service): boolean => service.method === "GET";
-
-const postedOf = (
-  url: URL,
-  headers: Readonly<Record<string, string>>,
-  body: string,
-): Readonly<{ url: URL; init: RequestInit }> => ({
-  url,
-  init: { method: "POST", headers: { "content-type": JSON_TYPE, ...headers }, body },
-});
-
-const queryRequestOf = (
-  url: URL,
-  headers: Readonly<Record<string, string>>,
-  args: string,
-): Effect.Effect<Readonly<{ url: URL; init: RequestInit }>> => {
-  const asked = new URL(url);
-  asked.searchParams.set("args", args);
-  if (asked.href.length > GET_URL_LIMIT) {
-    return queryBodyOf(args, Option.none()).pipe(
-      Effect.map((body) => postedOf(url, headers, body)),
-    );
-  }
-  return Effect.succeed({ url: asked, init: { headers } });
-};
-
-const requestOf = (
-  origin: URL,
-  service: Service,
-  call: Call,
-): Effect.Effect<Readonly<{ url: URL; init: RequestInit }>> => {
-  const url = new URL(origin);
-  url.host = call.host;
-  url.pathname = `${url.pathname}_api/${service.key}`;
-  const headers = { host: call.host, ...call.headers };
-  if (isQuery(service)) {
-    return queryRequestOf(url, headers, call.args);
-  }
-  return Effect.succeed(postedOf(url, headers, call.args));
-};
-
-const askedBy =
-  (miniflare: Fetcher, origin: URL) =>
-  (service: Service, call: Call): Effect.Effect<Answer> =>
-    Effect.gen(function* asked() {
-      const { url, init } = yield* requestOf(origin, service, call);
-      const answer = yield* Effect.promise(() => miniflare.dispatchFetch(url, init));
-      const body = yield* Effect.promise(() => answer.text());
-      return {
-        status: answer.status,
-        type: answer.headers.get("content-type") ?? "",
-        body,
-      };
-    });
-
-type Ask = ReturnType<typeof askedBy>;
+const isStream = (service: Service): boolean => service.shape === "stream";
 
 const isProblem = (answer: Answer): boolean => pipe(answer.type, Str.startsWith(PROBLEM_TYPE));
 
@@ -170,16 +92,42 @@ const described = (service: Service, answer: Answer): string =>
 
 const encodeArgs = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
-const samplesOf = (service: Service): Effect.Effect<readonly string[]> =>
-  Effect.forEach(
-    Arr.makeBy(SAMPLES, (index) => index),
-    () =>
-      jsonSampleOf(service.args ?? {}).pipe(
-        Effect.flatMap(encodeArgs),
-        Effect.orElseSucceed(() => "{}"),
-      ),
-    { concurrency: 1 },
-  );
+/** @hime5 plover.harness.api-oracle.once */
+const ONCE = 1;
+
+/** @hime5 plover.harness.api-oracle.sequential */
+const SEQUENTIAL = { concurrency: 1 } as const;
+
+/** @hime5 plover.harness.api-oracle.tried */
+interface Tried {
+  readonly args: string;
+  readonly answer: Answer;
+}
+
+const triedWith = (ask: Ask, service: Service): Effect.Effect<readonly Tried[]> =>
+  Effect.gen(function* tried() {
+    const samples = yield* jsonSamplesOf(service.args ?? {}, SAMPLES);
+    const texts = yield* Effect.forEach(samples, (sample) => encodeArgs(sample), SEQUENTIAL);
+    const askWith = (args: string): Effect.Effect<Tried> =>
+      ask(service, { host: LOCAL_HOST, args }).pipe(Effect.map((answer) => ({ args, answer })));
+    return yield* Effect.forEach(texts, askWith, SEQUENTIAL);
+  }).pipe(Effect.orDie);
+
+const acceptedIn = (service: Service, tried: readonly Tried[]): Effect.Effect<readonly string[]> =>
+  Effect.gen(function* accepted() {
+    const taken = pipe(
+      tried,
+      Arr.filter(({ answer }) => answer.status !== BAD_REQUEST),
+      Arr.map(({ args }) => args),
+      Arr.dedupe,
+    );
+    if (Arr.isReadonlyArrayEmpty(taken)) {
+      yield* Effect.logWarning(
+        `${service.key} accepted none of the generated arguments, so its access and idempotency were not checked.`,
+      );
+    }
+    return taken;
+  });
 
 const accessFindings = (
   ask: Ask,
@@ -221,6 +169,9 @@ const crossSiteFindings = (
 
 const invalidFindings = (ask: Ask, service: Service): Effect.Effect<readonly Diagnostic[]> =>
   Effect.gen(function* invalid() {
+    if (isStream(service)) {
+      return [];
+    }
     const answer = yield* ask(service, { host: LOCAL_HOST, args: BROKEN_JSON });
     if ((answer.status === BAD_REQUEST && isProblem(answer)) || answer.status === TOO_MANY) {
       return [];
@@ -228,80 +179,88 @@ const invalidFindings = (ask: Ask, service: Service): Effect.Effect<readonly Dia
     return [diagnosticOf(INVALID_CHECK, service.key)(described(service, answer))];
   });
 
-const defectFindings = (
-  ask: Ask,
-  service: Service,
-  samples: readonly string[],
-): Effect.Effect<readonly Diagnostic[]> =>
-  Effect.forEach(samples, (args) => ask(service, { host: LOCAL_HOST, args }), {
-    concurrency: 1,
-  }).pipe(
-    Effect.map((answers) =>
-      pipe(
-        answers,
-        Arr.filter((answer) => answer.status === INTERNAL),
-        Arr.map((answer) => diagnosticOf(DEFECT_CHECK, service.key)(described(service, answer))),
-      ),
-    ),
+const defectFindings = (service: Service, tried: readonly Tried[]): readonly Diagnostic[] =>
+  pipe(
+    tried,
+    Arr.filter(({ answer }) => answer.status === INTERNAL),
+    Arr.map(({ answer }) => diagnosticOf(DEFECT_CHECK, service.key)(described(service, answer))),
   );
 
-const idempotencyFindings = (
+const repeatedFindings = (
   ask: Ask,
   service: Service,
-  samples: readonly string[],
+  [args, ...others]: Arr.NonEmptyReadonlyArray<string>,
 ): Effect.Effect<readonly Diagnostic[]> =>
-  Effect.gen(function* idempotent() {
-    const [first = "{}", second = "{}"] = samples;
-    const headers = {
-      "idempotency-key": `plover-oracle-${service.key}-${first.length.toString()}`,
+  Effect.gen(function* repeated() {
+    const call = {
+      host: LOCAL_HOST,
+      args,
+      headers: { [IDEMPOTENCY_HEADER]: `plover-oracle-${service.key}` },
     };
-    const call = { host: LOCAL_HOST, args: first, headers };
     const once = yield* ask(service, call);
-    if (isQuery(service) || once.status >= SUCCESS_BELOW) {
+    if (once.status >= SUCCESS_BELOW) {
       return [];
     }
     const again = yield* ask(service, call);
-    const other = yield* Effect.forEach(
-      pipe(
-        [second],
-        Arr.filter((args) => args !== first),
+    const askWith = (other: string): Effect.Effect<Answer> =>
+      ask(service, { ...call, args: other });
+    const changed = yield* Effect.forEach(others, askWith, SEQUENTIAL);
+    const isNew = ({ status, body }: Answer): boolean =>
+      status !== once.status || body !== once.body;
+    const broken = [
+      ...pipe([again], Arr.filter(isNew)),
+      ...pipe(
+        changed,
+        Arr.filter(({ status }) => status !== MISMATCH),
       ),
-      (args) => ask(service, { ...call, args }),
-      { concurrency: 1 },
-    );
-    const report = diagnosticOf(IDEMPOTENCY_CHECK, service.key);
+    ];
     return pipe(
-      [
-        ...pipe(
-          [again],
-          Arr.filter((found) => found.status !== once.status || found.body !== once.body),
-        ),
-        ...pipe(
-          other,
-          Arr.filter((found) => found.status !== MISMATCH),
-        ),
-      ],
-      Arr.map((found) => report(described(service, found))),
+      broken,
+      Arr.map((found) => diagnosticOf(IDEMPOTENCY_CHECK, service.key)(described(service, found))),
     );
   });
+
+const acceptedFindings = (
+  ask: Ask,
+  service: Service,
+  accepted: readonly string[],
+): Effect.Effect<readonly Diagnostic[]> =>
+  Effect.gen(function* checked() {
+    if (!Arr.isReadonlyArrayNonEmpty(accepted)) {
+      return [];
+    }
+    const access = yield* accessFindings(ask, service, Arr.headNonEmpty(accepted));
+    if (isQuery(service) || isStream(service)) {
+      return access;
+    }
+    const repeated = yield* repeatedFindings(ask, service, accepted);
+    return [...access, ...repeated];
+  });
+
+const askerOf =
+  (target: Target): Ask =>
+  (service, call) => {
+    if (isStream(service)) {
+      return streamedBy(target)(service, call);
+    }
+    return calledBy(target)(service, call);
+  };
 
 const serviceFindings =
   (ask: Ask) =>
   (service: Service): Effect.Effect<readonly Diagnostic[]> =>
     Effect.gen(function* checked() {
-      const samples = yield* samplesOf(service);
-      const [args = "{}"] = samples;
-      const found = yield* Effect.all(
-        [
-          accessFindings(ask, service, args),
-          crossSiteFindings(ask, service, args),
-          invalidFindings(ask, service),
-          defectFindings(ask, service, samples),
-          idempotencyFindings(ask, service, samples),
-        ],
-        { concurrency: 1 },
+      const tried = yield* triedWith(ask, service);
+      const accepted = yield* acceptedIn(service, tried);
+      const guarded = yield* acceptedFindings(ask, service, accepted);
+      const crossSite = yield* Effect.forEach(
+        Arr.take(tried, ONCE),
+        ({ args }) => crossSiteFindings(ask, service, args),
+        SEQUENTIAL,
       );
-      return Arr.flatten(found);
+      const invalid = yield* invalidFindings(ask, service);
+      const defects = defectFindings(service, tried);
+      return [...guarded, ...Arr.flatten(crossSite), ...invalid, ...defects];
     });
 
 /** @internal */
@@ -310,12 +269,8 @@ export const apiFindings = (
   origin: URL,
   graph: AppGraphOf,
 ): Effect.Effect<readonly Diagnostic[]> => {
-  const base = new URL(graph.base, origin);
-  const served = pipe(
-    graph.services,
-    Arr.filter(({ shape }) => shape !== "stream"),
+  const target = { miniflare, origin, base: graph.base };
+  return Effect.forEach(graph.services, serviceFindings(askerOf(target)), SEQUENTIAL).pipe(
+    Effect.map(Arr.flatten),
   );
-  return Effect.forEach(served, serviceFindings(askedBy(miniflare, base)), {
-    concurrency: 1,
-  }).pipe(Effect.map(Arr.flatten));
 };

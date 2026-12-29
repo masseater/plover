@@ -1,3 +1,4 @@
+import { pagePath } from "@r_masseater/plover-model/app-definition";
 import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
 import type { PlatformError, Scope } from "effect";
 
@@ -51,11 +52,14 @@ export const stillPages = (
   Effect.gen(function* stills() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const miniflare = yield* servedApp({ root: options.root });
+    const miniflare = yield* servedApp({ root: options.root }, options.base);
     const url = yield* Effect.promise(() => miniflare.ready);
+    const served = pagePath(options.base);
     const read = (page: string): Effect.Effect<Option.Option<string>> =>
       Effect.gen(function* fetched() {
-        const response = yield* Effect.promise(() => miniflare.dispatchFetch(new URL(page, url)));
+        const response = yield* Effect.promise(() =>
+          miniflare.dispatchFetch(new URL(served(page), url)),
+        );
         const type = response.headers.get("content-type") ?? "";
         const text = yield* Effect.promise(() => response.text());
         const isPage = response.ok && pipe(type, Str.startsWith(HTML_TYPE));
@@ -68,6 +72,7 @@ export const stillPages = (
       Effect.gen(function* written() {
         const html = yield* read(page);
         if (Option.isNone(html)) {
+          yield* Effect.logWarning(`The theme tuner leaves out ${page}, which answered no page.`);
           return Option.none();
         }
         const file = fileOf(index);

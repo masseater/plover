@@ -2,13 +2,13 @@ import { openedBrowser } from "@r_masseater/plover-act/open-browser";
 import type { ActFailure } from "@r_masseater/plover-act/open-browser";
 import { bake } from "@r_masseater/plover-act/studio";
 import type { Baked, Batch } from "@r_masseater/plover-act/studio";
+import { sha256Of } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Path, String as Str, pipe } from "effect";
 import type { PlatformError, Schema, FileSystem, Result } from "effect";
 
 import { BuildError } from "#/build-error/index.ts";
 import { untranslatedIn } from "#/prerender-pages/index.ts";
 import { run } from "#/run-build/index.ts";
-import { hashOf } from "#/style-theme/index.ts";
 
 import { keepActs, keptActs, placeOf, cssOf } from "./act-files.ts";
 import type { KeptActs } from "./act-files.ts";
@@ -48,7 +48,7 @@ const bakedAgain = (
     const path = yield* Path.Path;
     const { stock, files, sources } = yield* actStock(root, file);
     const browser = yield* openedBrowser;
-    const hash = yield* hashOf(new TextEncoder().encode(path.relative(root, file)));
+    const hash = yield* sha256Of(path.relative(root, file));
     const batch = yield* bake({ browser, stock, mark: Str.takeLeft(MARK_LENGTH)(hash) });
     const problems = batchProblems(batch);
     if (Arr.isReadonlyArrayNonEmpty(problems)) {

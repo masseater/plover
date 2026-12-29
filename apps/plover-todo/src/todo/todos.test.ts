@@ -525,7 +525,11 @@ test("a metric the app records in a command reaches Workers Logs next to plover'
 
     expect(metrics).toMatchObject({
       added: { service: "plover-todo", kind: "sum", value: 1 },
-      command: { service: "plover-todo", kind: "sum", attributes: { "plover.outcome": "success" } },
+      command: {
+        service: "plover-todo",
+        kind: "sum",
+        attributes: { "plover.outcome": "succeeded" },
+      },
     });
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
 

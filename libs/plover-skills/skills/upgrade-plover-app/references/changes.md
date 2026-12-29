@@ -291,7 +291,7 @@ New form:
 
 ```ts no-check
 const now = yield * Clock.currentTimeMillis;
-const id = yield * Random.nextUUIDv4;
+const id = yield * (yield * SecureRandom).uuidV4();
 const answer = yield * (yield * HttpClient.HttpClient).get(url);
 ```
 

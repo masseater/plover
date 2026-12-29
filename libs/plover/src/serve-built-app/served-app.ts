@@ -20,7 +20,7 @@ import { createBuilder } from "vite-plus";
 
 import { CLIENT, DIST, WORKER } from "#/build-files/index.ts";
 import type { Files } from "#/build-files/index.ts";
-import { GRAPH_FILE } from "#/check-output/index.ts";
+import { GRAPH_FILE, HEADERS_FILE } from "#/check-output/index.ts";
 import { toolingCompatibility } from "#/compatibility.ts";
 import { sampleBuild } from "#/prerender-pages/index.ts";
 
@@ -74,11 +74,33 @@ const modulesIn = (
     return yield* Effect.forEach(scripts, read, { concurrency: 1 });
   });
 
+/** @hime5 plover.served-app.root-base */
+const ROOT_BASE = "/";
+
+const assetsUnder = (
+  root: string,
+  base: string,
+): Effect.Effect<string, PlatformError.PlatformError, Files | Scope.Scope> =>
+  Effect.gen(function* assets() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const client = path.join(root, DIST, CLIENT);
+    if (base === ROOT_BASE) {
+      return client;
+    }
+    const served = yield* fs.makeTempDirectoryScoped({ prefix: "plover-assets-" });
+    yield* fs.copy(client, path.join(served, base));
+    yield* fs.copyFile(path.join(client, HEADERS_FILE), path.join(served, HEADERS_FILE));
+    return served;
+  });
+
 const workerOf = (
   app: AppUnderTest,
-): Effect.Effect<WorkerOptions, PlatformError.PlatformError, Files> =>
+  base: string,
+): Effect.Effect<WorkerOptions, PlatformError.PlatformError, Files | Scope.Scope> =>
   Effect.gen(function* worker() {
     const path = yield* Path.Path;
+    const directory = yield* assetsUnder(app.root, base);
     const modules = yield* modulesIn(path.join(app.root, DIST, WORKER));
     return {
       config: {
@@ -86,7 +108,7 @@ const workerOf = (
         compatibilityDate: toolingCompatibility.date,
         compatibilityFlags: [...toolingCompatibility.flags],
         manifest: { mainModule: ENTRY, modules: Rec.fromEntries(modules) },
-        assets: { directory: path.join(app.root, DIST, CLIENT), hasUserWorker: true },
+        assets: { directory, hasUserWorker: true },
         ...app.worker,
       },
     };
@@ -98,9 +120,10 @@ const disposed = (miniflare: Miniflare): Effect.Effect<void> =>
 /** @internal */
 export const servedApp = (
   app: AppUnderTest,
+  base: string,
 ): Effect.Effect<Miniflare, PlatformError.PlatformError, Files | Scope.Scope> =>
   Effect.acquireRelease(
-    workerOf(app).pipe(Effect.map((worker) => new Miniflare({ workers: [worker] }))),
+    workerOf(app, base).pipe(Effect.map((worker) => new Miniflare({ workers: [worker] }))),
     disposed,
   ).pipe(
     Effect.tap((miniflare) => Effect.promise(() => miniflare.ready)),

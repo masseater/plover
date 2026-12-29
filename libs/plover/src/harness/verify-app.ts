@@ -102,7 +102,7 @@ export const verifyPloverApp = (options: VerifyOptions): Promise<void> =>
       Effect.map((built) => servedOnly(built, options.app)),
     );
     const staticPages = yield* staticPagesIn(options.root);
-    const miniflare = yield* servedApp(options);
+    const miniflare = yield* servedApp(options, graph.base);
     const origin = yield* Effect.promise(() => miniflare.ready);
     const browser = yield* launchedBrowser;
     const api = yield* apiFindings(miniflare, origin, graph).pipe(Random.withSeed(scenario.seed));

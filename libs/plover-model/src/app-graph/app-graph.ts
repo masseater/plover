@@ -8,6 +8,7 @@ import type { App } from "#/app-definition/index.ts";
 import { subprocessorsOf } from "#/compliance/index.ts";
 import { dataClassesOf } from "#/data-class/index.ts";
 import { definedFlags } from "#/flags/index.ts";
+import type { Path } from "#/framework-paths/index.ts";
 import { methodOf, supportedShape } from "#/remote-service/index.ts";
 
 /** @hime5 plover.app-graph.json-schema */
@@ -70,7 +71,7 @@ const FlagNode = Schema.Struct({ key: Schema.String, expiresOn: Schema.String })
  * @stability experimental
  */
 export const AppGraph = Schema.Struct({
-  base: Schema.String,
+  base: Schema.TemplateLiteral(["/", Schema.String]),
   apps: Schema.Array(AppNode),
   services: Schema.Array(ServiceNode),
   tables: Schema.Array(Schema.String),
@@ -212,7 +213,7 @@ const serverDestinations = (): typeof ServerDestinations.Type => {
 
 /** @internal */
 export const appGraphOf = (
-  base: string,
+  base: Path,
   apps: readonly App[],
   services: readonly Readonly<{ key: string }>[],
 ): AppGraphOf => ({
