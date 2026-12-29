@@ -29,6 +29,13 @@ test("Accept-Language is read by weight and primary subtag", () => {
   ).toBe("en");
 });
 
+test("a language the person marks as not acceptable is not chosen", () => {
+  expect(negotiated(i18n, { ...nothing, acceptLanguage: Option.some("en;q=0, ko;q=0.2") })).toBe(
+    "ko",
+  );
+  expect(negotiated(i18n, { ...nothing, acceptLanguage: Option.some("en;q=0") })).toBe("ja");
+});
+
 test("unknown locales fall back to the default, and the pseudo locale is always known", () => {
   expect(negotiated(i18n, { ...nothing, query: Option.some("de") })).toBe("ja");
   expect(negotiated(i18n, { ...nothing, query: Option.some("x-pseudo") })).toBe("x-pseudo");

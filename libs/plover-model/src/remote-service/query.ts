@@ -4,7 +4,7 @@ import { Query as EffectQuery } from "effect/ui";
 
 import { guarded } from "#/access/index.ts";
 import type { AccessPolicy, Guarded } from "#/access/index.ts";
-import type { Limits } from "#/limits/index.ts";
+import type { Limits, StreamLimits } from "#/limits/index.ts";
 
 import { keyed } from "./keyed.ts";
 import type { NoArgs } from "./keyed.ts";
@@ -118,7 +118,7 @@ export function streamQueryService<Self>(): <
 >(options: {
   readonly args?: Args | undefined;
   readonly access: AccessPolicy;
-  readonly limits?: Limits | undefined;
+  readonly limits?: StreamLimits | undefined;
   readonly success: Success;
   readonly error?: Error | undefined;
   readonly idleTimeToLive?: Duration.Input | undefined;

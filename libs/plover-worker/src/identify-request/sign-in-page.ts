@@ -1,3 +1,4 @@
+import { pagePath } from "@r_masseater/plover-model/app-definition";
 import { nextPage } from "@r_masseater/plover-render/next-page";
 import { Array as Arr, Context, Effect, Option, String as Str, pipe } from "effect";
 import type { Scope } from "effect";
@@ -31,14 +32,6 @@ const SEE_OTHER = 303;
 export const NO_STORE = { "cache-control": "no-store" } as const;
 
 /** @internal */
-export const pathOf = (route: string): string => {
-  if (Str.startsWith("/")(route)) {
-    return `${base}${Str.slice("/".length)(route)}`;
-  }
-  return `${base}${route}`;
-};
-
-/** @internal */
 export const wantsPage = (request: HttpServerRequest.HttpServerRequest): boolean =>
   Arr.contains(["GET", "HEAD"], request.method) &&
   pipe(request.headers["accept"] ?? "", Str.includes("text/html"));
@@ -62,11 +55,9 @@ export interface SignedInPerson {
 const personOf =
   (request: HttpServerRequest.HttpServerRequest, url: URL) =>
   (settings: LoginSettings): Effect.Effect<Option.Option<SignedInPerson>> =>
-    Effect.tryPromise({
-      try: () =>
-        authFor(settings, url.origin).api.getSession({ headers: new Headers(request.headers) }),
-      catch: () => "session unreadable" as const,
-    }).pipe(
+    Effect.promise(() =>
+      authFor(settings, url.origin).api.getSession({ headers: new Headers(request.headers) }),
+    ).pipe(
       Effect.map((session) =>
         pipe(
           Option.fromNullishOr(session),
@@ -74,7 +65,6 @@ const personOf =
           Option.filter(({ email }) => isAllowed(settings.allowed)(email)),
         ),
       ),
-      Effect.orElseSucceed(Option.none),
       Effect.withSpan("plover.login.session"),
     );
 
@@ -104,7 +94,7 @@ const isSignInPage = (
   request: HttpServerRequest.HttpServerRequest,
   url: URL,
   route: string,
-): boolean => wantsPage(request) && url.pathname === pathOf(route);
+): boolean => wantsPage(request) && url.pathname === pagePath(base)(route);
 
 /** @hime5 plover.sign-in-page.signed-in */
 const signedIn = CurrentPerson.pipe(Effect.flatten, Effect.map(Option.isSome));

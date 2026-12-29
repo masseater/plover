@@ -32,8 +32,10 @@ const MetricsEnv = Schema.Struct({ REQUEST_METRICS: AnalyticsDataset });
 
 const decodeMetricsEnv = Schema.decodeUnknownOption(MetricsEnv);
 
-const requestMetricsDataset = (): Option.Option<AnalyticsEngineDatasetLike> =>
-  decodeMetricsEnv(workerEnv()).pipe(Option.map(({ REQUEST_METRICS }) => REQUEST_METRICS));
+/** @hime5 plover.request-metrics.dataset */
+const requestMetricsDataset: Effect.Effect<Option.Option<AnalyticsEngineDatasetLike>> = Effect.sync(
+  () => decodeMetricsEnv(workerEnv()).pipe(Option.map(({ REQUEST_METRICS }) => REQUEST_METRICS)),
+);
 
 const routeOf = (request: HttpServerRequest.HttpServerRequest): string =>
   Option.match(HttpServerRequest.toURL(request), {
@@ -41,83 +43,55 @@ const routeOf = (request: HttpServerRequest.HttpServerRequest): string =>
     onSome: ({ pathname }) => pathname,
   });
 
-const outcomeOf = (
-  exit: Exit.Exit<HttpServerResponse.HttpServerResponse, HttpServerError.HttpServerError>,
-): Readonly<{ status: number; cacheStatus: string }> =>
-  Exit.match(exit, {
-    onFailure: () => ({ status: HTTP_INTERNAL_ERROR, cacheStatus: "error" }),
-    onSuccess: (response) => ({
-      status: response.status,
-      cacheStatus: Option.fromUndefinedOr(response.headers["x-cache-status"]).pipe(
-        Option.getOrElse(() => "none"),
-      ),
-    }),
-  });
+const statusOf = (exit: Exit.Exit<HttpServerResponse.HttpServerResponse, unknown>): number =>
+  Exit.match(exit, { onFailure: () => HTTP_INTERNAL_ERROR, onSuccess: ({ status }) => status });
+
+/** @hime5 plover.request-metrics.none */
+const NONE = "none";
+
+/** @hime5 plover.request-metrics.known-bot */
+const KnownBot = Schema.Struct({
+  cf: Schema.Struct({ verifiedBotCategory: Schema.NonEmptyString }),
+});
+
+const decodeKnownBot = Schema.decodeUnknownOption(KnownBot);
+
+const botCategoryOf = ({ source }: HttpServerRequest.HttpServerRequest): string =>
+  decodeKnownBot(source).pipe(
+    Option.map(({ cf }) => cf.verifiedBotCategory),
+    Option.getOrElse(() => NONE),
+  );
 
 /**
  * @hime5 plover.request-metrics.sampled-fetch-options
  * @internal
  */
 export interface SampledFetchOptions {
-  readonly dataset?: Option.Option<AnalyticsEngineDatasetLike>;
   readonly sampleRoll?: () => number;
   readonly onFlush?: (event: WideEvent) => void;
 }
 
-const optionalTailOptions = (
-  options: SampledFetchOptions | undefined,
-): Readonly<{
-  sampleRoll?: () => number;
-  onFlush?: (event: WideEvent) => void;
-}> => {
-  if (Predicate.isUndefined(options)) {
-    return {};
-  }
-  return {
-    ...Option.match(Option.fromUndefinedOr(options.sampleRoll), {
-      onNone: () => ({}),
-      onSome: (sampleRoll) => ({ sampleRoll }),
-    }),
-    ...Option.match(Option.fromUndefinedOr(options.onFlush), {
-      onNone: () => ({}),
-      onSome: (onFlush) => ({ onFlush }),
-    }),
-  };
-};
+/** @hime5 plover.request-metrics.received */
+interface Received {
+  readonly route: string;
+  readonly botCategory: string;
+  readonly startedAt: number;
+}
 
 const recordRequestMetric = (
-  context: Readonly<{
-    route: string;
-    botCategory: string;
-    startedAt: number;
-    dataset: Option.Option<AnalyticsEngineDatasetLike>;
-  }>,
-  exit: Exit.Exit<HttpServerResponse.HttpServerResponse, HttpServerError.HttpServerError>,
+  { route, botCategory, startedAt }: Received,
+  status: number,
 ): Effect.Effect<void> =>
-  Effect.gen(function* recordMetric() {
-    if (Option.isNone(context.dataset)) {
-      return;
-    }
-    const finishedAt = yield* Clock.currentTimeMillis;
-    const { status, cacheStatus } = outcomeOf(exit);
-    writeRequestMetric(context.dataset.value, {
-      service,
-      route: context.route,
-      status,
-      durationMs: Math.max(ZERO, finishedAt - context.startedAt),
-      cacheStatus,
-      botCategory: context.botCategory,
-    });
-  });
-
-const resolveDataset = (
-  options: SampledFetchOptions | undefined,
-): Option.Option<AnalyticsEngineDatasetLike> => {
-  if (Predicate.isNotUndefined(options) && Predicate.isNotUndefined(options.dataset)) {
-    return options.dataset;
-  }
-  return requestMetricsDataset();
-};
+  Effect.all([Clock.currentTimeMillis, requestMetricsDataset], { concurrency: 1 }).pipe(
+    Effect.flatMap(([finishedAt, dataset]) => {
+      const durationMs = Math.max(ZERO, finishedAt - startedAt);
+      const plan = { service, route, status, durationMs, cacheStatus: NONE, botCategory };
+      return Option.match(dataset, {
+        onNone: () => Effect.void,
+        onSome: (written) => Effect.sync(() => writeRequestMetric(written, plan)),
+      });
+    }),
+  );
 
 /** @internal */
 export const sampledFetch = (
@@ -126,7 +100,7 @@ export const sampledFetch = (
     HttpServerError.HttpServerError,
     Scope.Scope | HttpServerRequest.HttpServerRequest
   >,
-  options?: SampledFetchOptions,
+  options: SampledFetchOptions = {},
 ): Effect.Effect<
   HttpServerResponse.HttpServerResponse,
   HttpServerError.HttpServerError,
@@ -135,15 +109,12 @@ export const sampledFetch = (
   Effect.gen(function* handleFetch() {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const route = routeOf(request);
-    const botCategory = Option.fromUndefinedOr(request.headers["cf-bot-category"]).pipe(
-      Option.getOrElse(() => "none"),
-    );
-    const dataset = resolveDataset(options);
+    const botCategory = botCategoryOf(request);
     const startedAt = yield* Clock.currentTimeMillis;
     const loggers = yield* References.CurrentLoggers;
     return yield* inner.pipe(
       Effect.onExit((exit) =>
-        recordRequestMetric({ route, botCategory, startedAt, dataset }, exit),
+        recordRequestMetric({ route, botCategory, startedAt }, statusOf(exit)),
       ),
       Effect.provideService(UnsampledLoggers, Option.some(loggers)),
       withTailSampling({
@@ -151,7 +122,7 @@ export const sampledFetch = (
         route,
         method: request.method,
         verifyMarker: verifyMarkerIn((name) => request.headers[name]),
-        ...optionalTailOptions(options),
+        ...options,
       }),
     );
   });

@@ -1,4 +1,4 @@
-import { publicAccess, commandService } from "@r_masseater/plover";
+import { classified, commandService, piiStringSchema, publicAccess } from "@r_masseater/plover";
 import { Effect, Redacted, Schema, Stream } from "effect";
 
 import { InspectEventSchema, UnreadableSchema } from "#/inspection/index.ts";
@@ -9,8 +9,8 @@ export class RunInspection extends commandService<RunInspection>()({
   invalidates: () => [],
   access: publicAccess(),
   args: {
-    text: Schema.String,
-    apiKey: Schema.Redacted(Schema.String),
+    text: piiStringSchema(),
+    apiKey: Schema.String.pipe(Schema.Redacted, classified("secret")),
     model: Schema.String,
     format: Schema.String,
     unreadable: Schema.Array(UnreadableSchema),

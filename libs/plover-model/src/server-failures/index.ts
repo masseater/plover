@@ -1,7 +1,8 @@
 export {
+  RefusedCall,
   isSuccess,
   lostOr,
-  rpcDefect,
+  rpcFailure,
   serverFailure,
   shortBody,
   transportFailure,

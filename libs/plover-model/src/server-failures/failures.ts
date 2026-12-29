@@ -1,4 +1,4 @@
-import { Array as Arr, Predicate, String as Str } from "effect";
+import { Array as Arr, Cause, Option, Predicate, Schema, String as Str, pipe } from "effect";
 import type { HttpClientError } from "effect/http";
 
 import { PloverServerDefect } from "./server-defect.ts";
@@ -60,9 +60,28 @@ export const serverFailure = (status: number, key: string, body: string): Server
   return PloverServerRejected.make({ message });
 };
 
+/**
+ * @hime5 plover.server-failures.refused-call
+ * @internal
+ */
+export const RefusedCall = Schema.TaggedStruct("PloverRefusedCall", {
+  status: Schema.Finite,
+  detail: Schema.String,
+});
+
 /** @internal */
-export const rpcDefect = (key: string): PloverServerDefect =>
-  PloverServerDefect.make({ message: `RPC defect ${key}` });
+export const rpcFailure =
+  (key: string) =>
+  (cause: Cause.Cause<unknown>): ServerFailure =>
+    pipe(
+      cause.reasons,
+      Arr.filter(Cause.isDieReason),
+      Arr.findFirst(({ defect }) => Schema.decodeUnknownOption(RefusedCall)(defect)),
+      Option.match({
+        onNone: () => PloverServerDefect.make({ message: `RPC defect ${key}` }),
+        onSome: ({ status, detail }) => serverFailure(status, key, detail),
+      }),
+    );
 
 /** @internal */
 export const transportFailure = (key: string, cause: unknown): PloverTransportFailure =>

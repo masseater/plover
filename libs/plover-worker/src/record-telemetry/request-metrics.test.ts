@@ -3,7 +3,9 @@ import type { toAnalyticsDataPoint } from "@r_masseater/workers-otel/analytics-e
 import type { formatWideEvent } from "@r_masseater/workers-otel/workers-tracing/effect";
 import { Array as Arr, Effect, Logger, Option, References, pipe } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
-import { expect, test } from "vite-plus/test";
+import { afterEach, expect, test } from "vite-plus/test";
+
+import { installWorkerEnv } from "#/worker-env/index.ts";
 
 import { sampledFetch } from "./request-metrics.ts";
 
@@ -46,16 +48,17 @@ const makeRecorder = (): Readonly<{
 }> => {
   const points: AnalyticsEngineDataPoint[] = [];
   const wideEvents: WideEvent[] = [];
-  const dataset = Option.some({
-    writeDataPoint: (point: AnalyticsEngineDataPoint): void => {
-      points.push(point);
+  installWorkerEnv({
+    REQUEST_METRICS: {
+      writeDataPoint: (point: AnalyticsEngineDataPoint): void => {
+        points.push(point);
+      },
     },
   });
   return {
     recorder: { points, wideEvents },
     runWith: (response, request) =>
       sampledFetch(response, {
-        dataset,
         sampleRoll: () => UNSAMPLED_ROLL,
         onFlush: (event) => {
           wideEvents.push(event);
@@ -71,6 +74,10 @@ const makeRecorder = (): Readonly<{
   };
 };
 
+afterEach(() => {
+  installWorkerEnv({});
+});
+
 test("records 100% population Analytics Engine stats while discarding unsampled fast wide_event logs", () =>
   Effect.gen(function* verifiesFastUnsampled() {
     const { recorder, runWith } = makeRecorder();
@@ -79,15 +86,14 @@ test("records 100% population Analytics Engine stats while discarding unsampled 
       Effect.as(
         HttpServerResponse.text("ok", {
           status: HTTP_OK,
-          headers: { "x-cache-status": "hit" },
         }),
       ),
     );
     const response = yield* Effect.promise(() =>
       runWith(
         okResponse,
-        new Request("https://masseater.dev/_speculation-rules", {
-          headers: { "cf-bot-category": "verified_bot" },
+        Object.assign(new Request("https://masseater.dev/_speculation-rules"), {
+          cf: { verifiedBotCategory: "Search Engine Crawler" },
         }),
       ),
     );
@@ -105,7 +111,12 @@ test("records 100% population Analytics Engine stats while discarding unsampled 
     expect(response.status).toBe(HTTP_OK);
     expect(recorder.wideEvents).toStrictEqual([]);
     expect(recorder.points).toHaveLength(ONE_EVENT);
-    expect(blobs).toStrictEqual(["plover-test", "/_speculation-rules", "hit", "verified_bot"]);
+    expect(blobs).toStrictEqual([
+      "plover-test",
+      "/_speculation-rules",
+      "none",
+      "Search Engine Crawler",
+    ]);
     expect(statusDouble).toStrictEqual(Option.some(HTTP_OK));
   }).pipe(Effect.runPromise));
 

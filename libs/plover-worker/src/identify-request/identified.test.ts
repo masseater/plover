@@ -12,12 +12,13 @@ import {
   pipe,
 } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
-import { afterEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeAll, expect, test } from "vite-plus/test";
 
 import { installWorkerEnv } from "#/worker-env/index.ts";
 
 import { identified } from "./identified.ts";
 import { authFor, loginSettings } from "./login-auth.ts";
+import { loginRoutes } from "./login-routes.ts";
 
 const { withLoginTables } = ploverLoginTables;
 
@@ -26,6 +27,14 @@ const loginD1 = makeD1({
   migrations: new URL("../../migrations/d1/", import.meta.url).href,
   tables: [],
 });
+
+beforeAll(() =>
+  loginD1.database.pipe(
+    Effect.flatMap(withLoginTables),
+    Effect.provide(nodeServices),
+    Effect.runPromise,
+  ),
+);
 
 afterEach(() => {
   installWorkerEnv({});
@@ -60,7 +69,11 @@ const who = HttpRouter.add(
 );
 
 /** @hime5 plover.identified.test.app */
-const app = Layer.mergeAll(who, HttpRouter.middleware(identified, { global: true }));
+const app = Layer.mergeAll(
+  who,
+  loginRoutes(true),
+  HttpRouter.middleware(identified, { global: true }),
+);
 
 /** @hime5 plover.identified.test.principal */
 const Shown = Schema.fromJsonString(
@@ -71,15 +84,15 @@ const Shown = Schema.fromJsonString(
   }),
 );
 
-const principalWith = (cookie: string): Effect.Effect<typeof Shown.Type> =>
+const answerTo = (path: string, init: RequestInit): Effect.Effect<Response> =>
   Effect.acquireUseRelease(
     Effect.sync(() => HttpRouter.toWebHandler(app, { disableLogger: true })),
-    ({ handler }) =>
-      Effect.promise(() =>
-        handler(new Request(`${ORIGIN}/who`, { headers: { host: "app.example", cookie } })),
-      ),
+    ({ handler }) => Effect.promise(() => handler(new Request(`${ORIGIN}${path}`, init))),
     ({ dispose }) => Effect.promise(dispose),
-  ).pipe(
+  );
+
+const principalWith = (cookie: string): Effect.Effect<typeof Shown.Type> =>
+  answerTo("/who", { headers: { host: "app.example", cookie } }).pipe(
     Effect.flatMap((response) => Effect.promise(() => response.text())),
     Effect.flatMap(Schema.decodeEffect(Shown)),
     Effect.orDie,
@@ -117,7 +130,6 @@ const signedInAs = (email: string): Effect.Effect<string> =>
 test("everyone on the list is an owner with their own user id, and a person taken off the list is a stranger at once", () =>
   Effect.gen(function* people() {
     const database = yield* loginD1.database;
-    yield* withLoginTables(database);
     listed(database, "ann@example.com,bob@example.com");
     const cookies = {
       ann: yield* signedInAs("ann@example.com"),
@@ -134,4 +146,42 @@ test("everyone on the list is an owner with their own user id, and a person take
       left: { _tag: "Anonymous" },
       different: true,
     });
-  }).pipe(Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.runPromise));
+
+/** @hime5 plover.identified.test.defect */
+const DEFECT = 500;
+
+test("a person whose session cannot be read is not taken for a stranger", () =>
+  Effect.gen(function* unread() {
+    const database = yield* loginD1.database;
+    listed(database, "cyd@example.com");
+    const cookie = yield* signedInAs("cyd@example.com");
+    yield* Effect.promise(() => database.exec('ALTER TABLE "session" RENAME TO "lost"'));
+    const answer = yield* answerTo("/who", { headers: { cookie } });
+    yield* Effect.promise(() => database.exec('ALTER TABLE "lost" RENAME TO "session"'));
+
+    expect(answer.status).toBe(DEFECT);
+  }).pipe(Effect.runPromise));
+
+test("the browser is told to clear what it keeps only when the person has signed out", () =>
+  Effect.gen(function* signedOut() {
+    const database = yield* loginD1.database;
+    listed(database, "dan@example.com");
+    const cookie = yield* signedInAs("dan@example.com");
+    const headers = { cookie, origin: ORIGIN, "content-type": "application/json" };
+    const post = { method: "POST", headers, body: "{}" };
+    const answers = yield* Effect.all(
+      [
+        answerTo("/_auth/sign-out", { headers }),
+        answerTo("/_auth/missing/sign-out", post),
+        answerTo("/_auth/sign-out", post),
+      ],
+      { concurrency: 1 },
+    );
+    const clears = pipe(
+      answers,
+      Arr.map((answer) => answer.headers.has("clear-site-data")),
+    );
+
+    expect(clears).toStrictEqual([false, false, true]);
+  }).pipe(Effect.runPromise));

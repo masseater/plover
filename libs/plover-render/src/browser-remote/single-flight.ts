@@ -67,22 +67,32 @@ export const taken = ({ answers }: Shelf, slot: string): Effect.Effect<Option.Op
 const refreshedBy = <Failure>(exit: Exit.Exit<Landed, Failure>): readonly Answered[] =>
   Exit.match(exit, { onFailure: () => [], onSuccess: ({ refreshed }) => refreshed });
 
+const clear = ({ answers, landings }: Shelf): void => {
+  MutableHashMap.clear(answers);
+  MutableRef.increment(landings);
+};
+
+/** @internal */
+export const cleared = (shelf: Shelf): Effect.Effect<void> =>
+  Effect.sync(() => {
+    clear(shelf);
+  });
+
 const land = (
-  { answers, landings }: Shelf,
+  shelf: Shelf,
   departure: number,
   refreshed: readonly Answered[],
 ): Effect.Effect<void> =>
   Effect.clockWith((clock) =>
     Effect.sync(() => {
-      const crossed = MutableRef.get(landings) !== departure;
-      MutableHashMap.clear(answers);
-      MutableRef.increment(landings);
+      const crossed = MutableRef.get(shelf.landings) !== departure;
+      clear(shelf);
       if (crossed) {
         return;
       }
       const at = clock.currentTimeMillisUnsafe();
       for (const { key, args, body } of refreshed) {
-        MutableHashMap.set(answers, slotOf(key, args), { body, at });
+        MutableHashMap.set(shelf.answers, slotOf(key, args), { body, at });
       }
     }),
   );

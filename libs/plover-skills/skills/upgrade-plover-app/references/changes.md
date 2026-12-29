@@ -6,6 +6,26 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## A stream takes only `rateLimit`
+
+`limits` of a query or command with a stream takes only `rateLimit`. The other keys had no effect on a stream, and the type check now refuses them. A command with a stream writes an audit entry when its stream ends, so classify personal and secret arguments of such a command with `piiStringSchema()`, `secretStringSchema()` or `classified(...)`.
+
+Old form:
+
+```ts no-check
+limits: { rateLimit: { requests: 20, window: "1 minute" }, timeout: "25 seconds" },
+```
+
+New form:
+
+```ts no-check
+limits: { rateLimit: { requests: 20, window: "1 minute" } },
+```
+
+`safeHttpClient` reads the whole answer within `timeout` and `maxBytes` before it hands it on. Call a service whose answer is read as a stream through another client.
+
+Find it: search for `stream: true`, `streamQueryService` and `safeHttpClient(`.
+
 ## `ApiKeyInput` draws its label
 
 `ApiKeyInput` now shows its label above the field. Its `label` is a message only, no longer the control of a `Field`, and what it returns takes no attributes.

@@ -1,4 +1,4 @@
-import { Context, DateTime, Effect, Exit, Option, Predicate, pipe } from "effect";
+import { Cause, Context, DateTime, Effect, Exit, Option, Predicate, Stream, pipe } from "effect";
 import type { Schema } from "effect";
 
 import { Principals } from "#/access/index.ts";
@@ -16,7 +16,7 @@ export interface AuditEntry {
   readonly actor: string;
   readonly command: string;
   readonly args: unknown;
-  readonly outcome: "succeeded" | "failed" | "died" | "refused";
+  readonly outcome: "succeeded" | "failed" | "died" | "interrupted" | "refused";
 }
 
 const nowhere = (): Effect.Effect<void> => Effect.void;
@@ -51,9 +51,15 @@ export const actorOf = (principal: Option.Option<Principal>): string =>
     Option.getOrElse(() => "anonymous"),
   );
 
-const outcomeOf = <Value, Failure>(exit: Exit.Exit<Value, Failure>): AuditEntry["outcome"] => {
+/** @internal */
+export const outcomeOf = <Value, Failure>(
+  exit: Exit.Exit<Value, Failure>,
+): Exclude<AuditEntry["outcome"], "refused"> => {
   if (Exit.isSuccess(exit)) {
     return "succeeded";
+  }
+  if (Cause.hasInterruptsOnly(exit.cause)) {
+    return "interrupted";
   }
   if (Exit.hasFails(exit)) {
     return "failed";
@@ -112,22 +118,31 @@ const written = (ended: Ended): Effect.Effect<void> =>
     Effect.flatMap(stored),
   );
 
+const endWritten =
+  ({ command, args, schema, principal }: AuditedCall) =>
+  <Value, Failure>(exit: Exit.Exit<Value, Failure>): Effect.Effect<void> =>
+    written({
+      actor: actorOf(principal),
+      command,
+      args: redactBySchema(schema)(args),
+      outcome: outcomeOf(exit),
+    });
+
 /** @internal */
 export const audited =
-  ({ command, args, schema, principal }: AuditedCall) =>
+  (call: AuditedCall) =>
   <Value, Failure, Needs>(
     run: Effect.Effect<Value, Failure, Needs>,
   ): Effect.Effect<Value, Failure, Needs> =>
-    run.pipe(
-      Effect.onExit((exit) =>
-        written({
-          actor: actorOf(principal),
-          command,
-          args: redactBySchema(schema)(args),
-          outcome: outcomeOf(exit),
-        }),
-      ),
-    );
+    run.pipe(Effect.onExit(endWritten(call)));
+
+/** @internal */
+export const auditedStream =
+  (call: AuditedCall) =>
+  <Value, Failure, Needs>(
+    run: Stream.Stream<Value, Failure, Needs>,
+  ): Stream.Stream<Value, Failure, Needs> =>
+    run.pipe(Stream.onExit(endWritten(call)));
 
 /** @hime5 plover.audit-log.no-args */
 const NO_ARGS = {};

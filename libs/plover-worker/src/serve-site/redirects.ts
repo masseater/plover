@@ -1,6 +1,6 @@
 import { pagePath } from "@r_masseater/plover-model/app-definition";
 import type { App, Public } from "@r_masseater/plover-model/app-definition";
-import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { problemAnswer } from "#/answer-problem/index.ts";
@@ -18,11 +18,44 @@ const CACHE = { "cache-control": "public, max-age=86400" };
 /** @hime5 plover.redirects.served */
 const served = pagePath(base);
 
-const movedTo = (to: string): HttpServerResponse.HttpServerResponse =>
-  HttpServerResponse.empty({ status: PERMANENT, headers: { ...CACHE, location: served(to) } });
+type Params = Effect.Success<typeof HttpRouter.params>;
+
+const encoded = (value: string): string =>
+  pipe(value, Str.split("/"), Arr.map(encodeURIComponent), Arr.join("/"));
+
+const paramIn = (segment: string): Option.Option<string> => {
+  if (Str.startsWith(":")(segment)) {
+    return Option.some(Str.slice(":".length)(segment));
+  }
+  return Option.liftPredicate(segment, (text) => text === "*");
+};
+
+const filled =
+  (params: Params) =>
+  (segment: string): string =>
+    pipe(
+      paramIn(segment),
+      Option.flatMap((name) => Option.fromUndefinedOr(params[name])),
+      Option.match({ onNone: () => segment, onSome: encoded }),
+    );
+
+const movedTo = (
+  to: string,
+  params: Params,
+  search: string,
+): HttpServerResponse.HttpServerResponse => {
+  const path = pipe(to, Str.split("/"), Arr.map(filled(params)), Arr.join("/"));
+  const location = `${served(path)}${search}`;
+  return HttpServerResponse.empty({ status: PERMANENT, headers: { ...CACHE, location } });
+};
+
+const searchOf = ({ url }: HttpServerRequest.HttpServerRequest): string =>
+  new URL(url, "http://plover.invalid").search;
 
 const moved = ([from, to]: readonly [string, string]): HttpRouter.Route =>
-  HttpRouter.route("GET", served(from), Effect.succeed(movedTo(to)));
+  HttpRouter.route("GET", served(from), (request) =>
+    HttpRouter.params.pipe(Effect.map((params) => movedTo(to, params, searchOf(request)))),
+  );
 
 const retired = (path: string): HttpRouter.Route =>
   HttpRouter.route(
@@ -41,7 +74,9 @@ const routesOf = ({ redirects = {}, gone = [] }: Public): readonly HttpRouter.Ro
 ];
 
 /** @internal */
-export const retiredRoutes = ({ visibility }: App): readonly HttpRouter.Route[] =>
+export const retiredRoutes = ({
+  visibility,
+}: Pick<App, "visibility">): readonly HttpRouter.Route[] =>
   pipe(
     Option.liftPredicate(visibility, (shown): shown is Public => shown !== "private"),
     Option.map(routesOf),

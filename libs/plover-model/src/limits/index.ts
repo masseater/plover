@@ -7,4 +7,4 @@ export {
   rateLimitOf,
   timeoutOf,
 } from "./limits.ts";
-export type { Limits } from "./limits.ts";
+export type { Limits, StreamLimits } from "./limits.ts";

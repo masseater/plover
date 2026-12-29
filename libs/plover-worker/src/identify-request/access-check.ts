@@ -1,5 +1,5 @@
-import { Config, Effect, MutableHashMap, Option, pipe } from "effect";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { Array as Arr, Config, Effect, MutableHashMap, Option, pipe } from "effect";
+import { createRemoteJWKSet, errors, jwtVerify } from "jose";
 import type { JWTVerifyGetKey } from "jose";
 
 /**
@@ -23,6 +23,12 @@ export type AccessSettings = Readonly<{ teamDomain: string; audience: string }>;
  */
 export type KeysOf = (teamDomain: string) => JWTVerifyGetKey;
 
+/** @hime5 plover.access-check.unread-keys */
+const UNREAD_KEYS = ["ERR_JOSE_GENERIC", "ERR_JWKS_INVALID", "ERR_JWKS_TIMEOUT"];
+
+const isRejection = (failure: unknown): boolean =>
+  failure instanceof errors.JOSEError && !Arr.contains(UNREAD_KEYS, failure.code);
+
 const issuerOf = (teamDomain: string): string => `https://${teamDomain}`;
 
 /** @internal */
@@ -31,17 +37,20 @@ export const accessVerified = (
   { teamDomain, audience }: AccessSettings,
   keysOf: KeysOf,
 ): Effect.Effect<boolean> =>
-  Effect.tryPromise({
-    try: () =>
-      jwtVerify(token, keysOf(teamDomain), {
-        issuer: issuerOf(teamDomain),
-        audience,
-        algorithms: ALGORITHMS,
-      }),
-    catch: () => "token rejected" as const,
-  }).pipe(
+  Effect.promise(() =>
+    jwtVerify(token, keysOf(teamDomain), {
+      issuer: issuerOf(teamDomain),
+      audience,
+      algorithms: ALGORITHMS,
+    }),
+  ).pipe(
     Effect.as(true),
-    Effect.orElseSucceed(() => false),
+    Effect.catchDefect((failure) => {
+      if (isRejection(failure)) {
+        return Effect.succeed(false);
+      }
+      return Effect.die(failure);
+    }),
   );
 
 /** @hime5 plover.access-check.key-sets */

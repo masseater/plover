@@ -5,7 +5,7 @@ import { HttpServerRequest } from "effect/http";
 import { accessSettings } from "./access-check.ts";
 import { identified, tokenOf } from "./identified.ts";
 import { loginGate } from "./login-gate.ts";
-import { refusalOf } from "./private-gate.ts";
+import { dismissalOf } from "./private-gate.ts";
 import { leavingSignIn, requestUrl } from "./sign-in-page.ts";
 import type { Fetch } from "./sign-in-page.ts";
 import { turnedAway } from "./turned-away.ts";
@@ -20,10 +20,10 @@ const privateGuarded =
       const access = yield* accessSettings;
       const principal = yield* CurrentPrincipal;
       const arrival = { path: url.pathname, token: tokenOf(request), principal };
-      const refusal = yield* refusalOf(arrival, { access, login }).pipe(
+      const dismissal = yield* dismissalOf(arrival, { access, login }).pipe(
         Effect.withSpan("plover.private"),
       );
-      return yield* Option.match(refusal, {
+      return yield* Option.match(dismissal, {
         onNone: () => fetch,
         onSome: turnedAway(request, url),
       });

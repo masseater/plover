@@ -11,6 +11,12 @@ import type { RemoteService } from "./remote.ts";
 export const REFRESH_HEADER = "x-plover-refresh";
 
 /**
+ * @hime5 plover.refresh.idempotency-header
+ * @internal
+ */
+export const IDEMPOTENCY_HEADER = "idempotency-key";
+
+/**
  * @hime5 plover.refresh.wanted
  * @internal
  */

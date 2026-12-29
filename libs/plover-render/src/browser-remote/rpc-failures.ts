@@ -1,6 +1,6 @@
 import {
   isSuccess,
-  rpcDefect,
+  rpcFailure,
   serverFailure,
   shortBody,
   tracedStreamFailure,
@@ -72,7 +72,7 @@ export const classified =
     stream: Stream.Stream<Value, Failure | RpcClientError.RpcClientError>,
   ): Stream.Stream<Value, Failure> =>
     stream.pipe(
-      Stream.catchCauseIf(Cause.hasDies, () => Stream.die(rpcDefect(key))),
+      Stream.catchCauseIf(Cause.hasDies, (cause) => cause.pipe(rpcFailure(key), Stream.die)),
       Stream.catchIf(isClientError, (clientError) => clientError.pipe(failureOf(key), Stream.die)),
       tracedStreamFailure,
     );

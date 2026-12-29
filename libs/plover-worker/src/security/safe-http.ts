@@ -6,13 +6,13 @@ import {
   Effect,
   MutableHashMap,
   Layer,
-  Number as Num,
   Option,
   Schema,
+  Stream,
   pipe,
 } from "effect";
-import { FetchHttpClient, HttpClient, HttpClientError } from "effect/http";
-import type { HttpClientRequest, HttpClientResponse } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
+import type { HttpClientRequest } from "effect/http";
 
 import { isPrivateHost, rootless } from "./private-host.ts";
 
@@ -144,25 +144,66 @@ const breakerReason = (url: URL): Effect.Effect<Option.Option<Reason>> =>
     ),
   );
 
-const declaredBytes = (response: HttpClientResponse.HttpClientResponse): Option.Option<number> =>
-  pipe(Option.fromNullishOr(response.headers["content-length"]), Option.flatMap(Num.parse));
-
 /** @hime5 plover.safe-http.redirection */
 const REDIRECTION = 300;
 
 /** @hime5 plover.safe-http.client-error */
 const CLIENT_ERROR = 400;
 
-const answerReason =
+const isRedirect = ({ status }: HttpClientResponse.HttpClientResponse): boolean =>
+  status >= REDIRECTION && status < CLIENT_ERROR;
+
+/** @hime5 plover.safe-http.read */
+interface Read {
+  readonly bytes: number;
+  readonly chunks: readonly Uint8Array<ArrayBuffer>[];
+}
+
+/** @hime5 plover.safe-http.nothing-read */
+const NOTHING_READ: Read = { bytes: 0, chunks: [] };
+
+const withBody = (
+  answer: HttpClientResponse.HttpClientResponse,
+  { chunks }: Read,
+): HttpClientResponse.HttpClientResponse => {
+  const body = pipe(
+    Option.liftPredicate(chunks, Arr.isReadonlyArrayNonEmpty),
+    Option.map((found) => new Blob([...found])),
+    Option.getOrNull,
+  );
+  const { status, headers } = answer;
+  return HttpClientResponse.fromWeb(answer.request, new Response(body, { status, headers }));
+};
+
+const hasNoBody = ({ reason }: HttpClientError.HttpClientError): boolean =>
+  reason instanceof HttpClientError.EmptyBodyError;
+
+const readWithin =
   (maxBytes: number) =>
-  (response: HttpClientResponse.HttpClientResponse): Option.Option<Reason> => {
-    if (response.status >= REDIRECTION && response.status < CLIENT_ERROR) {
-      return Option.some("redirect");
+  (
+    answer: HttpClientResponse.HttpClientResponse,
+  ): Effect.Effect<HttpClientResponse.HttpClientResponse, HttpClientError.HttpClientError> => {
+    const refused = unsafe(answer.request);
+    if (isRedirect(answer)) {
+      return Effect.fail(refused("redirect"));
     }
-    if (declaredBytes(response).pipe(Option.exists((bytes) => bytes > maxBytes))) {
-      return Option.some("size");
-    }
-    return Option.none();
+    return answer.stream.pipe(
+      Stream.runFoldEffect(
+        () => NOTHING_READ,
+        ({ bytes, chunks }, chunk) => {
+          const total = bytes + chunk.byteLength;
+          if (total > maxBytes) {
+            return Effect.fail(refused("size"));
+          }
+          return Effect.succeed({
+            bytes: total,
+            chunks: Arr.append(chunks, new Uint8Array(chunk)),
+          });
+        },
+      ),
+      Effect.catchIf(hasNoBody, () => Effect.succeed(NOTHING_READ)),
+      Effect.map((read) => withBody(answer, read)),
+    );
   };
 
 const failedWith =
@@ -208,9 +249,7 @@ const guardedClient =
       HttpClient.mapRequestEffect(admitted(hosts)),
       HttpClient.transform((response, request) =>
         response.pipe(
-          Effect.flatMap((answer) =>
-            answer.pipe(answerReason(maxBytes), failedWith(request)(answer)),
-          ),
+          Effect.flatMap(readWithin(maxBytes)),
           Effect.timeoutOrElse({
             duration: timeout,
             orElse: () => Effect.fail(unsafe(request)("time")),

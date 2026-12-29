@@ -4,8 +4,8 @@ import {
   DEFAULT_MAX_BODY_BYTES,
   maxBodyBytesOf,
 } from "@r_masseater/plover-model/limits";
-import { Effect, Number as Num, Option, Schema, pipe } from "effect";
-import { HttpRouter, HttpServerRequest } from "effect/http";
+import { ByteSize, Effect, Option, Schema, pipe } from "effect";
+import { HttpRouter, HttpServerError, HttpServerRequest } from "effect/http";
 import type { HttpServerResponse } from "effect/http";
 
 import { problemAnswer, refusalAnswer } from "./problem-details.ts";
@@ -25,21 +25,23 @@ const BAD = 400;
 /** @hime5 plover.body-limit.bad-args */
 const BAD_ARGS = "The arguments do not fit the service's schema";
 
-/** @internal */
-export const oversized = (request: HttpServerRequest.HttpServerRequest, max: number): boolean =>
-  pipe(
-    Option.fromNullishOr(request.headers["content-length"]),
-    Option.flatMap(Num.parse),
-    Option.exists((bytes) => bytes > max),
-  );
-
-const bytesOf = (text: string): number => new TextEncoder().encode(text).byteLength;
-
 /**
  * @hime5 plover.body-limit.too-large
  * @internal
  */
 export const tooLarge = LimitExceeded.make({ kind: "body" });
+
+const isTooLarge = (failure: unknown): boolean =>
+  HttpServerError.isHttpServerError(failure) &&
+  failure.reason instanceof HttpServerError.RequestParseError &&
+  failure.reason.reason === "BodyTooLarge";
+
+const readsAtMost =
+  (max: number) =>
+  <Value, Failure, Needs>(
+    reading: Effect.Effect<Value, Failure, Needs>,
+  ): Effect.Effect<Value, Failure, Needs> =>
+    Effect.provideService(reading, HttpServerRequest.MaxBodySize, ByteSize.bytes(max));
 
 /**
  * @hime5 plover.body-limit.body-limited
@@ -47,12 +49,17 @@ export const tooLarge = LimitExceeded.make({ kind: "body" });
  */
 export const bodyLimited = HttpRouter.middleware((handle) =>
   HttpServerRequest.HttpServerRequest.pipe(
-    Effect.flatMap((request) => {
-      if (oversized(request, DEFAULT_MAX_BODY_BYTES)) {
-        return refusalAnswer(request.url, tooLarge);
-      }
-      return handle;
-    }),
+    Effect.flatMap(({ url }) =>
+      handle.pipe(
+        readsAtMost(DEFAULT_MAX_BODY_BYTES),
+        Effect.catchDefect((defect) => {
+          if (isTooLarge(defect)) {
+            return refusalAnswer(url, tooLarge);
+          }
+          return Effect.die(defect);
+        }),
+      ),
+    ),
   ),
 );
 
@@ -63,29 +70,20 @@ const maxBodyOf = (service: unknown): number =>
     Option.match({ onNone: () => DEFAULT_MAX_BODY_BYTES, onSome: maxBodyBytesOf }),
   );
 
-const withinBody =
-  (max: number) =>
-  (text: string): Effect.Effect<string, LimitExceeded> => {
-    if (bytesOf(text) > max) {
-      return Effect.fail(tooLarge);
-    }
-    return Effect.succeed(text);
-  };
-
 /** @internal */
 export const postedText = (
   service: unknown,
-  request: HttpServerRequest.HttpServerRequest,
-): Effect.Effect<string, BadArgs | LimitExceeded> => {
-  const max = maxBodyOf(service);
-  if (oversized(request, max)) {
-    return Effect.fail(tooLarge);
-  }
-  return request.text.pipe(
-    Effect.mapError(() => BadArgs.make()),
-    Effect.flatMap(withinBody(max)),
+  { text }: HttpServerRequest.HttpServerRequest,
+): Effect.Effect<string, BadArgs | LimitExceeded> =>
+  text.pipe(
+    readsAtMost(maxBodyOf(service)),
+    Effect.mapError((failure) => {
+      if (isTooLarge(failure)) {
+        return tooLarge;
+      }
+      return BadArgs.make();
+    }),
   );
-};
 
 /** @internal */
 export const inputRefused =

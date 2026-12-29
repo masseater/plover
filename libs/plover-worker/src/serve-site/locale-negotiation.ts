@@ -38,6 +38,9 @@ const YEAR = 31_536_000;
 /** @hime5 plover.locale-negotiation.weight */
 const WEIGHT = "q=";
 
+/** @hime5 plover.locale-negotiation.refused */
+const REFUSED = 0;
+
 /** @hime5 plover.locale-negotiation.full-weight */
 const FULL_WEIGHT = 1;
 
@@ -87,6 +90,7 @@ const accepted = (i18n: Localization, header: string): Option.Option<ShownLocale
   pipe(
     Str.split(",")(header),
     Arr.map(weighted),
+    Arr.filter(({ weight }) => weight > REFUSED),
     Arr.sortWith(({ weight }) => weight, Order.flip(Num.Order)),
     Arr.findFirst(({ tag }) => known(i18n)(tag)),
   );

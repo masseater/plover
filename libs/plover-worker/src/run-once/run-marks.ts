@@ -1,6 +1,6 @@
+import { sha256Of } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, MutableRef, Option, Schema, pipe } from "effect";
 import { randomHexUnsafe } from "effect/crypto/SecureRandom";
-import { Base64Url } from "effect/encoding";
 
 import { D1Binding, workerEnv } from "#/worker-env/index.ts";
 
@@ -39,18 +39,12 @@ export const currentMarks: Effect.Effect<Marks> = Effect.suspend(() =>
   }),
 );
 
-/** @internal */
-export const digestOf = (text: string): Effect.Effect<string> =>
-  Effect.promise(() => crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))).pipe(
-    Effect.map((digest) => Base64Url.encode(new Uint8Array(digest))),
-  );
-
 /** @hime5 plover.run-marks.holder-bytes */
 const HOLDER_BYTES = 16;
 
 /** @internal */
 export const markOf = (kind: string, parts: readonly string[]): Effect.Effect<Mark> =>
-  digestOf(
+  sha256Of(
     pipe(
       parts,
       Arr.map((part) => `${part.length} ${part}`),

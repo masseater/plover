@@ -108,8 +108,11 @@ export const problemAnswer = (
 /** @hime5 plover.problem-details.defect */
 const DEFECT = 500;
 
-/** @hime5 plover.problem-details.answer */
-interface Answer {
+/**
+ * @hime5 plover.problem-details.refusal-answer
+ * @internal
+ */
+export interface RefusalAnswer {
   readonly status: number;
   readonly detail: string;
   readonly headers: Readonly<Record<string, string>>;
@@ -138,7 +141,7 @@ const REFUSALS = {
     detail: "The command ran once, but its answer is too large to be sent again",
     headers: {},
   },
-} as const satisfies Readonly<Record<string, Answer>>;
+} as const satisfies Readonly<Record<string, RefusalAnswer>>;
 
 /** @hime5 plover.problem-details.too-many */
 const TOO_MANY = 429;
@@ -146,7 +149,8 @@ const TOO_MANY = 429;
 /** @hime5 plover.problem-details.soon */
 const SOON = 1;
 
-const answerOf = (refusal: Refusal): Answer => {
+/** @internal */
+export const refusalAnswerOf = (refusal: Refusal): RefusalAnswer => {
   if (Schema.is(AccessDenied)(refusal)) {
     return REFUSALS[refusal.verdict];
   }
@@ -169,7 +173,7 @@ export const refusalAnswer = (
   url: string,
   refusal: Refusal,
 ): Effect.Effect<HttpServerResponse.HttpServerResponse> => {
-  const { status, detail, headers } = answerOf(refusal);
+  const { status, detail, headers } = refusalAnswerOf(refusal);
   return problemOf(status, url, Option.some(detail)).pipe(
     Effect.map((found) => problemResponse(found, headers)),
   );

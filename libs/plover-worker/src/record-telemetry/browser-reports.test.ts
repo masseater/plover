@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Layer, Logger, References, Schema } from "effect";
+import { Array as Arr, Effect, Layer, Logger, References, Schema, String as Str } from "effect";
 import { HttpRouter } from "effect/http";
 import { expect, test } from "vite-plus/test";
 
@@ -31,6 +31,9 @@ const blockedFont = {
 
 /** @hime5 plover.browser-reports.test.too-many */
 const TOO_MANY = 257;
+
+/** @hime5 plover.browser-reports.test.too-long */
+const TOO_LONG = 65_536;
 
 const encode = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
@@ -91,12 +94,16 @@ test("a violation that Safari sends as a single report instead of a list is logg
     ]);
   }).pipe(Effect.runPromise));
 
-test("a body that holds no report, or more reports than a browser sends at once, is refused", () =>
+test("a body that holds no report, too many or too long ones, or one about another site is refused", () =>
   Effect.gen(function* refused() {
     const empty = yield* posted({});
     const flood = yield* posted(Arr.replicate(violation, TOO_MANY));
+    const huge = yield* posted({ ...violation, body: Str.repeat(TOO_LONG)("a") });
+    const foreign = yield* posted([violation, { ...violation, url: "https://evil.example/" }]);
 
-    expect([empty, flood]).toStrictEqual([
+    expect([empty, flood, huge, foreign]).toStrictEqual([
+      { status: BAD, logged: [] },
+      { status: BAD, logged: [] },
       { status: BAD, logged: [] },
       { status: BAD, logged: [] },
     ]);
