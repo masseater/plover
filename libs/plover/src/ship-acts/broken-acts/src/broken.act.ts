@@ -1,5 +1,6 @@
 import "./broken.css";
 import { verbatim } from "@r_masseater/plover-model/i18n";
+import { Effect } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -253,6 +254,64 @@ export const wiping = act({ clock: timed("0.5 seconds"), still: 1, view: boxed("
  * @hime5 plover.split-build.broken-acts.src.broken-act.pressed
  */
 export const pressed = act({ ...TIMING, view: boxed("pressed") });
+
+/** @hime5 plover.broken-acts.src.broken.fading-in */
+const FADING_IN = { opacity: ["0", "1"] };
+
+/** @hime5 plover.broken-acts.src.broken.short */
+const SHORT = 200;
+
+/** @hime5 plover.broken-acts.src.broken.blink */
+const BLINK = 10;
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.relayed
+ */
+export const relayed = act({
+  ...TIMING,
+  view: boxed("relayed"),
+  play: (root) => {
+    root.animate(FADING_IN, SHORT).addEventListener("finish", () => {
+      root.classList.add("blurring");
+    });
+  },
+});
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.forked
+ */
+export const forked = act({
+  ...TIMING,
+  view: boxed("forked"),
+  play: (root) => {
+    const blurred = Effect.sync(() => {
+      root.classList.add("blurring");
+    });
+    const waited = Effect.promise(() => root.animate(FADING_IN, SHORT).finished);
+    const later = Effect.forkChild(Effect.sleep(SHORT).pipe(Effect.andThen(blurred)));
+    Effect.runFork(waited.pipe(Effect.andThen(later), Effect.andThen(Effect.never)));
+  },
+});
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.replayed
+ */
+export const replayed = act({
+  ...TIMING,
+  view: boxed("replayed"),
+  play: (root) => {
+    const slid = (on: boolean): Effect.Effect<void> =>
+      Effect.sync(() => {
+        root.classList.toggle("slid", on);
+      });
+    const off = slid(false).pipe(Effect.andThen(Effect.sleep(BLINK)));
+    const on = slid(true).pipe(Effect.andThen(Effect.sleep(SHORT)));
+    Effect.runFork(off.pipe(Effect.andThen(on), Effect.forever));
+  },
+});
 
 /**
  * @stability experimental

@@ -77,15 +77,9 @@ export const placed = (markup: string): Element => {
 export const theaterOf = ({ markup, seconds, play }: Script): Theater => {
   const clock = installClock();
   const stage = placed(markup);
-  const reel = reelOf(stage);
+  const reel = reelOf(stage, Option.isSome(play));
   const length = seconds * SECOND;
-  const seek: Seek = (part) =>
-    Effect.gen(function* moved() {
-      reel.seek(part * length);
-      yield* clock.advance(part * length);
-      reel.seek(part * length);
-      yield* fontsLoaded;
-    });
+  const seek: Seek = (part) => clock.advance(part * length, reel).pipe(Effect.andThen(fontsLoaded));
   const begin = Effect.sync(() => {
     const root = stage.firstElementChild;
     if (root instanceof HTMLElement && Option.isSome(play)) {
