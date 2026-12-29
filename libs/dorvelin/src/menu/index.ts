@@ -12,7 +12,7 @@ import { NO_TRIGGER, choiceIn, openFace, opens, popupDoor } from "#/describe-cho
 import { describePart, takes } from "#/describe-part/index.ts";
 import { flag, said, stateless, truth } from "#/flag.ts";
 import type { Keyed, PickedItem } from "#/keyed-item.ts";
-import { SheetBelow, SheetFields } from "#/listbox-extras/index.ts";
+import { SheetBelow, SheetFields } from "#/sheet/index.ts";
 import { Shortcut, shortcutAttribute, shortcutText } from "#/shortcut/index.ts";
 
 /**

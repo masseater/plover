@@ -8,7 +8,7 @@ import { truth } from "#/flag.ts";
 export type Item = Omit<AgentOption, "group">;
 
 /**
- * @hime5 dorvelin.listbox-extras.pick-many-all
+ * @hime5 dorvelin.pick-many.all
  * @stability experimental
  */
 export const SELECT_ALL = "dorvelin:all";
@@ -43,7 +43,7 @@ const limited = (values: readonly string[], limit: number | undefined): readonly
   });
 
 /**
- * @hime5 dorvelin.listbox-extras.pick-many-pool
+ * @hime5 dorvelin.pick-many.pool
  * @stability experimental
  */
 export interface Pool {
@@ -54,7 +54,7 @@ export interface Pool {
 }
 
 /**
- * @hime5 dorvelin.listbox-extras.how-many
+ * @hime5 dorvelin.pick-many.how-many
  * @internal
  */
 export type HowMany = "all" | "some" | "none";

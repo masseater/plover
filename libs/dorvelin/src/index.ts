@@ -60,32 +60,26 @@ export {
   AccordionItem,
   Checkbox,
   CheckboxGroup,
-  Collapsible,
-  ContextMenu,
-  DateField,
-  DatePicker,
-  Form,
-  Meter,
-  NavigationLinks,
-  NavigationMenu,
-  NumberField,
-  Popover,
-  PreviewCard,
-  Progress,
   RadioGroup,
   SortableGroup,
   SortableList,
-  Switch,
   Tabs,
-  TimeField,
-  ToastProvider,
-  Toggle,
   ToggleGroup,
   Toolbar,
-  VirtualGrid,
-  VirtualList,
   makeRadioGroup,
   makeTabs,
   makeToggleGroup,
-} from "./kit-parts/index.ts";
-export { LoadMore, loadMoreEvents, selectAllValue, valuesIn } from "./listbox-extras/index.ts";
+} from "#/selection/index.ts";
+export { Collapsible, ContextMenu, NavigationMenu, Popover, PreviewCard } from "#/popups/index.ts";
+export { DateField, DatePicker, Form, NumberField, TimeField } from "#/fields/index.ts";
+export {
+  Meter,
+  NavigationLinks,
+  Progress,
+  ToastProvider,
+  VirtualGrid,
+  VirtualList,
+} from "#/display/index.ts";
+export { Switch, Toggle } from "#/switches/index.ts";
+export { LoadMore, loadMoreEvents } from "#/load-more/index.ts";
+export { selectAllValue, valuesIn } from "#/pick-many/index.ts";

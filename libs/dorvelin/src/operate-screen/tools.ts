@@ -1,26 +1,17 @@
-import { Effect, Option, Predicate, Schema, pipe } from "effect";
-import type { JsonSchema, Scope } from "effect";
+import { Effect, Schema, pipe } from "effect";
+import type { Scope } from "effect";
+
+import { offerTools } from "#/offer-tools/index.ts";
+import type { AgentTool } from "#/offer-tools/index.ts";
 
 import { AgentActInput, AgentQueryInput, AgentSnapshotInput } from "./agent.ts";
 import type { Agent } from "./agent.ts";
-
-/**
- * @hime5 dorvelin.operate-screen.tool
- * @stability experimental
- */
-export interface AgentTool {
-  readonly name: string;
-  readonly description: string;
-  readonly inputSchema: JsonSchema.JsonSchema;
-  readonly annotations: Readonly<{ readOnlyHint: boolean; consequentialHint: boolean }>;
-  readonly run: (input: unknown) => Effect.Effect<unknown, Schema.SchemaError>;
-}
 
 const toolOf = <Input>(
   about: Readonly<{ name: string; description: string; reads: boolean }>,
   schema: Schema.Codec<Input, unknown>,
   run: (input: Input) => Effect.Effect<unknown>,
-): AgentTool => ({
+): AgentTool<Schema.SchemaError> => ({
   name: about.name,
   description: about.description,
   inputSchema: Schema.toJsonSchemaDocument(schema, { onExcessProperty: "error" }).schema,
@@ -29,7 +20,7 @@ const toolOf = <Input>(
 });
 
 /** @stability experimental */
-export const agentTools = (agent: Agent): readonly AgentTool[] => [
+export const agentTools = (agent: Agent): readonly AgentTool<Schema.SchemaError>[] => [
   toolOf(
     {
       name: "screen_list",
@@ -62,68 +53,6 @@ export const agentTools = (agent: Agent): readonly AgentTool[] => [
   ),
 ];
 
-/** @hime5 dorvelin.operate-screen.refused-tool */
-const REFUSED = "refused";
-
-/** @hime5 dorvelin.operate-screen.model-context */
-interface ModelContext {
-  readonly registerTool: (tool: unknown, options: unknown) => unknown;
-}
-
-const isModelContext = (value: unknown): value is ModelContext =>
-  Predicate.hasProperty(value, "registerTool") && Predicate.isFunction(value.registerTool);
-
-const modelContext = (): Option.Option<ModelContext> => {
-  const { document } = globalThis;
-  if (Predicate.hasProperty(document, "modelContext") && isModelContext(document.modelContext)) {
-    return Option.some(document.modelContext);
-  }
-  return Option.none();
-};
-
-const registered = (
-  context: ModelContext,
-  tool: AgentTool,
-  signal: AbortSignal,
-): Effect.Effect<void> => {
-  const { name, description, inputSchema, annotations, run } = tool;
-  const execute = (input: unknown): Promise<unknown> => Effect.runPromise(run(input));
-  return pipe(
-    Effect.tryPromise({
-      try: () =>
-        Promise.resolve(
-          context.registerTool(
-            { name, description, inputSchema, annotations, execute },
-            { signal },
-          ),
-        ),
-      catch: () => REFUSED,
-    }),
-    Effect.ignore,
-  );
-};
-
-const offeredTo = (context: ModelContext, agent: Agent): Effect.Effect<void, never, Scope.Scope> =>
-  Effect.gen(function* register() {
-    const controller = yield* Effect.acquireRelease(
-      Effect.sync(() => new AbortController()),
-      (held) =>
-        Effect.sync(() => {
-          held.abort();
-        }),
-    );
-    yield* Effect.forEach(
-      agentTools(agent),
-      (tool) => registered(context, tool, controller.signal),
-      { discard: true, concurrency: 1 },
-    );
-  });
-
 /** @stability experimental */
 export const registerWebMcp = (agent: Agent): Effect.Effect<void, never, Scope.Scope> =>
-  Effect.suspend(() =>
-    Option.match(modelContext(), {
-      onNone: () => Effect.void,
-      onSome: (context) => offeredTo(context, agent),
-    }),
-  );
+  offerTools(agentTools(agent));

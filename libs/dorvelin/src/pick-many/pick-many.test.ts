@@ -2,16 +2,16 @@ import { layer } from "@effect/vitest";
 import { Array as Arr, Effect, Layer, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { selectAllValue, allState, chosenIn, pickedFrom, withinLimit } from "./index.ts";
+import { selectAllValue, allState, chosenIn, pickedFrom, withinLimit } from "./pick-many.ts";
 
-/** @hime5 dorvelin.listbox-extras.test.items */
+/** @hime5 dorvelin.pick-many.test.items */
 const ITEMS = [
   { value: "a", label: "A" },
   { value: "b", label: "B", disabled: true },
   { value: "c", label: "C" },
 ];
 
-/** @hime5 dorvelin.listbox-extras.test.states */
+/** @hime5 dorvelin.pick-many.test.states */
 const STATES = [
   { value: [], state: "none", next: ["a", "c"] },
   { value: ["a"], state: "some", next: ["a", "c"] },

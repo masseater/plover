@@ -1,10 +1,10 @@
 import { Array as Arr, Effect, Option, Result, String as Str, pipe } from "effect";
 
+import { isUnspoken } from "#/agent-marks/index.ts";
 import type { AgentAsk, AgentDoor } from "#/describe-part/index.ts";
 import { ONE, TWO, ZERO } from "#/numbers.ts";
 
 import { performed } from "./act.ts";
-import { isUnspoken } from "./marks.ts";
 import { folded, placeNameOf } from "./name.ts";
 import { hasWords, matching, wordsOf } from "./parts.ts";
 import type { FoundPart } from "./parts.ts";

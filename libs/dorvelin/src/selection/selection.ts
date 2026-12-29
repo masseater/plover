@@ -33,10 +33,10 @@ import { choiceIn, choicesIn, clicked, doorsBetween, shownIn } from "#/describe-
 import { describeAs, describePart, performs, sets, takes } from "#/describe-part/index.ts";
 import type { AgentDoor, PartDescriptor } from "#/describe-part/index.ts";
 
-/** @hime5 dorvelin.kit-parts.strings */
+/** @hime5 dorvelin.selection.strings */
 const Strings = Schema.Array(Schema.String);
 
-/** @hime5 dorvelin.kit-parts.press-reason */
+/** @hime5 dorvelin.selection.press-reason */
 const PRESSED = "trigger-press";
 
 const withValue = (values: readonly string[], value: string): readonly string[] =>
@@ -98,14 +98,14 @@ export const AccordionItem = describePart(KitAccordionItem, {
   actions: {},
 });
 
-/** @hime5 dorvelin.kit-parts.checks-itself */
+/** @hime5 dorvelin.selection.checks-itself */
 const CHECKS_ITSELF = sets("Check or uncheck.", Schema.Boolean, (_props, checked) =>
   KitCheckboxEvents.Toggled({ checked }),
 );
 
 const isChecked = (element: Element): boolean => element.matches("[data-checked]");
 
-/** @hime5 dorvelin.kit-parts.checks-in-group */
+/** @hime5 dorvelin.selection.checks-in-group */
 const CHECKS_IN_GROUP = performs("Check or uncheck.", Schema.Boolean, (element, checked) =>
   pipe(
     Result.fromOption(
@@ -164,7 +164,7 @@ export const CheckboxGroup = describePart(KitCheckboxGroup, {
   },
 });
 
-/** @hime5 dorvelin.kit-parts.radio-descriptor */
+/** @hime5 dorvelin.selection.radio-descriptor */
 const RADIO: PartDescriptor<KitRadioGroupProps, KitRadioGroupEvents> = {
   kind: "radio-group",
   anchors: ["root"],
@@ -190,7 +190,7 @@ export const RadioGroup = describePart(KitRadioGroup, RADIO);
 export const makeRadioGroup: typeof KitmakeRadioGroup = (options) =>
   describeAs(KitmakeRadioGroup(options), RADIO);
 
-/** @hime5 dorvelin.kit-parts.toggle-group-descriptor */
+/** @hime5 dorvelin.selection.toggle-group-descriptor */
 const TOGGLE_GROUP: PartDescriptor<KitToggleGroupProps, KitToggleGroupEvents> = {
   kind: "toggle-group",
   anchors: ["root"],
@@ -210,7 +210,7 @@ export const ToggleGroup = describePart(KitToggleGroup, TOGGLE_GROUP);
 export const makeToggleGroup: typeof KitmakeToggleGroup = (options) =>
   describeAs(KitmakeToggleGroup(options), TOGGLE_GROUP);
 
-/** @hime5 dorvelin.kit-parts.tabs-descriptor */
+/** @hime5 dorvelin.selection.tabs-descriptor */
 const TABS: PartDescriptor<KitTabsProps, KitTabsEvents> = {
   kind: "tabs",
   anchors: ["root"],
@@ -262,7 +262,7 @@ export const SortableList = describePart(KitSortableList, {
   },
 });
 
-/** @hime5 dorvelin.kit-parts.group-move */
+/** @hime5 dorvelin.selection.group-move */
 const GroupMove = Schema.Struct({ id: Schema.String, list: Schema.String, index: Schema.Finite });
 
 /** @stability experimental */

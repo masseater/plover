@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 import { Combobox, ComboboxProps } from "#/combobox/index.ts";
 import { OneOrMany, faceOfPicker, opens } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
-import { chosenIn } from "#/listbox-extras/index.ts";
+import { chosenIn } from "#/pick-many/index.ts";
 
 /**
  * @hime5 dorvelin.search-select.props

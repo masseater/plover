@@ -1,11 +1,7 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
+import { isGuarded, partsOfText, squeezed, textOf } from "#/agent-marks/index.ts";
 import { OPTION_ATTRIBUTE } from "#/describe-part/index.ts";
-
-import { isGuarded, isUnspoken } from "./marks.ts";
-
-/** @hime5 dorvelin.operate-screen.spaces */
-const SPACES = /\s+/gu;
 
 /** @hime5 dorvelin.operate-screen.spoken-by-content */
 const NAMED_BY_CONTENT =
@@ -17,23 +13,8 @@ const FIELDS = "input,textarea,select,button,[role]";
 /** @hime5 dorvelin.operate-screen.containers */
 const HEADED = "h1,h2,h3,h4,h5,h6,legend";
 
-const squeezed = (text: string): string => Str.trim(Str.replaceAll(text, SPACES, " "));
-
 const nonEmpty = (text: string): Option.Option<string> =>
   Option.liftPredicate(squeezed(text), Str.isNonEmpty);
-
-const partsOfText = (node: Node): readonly string[] => {
-  if (node instanceof Element && isUnspoken(node)) {
-    return [];
-  }
-  if (node instanceof Text) {
-    return [node.data];
-  }
-  return pipe(Arr.fromIterable(node.childNodes), Arr.flatMap(partsOfText));
-};
-
-/** @internal */
-export const textOf = (element: Element): string => squeezed(Arr.join(partsOfText(element), " "));
 
 const labelText = (label: Element): string => {
   if (label.matches("[aria-hidden=true]") && !isGuarded(label)) {

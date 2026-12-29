@@ -1,8 +1,8 @@
 import { Array as Arr, Option, Result, Schema, pipe } from "effect";
 
+import { textOf } from "#/agent-marks/index.ts";
 import { OPTION_ATTRIBUTE, itemNamed, itemsIn } from "#/describe-part/index.ts";
 import type { AgentDoor, AgentOption } from "#/describe-part/index.ts";
-import { textOf } from "#/operate-screen/index.ts";
 
 /**
  * @hime5 dorvelin.describe-choices.choice

@@ -22,7 +22,7 @@ import type { Active, Picking } from "#/active-list/index.ts";
 import { OneOrMany, locksOf } from "#/describe-choices/index.ts";
 import { describePart, does, sets } from "#/describe-part/index.ts";
 import { flag, only, said, truth } from "#/flag.ts";
-import { allState, chosenIn, pickedFrom, valuesIn, withinLimit } from "#/listbox-extras/index.ts";
+import { allState, chosenIn, pickedFrom, valuesIn, withinLimit } from "#/pick-many/index.ts";
 
 /**
  * @hime5 dorvelin.listbox.props
