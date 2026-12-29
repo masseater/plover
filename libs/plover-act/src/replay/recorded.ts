@@ -1,6 +1,6 @@
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 
-import type { Take } from "#/take.ts";
+import type { Take } from "#/take/index.ts";
 
 import { castProblems } from "./cast.ts";
 import { filmOf } from "./film.ts";

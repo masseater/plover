@@ -1,5 +1,5 @@
-import { Principals } from "@r_masseater/plover-model/access.ts";
-import { LimitExceeded } from "@r_masseater/plover-model/limit-errors.ts";
+import { Principals } from "@r_masseater/plover-model/access";
+import { LimitExceeded } from "@r_masseater/plover-model/limits";
 import {
   Array as Arr,
   Cause,
@@ -20,7 +20,7 @@ import type { Scheduler } from "fast-check";
 import { afterEach, expect, test } from "vite-plus/test";
 
 import { RepeatRefused } from "#/hide-defects/index.ts";
-import { installWorkerEnv } from "#/worker-env.ts";
+import { installWorkerEnv } from "#/worker-env/index.ts";
 
 import { idempotent } from "./idempotency.ts";
 import { SentCommand } from "./sent-command.ts";

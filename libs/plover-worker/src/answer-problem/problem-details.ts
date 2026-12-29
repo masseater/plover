@@ -1,6 +1,6 @@
-import { AccessDenied } from "@r_masseater/plover-model/access.ts";
-import { VersionConflict } from "@r_masseater/plover-model/conflict.ts";
-import { redactEncoded } from "@r_masseater/plover-model/data-class.ts";
+import { AccessDenied } from "@r_masseater/plover-model/access";
+import { redactEncoded } from "@r_masseater/plover-model/data-class";
+import { VersionConflict } from "@r_masseater/plover-model/remote-service";
 import { Effect, Option, Record as Rec, Schema, pipe } from "effect";
 import type { Cause } from "effect";
 import { HttpServerResponse } from "effect/http";

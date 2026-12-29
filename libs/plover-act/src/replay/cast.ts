@@ -1,8 +1,8 @@
-import type { ActNode } from "@r_masseater/plover-ui/design-system/index.ts";
+import type { ActNode } from "@r_masseater/plover-ui/design-system";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import { NONE, ONE } from "#/arithmetic.ts";
-import type { Part, Problem } from "#/take.ts";
+import { NONE, ONE } from "#/arithmetic/index.ts";
+import type { Part, Problem } from "#/take/index.ts";
 
 import type { PaintReader } from "./paint.ts";
 

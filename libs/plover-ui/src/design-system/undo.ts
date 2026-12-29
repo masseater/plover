@@ -1,5 +1,5 @@
-import { Confirmation, confirmed } from "@r_masseater/plover-model/confirmation.ts";
-import { defineMessages } from "@r_masseater/plover-model/i18n/index.ts";
+import { defineMessages } from "@r_masseater/plover-model/i18n";
+import { Confirmation, confirmed } from "@r_masseater/plover-model/remote-service";
 import { Array as Arr, Duration, Effect, Schema, Stream } from "effect";
 import { Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";

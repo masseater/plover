@@ -1,6 +1,6 @@
 import { Array as Arr, String as Str, pipe } from "effect";
 
-import type { Problem } from "#/take.ts";
+import type { Problem } from "#/take/index.ts";
 
 /** @hime5 plover.plover-act.replay.pseudo.places */
 const PLACES = [

@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 
-import { NONE } from "#/arithmetic.ts";
+import { NONE } from "#/arithmetic/index.ts";
 
 import { placed, settled } from "./theater.ts";
 import type { Seek } from "./theater.ts";

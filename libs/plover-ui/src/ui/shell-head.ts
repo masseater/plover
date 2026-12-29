@@ -1,26 +1,26 @@
-import {
-  currentLocale,
-  directionOf,
-  documentLangOf,
-  isMultilingual,
-} from "@r_masseater/plover-model/i18n/index.ts";
-import type { Localization, ShownLocale } from "@r_masseater/plover-model/i18n/index.ts";
 import type {
   PageHead,
   RoutesOf,
   Site,
   Visibility,
-} from "@r_masseater/plover-model/model/index.ts";
-import { backgroundOf } from "@r_masseater/plover-theme/index.ts";
-import type { Theme } from "@r_masseater/plover-theme/index.ts";
+} from "@r_masseater/plover-model/app-definition";
+import {
+  currentLocale,
+  directionOf,
+  documentLangOf,
+  isMultilingual,
+} from "@r_masseater/plover-model/i18n";
+import type { Localization, ShownLocale } from "@r_masseater/plover-model/i18n";
+import { backgroundOf } from "@r_masseater/plover-theme/define-theme";
+import type { Theme } from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, Option, pipe } from "effect";
 import { Head } from "effect/ui";
 import type { View } from "effect/ui";
 import { HtmlHead } from "effect/ui/html";
 import type { Html } from "effect/ui/html";
 
-import { ogImageOf } from "#/og-image.ts";
-import { underBase } from "#/under-base.ts";
+import { ogImageOf } from "#/og-image/index.ts";
+import { underBase } from "#/under-base/index.ts";
 
 /**
  * @internal

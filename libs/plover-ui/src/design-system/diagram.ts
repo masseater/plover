@@ -1,5 +1,5 @@
 import type { boxSchema } from "@r_masseater/dorvelin/behaviors";
-import type { LocalizedText } from "@r_masseater/plover-model/i18n/index.ts";
+import type { LocalizedText } from "@r_masseater/plover-model/i18n";
 import type { Html } from "effect/ui/html";
 
 import { numberText, styled } from "./attributed.ts";

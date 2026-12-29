@@ -23,7 +23,7 @@ import {
   Waterfall as DorvelinWaterfall,
 } from "@r_masseater/dorvelin";
 
-import { kitComponent } from "./slots.ts";
+import { kitComponent } from "#/kit-slots/index.ts";
 
 /** @stability experimental */
 export const AccordionItem = kitComponent("accordion", DorvelinAccordionItem);

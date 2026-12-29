@@ -1,11 +1,11 @@
-import { apiPath } from "@r_masseater/plover-model/config/index.ts";
-import type { Remote } from "@r_masseater/plover-model/model/index.ts";
-import { methodOf, shapeOf } from "@r_masseater/plover-model/remote.ts";
+import type { Remote } from "@r_masseater/plover-model/app-definition";
+import { apiPath } from "@r_masseater/plover-model/framework-paths";
+import { methodOf, shapeOf } from "@r_masseater/plover-model/remote-service";
 import type {
   Method,
   RemoteService,
   UnsupportedService,
-} from "@r_masseater/plover-model/remote.ts";
+} from "@r_masseater/plover-model/remote-service";
 import { Array as Arr, Effect, Layer, pipe } from "effect";
 import type { Context } from "effect";
 import { HttpRouter } from "effect/http";

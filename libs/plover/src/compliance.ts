@@ -4,4 +4,4 @@ export {
   marketingNotice,
   notifierLayer,
   transactionalNotice,
-} from "@r_masseater/plover-model/compliance/index.ts";
+} from "@r_masseater/plover-model/compliance";

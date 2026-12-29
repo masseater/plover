@@ -1,7 +1,7 @@
 import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
 import type { IconNode } from "lucide";
 
-import type { ReplacedTag } from "#/raw-elements.ts";
+import type { ReplacedTag } from "#/raw-elements/index.ts";
 
 import { flagged, styled, trait } from "./attributed.ts";
 import type { Attributed, Size } from "./attributed.ts";

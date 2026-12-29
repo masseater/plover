@@ -1,6 +1,6 @@
 import { NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
-import { Setup } from "@r_masseater/plover-ui/theme-tuner/spec.ts";
-import type { TunerSetup } from "@r_masseater/plover-ui/theme-tuner/spec.ts";
+import { Setup } from "@r_masseater/plover-ui/tuner-setup";
+import type { TunerSetup } from "@r_masseater/plover-ui/tuner-setup";
 import {
   Array as Arr,
   Effect,

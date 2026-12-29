@@ -1,5 +1,5 @@
-import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
-import { MODES, pairedTokens } from "@r_masseater/plover-theme/index.ts";
+import { verbatim } from "@r_masseater/plover-model/i18n";
+import { MODES, pairedTokens } from "@r_masseater/plover-theme/define-theme";
 import type {
   Density,
   HeadingWeight,
@@ -7,17 +7,17 @@ import type {
   PairedToken,
   Radius,
   Theme,
-} from "@r_masseater/plover-theme/index.ts";
+} from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, pipe } from "effect";
 import type { View } from "effect/ui";
 
 import { Stack } from "#/design-system/index.ts";
+import { SIDES, fontsOffered, pairIn, seededPalettes, withColor } from "#/tuner-setup/index.ts";
+import type { Side, TunedSpec } from "#/tuner-setup/index.ts";
 
 import { dial, listed, segments } from "./controls.ts";
 import type { Choice, TunerHtml } from "./controls.ts";
 import { tunerMessages } from "./messages.ts";
-import { SIDES, fontsOffered, pairIn, seededPalettes, withColor } from "./spec.ts";
-import type { Side, TunedSpec } from "./spec.ts";
 import { Looking, TunerMessage } from "./tuner-message.ts";
 import type { TunerLooking, TunerMsg } from "./tuner-message.ts";
 import { tunerTabs } from "./tuner-tabs.ts";

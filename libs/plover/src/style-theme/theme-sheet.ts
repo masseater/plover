@@ -1,7 +1,6 @@
-import { fontSlices, themeVariables } from "@r_masseater/plover-theme/index.ts";
-import type { Theme } from "@r_masseater/plover-theme/index.ts";
+import { themeVariables } from "@r_masseater/plover-theme/theme-css";
 import { exactRegex } from "@rolldown/pluginutils";
-import { Array as Arr, Effect, FileSystem, Function, Path, pipe } from "effect";
+import { Array as Arr, Effect, FileSystem, Function, Path } from "effect";
 import type { Plugin } from "vite-plus";
 
 import { THEME_SHEET } from "#/app-files/index.ts";
@@ -10,7 +9,7 @@ import { nodeServices } from "#/node-services.ts";
 import { PACKAGE_URL } from "#/package-url.ts";
 
 import { appTheme } from "./app-theme.ts";
-import { fontFileOf } from "./font-packages.ts";
+import { fontImports } from "./font-imports.ts";
 
 /** @hime5 plover.theme-sheet.resolved */
 const RESOLVED = `\0${THEME_SHEET}`;
@@ -20,19 +19,6 @@ const LINKED = `${RESOLVED}?direct`;
 
 /** @hime5 plover.theme-sheet.kit-sheet */
 const KIT_SHEET = new URL("./src/design-system/kit.css", PACKAGE_URL);
-
-const fontImports = (
-  root: string,
-  theme: Theme,
-): Effect.Effect<readonly string[], never, Path.Path> =>
-  Effect.forEach(fontSlices(theme), fontFileOf(root), { concurrency: "unbounded" }).pipe(
-    Effect.map((files) =>
-      pipe(
-        Arr.getSomes(files),
-        Arr.map((file) => `@import "${file}";`),
-      ),
-    ),
-  );
 
 /** @internal */
 export const themeSheetOf = (

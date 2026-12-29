@@ -213,6 +213,6 @@ export {
   act,
   scrolled,
   timed,
-} from "@r_masseater/plover-ui/design-system/index.ts";
+} from "@r_masseater/plover-ui/design-system";
 /** @stability experimental */
-export { tones } from "@r_masseater/plover-theme/index.ts";
+export { tones } from "@r_masseater/plover-theme/define-theme";

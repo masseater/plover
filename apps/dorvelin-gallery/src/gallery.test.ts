@@ -185,10 +185,14 @@ const reaches = (page: Page, step: AskedStep): Effect.Effect<typeof Acted.Type> 
     Effect.andThen(acted(page, [step])),
   );
 
+/** @hime5 dorvelin-gallery.redrawn */
+const REDRAWN = "new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))";
+
 const pressedOne = (page: Page, key: string): Effect.Effect<void> =>
   pipe(
     Effect.promise(() => page.keyboard.press(key)),
-    Effect.andThen(Effect.sleep("30 millis")),
+    Effect.andThen(Effect.promise(() => page.evaluate(REDRAWN))),
+    Effect.asVoid,
   );
 
 const pressed = (page: Page, keys: readonly string[]): Effect.Effect<void> =>

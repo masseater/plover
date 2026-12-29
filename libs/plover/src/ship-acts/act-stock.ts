@@ -1,4 +1,4 @@
-import type { Stock } from "@r_masseater/plover-act/studio/index.ts";
+import type { Stock } from "@r_masseater/plover-act/studio";
 import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
 import { build } from "vite-plus";
 import type { Plugin } from "vite-plus";

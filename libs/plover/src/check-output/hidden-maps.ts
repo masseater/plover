@@ -2,6 +2,7 @@ import { Array as Arr, Effect, FileSystem, Path, String as Str } from "effect";
 import type { PlatformError } from "effect";
 
 import { BuildError } from "#/build-error/index.ts";
+import { CLIENT } from "#/build-files/index.ts";
 import type { Files } from "#/build-files/index.ts";
 
 /** @hime5 plover.hidden-maps.extension */
@@ -11,7 +12,7 @@ const MAP_EXTENSION = ".map";
  * @hime5 plover.hidden-maps.directory
  * @internal
  */
-export const CLIENT_SOURCEMAPS = ["sourcemaps", "client"];
+export const CLIENT_SOURCEMAPS = ["sourcemaps", CLIENT];
 
 /** @hime5 plover.hidden-maps.move */
 interface Move {

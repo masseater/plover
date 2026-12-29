@@ -1,5 +1,5 @@
-import type { AppGraphOf } from "@r_masseater/plover-model/app-graph.ts";
-import type { AnyApp } from "@r_masseater/plover-model/model/index.ts";
+import type { App } from "@r_masseater/plover-model/app-definition";
+import type { AppGraphOf } from "@r_masseater/plover-model/app-graph";
 import { Array as Arr, Effect, Option, Random, Schema, pipe } from "effect";
 
 import { diagnosticsText, diagnosticOf } from "#/build-error/index.ts";
@@ -20,7 +20,7 @@ import type { Scenario } from "./seeded-runtime.ts";
 import { uiFindings } from "./ui-oracle.ts";
 
 /** @stability experimental */
-export type ServedApp = Pick<AnyApp, "site">;
+export type ServedApp = Pick<App, "site">;
 
 /**
  * @hime5 plover.harness.verify-options

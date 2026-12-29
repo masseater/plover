@@ -1,5 +1,5 @@
-import type { Remote } from "@r_masseater/plover-model/model/index.ts";
-import type { RemoteService } from "@r_masseater/plover-model/remote.ts";
+import type { Remote } from "@r_masseater/plover-model/app-definition";
+import type { RemoteService } from "@r_masseater/plover-model/remote-service";
 
 /**
  * @hime5 plover.remotes.services

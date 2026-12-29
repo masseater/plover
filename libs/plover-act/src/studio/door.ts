@@ -1,19 +1,11 @@
-import type { Mode } from "@r_masseater/plover-theme/index.ts";
+import type { Mode } from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import type { Scope } from "effect";
 import type { Browser, Page, Route } from "playwright-core";
 
-import type { Playbill } from "#/billing.ts";
+import type { Playbill } from "#/billing/index.ts";
+import { ActFailure } from "#/open-browser/index.ts";
 import type * as replay from "#/replay/index.ts";
-
-const taggedError = Schema.TaggedError;
-
-/** @internal */
-export class ActFailure extends taggedError<ActFailure, { readonly brand: unique symbol }>()(
-  "ActFailure",
-  { message: Schema.String },
-  { identifier: "ActFailure" },
-) {}
 
 /**
  * @hime5 plover.plover-act.studio.door.stock

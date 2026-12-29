@@ -1,5 +1,5 @@
-import type { LocalizedText } from "@r_masseater/plover-model/i18n/index.ts";
-import type { Space } from "@r_masseater/plover-theme/index.ts";
+import type { LocalizedText } from "@r_masseater/plover-model/i18n";
+import type { Space } from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, Option, pipe } from "effect";
 import type { View } from "effect/ui";
 

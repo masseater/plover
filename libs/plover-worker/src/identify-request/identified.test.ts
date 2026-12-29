@@ -1,6 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { makeD1 } from "@r_masseater/kelvorin";
-import { CurrentPrincipal } from "@r_masseater/plover-model/access.ts";
+import { CurrentPrincipal } from "@r_masseater/plover-model/access";
 import {
   Array as Arr,
   Effect,
@@ -14,7 +14,7 @@ import {
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { afterEach, expect, test } from "vite-plus/test";
 
-import { installWorkerEnv } from "#/worker-env.ts";
+import { installWorkerEnv } from "#/worker-env/index.ts";
 
 import { identified } from "./identified.ts";
 import { authFor, loginSettings } from "./login-auth.ts";

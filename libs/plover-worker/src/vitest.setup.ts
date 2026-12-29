@@ -1,6 +1,6 @@
 import { Array as Arr, Effect, FileSystem, Path, String as Str, pipe } from "effect";
 
-import type { D1 } from "./worker-env.ts";
+import type { D1 } from "#/worker-env/index.ts";
 
 /** @hime5 plover.vitest-setup.login-tables-file */
 const LOGIN_TABLES = new URL("../../plover/migrations/login/0001_login.sql", import.meta.url);

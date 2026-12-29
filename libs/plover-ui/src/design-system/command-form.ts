@@ -1,6 +1,6 @@
-import { guardOf } from "@r_masseater/plover-model/access.ts";
-import { defineMessages } from "@r_masseater/plover-model/i18n/index.ts";
-import type { LocalizedText } from "@r_masseater/plover-model/i18n/index.ts";
+import { guardOf } from "@r_masseater/plover-model/access";
+import { defineMessages } from "@r_masseater/plover-model/i18n";
+import type { LocalizedText } from "@r_masseater/plover-model/i18n";
 import { Option, Schema } from "effect";
 import { Command, Router, UiSchema } from "effect/ui";
 import type { View } from "effect/ui";

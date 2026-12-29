@@ -1,5 +1,5 @@
-import { knownFaces } from "@r_masseater/plover-theme/index.ts";
-import type { KnownFace } from "@r_masseater/plover-theme/index.ts";
+import { knownFaces } from "@r_masseater/plover-theme/theme-fonts";
+import type { KnownFace } from "@r_masseater/plover-theme/theme-fonts";
 import {
   Array as Arr,
   Effect,

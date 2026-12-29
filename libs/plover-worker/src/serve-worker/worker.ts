@@ -1,4 +1,4 @@
-import type { Needs } from "@r_masseater/plover-model/model/index.ts";
+import type { Needs } from "@r_masseater/plover-model/app-definition";
 import { Array as Arr, Layer, Option, pipe } from "effect";
 import type { HttpRouter } from "effect/http";
 

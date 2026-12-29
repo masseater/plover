@@ -7,7 +7,7 @@ import type {
   Visibility,
   WithLedger,
   WithNotFound,
-} from "@r_masseater/plover-model/model/index.ts";
+} from "@r_masseater/plover-model/app-definition";
 import { Option, pipe } from "effect";
 
 import { contentOf, headOf, missingOf, prefetchOf } from "./root.ts";

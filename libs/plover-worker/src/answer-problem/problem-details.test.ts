@@ -1,5 +1,5 @@
-import { VersionConflict } from "@r_masseater/plover-model/conflict.ts";
-import { PiiString } from "@r_masseater/plover-model/data-class.ts";
+import { PiiString } from "@r_masseater/plover-model/data-class";
+import { VersionConflict } from "@r_masseater/plover-model/remote-service";
 import { Effect, Schema } from "effect";
 import { HttpServerResponse } from "effect/http";
 import { expect, test } from "vite-plus/test";

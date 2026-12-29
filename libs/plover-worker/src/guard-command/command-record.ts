@@ -1,8 +1,8 @@
-import { AccessDenied } from "@r_masseater/plover-model/access.ts";
-import { LimitExceeded } from "@r_masseater/plover-model/limit-errors.ts";
-import type { Remote } from "@r_masseater/plover-model/model/index.ts";
-import { jsonOf, jsonText, supportedShape } from "@r_masseater/plover-model/remote.ts";
-import type { RemoteService } from "@r_masseater/plover-model/remote.ts";
+import { AccessDenied } from "@r_masseater/plover-model/access";
+import type { Remote } from "@r_masseater/plover-model/app-definition";
+import { LimitExceeded } from "@r_masseater/plover-model/limits";
+import { jsonOf, jsonText, supportedShape } from "@r_masseater/plover-model/remote-service";
+import type { RemoteService } from "@r_masseater/plover-model/remote-service";
 import { Cause, Effect, Exit, Option, Schema, pipe } from "effect";
 import { Component } from "effect/ui";
 

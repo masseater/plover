@@ -1,5 +1,5 @@
-import type { AppGraphOf } from "@r_masseater/plover-model/app-graph.ts";
-import { GET_URL_LIMIT, queryBodyOf } from "@r_masseater/plover-model/remote.ts";
+import type { AppGraphOf } from "@r_masseater/plover-model/app-graph";
+import { GET_URL_LIMIT, queryBodyOf } from "@r_masseater/plover-model/remote-service";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import type { Miniflare, RequestInit } from "miniflare";
 

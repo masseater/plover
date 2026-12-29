@@ -1,6 +1,5 @@
-import { probePath } from "@r_masseater/plover-model/config/index.ts";
-import { PloverProbeDefect } from "@r_masseater/plover-model/server-failures/index.ts";
-import { PROBE_HEADER, PROBE_META } from "@r_masseater/plover-render/source-maps/index.ts";
+import { probePath } from "@r_masseater/plover-model/framework-paths";
+import { PROBE_HEADER, PROBE_META } from "@r_masseater/plover-render/source-maps";
 import { Boolean as Bool, Effect, Layer, Option, Schema, String as Str } from "effect";
 import {
   HttpClientError,
@@ -13,7 +12,15 @@ import {
 import { INTERNAL, hideDefects } from "#/hide-defects/index.ts";
 import { template } from "#/implementations/index.ts";
 import { base } from "#/remotes/index.ts";
-import { workerEnv } from "#/worker-env.ts";
+import { workerEnv } from "#/worker-env/index.ts";
+
+const taggedError = Schema.TaggedError;
+
+class PloverProbeDefect extends taggedError<PloverProbeDefect, { readonly brand: unique symbol }>()(
+  "PloverProbeDefect",
+  { message: Schema.String, cause: Schema.Defect() },
+  { identifier: "PloverProbeDefect" },
+) {}
 
 /**
  * @hime5 plover.probe.secret-binding

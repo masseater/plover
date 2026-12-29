@@ -1,9 +1,9 @@
 import { Effect, MutableRef, Option, Path } from "effect";
-import type { BuildEnvironment, UserConfig, ViteBuilder } from "vite-plus";
+import type { BuildEnvironment, ViteBuilder } from "vite-plus";
 
-import { CLIENT_ENTRY, WORKER_ENTRY } from "#/app-files/index.ts";
 import { BuildError } from "#/build-error/index.ts";
-import { mapsHidden, sourcemapPathTransformOf } from "#/check-output/index.ts";
+import { CLIENT, WORKER } from "#/build-files/index.ts";
+import { mapsHidden } from "#/check-output/index.ts";
 import { runTraced } from "#/run-build/index.ts";
 import { takeTemplate } from "#/write-modules/index.ts";
 
@@ -12,58 +12,6 @@ import { staticOutput } from "./static-output.ts";
 
 /** @hime5 plover.build-app.worker-file */
 const WORKER_FILE = "index.js";
-
-/**
- * @hime5 plover.build-app.worker
- * @internal
- */
-export const WORKER = "ssr";
-
-/**
- * @hime5 plover.build-app.client
- * @internal
- */
-export const CLIENT = "client";
-
-/** @hime5 plover.build-app.runtime-flag */
-const RUNTIME_FLAG = "globalThis.__ALCHEMY_RUNTIME__";
-
-/** @hime5 plover.build-app.pure-wrappers */
-const PURE_WRAPPERS = ["kitComponent", "kitElement"];
-
-/** @internal */
-export const appConfig = (config: UserConfig): UserConfig => {
-  const sourcemapPathTransform = sourcemapPathTransformOf(config.root);
-  return {
-    appType: "custom",
-    define: { [RUNTIME_FLAG]: "true" },
-    build: { assetsInlineLimit: 0 },
-    builder: {},
-    environments: {
-      [CLIENT]: {
-        build: {
-          manifest: true,
-          sourcemap: "hidden",
-          rolldownOptions: {
-            input: { index: CLIENT_ENTRY },
-            output: { sourcemapPathTransform, keepNames: true },
-            treeshake: { manualPureFunctions: PURE_WRAPPERS },
-          },
-        },
-      },
-      [WORKER]: {
-        optimizeDeps: { rolldownOptions: { transform: { define: { [RUNTIME_FLAG]: "true" } } } },
-        build: {
-          emitAssets: false,
-          rolldownOptions: {
-            input: { index: WORKER_ENTRY },
-            output: { sourcemapPathTransform, strictExecutionOrder: true },
-          },
-        },
-      },
-    },
-  };
-};
 
 const environmentOf = (
   builder: ViteBuilder,

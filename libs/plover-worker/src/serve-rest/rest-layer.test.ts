@@ -13,7 +13,7 @@ import {
   TWO,
   fired,
   implementations,
-} from "@r_masseater/plover-model/doubles/index.ts";
+} from "@r_masseater/plover-model/doubles";
 import { Effect, Layer, Option, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 import { expect, test } from "vite-plus/test";

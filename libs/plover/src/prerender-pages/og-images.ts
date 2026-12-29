@@ -2,7 +2,7 @@ import { once } from "node:events";
 import { availableParallelism } from "node:os";
 import { Worker } from "node:worker_threads";
 
-import { ogImageOf } from "@r_masseater/plover-ui/og-image.ts";
+import { ogImageOf } from "@r_masseater/plover-ui/og-image";
 import { attributeOf, textOf } from "@r_masseater/quinvaro";
 import {
   Array as Arr,

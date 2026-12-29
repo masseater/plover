@@ -1,10 +1,10 @@
-import type { Localization, ShownLocale } from "@r_masseater/plover-model/i18n/index.ts";
+import type { Localization, ShownLocale } from "@r_masseater/plover-model/i18n";
 import {
   CurrentLocale,
   PSEUDO_LOCALE,
   UiExecutor,
   localizedExecutor,
-} from "@r_masseater/plover-model/i18n/index.ts";
+} from "@r_masseater/plover-model/i18n";
 import {
   Array as Arr,
   Effect,

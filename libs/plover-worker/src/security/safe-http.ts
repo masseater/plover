@@ -1,4 +1,4 @@
-import { declareDestinations } from "@r_masseater/plover-model/compliance/index.ts";
+import { declareDestinations } from "@r_masseater/plover-model/compliance";
 import {
   Array as Arr,
   Clock,

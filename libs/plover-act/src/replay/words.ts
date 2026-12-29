@@ -1,6 +1,6 @@
 import { Array as Arr, Effect, Number as Num, Option, String as Str, pipe } from "effect";
 
-import { NONE, largest, numberIn } from "#/arithmetic.ts";
+import { NONE, largest, numberIn } from "#/arithmetic/index.ts";
 
 import { STAGE } from "./stage.ts";
 

@@ -1,13 +1,13 @@
-import { directionOf } from "@r_masseater/plover-model/i18n/index.ts";
-import type { Localization } from "@r_masseater/plover-model/i18n/index.ts";
 import type {
   AppServices,
   Held,
   PageServices,
   ShellMsg,
   TransitionTypes,
-} from "@r_masseater/plover-model/model/index.ts";
-import { traceIdOf } from "@r_masseater/plover-model/server-failures/index.ts";
+} from "@r_masseater/plover-model/app-definition";
+import { directionOf } from "@r_masseater/plover-model/i18n";
+import type { Localization } from "@r_masseater/plover-model/i18n";
+import { traceIdOf } from "@r_masseater/plover-model/server-failures";
 import { Schema, Stream } from "effect";
 import { Router, Subscription, UiSchema, Component } from "effect/ui";
 import type { View } from "effect/ui";

@@ -1,6 +1,6 @@
-import { Array as Arr, Config, Context, Effect, Layer, MutableRef, Option } from "effect";
+import { Config, Context, Effect, Layer, Option } from "effect";
 
-import { unsampled } from "#/unsampled.ts";
+import { unsampled } from "#/unsampled/index.ts";
 
 /**
  * @hime5 plover.outbound-notice.notice-body
@@ -74,17 +74,10 @@ export class Notifier extends Context.Service<Notifier, SendNotice>()(
 /** @hime5 plover.outbound-notice.delivery */
 const DELIVERY = Config.Literal("live", "PLOVER_DELIVERY").pipe(Config.option);
 
-/** @hime5 plover.outbound-notice.held */
-const held = MutableRef.make<readonly Notice[]>([]);
-
-/** @internal */
-export const heldNotices = (): readonly Notice[] => MutableRef.get(held);
-
 const heldSink: SendNotice = (notice) =>
   Effect.logInfo("plover.notice.held").pipe(
     Effect.annotateLogs({ kind: notice.kind, subject: notice.subject }),
     unsampled,
-    Effect.andThen(Effect.sync(() => MutableRef.update(held, Arr.append(notice)))),
   );
 
 /** @stability experimental */

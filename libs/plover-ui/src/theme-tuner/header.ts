@@ -1,8 +1,9 @@
-import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
+import { verbatim } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, pipe } from "effect";
 import type { View } from "effect/ui";
 
 import { Button, Cluster, Heading, Stack, Text } from "#/design-system/index.ts";
+import type { TunedSpec } from "#/tuner-setup/index.ts";
 
 import { listed, segments } from "./controls.ts";
 import type { Choice, TunerHtml } from "./controls.ts";
@@ -10,7 +11,6 @@ import { DECIDE_BUTTON } from "./deciding.ts";
 import { tunerMessages } from "./messages.ts";
 import { CURRENT_PLAN, PLOVER_PLAN } from "./model.ts";
 import type { TunerState } from "./model.ts";
-import type { TunedSpec } from "./spec.ts";
 import { Looking, TunerMessage } from "./tuner-message.ts";
 import type { TunerLooking, TunerMsg } from "./tuner-message.ts";
 

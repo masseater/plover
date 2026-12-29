@@ -1,5 +1,5 @@
-import { pagePath } from "@r_masseater/plover-model/model/index.ts";
-import type { AnyApp, Public } from "@r_masseater/plover-model/model/index.ts";
+import { pagePath } from "@r_masseater/plover-model/app-definition";
+import type { App, Public } from "@r_masseater/plover-model/app-definition";
 import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
@@ -41,7 +41,7 @@ const routesOf = ({ redirects = {}, gone = [] }: Public): readonly HttpRouter.Ro
 ];
 
 /** @internal */
-export const retiredRoutes = ({ visibility }: AnyApp): readonly HttpRouter.Route[] =>
+export const retiredRoutes = ({ visibility }: App): readonly HttpRouter.Route[] =>
   pipe(
     Option.liftPredicate(visibility, (shown): shown is Public => shown !== "private"),
     Option.map(routesOf),

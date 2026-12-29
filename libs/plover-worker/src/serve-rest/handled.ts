@@ -1,5 +1,5 @@
-import type { Remote } from "@r_masseater/plover-model/model/index.ts";
-import { answerOf, jsonText, methodOf } from "@r_masseater/plover-model/remote.ts";
+import type { Remote } from "@r_masseater/plover-model/app-definition";
+import { answerOf, jsonText, methodOf } from "@r_masseater/plover-model/remote-service";
 import { Array as Arr, Effect } from "effect";
 import { HttpServerResponse } from "effect/http";
 import type { HttpServerRequest } from "effect/http";

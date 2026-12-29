@@ -23,7 +23,8 @@ import {
 } from "#/write-modules/index.ts";
 import type { DerivedKeys, Sources } from "#/write-modules/index.ts";
 
-import { appConfig, buildBoth } from "./build-app.ts";
+import { appConfig } from "./app-config.ts";
+import { buildBoth } from "./build-app.ts";
 import { devTelemetry } from "./dev-telemetry.ts";
 
 export { clientGuard } from "./client-guard.ts";

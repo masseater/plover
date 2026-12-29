@@ -1,6 +1,9 @@
-import { guardOf } from "@r_masseater/plover-model/access.ts";
-import { LimitExceeded } from "@r_masseater/plover-model/limit-errors.ts";
-import { DEFAULT_MAX_BODY_BYTES, maxBodyBytesOf } from "@r_masseater/plover-model/limits.ts";
+import { guardOf } from "@r_masseater/plover-model/access";
+import {
+  LimitExceeded,
+  DEFAULT_MAX_BODY_BYTES,
+  maxBodyBytesOf,
+} from "@r_masseater/plover-model/limits";
 import { Effect, Number as Num, Option, Schema, pipe } from "effect";
 import { HttpRouter, HttpServerRequest } from "effect/http";
 import type { HttpServerResponse } from "effect/http";

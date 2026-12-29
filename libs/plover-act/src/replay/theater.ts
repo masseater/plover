@@ -1,7 +1,7 @@
-import type { Play } from "@r_masseater/plover-ui/design-system/index.ts";
+import type { Play } from "@r_masseater/plover-ui/design-system";
 import { Effect, MutableRef, Option } from "effect";
 
-import { NONE, ONE, SECOND, indices } from "#/arithmetic.ts";
+import { NONE, ONE, SECOND, indices } from "#/arithmetic/index.ts";
 
 import { reelOf } from "./animations.ts";
 import type { Reel } from "./animations.ts";

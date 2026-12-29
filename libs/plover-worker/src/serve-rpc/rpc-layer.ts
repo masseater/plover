@@ -1,12 +1,12 @@
-import { rpcPath } from "@r_masseater/plover-model/config/index.ts";
-import type { Remote } from "@r_masseater/plover-model/model/index.ts";
-import { shapeOf, streamRpc } from "@r_masseater/plover-model/remote.ts";
+import type { Remote } from "@r_masseater/plover-model/app-definition";
+import { rpcPath } from "@r_masseater/plover-model/framework-paths";
+import { shapeOf, streamRpc } from "@r_masseater/plover-model/remote-service";
 import type {
   Implementation,
   RemoteService,
   StreamRpc,
   UnsupportedService,
-} from "@r_masseater/plover-model/remote.ts";
+} from "@r_masseater/plover-model/remote-service";
 import { Array as Arr, Effect, Layer, Option, Stream, pipe } from "effect";
 import type { HttpRouter } from "effect/http";
 import { RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";

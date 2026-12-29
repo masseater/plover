@@ -1,6 +1,6 @@
 import { Array as Arr, MutableRef, Option, Order, pipe } from "effect";
 
-import { NONE } from "#/arithmetic.ts";
+import { NONE } from "#/arithmetic/index.ts";
 
 /** @hime5 plover.plover-act.replay.clock.seed */
 const SEED = { start: 20_261, factor: 48_271, modulus: 2_147_483_647 };

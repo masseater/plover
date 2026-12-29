@@ -1,4 +1,4 @@
-import type { Shell } from "@r_masseater/plover-model/model/index.ts";
+import type { Shell } from "@r_masseater/plover-model/app-definition";
 import { Option, Schema, pipe } from "effect";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";

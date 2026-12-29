@@ -1,9 +1,9 @@
 import { agentMarks } from "@r_masseater/dorvelin/agent";
-import { confirmed } from "@r_masseater/plover-model/confirmation.ts";
-import type { Confirmed } from "@r_masseater/plover-model/confirmation.ts";
-import { defineMessages } from "@r_masseater/plover-model/i18n/index.ts";
-import type { LocalizedText } from "@r_masseater/plover-model/i18n/index.ts";
-import { tones } from "@r_masseater/plover-theme/index.ts";
+import { defineMessages } from "@r_masseater/plover-model/i18n";
+import type { LocalizedText } from "@r_masseater/plover-model/i18n";
+import { confirmed } from "@r_masseater/plover-model/remote-service";
+import type { Confirmed } from "@r_masseater/plover-model/remote-service";
+import { tones } from "@r_masseater/plover-theme/define-theme";
 import { Option, Predicate } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";

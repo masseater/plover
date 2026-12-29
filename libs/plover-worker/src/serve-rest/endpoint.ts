@@ -1,7 +1,13 @@
-import type { Remote } from "@r_masseater/plover-model/model/index.ts";
-import { REFRESH_HEADER, Refresh, Refreshed } from "@r_masseater/plover-model/refresh.ts";
-import { jsonOf, jsonText, methodOf } from "@r_masseater/plover-model/remote.ts";
-import type { RemoteService, Shape } from "@r_masseater/plover-model/remote.ts";
+import type { Remote } from "@r_masseater/plover-model/app-definition";
+import {
+  REFRESH_HEADER,
+  Refresh,
+  Refreshed,
+  jsonOf,
+  jsonText,
+  methodOf,
+} from "@r_masseater/plover-model/remote-service";
+import type { RemoteService, Shape } from "@r_masseater/plover-model/remote-service";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 import { Headers } from "effect/http";
 import type { HttpServerRequest } from "effect/http";

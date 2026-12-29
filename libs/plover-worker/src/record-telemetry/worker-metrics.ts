@@ -1,4 +1,4 @@
-import { metricsPath } from "@r_masseater/plover-model/config/index.ts";
+import { metricsPath } from "@r_masseater/plover-model/framework-paths";
 import { browserMetrics } from "@r_masseater/workers-otel/workers-tracing/browser-metrics";
 import { Duration, Layer, Metric } from "effect";
 import { FetchHttpClient, HttpRouter } from "effect/http";

@@ -1,4 +1,4 @@
-import { LONGEST_COMMAND } from "@r_masseater/plover-model/limits.ts";
+import { LONGEST_COMMAND } from "@r_masseater/plover-model/limits";
 import {
   Array as Arr,
   Clock,

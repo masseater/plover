@@ -1,5 +1,5 @@
 import "./broken.css";
-import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
+import { verbatim } from "@r_masseater/plover-model/i18n";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 

@@ -2,7 +2,7 @@ import { Array as Arr, Effect, MutableRef, Option, Schema, pipe } from "effect";
 import { randomHexUnsafe } from "effect/crypto/SecureRandom";
 import { Base64Url } from "effect/encoding";
 
-import { D1Binding, workerEnv } from "#/worker-env.ts";
+import { D1Binding, workerEnv } from "#/worker-env/index.ts";
 
 import { d1Marks } from "./d1-marks.ts";
 import type { Mark, Marks } from "./marks.ts";

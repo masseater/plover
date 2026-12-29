@@ -1,7 +1,7 @@
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 
-import { swapped } from "#/swapped.ts";
-import type { Look } from "#/take.ts";
+import { swapped } from "#/swapped/index.ts";
+import type { Look } from "#/take/index.ts";
 
 import { READ } from "./properties.ts";
 

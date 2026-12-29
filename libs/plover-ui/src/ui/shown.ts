@@ -1,5 +1,5 @@
-import type { LocalizedText } from "@r_masseater/plover-model/i18n/index.ts";
-import { traceIdOf } from "@r_masseater/plover-model/server-failures/index.ts";
+import type { LocalizedText } from "@r_masseater/plover-model/i18n";
+import { traceIdOf } from "@r_masseater/plover-model/server-failures";
 import { Array as Arr, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { View } from "effect/ui";

@@ -1,5 +1,5 @@
-import { Principals } from "@r_masseater/plover-model/access.ts";
-import type { Principal } from "@r_masseater/plover-model/access.ts";
+import { Principals } from "@r_masseater/plover-model/access";
+import type { Principal } from "@r_masseater/plover-model/access";
 import { Array as Arr, Data, Effect, Option, String as Str, pipe } from "effect";
 
 import type { AccessSettings } from "./access-check.ts";

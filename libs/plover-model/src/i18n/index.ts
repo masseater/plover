@@ -81,6 +81,7 @@ export {
   currentLocale,
   documentLangOf,
   localizedExecutor,
+  setBrowserLocale,
   setPageLocale,
 } from "./locale.ts";
 /** @internal */

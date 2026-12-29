@@ -1,4 +1,4 @@
-import { unsampled } from "@r_masseater/plover-model/unsampled.ts";
+import { unsampled } from "@r_masseater/plover-model/unsampled";
 import type { toAnalyticsDataPoint } from "@r_masseater/workers-otel/analytics-engine";
 import type { formatWideEvent } from "@r_masseater/workers-otel/workers-tracing/effect";
 import { Array as Arr, Effect, Logger, Option, References, pipe } from "effect";

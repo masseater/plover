@@ -1,7 +1,7 @@
 import { findPackageJSON } from "node:module";
 
-import { fontPackages } from "@r_masseater/plover-theme/index.ts";
-import type { Theme } from "@r_masseater/plover-theme/index.ts";
+import type { Theme } from "@r_masseater/plover-theme/define-theme";
+import { fontPackages } from "@r_masseater/plover-theme/theme-fonts";
 import { Array as Arr, Effect, Option, Path, String as Str, pipe } from "effect";
 
 import { THEME } from "#/app-files/index.ts";

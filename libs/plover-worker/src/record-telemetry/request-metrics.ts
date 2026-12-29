@@ -1,4 +1,4 @@
-import { UnsampledLoggers } from "@r_masseater/plover-model/unsampled.ts";
+import { UnsampledLoggers } from "@r_masseater/plover-model/unsampled";
 import { writeRequestMetric } from "@r_masseater/workers-otel/analytics-engine";
 import { verifyMarkerIn, withTailSampling } from "@r_masseater/workers-otel/workers-tracing/effect";
 import type { formatWideEvent } from "@r_masseater/workers-otel/workers-tracing/effect";
@@ -8,7 +8,7 @@ import { HttpServerRequest } from "effect/http";
 import type { HttpServerError, HttpServerResponse } from "effect/http";
 
 import { service } from "#/remotes/index.ts";
-import { workerEnv } from "#/worker-env.ts";
+import { workerEnv } from "#/worker-env/index.ts";
 
 type AnalyticsEngineDatasetLike = Parameters<typeof writeRequestMetric>[0];
 type WideEvent = ReturnType<typeof formatWideEvent>;

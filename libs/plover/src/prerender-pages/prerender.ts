@@ -1,4 +1,4 @@
-import { Listing, pagePath } from "@r_masseater/plover-model/model/index.ts";
+import { Listing, pagePath } from "@r_masseater/plover-model/app-definition";
 import {
   Array as Arr,
   Effect,

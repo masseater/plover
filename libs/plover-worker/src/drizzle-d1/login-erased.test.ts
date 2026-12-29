@@ -1,6 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { makeD1 } from "@r_masseater/kelvorin";
-import { AuthorizedPrincipal, Principals } from "@r_masseater/plover-model/access.ts";
+import { AuthorizedPrincipal, Principals } from "@r_masseater/plover-model/access";
 import { Context, Effect, Layer, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { expect, test } from "vite-plus/test";

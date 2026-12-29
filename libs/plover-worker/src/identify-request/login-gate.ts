@@ -4,7 +4,7 @@ import {
   metricsPath,
   reportsPath,
   tracesPath,
-} from "@r_masseater/plover-model/config/index.ts";
+} from "@r_masseater/plover-model/framework-paths";
 import { Effect, Option, pipe } from "effect";
 
 import { base } from "#/remotes/index.ts";

@@ -1,10 +1,10 @@
-import { PageTypeId } from "@r_masseater/plover-model/model/index.ts";
+import { PageTypeId } from "@r_masseater/plover-model/app-definition";
 import type {
   AppServices,
   Page,
   PageHead,
   PageServices,
-} from "@r_masseater/plover-model/model/index.ts";
+} from "@r_masseater/plover-model/app-definition";
 import { Function as Fn, Option } from "effect";
 import type { Component } from "effect/ui";
 import { Router } from "effect/ui";

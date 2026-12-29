@@ -1,6 +1,6 @@
 import { Clock, DateTime, Effect, Option } from "effect";
 
-import type { D1 } from "#/worker-env.ts";
+import type { D1 } from "#/worker-env/index.ts";
 
 /** @hime5 plover.drizzle-d1.login-erased.user */
 const USER = 'DELETE FROM "user" WHERE "id" = ?1';

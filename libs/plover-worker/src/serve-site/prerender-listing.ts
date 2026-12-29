@@ -1,11 +1,11 @@
-import { isMultilingual } from "@r_masseater/plover-model/i18n/index.ts";
-import type { AnyApp, Listing } from "@r_masseater/plover-model/model/index.ts";
+import type { App, Listing } from "@r_masseater/plover-model/app-definition";
+import { isMultilingual } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, pipe } from "effect";
 
 import { pageHeadersOf } from "./page-security.ts";
 
 /** @internal */
-export type Listed = Pick<AnyApp, "prerender" | "csp" | "published" | "visibility" | "i18n">;
+export type Listed = Pick<App, "prerender" | "csp" | "published" | "visibility" | "i18n">;
 
 const isRenderedPerRequest = (apps: readonly Listed[]): boolean =>
   pipe(
