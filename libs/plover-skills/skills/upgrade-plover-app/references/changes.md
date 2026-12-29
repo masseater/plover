@@ -6,6 +6,41 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## Parts write shortcuts with `+` and take only UTC dates
+
+`TokenInput` of `@r_masseater/plover/ui` takes `submitKey` instead of `submitOn`, and writes the shortcut with `+`. `DateRangePicker` no longer takes `required`, which had no effect. `DateTimeField`, `Calendar`, `RangeCalendar`, `DateRangePicker` and `EventTimeline` take a `DateTime.Utc` and refuse a `DateTime.Zoned`. The calendars show and return days at midnight UTC.
+
+Old form:
+
+```ts no-check
+TokenInput(html, { props: { value, label, submitOn: "mod-enter" }, onEmit, view });
+```
+
+New form:
+
+```ts no-check
+TokenInput(html, { props: { value, label, submitKey: "mod+enter" }, onEmit, view });
+```
+
+Turn a zoned moment into UTC with `DateTime.toUtc`. For a day on a calendar, pass midnight UTC of that day.
+
+Find it: search for `submitOn`, `DateRangePicker(`, `DateTimeField(`, `Calendar(` and `EventTimeline(`.
+
+## Test helpers and the source map reader left the public entries
+
+`@r_masseater/plover/harness` no longer exports `edgeInstants`, `faults` and `timeZones`, and `@r_masseater/plover/sourcemaps` no longer exports `frameOf`. The harness goes through the edge instants, faults and time zones by itself.
+
+Old form:
+
+```ts no-check
+import { edgeInstants, faults, timeZones } from "@r_masseater/plover/harness";
+import { frameOf } from "@r_masseater/plover/sourcemaps";
+```
+
+New form: remove the import. Write the instants and time zones that a test of your own needs in that test.
+
+Find it: search for `edgeInstants`, `faults`, `timeZones` and `frameOf`.
+
 ## `UndoNotice` finishes its command before the page is left
 
 `UndoNotice` takes `busy`, whether the command it guards is running. When the person follows a link while the notice is open, it emits `Committed` at once and goes to the new page after the command has ended. Before, leaving the page dropped the command without a word.
