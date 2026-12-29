@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { openedBrowser } from "@r_masseater/plover-act/open-browser";
 import { bake } from "@r_masseater/plover-act/studio";
 import type { Baked } from "@r_masseater/plover-act/studio";
-import { Array as Arr, Effect, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
 import { nodeServices } from "#/node-services.ts";
@@ -66,6 +66,19 @@ const movedActs = (baked: readonly Baked[]): string =>
     Arr.join(", "),
   );
 
+/** @hime5 plover.acts.test.last-place */
+const LAST_PLACE = /(?<=100% \{ )translate: [^;]+/u;
+
+const lastPlaceOf = (baked: readonly Baked[], act: string): string =>
+  pipe(
+    baked,
+    Arr.filter(({ name }) => name === act),
+    Arr.flatMap(({ css }) => css),
+    Arr.flatMap((text) => Option.toArray(Str.match(LAST_PLACE)(text))),
+    Arr.map(([place]) => place),
+    Arr.join(", "),
+  );
+
 /** @hime5 plover.split-build.acts-test.reasons */
 const reasons = Effect.gen(function* baked() {
   const { stock } = yield* actStock(ROOT, `${ROOT}/src/broken.act.ts`);
@@ -76,6 +89,7 @@ const reasons = Effect.gen(function* baked() {
     framed: framedColors(batch.baked),
     lines: linesDrawn(batch.baked),
     moved: movedActs(batch.baked),
+    chased: lastPlaceOf(batch.baked, "chasing"),
   };
 }).pipe(Effect.scoped);
 
@@ -85,6 +99,7 @@ test(
     expect(pipe(reasons, Effect.provide(nodeServices), Effect.runPromise)).resolves
       .toMatchInlineSnapshot(`
       {
+        "chased": "translate: 153.498% 0px",
         "framed": [
           "--ds-primary",
           "--ds-destructive",
