@@ -7,16 +7,14 @@ import { flagged, numberText, shownWhen, styled } from "./attributed.ts";
 import type { Size } from "./attributed.ts";
 import type { HtmlElement, VoidHtmlElement } from "./element.ts";
 
-/**
- * @hime5 plover.design-system.heading-tags
- * @internal
- */
-export const HEADING_TAGS = { 1: "h1", 2: "h2", 3: "h3", 4: "h4", 5: "h5", 6: "h6" } as const;
+/** @hime5 plover.design-system.heading-sizes */
+const SIZE_OF = { 1: "xl", 2: "lg", 3: "md", 4: "sm", 5: "xs", 6: "xs" } as const;
 
 /** @stability experimental */
-export type HeadingLevel = keyof typeof HEADING_TAGS;
+export type HeadingLevel = keyof typeof SIZE_OF;
 
-type HeadingTag = (typeof HEADING_TAGS)[HeadingLevel];
+/** @hime5 plover.plover-ui.src.design-system.text.heading-tag */
+type HeadingTag = `h${HeadingLevel}`;
 
 /** @stability experimental */
 export type HeadingElement<Msg> =
@@ -27,17 +25,8 @@ export type HeadingElement<Msg> =
   | HtmlElement<Msg, "h5">
   | HtmlElement<Msg, "h6">;
 
-/** @hime5 plover.design-system.heading-sizes */
-const SIZE_OF: Readonly<Record<HeadingTag, Size>> = {
-  h1: "xl",
-  h2: "lg",
-  h3: "md",
-  h4: "sm",
-  h5: "xs",
-  h6: "xs",
-};
-
-const tagOf = (level: HeadingLevel): HeadingTag => HEADING_TAGS[level];
+/** @internal */
+export const headingTagOf = (level: HeadingLevel): HeadingTag => `h${level}`;
 
 const headingTag = <Msg>(html: Html.H<Msg>, tag: HeadingTag): HeadingElement<Msg> => html[tag];
 
@@ -46,9 +35,9 @@ export const Heading = <Msg>(
   html: Html.H<Msg>,
   options: Readonly<{ level: HeadingLevel; size?: Size; hidden?: boolean }>,
 ): HeadingElement<Msg> => {
-  const tag = tagOf(options.level);
+  const tag = headingTagOf(options.level);
   return styled<HeadingElement<Msg>>(headingTag(html, tag), "heading", {
-    "data-size": options.size ?? SIZE_OF[tag],
+    "data-size": options.size ?? SIZE_OF[options.level],
     "data-visually-hidden": flagged(options.hidden),
   });
 };

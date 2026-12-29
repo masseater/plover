@@ -1,4 +1,5 @@
-import type { ColorScheme } from "@r_masseater/plover-theme/index.ts";
+import { MODES } from "@r_masseater/plover-theme/index.ts";
+import type { Mode } from "@r_masseater/plover-theme/index.ts";
 import { Array as Arr, Option, Predicate, Record as Rec, Result, Schema, pipe } from "effect";
 import type { Route } from "effect/ui";
 
@@ -47,7 +48,7 @@ export const AppNode = Schema.Struct({
   visibility: Schema.String,
   locales: Schema.Array(Schema.String),
   defaultLocale: Schema.String,
-  colorSchemes: Schema.Array(Schema.Literals(["light", "dark"])),
+  colorSchemes: Schema.Array(Schema.Literals(MODES)),
   tones: Schema.Array(Schema.String),
   series: Schema.Array(Schema.String),
   routes: Schema.Array(RouteNode),
@@ -97,13 +98,10 @@ const routeNodeOf = ([tag, route]: readonly [string, Route.Any]): typeof RouteNo
   params: documentOf(route.params),
 });
 
-const schemesOf = (app: AnyApp): readonly Exclude<ColorScheme, "light dark">[] =>
+const schemesOf = (app: AnyApp): readonly Mode[] =>
   pipe(
-    [
-      Option.as(Option.fromUndefinedOr(app.theme.light), "light" as const),
-      Option.as(Option.fromUndefinedOr(app.theme.dark), "dark" as const),
-    ],
-    Arr.getSomes,
+    MODES,
+    Arr.filter((mode) => Predicate.isNotUndefined(app.theme[mode])),
   );
 
 const visibilityOf = ({ visibility }: AnyApp): string => {

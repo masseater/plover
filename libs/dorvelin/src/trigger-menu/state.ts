@@ -6,6 +6,7 @@ import { Positioning } from "effect/ui/kit";
 import { shownActive, steppedTo } from "#/active-list/index.ts";
 import { CommandItem, matchedCommands } from "#/command-palette/index.ts";
 import { flag, said, stateless, truth } from "#/flag.ts";
+import { KEY } from "#/keys.ts";
 import { ONE } from "#/numbers.ts";
 
 import { Writing } from "./watch-trigger.ts";
@@ -148,11 +149,11 @@ export const wrote = (step: Step, writing: typeof Writing.Type | null): Stepped 
 
 /** @internal */
 export const keyed = (step: Step, key: string): Stepped => {
-  if (key === "Escape") {
+  if (key === KEY.Escape) {
     return step.evolve({ closed: true });
   }
   const from = Option.getOrNull(activeIn(step.props, step.model));
-  if (Predicate.isNotNull(from) && (key === "Enter" || key === "Tab")) {
+  if (Predicate.isNotNull(from) && (key === KEY.Enter || key === KEY.Tab)) {
     return picking(step, from);
   }
   const next = steppedTo(listed(step.props, step.model), { from, key, orientation: "vertical" });

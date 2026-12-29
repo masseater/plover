@@ -2,7 +2,7 @@
  * @hime5 plover.themed-parts.themed-parts
  * @internal
  */
-export const THEMED_PARTS = [
+export const THEMED_PARTS: readonly string[] = [
   "Accordion",
   "AccordionItem",
   "AlertDialog",
@@ -81,4 +81,4 @@ export const THEMED_PARTS = [
   "makeSelect",
   "makeTabs",
   "makeToggleGroup",
-] as const;
+];

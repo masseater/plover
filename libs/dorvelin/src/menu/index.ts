@@ -10,7 +10,7 @@ import {
 
 import { NO_TRIGGER, choiceIn, openFace, opens, popupDoor } from "#/describe-choices/index.ts";
 import { describePart, takes } from "#/describe-part/index.ts";
-import { flag, said, stateless } from "#/flag.ts";
+import { flag, said, stateless, truth } from "#/flag.ts";
 import type { Keyed, PickedItem } from "#/keyed-item.ts";
 import { SheetBelow, SheetFields } from "#/listbox-extras/index.ts";
 import { Shortcut, shortcutAttribute, shortcutText } from "#/shortcut/index.ts";
@@ -59,7 +59,7 @@ const shortcutOf = (items: readonly Item[], value: string): Option.Option<typeof
   );
 
 /** @hime5 dorvelin.menu.shortcut-hint */
-const SHORTCUT_HINT = { "aria-hidden": "true", "data-shortcut": "" } as const;
+const SHORTCUT_HINT = { "aria-hidden": truth(true), "data-shortcut": "" };
 
 const shortcutShown = (items: readonly Item[], value: string): string =>
   pipe(

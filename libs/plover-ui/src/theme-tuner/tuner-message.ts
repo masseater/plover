@@ -5,31 +5,13 @@ import { UiSchema } from "effect/ui";
 import { SIDES, SpecPatch } from "./spec.ts";
 
 /**
- * @hime5 plover.theme-tuner.knob-tabs
- * @internal
- */
-export const KNOB_TABS = ["basic", "colors", "type"] as const;
-
-/**
- * @hime5 plover.theme-tuner.shown-schemes
- * @internal
- */
-export const SHOWN_SCHEMES = [...MODES, "both"] as const;
-
-/**
- * @hime5 plover.theme-tuner.preview-tabs
- * @internal
- */
-export const PREVIEW_TABS = ["specimen", "pages", "swatches"] as const;
-
-/**
  * @hime5 plover.theme-tuner.looking
  * @internal
  */
 export const Looking = Schema.Struct({
-  knobs: Schema.Literals(KNOB_TABS),
-  scheme: Schema.Literals(SHOWN_SCHEMES),
-  preview: Schema.Literals(PREVIEW_TABS),
+  knobs: Schema.Literals(["basic", "colors", "type"]),
+  scheme: Schema.Literals([...MODES, "both"]),
+  preview: Schema.Literals(["specimen", "pages", "swatches"]),
   page: Schema.String,
   mode: Schema.Literals(MODES),
   token: Schema.Literals(pairedTokens()),

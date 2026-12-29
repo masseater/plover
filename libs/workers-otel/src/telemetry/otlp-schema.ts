@@ -1,4 +1,4 @@
-import { Array, Effect, Number as Num, Option, Record as Rec, Schema, pipe } from "effect";
+import { Array, Effect, Number as Num, Option, Record as Rec, Schema, Struct, pipe } from "effect";
 
 import type {
   Attributes,
@@ -232,23 +232,6 @@ interface Context {
   readonly scope: InstrumentationScope;
 }
 
-/** @hime5 workers-otel.otlp-schema.metric-type-by-name */
-export const METRIC_TYPE = {
-  sum: "sum",
-  gauge: "gauge",
-  histogram: "histogram",
-  exponentialHistogram: "exponentialHistogram",
-  summary: "summary",
-} as const;
-
-export const METRIC_TYPES = [
-  METRIC_TYPE.sum,
-  METRIC_TYPE.gauge,
-  METRIC_TYPE.histogram,
-  METRIC_TYPE.exponentialHistogram,
-  METRIC_TYPE.summary,
-] as const;
-
 const toMetric =
   (context: Context) =>
   ({
@@ -261,7 +244,7 @@ const toMetric =
   }: typeof MetricSchema.Type): ReceivedMetric => {
     const data = { sum, gauge, histogram, exponentialHistogram, summary };
     const found = pipe(
-      METRIC_TYPES,
+      Struct.keys(data),
       Array.findFirst((type) =>
         pipe(
           Option.fromNullishOr(data[type]),

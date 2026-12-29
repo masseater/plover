@@ -2,6 +2,7 @@ import { MutableRef, Option, Schema, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 
 import { behavior } from "#/behavior.ts";
+import { KEY } from "#/keys.ts";
 
 import { markedBy } from "./connect.ts";
 
@@ -52,7 +53,7 @@ export const TrackPreview = behavior<typeof PreviewTold.Type>()(
     node.addEventListener(
       "keydown",
       ({ key }) => {
-        if (key === "Escape") {
+        if (key === KEY.Escape) {
           clear();
         }
       },

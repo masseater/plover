@@ -1,3 +1,4 @@
+import type { boxSchema } from "@r_masseater/dorvelin/behaviors";
 import type { LocalizedText } from "@r_masseater/plover-model/i18n/index.ts";
 import type { Html } from "effect/ui/html";
 
@@ -5,23 +6,17 @@ import { numberText, styled } from "./attributed.ts";
 import type { Attributed } from "./attributed.ts";
 import type { HtmlElement } from "./element.ts";
 
-/**
- * @hime5 plover.design-system.diagram-box
- * @stability experimental
- */
-export type DiagramBox = Readonly<{ x: number; y: number; width: number; height: number }>;
+/** @stability experimental */
+export type DiagramBox = ReturnType<typeof boxSchema>["Type"];
 
-/**
- * @hime5 plover.design-system.diagram-state
- * @stability experimental
- */
-export const DiagramStates = { ok: "ok", failed: "failed" } as const;
+/** @hime5 plover.design-system.diagram-states */
+const DIAGRAM_STATES = { ok: "ok", failed: "failed" } as const;
 
 /** @stability experimental */
-export const diagramStates = (): typeof DiagramStates => DiagramStates;
+export type DiagramState = keyof typeof DIAGRAM_STATES;
 
 /** @stability experimental */
-export type DiagramState = (typeof DiagramStates)[keyof typeof DiagramStates];
+export const diagramStates = (): typeof DIAGRAM_STATES => DIAGRAM_STATES;
 
 const placed = (box: DiagramBox): string =>
   `--x: ${String(box.x)}; --y: ${String(box.y)}; --w: ${String(box.width)}; --h: ${String(box.height)}`;

@@ -1,7 +1,50 @@
-import { Array as Arr, Option, Predicate, pipe } from "effect";
+import { Array as Arr, Option, Predicate, Record as Rec, Schema, pipe } from "effect";
+import { UiSchema } from "effect/ui";
 
 import { behavior } from "#/behavior.ts";
+import { KEY } from "#/keys.ts";
 import { ONE } from "#/numbers.ts";
+
+import { Unit } from "./segments.ts";
+
+/**
+ * @hime5 dorvelin.date-time-field.message
+ * @internal
+ */
+export const FieldMessage = UiSchema.TaggedEnum({
+  Typed: { unit: Unit, text: Schema.String },
+  Stepped: { unit: Unit, by: Schema.Finite },
+  Emptied: { unit: Unit },
+  TurnedPeriod: { afternoon: Schema.Boolean },
+  Left: {},
+});
+
+type Message = typeof FieldMessage.Type;
+
+/** @internal */
+export const keyMessage = (
+  unit: typeof Unit.Type,
+  page: number,
+  key: string,
+): Message | undefined => {
+  const steps: Readonly<Record<string, number>> = {
+    ArrowUp: 1,
+    ArrowDown: -1,
+    PageUp: page,
+    PageDown: -page,
+  };
+  if (key === KEY.Backspace || key === "Delete") {
+    return FieldMessage.Emptied({ unit });
+  }
+  if (key === KEY.Enter) {
+    return FieldMessage.Left();
+  }
+  return pipe(
+    Rec.get(steps, key),
+    Option.map((by) => FieldMessage.Stepped({ unit, by })),
+    Option.getOrUndefined,
+  );
+};
 
 const moveSegment = (node: HTMLElement, target: Node, by: number): void => {
   const segments = [...node.querySelectorAll<HTMLElement>("[data-segment]")];
@@ -41,9 +84,9 @@ export const TrackSegments = behavior<"left">()(
       },
       { signal },
     );
-    const steps = new Map([
-      ["ArrowLeft", -ONE],
-      ["ArrowRight", ONE],
+    const steps = new Map<string, number>([
+      [KEY.ArrowLeft, -ONE],
+      [KEY.ArrowRight, ONE],
     ]);
     node.addEventListener(
       "keydown",

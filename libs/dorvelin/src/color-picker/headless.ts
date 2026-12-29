@@ -89,7 +89,7 @@ const RANGES = {
 } as const;
 
 /** @hime5 dorvelin.color-picker.text-marks */
-const TEXT_MARKS = { type: "text", spellcheck: "false" } as const;
+const TEXT_MARKS = { type: "text", spellcheck: truth(false) };
 
 /** @hime5 dorvelin.color-picker.face */
 interface Face {

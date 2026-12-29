@@ -41,7 +41,7 @@ const listbox = scene({
 });
 
 /** @hime5 dorvelin-gallery.paths */
-const PATHS = ["src/index.ts", "src/tree/rows.ts", "src/tree/state.ts", "README.md"] as const;
+const PATHS = ["src/index.ts", "src/tree/rows.ts", "src/tree/state.ts", "README.md"];
 
 const lazily = (
   items: readonly ReturnType<typeof treeFromPaths>[number][],

@@ -2,7 +2,32 @@ import { Array as Arr, Effect, FileSystem, Path, String as Str, pipe } from "eff
 import type { PlatformError } from "effect";
 
 /**
- * @hime5 plover.text-files.text-file
+ * @hime5 plover.output-files.files
+ * @internal
+ */
+export type Files = FileSystem.FileSystem | Path.Path;
+
+/**
+ * @hime5 plover.output-files.build-directories
+ * @internal
+ */
+export interface BuildDirectories {
+  readonly root: string;
+  readonly client: string;
+  readonly worker: string;
+}
+
+/** @internal */
+export const hasExtension =
+  (...names: readonly string[]) =>
+  (file: string): boolean =>
+    pipe(
+      names,
+      Arr.some((name) => Str.endsWith(`.${name}`)(file)),
+    );
+
+/**
+ * @hime5 plover.output-files.text-file
  * @internal
  */
 export interface TextFile {
@@ -14,18 +39,14 @@ export interface TextFile {
 export const textFilesIn = (
   directory: string,
   extension: string,
-): Effect.Effect<
-  readonly TextFile[],
-  PlatformError.PlatformError,
-  FileSystem.FileSystem | Path.Path
-> =>
+): Effect.Effect<readonly TextFile[], PlatformError.PlatformError, Files> =>
   Effect.gen(function* read() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const names = yield* fs.readDirectory(directory, { recursive: true });
-    const hasExtension = Str.endsWith(extension);
+    const wanted = pipe(names, Arr.filter(hasExtension(extension)));
     return yield* Effect.forEach(
-      pipe(names, Arr.filter(hasExtension)),
+      wanted,
       (name) => {
         const file = path.join(directory, name);
         return fs.readFileString(file).pipe(Effect.map((text) => ({ file, text })));

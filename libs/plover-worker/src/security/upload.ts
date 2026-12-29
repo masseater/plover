@@ -1,25 +1,6 @@
-import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, Struct, pipe } from "effect";
 
 import { hasBrand, isMedia, isMp3Frame, riff, startsWith } from "./file-start.ts";
-
-/** @hime5 plover.upload.media-types */
-const MEDIA_TYPES = [
-  "image/png",
-  "image/jpeg",
-  "image/gif",
-  "image/webp",
-  "image/avif",
-  "application/pdf",
-  "application/zip",
-  "audio/mpeg",
-  "audio/wav",
-  "video/mp4",
-] as const;
-
-/**
- * @stability experimental
- */
-export type MediaType = (typeof MEDIA_TYPES)[number];
 
 const isAvif = hasBrand(["avif", "avis"]);
 
@@ -28,7 +9,7 @@ const isStill = hasBrand(["avif", "avis", "mif1", "msf1", "heic", "heix", "hevc"
 const isId3 = startsWith("494433");
 
 /** @hime5 plover.upload.begins */
-const BEGINS: Readonly<Record<MediaType, (bytes: Uint8Array) => boolean>> = {
+const BEGINS = {
   "image/png": startsWith("89504e470d0a1a0a"),
   "image/jpeg": startsWith("ffd8ff"),
   "image/gif": startsWith("47494638"),
@@ -36,10 +17,16 @@ const BEGINS: Readonly<Record<MediaType, (bytes: Uint8Array) => boolean>> = {
   "image/avif": isAvif,
   "application/pdf": startsWith("255044462d"),
   "application/zip": startsWith("504b0304"),
-  "audio/mpeg": (bytes) => isId3(bytes) || isMp3Frame(bytes),
+  "audio/mpeg": (bytes: Uint8Array): boolean => isId3(bytes) || isMp3Frame(bytes),
   "audio/wav": riff("WAVE"),
-  "video/mp4": (bytes) => isMedia(bytes) && !isStill(bytes),
+  "video/mp4": (bytes: Uint8Array): boolean => isMedia(bytes) && !isStill(bytes),
 };
+
+/** @hime5 plover.plover-worker.src.security.upload.media-types */
+const MEDIA_TYPES = Struct.keys(BEGINS);
+
+/** @stability experimental */
+export type MediaType = keyof typeof BEGINS;
 
 /**
  * @hime5 plover.upload.upload-rules

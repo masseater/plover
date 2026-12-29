@@ -1,7 +1,7 @@
 import type { AppGraphOf } from "@r_masseater/plover-model/app-graph.ts";
 import { PSEUDO_LOCALE } from "@r_masseater/plover-model/i18n/index.ts";
 import { LIVE_MARKER } from "@r_masseater/plover-ui/live-marker.ts";
-import { Array as Arr, Effect, Random, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Random, String as Str, Struct, pipe } from "effect";
 import type { Browser, BrowserContext, Page, Route } from "playwright-core";
 
 import { visitedPages } from "#/sample-pages.ts";
@@ -12,11 +12,6 @@ import { findingOf } from "./findings.ts";
 import type { Finding } from "./findings.ts";
 import type { Scenario } from "./seeded-runtime.ts";
 
-/** @hime5 plover.harness.ui-oracle.states */
-const STATES = ["ready", "loading", "failed"] as const;
-
-type State = (typeof STATES)[number];
-
 type Scheme = AppGraphOf["apps"][number]["colorSchemes"][number];
 
 /** @hime5 plover.harness.ui-oracle.cell */
@@ -24,7 +19,7 @@ interface Cell {
   readonly path: string;
   readonly lang: string;
   readonly scheme: Scheme;
-  readonly state: State;
+  readonly state: keyof typeof STATES;
 }
 
 /** @hime5 plover.harness.ui-oracle.seen */
@@ -186,31 +181,31 @@ const waited =
 const done = (page: Page): Effect.Effect<void, string> =>
   waited(LIVE_WAIT)(page).pipe(Effect.andThen(waited(BUSY_WAIT)(page)));
 
-/** @hime5 plover.harness.ui-oracle.routed */
-const ROUTED: Readonly<Record<State, (page: Page) => Effect.Effect<void>>> = {
-  ready: () => Effect.void,
-  loading: (page) => Effect.promise(() => page.route(isRemoteCall, held)).pipe(Effect.asVoid),
-  failed: (page) => Effect.promise(() => page.route(isRemoteCall, failed)).pipe(Effect.asVoid),
-};
-
-/** @hime5 plover.harness.ui-oracle.settled */
-const SETTLED: Readonly<Record<State, (page: Page) => Effect.Effect<void, string>>> = {
-  ready: done,
-  loading: waited(LIVE_WAIT),
-  failed: done,
-};
-
 const erasedIn = (page: Page): Effect.Effect<readonly string[]> =>
   Effect.promise((): Promise<readonly string[]> => page.evaluate(READ_ERASED));
 
 const untouched = (): Effect.Effect<readonly string[]> => Effect.succeed([]);
 
-/** @hime5 plover.harness.ui-oracle.erased */
-const ERASED: Readonly<Record<State, (page: Page) => Effect.Effect<readonly string[]>>> = {
-  ready: erasedIn,
-  loading: untouched,
-  failed: untouched,
-};
+/** @hime5 plover.harness.ui-oracle.state */
+interface StateCheck {
+  readonly route: (page: Page) => Effect.Effect<void>;
+  readonly settle: (page: Page) => Effect.Effect<void, string>;
+  readonly erased: (page: Page) => Effect.Effect<readonly string[]>;
+}
+
+const routedWith =
+  (handler: (route: Route) => Promise<void>) =>
+  (page: Page): Effect.Effect<void> =>
+    Effect.promise(() => page.route(isRemoteCall, handler)).pipe(Effect.asVoid);
+
+const unrouted = (): Effect.Effect<void> => Effect.void;
+
+/** @hime5 plover.harness.ui-oracle.states */
+const STATES = {
+  ready: { route: unrouted, settle: done, erased: erasedIn },
+  loading: { route: routedWith(held), settle: waited(LIVE_WAIT), erased: untouched },
+  failed: { route: routedWith(failed), settle: done, erased: untouched },
+} satisfies Readonly<Record<string, StateCheck>>;
 
 const urlOf = (site: URL, cell: Cell): string => {
   const url = new URL(pipe(cell.path, Str.slice(ROOT_BASE.length)), site);
@@ -235,18 +230,18 @@ const seenIn = (context: BrowserContext, origin: URL, cell: Cell): Effect.Effect
   Effect.gen(function* seen() {
     const { page, errors } = yield* opened(context);
     yield* Effect.promise(() => page.addInitScript(COLLECT_VIOLATIONS)).pipe(
-      Effect.andThen(ROUTED[cell.state](page)),
+      Effect.andThen(STATES[cell.state].route(page)),
     );
     yield* Effect.promise(() => page.goto(urlOf(origin, cell), { waitUntil: "domcontentloaded" }));
-    const unsettled = yield* SETTLED[cell.state](page).pipe(
-      Effect.match({ onFailure: Arr.of, onSuccess: (): readonly string[] => [] }),
-    );
+    const unsettled = yield* STATES[cell.state]
+      .settle(page)
+      .pipe(Effect.match({ onFailure: Arr.of, onSuccess: (): readonly string[] => [] }));
     const html = yield* Effect.promise(() => page.content());
     const violations = yield* Effect.promise((): Promise<readonly string[]> =>
       page.evaluate(READ_VIOLATIONS),
     );
     const overflowing = yield* Effect.promise((): Promise<string> => page.evaluate(READ_OVERFLOW));
-    const erased = yield* ERASED[cell.state](page);
+    const erased = yield* STATES[cell.state].erased(page);
     yield* Effect.promise(() => page.close());
     return { html, errors, violations, overflowing, unsettled, erased };
   });
@@ -330,7 +325,7 @@ const variantsOf =
           site.app.colorSchemes,
           Arr.flatMap((scheme) =>
             pipe(
-              STATES,
+              Struct.keys(STATES),
               Arr.map((state) => ({ path, lang, scheme, state })),
             ),
           ),

@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html";
 
 import { readKey } from "#/active-list/index.ts";
 import type { RowMove } from "#/behaviors/index.ts";
-import { CHECKED, only, said, truth } from "#/flag.ts";
+import { only, said, truth } from "#/flag.ts";
 
 import type { TreeRow } from "./rows.ts";
 import { TreeEvents, TreeMessage } from "./state.ts";
@@ -29,9 +29,16 @@ export type RowState = Readonly<
   Partial<
     Record<"aria-level" | "aria-posinset" | "aria-setsize", string> &
       Record<"aria-expanded" | "aria-selected" | "aria-disabled" | "aria-busy", Spoken> &
-      Record<"aria-checked", Spoken | typeof CHECKED.some>
+      Record<"aria-checked", Spoken | "mixed">
   >
 >;
+
+/** @hime5 dorvelin.tree.check-states */
+const CHECK_STATES: Readonly<Record<TreeRow["check"], NonNullable<RowState["aria-checked"]>>> = {
+  all: truth(true),
+  some: "mixed",
+  none: truth(false),
+};
 
 const stateOf = (
   { value = [], checked, loading = [], disabled }: Props,
@@ -45,7 +52,7 @@ const stateOf = (
     "aria-setsize": String(row.count),
     "aria-expanded": only(row.branch, truth(row.open)),
     "aria-selected": only(!isChecking, truth(isPicked)),
-    "aria-checked": only(isChecking, CHECKED[row.check]),
+    "aria-checked": only(isChecking, CHECK_STATES[row.check]),
     "aria-disabled": said(row.disabled || disabled === true),
     "aria-busy": said(Arr.contains(loading, row.value)),
   };

@@ -39,9 +39,6 @@ const STARTUP_STACK = { name: "startup", stage: "test" };
 /** @hime5 kelvorin.bundled-worker.startup-id */
 const STARTUP_ID = "startup";
 
-/** @hime5 kelvorin.bundled-worker.module-type */
-const ModuleType = Schema.Literals(["ESModule", "CommonJS", "Text", "Data", "CompiledWasm"]);
-
 /** @hime5 kelvorin.bundled-worker.wasm */
 const WASM = ".wasm";
 
@@ -57,9 +54,12 @@ const MANIFEST_TYPES = {
   CompiledWasm: "wasm",
 } as const;
 
+const isBundledType = (type: string): type is keyof typeof MANIFEST_TYPES =>
+  Predicate.hasProperty(MANIFEST_TYPES, type);
+
 /** @hime5 kelvorin.bundled-worker.worker-module */
 type WorkerModule = Readonly<{
-  type: (typeof MANIFEST_TYPES)[typeof ModuleType.Type];
+  type: (typeof MANIFEST_TYPES)[keyof typeof MANIFEST_TYPES];
   path: string;
   contents: string | Uint8Array<ArrayBuffer>;
 }>;
@@ -93,7 +93,7 @@ const manifestOf = (modules: readonly WorkerModule[]): Manifest => ({
 const moduleOf = (file: BundleFile): WorkerModule => ({
   type: pipe(
     Option.fromNullishOr(file.type),
-    Option.flatMap(Schema.decodeUnknownOption(ModuleType)),
+    Option.filter(isBundledType),
     Option.orElse(() =>
       Option.liftPredicate("CompiledWasm" as const, () => pipe(file.path, Str.endsWith(WASM))),
     ),

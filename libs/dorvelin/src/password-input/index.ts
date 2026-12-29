@@ -91,7 +91,7 @@ const Headless = Html.component({
             type: Bool.match(shown, { onFalse: () => "password", onTrue: () => "text" }),
             autocomplete,
             autocapitalize: "none",
-            spellcheck: "false",
+            spellcheck: truth(false),
             readonly: flag(readOnly),
             required: flag(required),
             "aria-invalid": said(invalid),

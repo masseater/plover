@@ -1,19 +1,26 @@
-import type { LocalizedText } from "@r_masseater/plover-model/i18n/index.ts";
 import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
-import { pairedTokens } from "@r_masseater/plover-theme/index.ts";
-import type { Density, HeadingWeight, Radius, Theme } from "@r_masseater/plover-theme/index.ts";
-import { Array as Arr, Option, pipe } from "effect";
+import { MODES, pairedTokens } from "@r_masseater/plover-theme/index.ts";
+import type {
+  Density,
+  HeadingWeight,
+  Mode,
+  PairedToken,
+  Radius,
+  Theme,
+} from "@r_masseater/plover-theme/index.ts";
+import { Array as Arr, pipe } from "effect";
 import type { View } from "effect/ui";
 
-import { Stack, Tabs } from "#/design-system/index.ts";
+import { Stack } from "#/design-system/index.ts";
 
 import { dial, listed, segments } from "./controls.ts";
 import type { Choice, TunerHtml } from "./controls.ts";
 import { tunerMessages } from "./messages.ts";
-import { fontsOffered, pairIn, seededPalettes, withColor } from "./spec.ts";
-import type { PairedName, Side, TunedMode, TunedSpec } from "./spec.ts";
-import { KNOB_TABS, TunerMessage } from "./tuner-message.ts";
+import { SIDES, fontsOffered, pairIn, seededPalettes, withColor } from "./spec.ts";
+import type { Side, TunedSpec } from "./spec.ts";
+import { Looking, TunerMessage } from "./tuner-message.ts";
 import type { TunerLooking, TunerMsg } from "./tuner-message.ts";
+import { tunerTabs } from "./tuner-tabs.ts";
 
 /** @hime5 plover.theme-tuner.full-turn */
 const FULL_TURN = 360;
@@ -45,23 +52,23 @@ const weightChoices = (): readonly Choice<HeadingWeight>[] => [
   { value: "bold", label: text("bold") },
 ];
 
-const modeChoices = (): readonly Choice<TunedMode>[] => [
-  { value: "light", label: text("light") },
-  { value: "dark", label: text("dark") },
-];
+const modeChoices = (): readonly Choice<Mode>[] =>
+  pipe(
+    MODES,
+    Arr.map((value) => ({ value, label: text(value) })),
+  );
 
-const sideChoices = (): readonly Choice<Side>[] => [
-  { value: "surface", label: text("surface") },
-  { value: "foreground", label: text("foreground") },
-];
+const sideChoices = (): readonly Choice<Side>[] =>
+  pipe(
+    SIDES,
+    Arr.map((value) => ({ value, label: text(value) })),
+  );
 
 /** @hime5 plover.theme-tuner.token-choices */
-const TOKEN_CHOICES: readonly Choice<PairedName>[] = pipe(
+const TOKEN_CHOICES: readonly Choice<PairedToken>[] = pipe(
   pairedTokens(),
   Arr.map((value) => ({ value, label: verbatim(value) })),
 );
-
-const tabLabel = (value: (typeof KNOB_TABS)[number]): LocalizedText => text(value);
 
 const hues = (html: TunerHtml, spec: TunedSpec): readonly View.Content<TunerMsg>[] => [
   dial(html, {
@@ -202,19 +209,6 @@ const type = (html: TunerHtml, spec: TunedSpec, base: Theme): View.Content<Tuner
     }),
   );
 
-/** @hime5 plover.theme-tuner.tab-items */
-const TAB_ITEMS = pipe(
-  KNOB_TABS,
-  Arr.map((value) => ({ value })),
-);
-
-const knobTabOf = (value: string): (typeof KNOB_TABS)[number] =>
-  pipe(
-    KNOB_TABS,
-    Arr.findFirst((tab) => tab === value),
-    Option.getOrElse(() => Arr.headNonEmpty(KNOB_TABS)),
-  );
-
 /** @internal */
 export const knobs = (
   html: TunerHtml,
@@ -226,23 +220,14 @@ export const knobs = (
     colors: colors(html, spec, looking),
     type: type(html, spec, base),
   };
-  return Tabs(html, {
+  return tunerTabs(html, {
     key: "knobs",
-    props: { value: looking.knobs, tabs: TAB_ITEMS },
-    onEmit: {
-      Selected: ({ value }) => TunerMessage.Looked({ patch: { knobs: knobTabOf(value) } }),
-    },
-    view: ({ root, list, tab, panel }) => {
-      const heads = pipe(
-        KNOB_TABS,
-        Arr.map((value) => tab({ element: html.button.children(tabLabel(value)), value })),
-      );
-      const panels = pipe(
-        KNOB_TABS,
-        Arr.map((value) => panel({ element: html.div.children(drawn[value]), value })),
-      );
-      const row = list(html.div.attr("aria-label", text("knobs")).children(heads));
-      return root(Stack(html.div, { gap: "md" }).children(row, panels));
-    },
+    label: text("knobs"),
+    labelOf: (tab) => text(tab),
+    gap: "md",
+    tabs: Looking.fields.knobs.literals,
+    value: looking.knobs,
+    picked: (tab) => TunerMessage.Looked({ patch: { knobs: tab } }),
+    drawn: (tab) => [drawn[tab]],
   });
 };

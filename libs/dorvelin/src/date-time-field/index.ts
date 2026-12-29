@@ -17,10 +17,10 @@ import { describePart, sets } from "#/describe-part/index.ts";
 import { flag, only, said, stateless } from "#/flag.ts";
 import { ONE } from "#/numbers.ts";
 
+import type { Unit } from "./segments.ts";
 import {
   ClockFields,
   Draft,
-  Unit,
   dateOf,
   digitHint,
   digitText,
@@ -36,7 +36,7 @@ import {
   withDigits,
   withPeriod,
 } from "./segments.ts";
-import { TrackSegments } from "./track-segments.ts";
+import { FieldMessage, TrackSegments, keyMessage } from "./track-segments.ts";
 
 /**
  * @hime5 dorvelin.date-time-field.props
@@ -64,17 +64,6 @@ export const DateTimeFieldEvents = UiSchema.TaggedEnum({
 /** @stability experimental */
 export const dateTimeFieldEvents = (): typeof DateTimeFieldEvents => DateTimeFieldEvents;
 
-/** @hime5 dorvelin.date-time-field.message */
-const FieldMessage = UiSchema.TaggedEnum({
-  Typed: { unit: Unit, text: Schema.String },
-  Stepped: { unit: Unit, by: Schema.Finite },
-  Emptied: { unit: Unit },
-  TurnedPeriod: { afternoon: Schema.Boolean },
-  Left: {},
-});
-
-type Message = typeof FieldMessage.Type;
-
 type Event = typeof DateTimeFieldEvents.Type;
 
 /** @hime5 dorvelin.date-time-field.segment-ref */
@@ -82,26 +71,6 @@ const SegmentRef = Html.ref("DorvelinDateTimeSegment", "input");
 
 const isInRange = ({ min, max }: Props, date: DateTime.Utc): boolean =>
   DateTime.between(date, { minimum: min ?? date, maximum: max ?? date });
-
-const keyMessage = (unit: typeof Unit.Type, page: number, key: string): Message | undefined => {
-  const steps: Readonly<Record<string, number>> = {
-    ArrowUp: 1,
-    ArrowDown: -1,
-    PageUp: page,
-    PageDown: -page,
-  };
-  if (key === "Backspace" || key === "Delete") {
-    return FieldMessage.Emptied({ unit });
-  }
-  if (key === "Enter") {
-    return FieldMessage.Left();
-  }
-  return pipe(
-    Rec.get(steps, key),
-    Option.map((by) => FieldMessage.Stepped({ unit, by })),
-    Option.getOrUndefined,
-  );
-};
 
 const isLocked = ({ disabled = false, readOnly = false }: Props): boolean => disabled || readOnly;
 
@@ -168,15 +137,10 @@ type SegmentAttribute =
   | "aria-valuemin"
   | "aria-valuemax"
   | "aria-valuenow"
-  | "placeholder";
-
-/** @hime5 dorvelin.date-time-field.spin */
-const SPIN = {
-  type: "text",
-  role: "spinbutton",
-  inputmode: "numeric",
-  autocomplete: "off",
-} as const;
+  | "placeholder"
+  | "type"
+  | "inputmode"
+  | "autocomplete";
 
 const segmentAttrs = (
   props: Props,
@@ -186,6 +150,9 @@ const segmentAttrs = (
   const twelve = isTwelveHour(props);
   const reach = reachOf(unit, twelve);
   return {
+    type: "text",
+    inputmode: "numeric",
+    autocomplete: "off",
     "data-segment": unit,
     placeholder: digitHint(reach),
     "aria-label": segmentLabel(props, unit),
@@ -266,7 +233,7 @@ const Headless = Html.component({
       return element
         .attrs(segmentAttrs(props, draft, unit))
         .attrs({
-          ...SPIN,
+          role: "spinbutton",
           readonly: flag(props.readOnly),
           "aria-required": said(props.required),
           "aria-invalid": said(model.invalid),

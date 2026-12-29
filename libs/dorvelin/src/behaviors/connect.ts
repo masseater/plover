@@ -1,6 +1,7 @@
 import { Boolean as Bool, MutableRef, Option, Schema, pipe } from "effect";
 
 import { behavior } from "#/behavior.ts";
+import { KEY } from "#/keys.ts";
 import { ONE, TWO } from "#/numbers.ts";
 
 import { placeAt } from "./area.ts";
@@ -89,7 +90,7 @@ const byClicks = (node: HTMLElement, signal: AbortSignal, tell: (link: AnyLink) 
   node.addEventListener(
     "keydown",
     (event) => {
-      if (event.key === "Escape") {
+      if (event.key === KEY.Escape) {
         finish(Option.none(), event);
       }
     },

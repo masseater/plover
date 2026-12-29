@@ -2,6 +2,7 @@ import { Option, Schema } from "effect";
 
 import { behavior } from "#/behavior.ts";
 import { ONE, ZERO } from "#/numbers.ts";
+import { ownGestures } from "#/own-gestures.ts";
 
 import { Phase, StepArgs, onArrows, trackPull } from "./drag.ts";
 import type { Pull, Way } from "./drag.ts";
@@ -50,7 +51,7 @@ export const TrackMove = behavior<AnyDrag>()(
   "DorvelinTrackMove",
   StepArgs,
   ({ node, signal, latest, tell }) => {
-    node.style.touchAction = "none";
+    ownGestures(node);
     trackPull(node, {
       signal,
       accepts: () => latest().disabled !== true,

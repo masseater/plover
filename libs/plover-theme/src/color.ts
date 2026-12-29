@@ -1,14 +1,17 @@
-import { Number as Num, String as Str, pipe } from "effect";
+import { Number as Num, Schema, String as Str, pipe } from "effect";
 
 /**
  * @hime5 plover.theme.oklch-color
- * @stability experimental
+ * @internal
  */
-export interface OklchColor {
-  readonly lightness: number;
-  readonly chroma: number;
-  readonly hue: number;
-}
+export const OklchColorSchema = Schema.Struct({
+  lightness: Schema.Finite,
+  chroma: Schema.Finite,
+  hue: Schema.Finite,
+});
+
+/** @stability experimental */
+export type OklchColor = typeof OklchColorSchema.Type;
 
 /** @hime5 plover.theme.oklab-to-lms */
 const LMS = {
@@ -46,7 +49,7 @@ const HALF_TURN = 180;
 const CUBE = 3;
 
 /** @hime5 plover.theme.digits */
-const DIGITS = { chroma: 4, degrees: 2 } as const;
+const DIGITS = { chroma: 4, degrees: 2 };
 
 /** @hime5 plover.theme.percent */
 const PERCENT = 100;

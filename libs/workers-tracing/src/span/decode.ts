@@ -19,6 +19,7 @@ import type {
   ParsedWorkers,
   ParsedWorkersRequest,
   ReceivedSpan,
+  SpanIdentity,
 } from "./otel-schema.ts";
 import { wideEventSpansOf } from "./wide-event.ts";
 
@@ -41,13 +42,6 @@ interface RawParts {
   readonly workers: Option.Option<ParsedWorkers>;
   readonly source: Option.Option<ParsedSource>;
   readonly annotations: Option.Option<ParsedFields>;
-}
-
-/** @hime5 workers-tracing.decode.span-identity */
-interface SpanIdentity {
-  readonly traceId: string;
-  readonly spanId: string;
-  readonly spanName: string;
 }
 
 /** @hime5 workers-tracing.decode.span-timing */

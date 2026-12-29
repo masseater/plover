@@ -11,6 +11,7 @@ import {
 import { behavior } from "#/behaviors/index.ts";
 import { isOnEdge, putCaret, readCaret } from "#/caret/index.ts";
 import type { Caret } from "#/caret/index.ts";
+import { KEY } from "#/keys.ts";
 import { ONE, ZERO } from "#/numbers.ts";
 
 import { TextSegment, isSameText, plainText, tidied } from "./segments.ts";
@@ -132,14 +133,14 @@ const recallBy = (caret: Option.Option<Caret>, key: string): Option.Option<numbe
   pipe(
     caret,
     Option.filter((given) => isOnEdge(given, key)),
-    Option.map(() => Bool.match(key === "ArrowUp", { onTrue: () => ONE, onFalse: () => -ONE })),
+    Option.map(() => Bool.match(key === KEY.ArrowUp, { onTrue: () => ONE, onFalse: () => -ONE })),
   );
 
 const submits = (
   { key, isComposing, shiftKey, ctrlKey, metaKey }: KeyboardEvent,
   submitOn: "enter" | "mod-enter" | "never",
 ): boolean => {
-  if (key !== "Enter" || isComposing || submitOn === "never") {
+  if (key !== KEY.Enter || isComposing || submitOn === "never") {
     return false;
   }
   return [!shiftKey, ctrlKey || metaKey][Number(submitOn === "mod-enter")] ?? false;

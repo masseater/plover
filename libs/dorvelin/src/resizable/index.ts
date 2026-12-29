@@ -40,8 +40,7 @@ const Headless = Html.component({
   update: {
     Pulled: (step, { handle, pull }) => {
       const from = step.model.from ?? step.props.sizes;
-      const { settled } = pull;
-      const by = pull.by * Number(pull.phase !== "cancel");
+      const { by, settled } = pull;
       const held = pipe(
         Option.some(from),
         Option.filter(() => !settled),

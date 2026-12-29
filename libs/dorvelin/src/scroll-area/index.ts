@@ -10,19 +10,13 @@ import { scrolls } from "#/kit-parts/index.ts";
 import { StickToEnd } from "./stick-to-end.ts";
 
 /**
- * @hime5 dorvelin.scroll-area.scrollbar-shown
- * @stability experimental
- */
-export const ScrollbarShown = Schema.Literals(["always", "overflow", "hover", "scroll"]);
-
-/**
  * @hime5 dorvelin.scroll-area.props
  * @stability experimental
  */
 export const ScrollAreaProps = Schema.Struct({
   ...KitScrollAreaProps.fields,
   stickToEnd: Schema.optional(Schema.Boolean),
-  scrollbars: Schema.optional(ScrollbarShown),
+  scrollbars: Schema.optional(Schema.Literals(["always", "overflow", "hover", "scroll"])),
 });
 
 /** @stability experimental */

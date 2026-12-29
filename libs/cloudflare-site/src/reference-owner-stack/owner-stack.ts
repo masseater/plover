@@ -2,14 +2,11 @@ import { State } from "alchemy/State";
 import type { StateService } from "alchemy/State";
 import { Array as Arr, Effect, Option, Predicate } from "effect";
 
-/** @hime5 cloudflare-site.owner-stack.prod */
-const PROD = "prod";
+import { PROD } from "./named-stacks.ts";
+import type { StackRef } from "./named-stacks.ts";
 
 /** @hime5 cloudflare-site.owner-stack.slide-index */
 const SLIDE_INDEX = "DeckSearchIndex";
-
-/** @hime5 cloudflare-site.owner-stack.stack-ref */
-export type StackRef = Readonly<{ stack: string; stage: string }>;
 
 const holdsSlideIndex =
   (state: Readonly<StateService>) =>

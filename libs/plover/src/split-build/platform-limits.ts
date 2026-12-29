@@ -1,5 +1,7 @@
 import { Array as Arr, Data, Number as Num, Option, String as Str, pipe } from "effect";
 
+import { hasExtension } from "./output-files.ts";
+
 /**
  * @hime5 plover.platform-limits.mib
  * @internal
@@ -62,9 +64,6 @@ const LETTERS = "abcdefghijklmnopqrstuvwxyz";
 /** @hime5 plover.platform-limits.name-characters */
 const NAME_CHARACTERS = `${LETTERS}0123456789_`;
 
-/** @hime5 plover.platform-limits.module-extensions */
-const MODULE_EXTENSIONS = [".js", ".mjs", ".wasm"];
-
 /**
  * @hime5 plover.platform-limits.asset
  * @internal
@@ -112,11 +111,7 @@ interface Line {
   readonly number: number;
 }
 
-const isWorkerModule = (path: string): boolean =>
-  pipe(
-    MODULE_EXTENSIONS,
-    Arr.some((extension) => Str.endsWith(extension)(path)),
-  );
+const isWorkerModule = hasExtension("js", "mjs", "wasm");
 
 const mib = (bytes: number): string => `${(bytes / MIB).toFixed(DECIMALS)} MiB`;
 

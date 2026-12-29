@@ -74,7 +74,7 @@ These come from `@r_masseater/cloudflare-site` and keep every app on the same de
 
 ## Add a second Worker for work that is not a page
 
-plover's Worker serves pages and the derived routes. A queue consumer, a cron or a workflow lives in its own Alchemy Effect Worker in the same stack, as the sibling skills show. The two Workers meet through bindings: the website binds the Queue or the Workflow to send work, and the second Worker consumes it. Give the second Worker `placement: JAPAN_PLACEMENT` from `@r_masseater/cloudflare-site/japan` and `workersDev: false`, so it runs in Japan and has no workers.dev address.
+plover's Worker serves pages and the derived routes. A queue consumer, a cron or a workflow lives in its own Alchemy Effect Worker in the same stack, as the sibling skills show. The two Workers meet through bindings: the website binds the Queue or the Workflow to send work, and the second Worker consumes it. Give the second Worker `placement: japanPlacement()` from `@r_masseater/cloudflare-site/japan` and `workersDev: false`, so it runs in Japan and has no workers.dev address.
 
 ## Cost
 

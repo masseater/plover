@@ -1,4 +1,13 @@
-import { Array as Arr, Effect, Option, Result, Schema, Stream, pipe } from "effect";
+import {
+  Array as Arr,
+  Boolean as Bool,
+  Effect,
+  Option,
+  Result,
+  Schema,
+  Stream,
+  pipe,
+} from "effect";
 import { Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Dialog as KitDialog } from "effect/ui/kit";
@@ -14,6 +23,9 @@ export { Confirmer, confirmerLayer } from "./confirmer.ts";
 
 /** @hime5 dorvelin.confirm.no-question */
 const NO_QUESTION: typeof AskedQuestion.Type = { id: "", title: "" };
+
+/** @hime5 dorvelin.confirm.answer */
+const ANSWER = { confirm: "confirm", cancel: "cancel" };
 
 /** @hime5 dorvelin.confirm.message */
 const ConfirmMessage = UiSchema.TaggedEnum({
@@ -79,7 +91,7 @@ const Headless = Html.component({
             .attrs({
               type: "button",
               "data-agent-item": "answer",
-              "data-agent-option": "confirm",
+              "data-agent-option": ANSWER.confirm,
               "data-destructive": flag(question.destructive),
             })
             .on("click", ConfirmMessage.Answered({ confirmed: true })),
@@ -89,7 +101,7 @@ const Headless = Html.component({
             .attrs({
               type: "button",
               "data-agent-item": "answer",
-              "data-agent-option": "cancel",
+              "data-agent-option": ANSWER.cancel,
               autofocus: "",
             })
             .on("click", ConfirmMessage.Answered({ confirmed: false })),
@@ -108,7 +120,11 @@ export const ConfirmDialog = describePart(Headless, {
       pipe(
         Result.succeed(value),
         Result.flatMap((confirmed) =>
-          clicked(element, "answer", ["cancel", "confirm"][Number(confirmed)] ?? "cancel"),
+          clicked(
+            element,
+            "answer",
+            Bool.match(confirmed, { onFalse: () => ANSWER.cancel, onTrue: () => ANSWER.confirm }),
+          ),
         ),
       ),
     ),

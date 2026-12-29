@@ -11,10 +11,10 @@ const CSS_SUFFIX = ".css";
 const HTML_SUFFIX = ".html";
 
 /** @hime5 plover.tune-theme.client-folder */
-const CLIENT_FOLDER = ["dist", "client"] as const;
+const CLIENT_FOLDER = ["dist", "client"];
 
 /** @hime5 plover.tune-theme.kept-url-starts */
-const KEPT_URL_STARTS = ["/", "#", "data:", "http:", "https:"] as const;
+const KEPT_URL_STARTS = ["/", "#", "data:", "http:", "https:"];
 
 const isKept = (url: string): boolean =>
   pipe(

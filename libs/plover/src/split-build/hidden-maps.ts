@@ -2,6 +2,7 @@ import { Array as Arr, Effect, FileSystem, Path, String as Str } from "effect";
 import type { PlatformError } from "effect";
 
 import { BuildError } from "./build-error.ts";
+import type { Files } from "./output-files.ts";
 
 /** @hime5 plover.hidden-maps.extension */
 const MAP_EXTENSION = ".map";
@@ -34,12 +35,6 @@ const moved = (move: Move): Effect.Effect<void, PlatformError.PlatformError, Fil
     yield* fs.makeDirectory(path.dirname(move.to), { recursive: true });
     yield* fs.rename(move.from, move.to);
   });
-
-/**
- * @hime5 plover.hidden-maps.files
- * @internal
- */
-export type Files = FileSystem.FileSystem | Path.Path;
 
 const noMapsLeft = (
   client: string,

@@ -2,7 +2,7 @@ import type { Buffer } from "node:buffer";
 
 import type { KnownFace } from "@r_masseater/plover-theme/index.ts";
 import { Array as Arr, Effect, FileSystem, HashSet, pipe } from "effect";
-import type { Path, PlatformError } from "effect";
+import type { PlatformError } from "effect";
 
 import { BuildError } from "./build-error.ts";
 import { fontFileOf } from "./font-packages.ts";
@@ -10,9 +10,7 @@ import type { FontSettings } from "./font-settings.ts";
 import { charactersIn, fontOf, stretchOf, subsetOf } from "./font-subset.ts";
 import { fileNameOf } from "./known-sheet.ts";
 import type { KnownFile } from "./known-sheet.ts";
-
-/** @hime5 plover.known-subsets.files */
-type Files = FileSystem.FileSystem | Path.Path;
+import type { Files } from "./output-files.ts";
 
 /** @hime5 plover.known-subsets.failure */
 type Failure = BuildError | PlatformError.PlatformError;

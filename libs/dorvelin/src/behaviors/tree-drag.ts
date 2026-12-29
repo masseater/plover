@@ -252,7 +252,7 @@ const placed = <Node extends TreeNode<Node>>(
       if (node.value !== target) {
         return [{ ...node, children: placed(node.children ?? [], moving, { target, place }) }];
       }
-      if (place === "before") {
+      if (place === DropPlace.enums.before) {
         return [moving, node];
       }
       if (place === "after") {

@@ -1,11 +1,4 @@
-export {
-  METRIC_TYPE,
-  decodeLogs,
-  decodeMetrics,
-  decodeProfiles,
-  decodeSpans,
-} from "./otlp-schema.ts";
-export type { METRIC_TYPES } from "./otlp-schema.ts";
+export { decodeLogs, decodeMetrics, decodeProfiles, decodeSpans } from "./otlp-schema.ts";
 export type {
   ReceivedLogRecord,
   ReceivedMetric,

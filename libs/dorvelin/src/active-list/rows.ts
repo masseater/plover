@@ -150,3 +150,13 @@ export const switched = (values: readonly string[], value: string): readonly str
   }
   return pipe(values, Arr.append(value));
 };
+
+/**
+ * @hime5 dorvelin.active-list.picking
+ * @internal
+ */
+export interface Picking {
+  readonly value: string;
+  readonly extend: boolean;
+  readonly anchor?: string | null;
+}

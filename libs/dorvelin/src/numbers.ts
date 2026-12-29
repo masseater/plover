@@ -21,3 +21,12 @@ export const TWO = 2;
  * @internal
  */
 export const HUNDRED = 100;
+
+/**
+ * @hime5 dorvelin.numbers.neighbors
+ * @internal
+ */
+export const NEIGHBORS = { previous: -1, next: 1 } as const;
+
+/** @internal */
+export type Neighbor = keyof typeof NEIGHBORS;

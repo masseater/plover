@@ -10,7 +10,6 @@ import {
   TrackViewport,
   cellMark,
   cellsEvents,
-  edgeSchema,
   editedSpan,
   inViewport,
   isInRange,
@@ -35,7 +34,7 @@ import { HUNDRED, TWO, ZERO } from "#/numbers.ts";
 import { scene } from "#/scene.ts";
 
 /** @hime5 dorvelin-gallery.canvas */
-const CANVAS = { position: "relative", width: "400px", height: "200px" } as const;
+const CANVAS = { position: "relative", width: "400px", height: "200px" };
 
 /** @hime5 dorvelin-gallery.start-box */
 const START = { x: 20, y: 20, width: 80, height: 40 };
@@ -95,7 +94,7 @@ const resizableBox = scene({
   init: { box: placedBox(), from: placedBox() },
   view: (html, { box, from }, set) => {
     const tracked = trackedBox(
-      ({ dx, dy }) => resizedBox(from, { edge: edgeSchema().enums["bottom-right"], dx, dy }, BOARD),
+      ({ dx, dy }) => resizedBox(from, { edge: "bottom-right", dx, dy }, BOARD),
       set,
     );
     const grip = html.button

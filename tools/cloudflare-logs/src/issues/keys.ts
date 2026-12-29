@@ -36,6 +36,12 @@ export const VALUES = {
   error: "ERROR",
 } as const;
 
+export const serviceKey = (): typeof KEYS.service => KEYS.service;
+
+export const routeKey = (): typeof KEYS.route => KEYS.route;
+
+export const isWideEvent = (message: string): boolean => message === VALUES.wideEvent;
+
 /** @hime5 cloudflare-logs.issues.error-severity */
 export const ERROR_SEVERITY = 17;
 

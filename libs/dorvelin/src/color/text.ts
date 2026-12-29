@@ -63,6 +63,18 @@ const fromHex = (text: string): Option.Option<Rgb> =>
     })),
   );
 
+/**
+ * @hime5 dorvelin.color.format
+ * @stability experimental
+ */
+export const ColorFormat = Schema.Enum({
+  hex: "hex",
+  rgb: "rgb",
+  hsl: "hsl",
+  oklch: "oklch",
+  p3: "p3",
+} as const);
+
 /** @hime5 dorvelin.color.units */
 const UNITS = /%|deg$/u;
 
@@ -88,7 +100,7 @@ const chromaOf = (text: string): number => {
 const made = (name: string, parts: readonly string[]): Rgb => {
   const [first = "", second = "", third = "", fourth = "1"] = parts;
   const alpha = unit(scaled(fourth, ONE));
-  if (name === "rgb") {
+  if (name === ColorFormat.enums.rgb) {
     return {
       red: unit(scaled(first, BYTE)),
       green: unit(scaled(second, BYTE)),
@@ -96,7 +108,7 @@ const made = (name: string, parts: readonly string[]): Rgb => {
       alpha,
     };
   }
-  if (name === "hsl") {
+  if (name === ColorFormat.enums.hsl) {
     return hslToRgb({
       hue: amountIn(first),
       saturation: unit(scaled(second, HUNDRED)),
@@ -168,18 +180,6 @@ const short = (value: number, digits: number = DIGITS): string =>
 
 const percent = (value: number): string => `${short(value * HUNDRED, ONE)}%`;
 
-/**
- * @hime5 dorvelin.color.format
- * @stability experimental
- */
-export const ColorFormat = Schema.Enum({
-  hex: "hex",
-  rgb: "rgb",
-  hsl: "hsl",
-  oklch: "oklch",
-  p3: "p3",
-} as const);
-
 /** @stability experimental */
 export type Format = typeof ColorFormat.Type;
 
@@ -199,15 +199,23 @@ const WRITERS: Readonly<Record<Format, (color: Rgb) => string>> = {
       [red, green, blue],
       Arr.map((value) => String(Math.round(unit(value) * BYTE))),
     );
-    return called("rgb", bytes, alpha);
+    return called(ColorFormat.enums.rgb, bytes, alpha);
   },
   hsl: (color) => {
     const { hue, saturation, lightness, alpha } = rgbToHsl(fittedIn(color, Gamut.enums.srgb));
-    return called("hsl", [short(hue, ONE), percent(saturation), percent(lightness)], alpha);
+    return called(
+      ColorFormat.enums.hsl,
+      [short(hue, ONE), percent(saturation), percent(lightness)],
+      alpha,
+    );
   },
   oklch: (color) => {
     const { lightness, chroma, hue, alpha } = rgbToOklch(color);
-    return called("oklch", [percent(lightness), short(chroma), short(hue, ONE)], alpha);
+    return called(
+      ColorFormat.enums.oklch,
+      [percent(lightness), short(chroma), short(hue, ONE)],
+      alpha,
+    );
   },
   p3: (color) => {
     const { red, green, blue, alpha } = rgbToP3(color);

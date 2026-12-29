@@ -6,7 +6,8 @@ import { ListNavigation } from "effect/ui/kit";
 import { choiceIn } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
 import { flag, only, stateless } from "#/flag.ts";
-import { ZERO } from "#/numbers.ts";
+import { NEIGHBORS, ZERO } from "#/numbers.ts";
+import type { Neighbor } from "#/numbers.ts";
 
 /**
  * @hime5 dorvelin.stepper.step
@@ -115,11 +116,6 @@ const neighbour = (props: Props, by: number): Option.Option<string> => {
   );
 };
 
-/** @hime5 dorvelin.stepper.ways */
-const WAYS = { previous: -1, next: 1 } as const;
-
-type Way = keyof typeof WAYS;
-
 const choices = (
   props: Props,
 ): readonly Readonly<{ value: string; label: string; disabled: boolean }>[] =>
@@ -195,11 +191,11 @@ const Headless = Html.component({
           hidden: flag(value !== props.value),
         }),
       ),
-      move: part.part("button", (element, way: Way) =>
+      move: part.part("button", (element, way: Neighbor) =>
         element
           .attr("type", "button")
-          .disabled(Option.isNone(neighbour(props, WAYS[way])))
-          .on("click", () => requested(neighbour(props, WAYS[way]))),
+          .disabled(Option.isNone(neighbour(props, NEIGHBORS[way])))
+          .on("click", () => requested(neighbour(props, NEIGHBORS[way]))),
       ),
     };
   },

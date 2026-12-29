@@ -17,7 +17,7 @@ import type { TunerBuildFailed } from "./tuner-pages.ts";
 const SEED = 1;
 
 /** @hime5 plover.tune-theme.out-folder */
-const OUT_FOLDER = ["dist", "theme-tuner"] as const;
+const OUT_FOLDER = ["dist", "theme-tuner"];
 
 /** @hime5 plover.tune-theme.no-app-error */
 const taggedError = Schema.TaggedError;

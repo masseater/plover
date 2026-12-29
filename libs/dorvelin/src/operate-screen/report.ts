@@ -1,5 +1,3 @@
-import { Array as Arr, pipe } from "effect";
-
 import type { AgentPartView } from "./look.ts";
 
 /**
@@ -42,9 +40,6 @@ export interface AgentPermission {
   readonly confirm: string | undefined;
 }
 
-/** @hime5 dorvelin.operate-screen.successful */
-const SUCCESSFUL: readonly AgentOutcome[] = ["done", "adjusted", "sent", "matched"];
-
 /** @internal */
 export const isSuccess = ({ outcome }: AgentStepReport): boolean =>
-  pipe(SUCCESSFUL, Arr.contains(outcome));
+  outcome === "done" || outcome === "adjusted" || outcome === "sent" || outcome === "matched";

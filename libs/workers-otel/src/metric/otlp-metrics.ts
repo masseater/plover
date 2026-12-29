@@ -1,8 +1,6 @@
-import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, Struct, pipe } from "effect";
 
 import { Attributes, Resource, Scope, UnixNano, flatten, scopeNameOf, serviceOf } from "#/otlp.ts";
-import { METRIC_TYPE } from "#/telemetry/index.ts";
-import type { METRIC_TYPES } from "#/telemetry/index.ts";
 
 /** @hime5 workers-otel.otlp-metrics.int64 */
 const Int64 = Schema.Union([Schema.String, Schema.Finite]);
@@ -16,19 +14,6 @@ const NumberPoint = Schema.Struct({
   asInt: Schema.optional(Int64),
 });
 
-/** @hime5 workers-otel.otlp-metrics.histogram-point */
-const HistogramPoint = Schema.Struct({
-  attributes: Attributes,
-  startTimeUnixNano: Schema.optional(UnixNano),
-  timeUnixNano: Schema.optional(UnixNano),
-  count: Schema.optional(Int64),
-  sum: Schema.optional(Schema.Finite),
-  min: Schema.optional(Schema.Finite),
-  max: Schema.optional(Schema.Finite),
-  bucketCounts: Int64.pipe(Schema.Array, Schema.optional),
-  explicitBounds: Schema.Finite.pipe(Schema.Array, Schema.optional),
-});
-
 /** @hime5 workers-otel.otlp-metrics.summary-point */
 const SummaryPoint = Schema.Struct({
   attributes: Attributes,
@@ -36,6 +21,15 @@ const SummaryPoint = Schema.Struct({
   timeUnixNano: Schema.optional(UnixNano),
   count: Schema.optional(Int64),
   sum: Schema.optional(Schema.Finite),
+});
+
+/** @hime5 workers-otel.otlp-metrics.histogram-point */
+const HistogramPoint = Schema.Struct({
+  ...SummaryPoint.fields,
+  min: Schema.optional(Schema.Finite),
+  max: Schema.optional(Schema.Finite),
+  bucketCounts: Int64.pipe(Schema.Array, Schema.optional),
+  explicitBounds: Schema.Finite.pipe(Schema.Array, Schema.optional),
 });
 
 /** @hime5 workers-otel.otlp-metrics.number-points */
@@ -80,8 +74,6 @@ export const MetricsRequest = Schema.Struct({ resourceMetrics: Schema.Array(Reso
 
 /** @hime5 workers-otel.otlp-metrics.fields */
 type Fields = Readonly<Record<string, unknown>>;
-
-type Kind = Exclude<(typeof METRIC_TYPES)[number], "exponentialHistogram">;
 
 /** @hime5 workers-otel.otlp-metrics.context */
 type Context = Readonly<{
@@ -129,20 +121,26 @@ const summaryFields = (point: typeof SummaryPoint.Type): Fields => ({
 });
 
 const fieldsOf = <Point>(
-  kind: Kind,
   points: Readonly<{ dataPoints: readonly Point[] }> | undefined,
   fields: (point: Point) => Fields,
-): readonly Readonly<{ kind: Kind; fields: Fields }>[] =>
+): readonly Fields[] =>
   pipe(
     Option.fromUndefinedOr(points),
-    Option.map(({ dataPoints }) =>
-      pipe(
-        dataPoints,
-        Arr.map((point) => ({ kind, fields: fields(point) })),
-      ),
-    ),
+    Option.map(({ dataPoints }) => pipe(dataPoints, Arr.map(fields))),
     Option.getOrElse(() => []),
   );
+
+/** @hime5 workers-otel.otlp-metrics.points */
+const POINTS = {
+  sum: ({ sum }: typeof Metric.Type): readonly Fields[] => fieldsOf(sum, numberFields),
+  gauge: ({ gauge }: typeof Metric.Type): readonly Fields[] => fieldsOf(gauge, numberFields),
+  histogram: ({ histogram }: typeof Metric.Type): readonly Fields[] =>
+    fieldsOf(histogram, histogramFields),
+  summary: ({ summary }: typeof Metric.Type): readonly Fields[] => fieldsOf(summary, summaryFields),
+};
+
+/** @hime5 workers-otel.otlp-metrics.logged-point */
+type LoggedPoint = Readonly<{ kind: keyof typeof POINTS; fields: Fields }>;
 
 /** @hime5 workers-otel.otlp-metrics.unchanged-value */
 const NOTHING = 0;
@@ -153,22 +151,23 @@ const isMonotonicSum = ({ sum }: typeof Metric.Type): boolean =>
     Option.exists(({ isMonotonic }) => isMonotonic === true),
   );
 
-const isLevel = (kind: Kind, metric: typeof Metric.Type): boolean =>
-  kind === METRIC_TYPE.gauge || (kind === METRIC_TYPE.sum && !isMonotonicSum(metric));
+const isLevel = (kind: LoggedPoint["kind"], metric: typeof Metric.Type): boolean =>
+  kind === "gauge" || (kind === "sum" && !isMonotonicSum(metric));
 
 const isWorthLogging =
   (metric: typeof Metric.Type) =>
-  ({ kind, fields }: Readonly<{ kind: Kind; fields: Fields }>): boolean =>
+  ({ kind, fields }: LoggedPoint): boolean =>
     isLevel(kind, metric) || (fields["value"] ?? fields["count"]) !== NOTHING;
 
-const pointsOf = (metric: typeof Metric.Type): ReturnType<typeof fieldsOf> =>
+const pointsOf = (metric: typeof Metric.Type): readonly LoggedPoint[] =>
   pipe(
-    [
-      ...fieldsOf(METRIC_TYPE.sum, metric.sum, numberFields),
-      ...fieldsOf(METRIC_TYPE.gauge, metric.gauge, numberFields),
-      ...fieldsOf(METRIC_TYPE.histogram, metric.histogram, histogramFields),
-      ...fieldsOf(METRIC_TYPE.summary, metric.summary, summaryFields),
-    ],
+    Struct.keys(POINTS),
+    Arr.flatMap((kind) =>
+      pipe(
+        POINTS[kind](metric),
+        Arr.map((fields) => ({ kind, fields })),
+      ),
+    ),
     Arr.filter(isWorthLogging(metric)),
   );
 

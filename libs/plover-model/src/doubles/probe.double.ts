@@ -7,12 +7,9 @@ export const SECRET = "the database password";
 /** @hime5 plover.probe.double.rejection */
 export const REJECTION = "no such thing";
 
-/** @hime5 probe-mode */
-export const Mode = Schema.Literals(["ok", "fail", "die", "slow"]);
-
 /** @stability experimental */
 export class Probe extends Query.Service<Probe>()("Probe", {
-  args: { mode: Mode },
+  args: { mode: Schema.Literals(["ok", "fail", "die", "slow"]) },
   success: Schema.String,
   error: Schema.String,
   staleTime: 0,
@@ -23,7 +20,7 @@ export class Probe extends Query.Service<Probe>()("Probe", {
  * @stability experimental
  */
 export const ProbeLive = Probe.toLayer(
-  Effect.succeed(({ mode }: Readonly<{ mode: typeof Mode.Type }>) => {
+  Effect.succeed(({ mode }) => {
     if (mode === "fail") {
       return Effect.fail(REJECTION);
     }

@@ -52,9 +52,6 @@ type Answer = HttpClientResponse.HttpClientResponse;
 /** @hime5 plover.prerender.failure */
 type Failure = BuildError | PlatformError.PlatformError | Schema.SchemaError;
 
-/** @hime5 plover.prerender.files */
-type Files = FileSystem.FileSystem | Path.Path;
-
 /** @hime5 plover.prerender.crawl */
 interface Crawl {
   readonly queue: readonly string[];
@@ -259,7 +256,14 @@ const withPseudo =
 
 const keptPage =
   ({ target, kept: keeps, render }: Output) =>
-  ({ page, html }: Rendered): Effect.Effect<void, PlatformError.PlatformError, Files> => {
+  ({
+    page,
+    html,
+  }: Rendered): Effect.Effect<
+    void,
+    PlatformError.PlatformError,
+    FileSystem.FileSystem | Path.Path
+  > => {
     if (!keeps) {
       return Effect.void;
     }
@@ -292,7 +296,10 @@ const renderedAll =
 
 const visited =
   (output: Output) =>
-  (state: Crawl, shown: readonly Rendered[]): Effect.Effect<Crawl, Failure, Files> =>
+  (
+    state: Crawl,
+    shown: readonly Rendered[],
+  ): Effect.Effect<Crawl, Failure, FileSystem.FileSystem | Path.Path> =>
     Effect.gen(function* visit() {
       const [pages, rest] = Arr.splitAt(state.queue, PAGES_AT_ONCE);
       const fetching = yield* Effect.forkChild(renderedAll(output.site)(pages));
@@ -306,7 +313,7 @@ const visited =
 
 const crawl =
   (output: Output) =>
-  (state: Crawl): Effect.Effect<Crawl, Failure, Files> =>
+  (state: Crawl): Effect.Effect<Crawl, Failure, FileSystem.FileSystem | Path.Path> =>
     state.fetching.pipe(
       Effect.flatMap((shown) => {
         if (!Arr.isReadonlyArrayNonEmpty(shown) && !Arr.isReadonlyArrayNonEmpty(state.queue)) {

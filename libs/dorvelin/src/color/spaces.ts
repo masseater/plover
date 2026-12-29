@@ -1,3 +1,5 @@
+import { Schema } from "effect";
+
 import { held } from "#/motion/index.ts";
 import { ONE, TWO, ZERO } from "#/numbers.ts";
 
@@ -14,14 +16,17 @@ export interface Rgb {
 
 /**
  * @hime5 dorvelin.color.hsv
- * @stability experimental
+ * @internal
  */
-export interface Hsv {
-  readonly hue: number;
-  readonly saturation: number;
-  readonly value: number;
-  readonly alpha: number;
-}
+export const HsvSchema = Schema.Struct({
+  hue: Schema.Finite,
+  saturation: Schema.Finite,
+  value: Schema.Finite,
+  alpha: Schema.Finite,
+});
+
+/** @stability experimental */
+export type Hsv = typeof HsvSchema.Type;
 
 /**
  * @hime5 dorvelin.color.hsl
@@ -42,16 +47,19 @@ interface Oklab {
   readonly alpha: number;
 }
 
-/**
- * @hime5 dorvelin.color.oklch
- * @stability experimental
- */
-export interface Oklch {
-  readonly lightness: number;
-  readonly chroma: number;
-  readonly hue: number;
-  readonly alpha: number;
-}
+/** @hime5 dorvelin.color.oklch */
+const OklchFields = Schema.Struct({
+  lightness: Schema.Finite,
+  chroma: Schema.Finite,
+  hue: Schema.Finite,
+  alpha: Schema.Finite,
+});
+
+/** @stability experimental */
+export const oklchSchema = (): typeof OklchFields => OklchFields;
+
+/** @stability experimental */
+export type Oklch = typeof OklchFields.Type;
 
 /** @hime5 dorvelin.color.hue-turn */
 const TURN = 360;

@@ -9,7 +9,7 @@ import { checkReport } from "./build-error.ts";
 import type { Check } from "./build-error.ts";
 import { cssOf } from "./logical-css.ts";
 import type { Output } from "./logical-css.ts";
-import type { TextFile } from "./text-files.ts";
+import type { TextFile } from "./output-files.ts";
 
 /** @hime5 plover.font-faces.check */
 const FONT_CHECK: Check = {

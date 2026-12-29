@@ -12,7 +12,9 @@ import {
   switched,
   typedTo,
 } from "#/active-list/index.ts";
+import type { Picking } from "#/active-list/index.ts";
 import { DropPlace, RowMove } from "#/behaviors/index.ts";
+import { KEY } from "#/keys.ts";
 
 import { TreeItems, checkedWith, isUnloaded, itemNamed, rowsOf } from "./rows.ts";
 import type { TreeRow } from "./rows.ts";
@@ -137,17 +139,14 @@ export const checking = (step: Step, value: string): Stepped => {
  * @hime5 dorvelin.tree.picking
  * @internal
  */
-export interface Picking {
-  readonly value: string;
-  readonly extend: boolean;
+export interface TreePicking extends Picking {
   readonly add: boolean;
-  readonly anchor?: string | null;
 }
 
 /** @internal */
 export const picking = (
   step: Step,
-  { value, extend, add, anchor = step.model.anchor }: Picking,
+  { value, extend, add, anchor = step.model.anchor }: TreePicking,
 ): Stepped => {
   const { multiple = false, value: held = [] } = step.props;
   if (multiple && extend) {
@@ -207,7 +206,7 @@ interface Move {
 }
 
 const sideways = (step: Step, row: TreeRow, { key, rtl }: Move): Stepped => {
-  if ((key === "ArrowRight") === rtl) {
+  if ((key === KEY.ArrowRight) === rtl) {
     return outward(step, row);
   }
   return inward(step, row);
@@ -220,7 +219,7 @@ const moving = (step: Step, move: Move): Stepped =>
       onNone: () => step.evolve({}),
       onSome: (row) => {
         const { key, extend } = move;
-        if (key === "ArrowRight" || key === "ArrowLeft") {
+        if (key === KEY.ArrowRight || key === KEY.ArrowLeft) {
           return sideways(step, row, move);
         }
         const next = steppedTo(shownRows(step.props), { from: row.value, key });

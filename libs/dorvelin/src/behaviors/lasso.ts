@@ -1,7 +1,9 @@
 import { Array as Arr, Boolean as Bool, MutableRef, Option, Schema, pipe } from "effect";
 
 import { behavior } from "#/behavior.ts";
+import { KEY } from "#/keys.ts";
 import { ONE, TWO } from "#/numbers.ts";
+import { ownGestures } from "#/own-gestures.ts";
 
 import { Point, placeAt } from "./area.ts";
 import type { AnyPoint } from "./area.ts";
@@ -71,7 +73,7 @@ export const TrackLasso = behavior<typeof Lasso.Type>()(
   "DorvelinTrackLasso",
   { shape: Schema.optional(Schema.Literals(["box", "free"])) },
   ({ node, signal, latest, tell }) => {
-    node.style.touchAction = "none";
+    ownGestures(node);
     const path = MutableRef.make<readonly AnyPoint[]>([]);
     trackPull(node, {
       signal,
@@ -97,7 +99,7 @@ export const TrackLasso = behavior<typeof Lasso.Type>()(
     node.addEventListener(
       "keydown",
       (event) => {
-        if (event.key === "Escape") {
+        if (event.key === KEY.Escape) {
           pick([]);
         }
         if (event.key === "a" && (event.ctrlKey || event.metaKey)) {

@@ -4,10 +4,7 @@ export default defineConfig({
   msch: {
     usage: { endpoint: "https://telemetry.masseater.dev" },
     comments: {
-      allow: [
-        { files: ["{apps,libs}/*/migrations/**/*.sql"], text: "> statement-breakpoint" },
-        { files: ["**/*.test.ts"], text: "@vitest-environment happy-dom" },
-      ],
+      allow: [{ files: ["**/*.test.ts"], text: "@vitest-environment happy-dom" }],
     },
   },
   fallow: { production: true },

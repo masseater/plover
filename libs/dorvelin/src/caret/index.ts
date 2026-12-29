@@ -1,5 +1,7 @@
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 
+import type { AnyBox } from "#/box.ts";
+import { KEY } from "#/keys.ts";
 import { ZERO } from "#/numbers.ts";
 
 /**
@@ -126,7 +128,7 @@ const MIRRORED = [
   "word-spacing",
   "tab-size",
   "direction",
-] as const;
+];
 
 /** @hime5 dorvelin.caret.hidden */
 const HIDDEN = {
@@ -134,7 +136,7 @@ const HIDDEN = {
   visibility: "hidden",
   overflowWrap: "break-word",
   whiteSpace: "pre",
-} as const;
+};
 
 const mirrorOf = (field: Field): HTMLElement => {
   const mirror = field.ownerDocument.createElement("div");
@@ -149,17 +151,6 @@ const mirrorOf = (field: Field): HTMLElement => {
   return mirror;
 };
 
-/**
- * @hime5 dorvelin.caret.caret-rect
- * @internal
- */
-export interface CaretRect {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
 const measured = (field: Field, at: number): { readonly from: DOMRect; readonly mark: DOMRect } => {
   const mirror = mirrorOf(field);
   const mark = field.ownerDocument.createElement("span");
@@ -172,7 +163,7 @@ const measured = (field: Field, at: number): { readonly from: DOMRect; readonly 
   return { from, mark: first };
 };
 
-const fieldRect = (field: Field, at: number): CaretRect => {
+const fieldRect = (field: Field, at: number): AnyBox => {
   const { from, mark } = measured(field, at);
   const box = field.getBoundingClientRect();
   return {
@@ -184,7 +175,7 @@ const fieldRect = (field: Field, at: number): CaretRect => {
 };
 
 /** @internal */
-export const caretRect = (field: HTMLElement, at: number): CaretRect => {
+export const caretRect = (field: HTMLElement, at: number): AnyBox => {
   if (isField(field)) {
     return fieldRect(field, at);
   }
@@ -204,8 +195,8 @@ export const isOnEdge = ({ text, start, end }: Caret, key: string): boolean => {
   if (start !== end) {
     return false;
   }
-  if (key === "ArrowUp") {
+  if (key === KEY.ArrowUp) {
     return !pipe(text, Str.slice(ZERO, start), Str.includes("\n"));
   }
-  return key === "ArrowDown" && !pipe(text, Str.slice(end), Str.includes("\n"));
+  return key === KEY.ArrowDown && !pipe(text, Str.slice(end), Str.includes("\n"));
 };

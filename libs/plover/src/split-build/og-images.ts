@@ -21,13 +21,9 @@ import type { PlatformError, Scope } from "effect";
 import { elementsOf } from "./html-ast.ts";
 import { cardFont, ogCardOf } from "./og-card.ts";
 import type { Shown } from "./og-card.ts";
+import type { Files } from "./output-files.ts";
+import { hasExtension } from "./output-files.ts";
 import type { PrerenderTarget } from "./prerender-paths.ts";
-
-/**
- * @hime5 plover.og-images.files
- * @internal
- */
-export type Files = FileSystem.FileSystem | Path.Path;
 
 const metaContent = (html: string, name: string): string =>
   pipe(
@@ -65,7 +61,7 @@ const decodePng = Schema.decodeUnknownEffect(Schema.Uint8Array);
 const NO_TRANSFER: [] = [];
 
 /** @hime5 plover.og-images.worker-script */
-const WORKER_SCRIPT = Bool.match(Str.endsWith(".ts")(import.meta.url), {
+const WORKER_SCRIPT = Bool.match(hasExtension("ts")(import.meta.url), {
   onTrue: () => "../og-worker.ts",
   onFalse: () => "./og-worker.mjs",
 });

@@ -1,6 +1,6 @@
 import { Array as Arr, Number as Num, Schema, pipe } from "effect";
 
-import { Box, Edge, movedBox, resizedBox } from "#/behaviors/index.ts";
+import { Box, Camera, Edge, movedBox, resizedBox } from "#/behaviors/index.ts";
 import type { Way } from "#/behaviors/index.ts";
 import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
 
@@ -10,9 +10,7 @@ import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
  */
 export const Crop = Schema.Struct({
   box: Box,
-  x: Schema.Finite,
-  y: Schema.Finite,
-  zoom: Schema.Finite,
+  ...Camera.fields,
   turn: Schema.Finite,
   flipX: Schema.Boolean,
   flipY: Schema.Boolean,
@@ -33,17 +31,17 @@ export const Size = Schema.Struct({ width: Schema.Finite, height: Schema.Finite 
 /** @internal */
 export type AnySize = typeof Size.Type;
 
-/**
- * @hime5 dorvelin.image-cropper.whole-box
- * @internal
- */
-export const WHOLE_BOX = "box";
+/** @hime5 dorvelin.image-cropper.whole-grip */
+const WholeGrip = Schema.Literal("box");
+
+/** @internal */
+export const wholeGrip = (): typeof WholeGrip.Type => WholeGrip.literal;
 
 /**
  * @hime5 dorvelin.image-cropper.grip
  * @internal
  */
-export const Grip = Schema.Union([Schema.Literal(WHOLE_BOX), Edge]);
+export const Grip = Schema.Union([WholeGrip, Edge]);
 
 /** @hime5 dorvelin.image-cropper.whole */
 const WHOLE = { x: 0, y: 0, width: 1, height: 1 } as const;
@@ -78,11 +76,11 @@ export const gripped = (
   { grip, dx, dy }: Way & { readonly grip: typeof Grip.Type },
   ratio?: number,
 ): AnyCrop => {
-  if (grip === WHOLE_BOX) {
-    return { ...crop, box: movedBox(crop.box, { dx, dy }, { within: WHOLE }) };
+  if (Schema.is(Edge)(grip)) {
+    const limits = { within: WHOLE, minWidth: LEAST, minHeight: LEAST, ratio };
+    return { ...crop, box: resizedBox(crop.box, { edge: grip, dx, dy }, limits) };
   }
-  const limits = { within: WHOLE, minWidth: LEAST, minHeight: LEAST, ratio };
-  return { ...crop, box: resizedBox(crop.box, { edge: grip, dx, dy }, limits) };
+  return { ...crop, box: movedBox(crop.box, { dx, dy }, { within: WHOLE }) };
 };
 
 /** @internal */

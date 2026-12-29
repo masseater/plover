@@ -31,7 +31,9 @@ export { contrastOf, cssOf, hexOf, luminanceOf } from "./color.ts";
 /** @internal */
 export { contrastProblems } from "./contrast.ts";
 /** @internal */
-export { pairedTokens } from "./define-theme.ts";
+export { OklchColorSchema } from "./color.ts";
+/** @internal */
+export { SemanticPaletteSchema, pairedTokens } from "./define-theme.ts";
 /** @internal */
 export { backgroundOf } from "./define-theme.ts";
 /** @stability experimental */

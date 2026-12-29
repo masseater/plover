@@ -1,18 +1,18 @@
 import { verbatim } from "@r_masseater/plover-model/i18n/index.ts";
-import type { LocalizedText } from "@r_masseater/plover-model/i18n/index.ts";
 import { MODES } from "@r_masseater/plover-theme/index.ts";
 import type { Mode } from "@r_masseater/plover-theme/index.ts";
 import { Array as Arr, Option, pipe } from "effect";
 import type { View } from "effect/ui";
 
-import { Frame, Grid, Stack, Tabs } from "#/design-system/index.ts";
+import { Frame, Grid, Stack } from "#/design-system/index.ts";
 
 import { listed } from "./controls.ts";
 import type { Choice, TunerHtml } from "./controls.ts";
 import { tunerMessages } from "./messages.ts";
 import { TunedFrame } from "./tuned-frame.ts";
-import { PREVIEW_TABS, TunerMessage } from "./tuner-message.ts";
+import { Looking, TunerMessage } from "./tuner-message.ts";
 import type { TunerLooking, TunerMsg } from "./tuner-message.ts";
+import { tunerTabs } from "./tuner-tabs.ts";
 
 const { text } = tunerMessages;
 
@@ -21,14 +21,6 @@ const SPECIMEN_FILE = "specimen.html";
 
 /** @hime5 plover.theme-tuner.swatches-file */
 const SWATCHES_FILE = "swatches.html";
-
-const previewLabel = (value: (typeof PREVIEW_TABS)[number]): LocalizedText => text(value);
-
-/** @hime5 plover.theme-tuner.preview-items */
-const PREVIEW_ITEMS = pipe(
-  PREVIEW_TABS,
-  Arr.map((value) => ({ value })),
-);
 
 /** @hime5 plover.theme-tuner.preview-page */
 export interface PreviewPage {
@@ -85,52 +77,33 @@ const pagesPanel = (html: TunerHtml, options: PreviewOptions): View.Content<Tune
   return Stack(html.div, { gap: "sm" }).children(picker, ...framed(html, file, options));
 };
 
-const previewTabOf = (value: string): (typeof PREVIEW_TABS)[number] =>
-  pipe(
-    PREVIEW_TABS,
-    Arr.findFirst((tab) => tab === value),
-    Option.getOrElse(() => Arr.headNonEmpty(PREVIEW_TABS)),
-  );
-
 const panelOf = (
   html: TunerHtml,
-  tab: (typeof PREVIEW_TABS)[number],
+  tab: TunerLooking["preview"],
   options: PreviewOptions,
 ): readonly View.Content<TunerMsg>[] => {
-  const [, pages, swatches] = PREVIEW_TABS;
   if (tab !== options.looking.preview) {
     return [];
   }
-  if (tab === pages) {
+  if (tab === "pages") {
     return [pagesPanel(html, options)];
   }
-  if (tab === swatches) {
+  if (tab === "swatches") {
     return framed(html, SWATCHES_FILE, options);
   }
   return framed(html, SPECIMEN_FILE, options);
 };
 
 const tabs = (html: TunerHtml, options: PreviewOptions): View.Content<TunerMsg> =>
-  Tabs(html, {
+  tunerTabs(html, {
     key: "previews",
-    props: { value: options.looking.preview, tabs: PREVIEW_ITEMS },
-    onEmit: {
-      Selected: ({ value }) => TunerMessage.Looked({ patch: { preview: previewTabOf(value) } }),
-    },
-    view: ({ root, list, tab, panel }) => {
-      const heads = pipe(
-        PREVIEW_TABS,
-        Arr.map((value) => tab({ element: html.button.children(previewLabel(value)), value })),
-      );
-      const panels = pipe(
-        PREVIEW_TABS,
-        Arr.map((value) =>
-          panel({ element: html.div.children(...panelOf(html, value, options)), value }),
-        ),
-      );
-      const row = list(html.div.attr("aria-label", text("preview")).children(heads));
-      return root(Stack(html.div, { gap: "sm" }).children(row, panels));
-    },
+    label: text("preview"),
+    labelOf: (tab) => text(tab),
+    gap: "sm",
+    tabs: Looking.fields.preview.literals,
+    value: options.looking.preview,
+    picked: (tab) => TunerMessage.Looked({ patch: { preview: tab } }),
+    drawn: (tab) => panelOf(html, tab, options),
   });
 
 /** @internal */

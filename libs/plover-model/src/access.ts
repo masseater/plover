@@ -1,4 +1,13 @@
-import { Array as Arr, Context, Effect, Option, Predicate, Schema } from "effect";
+import {
+  Array as Arr,
+  Context,
+  Effect,
+  Option,
+  Predicate,
+  Record as Rec,
+  Schema,
+  pipe,
+} from "effect";
 
 import { holdsSecret } from "./data-class.ts";
 import type { Limits } from "./limits.ts";
@@ -171,17 +180,22 @@ const rememberGuard = <Made>(made: Made, guard: Guarded): Made => {
   return made;
 };
 
-/** @hime5 plover.access.shared-schemas */
-const SHARED_SCHEMAS = ["success", "error", "page"] as const;
+/**
+ * @hime5 plover.access.shared
+ * @internal
+ */
+export interface Shared {
+  readonly success?: unknown;
+  readonly error?: unknown;
+  readonly page?: unknown;
+}
 
-/** @internal */
-export type Shared = Partial<Readonly<Record<(typeof SHARED_SCHEMAS)[number], unknown>>>;
-
-const sharedSecret = (options: Shared): Option.Option<string> =>
-  Arr.findFirst(SHARED_SCHEMAS, (name) => {
-    const schema = options[name];
-    return Schema.isSchema(schema) && holdsSecret(schema);
-  });
+const sharedSecret = ({ success, error, page }: Shared): Option.Option<string> =>
+  pipe(
+    Rec.toEntries({ success, error, page }),
+    Arr.findFirst(([, schema]) => Schema.isSchema(schema) && holdsSecret(schema)),
+    Option.map(([name]) => name),
+  );
 
 /** @internal */
 export const guarded =

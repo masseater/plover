@@ -5,7 +5,7 @@ import type { ReplacedTag } from "#/raw-elements.ts";
 
 import { flagged, styled, trait } from "./attributed.ts";
 import type { Attributed, Size } from "./attributed.ts";
-import { HEADING_TAGS } from "./text.ts";
+import { headingTagOf } from "./text.ts";
 import type { ButtonSize, ButtonVariant, HeadingLevel } from "./text.ts";
 
 /**
@@ -99,7 +99,7 @@ export const pressToggle = (node: Element, pressed: boolean): void => {
 export const DomHeading = (
   options: Readonly<{ level: HeadingLevel; size?: Size | undefined }>,
 ): DomElement<HTMLHeadingElement> =>
-  styled(created(HEADING_TAGS[options.level]), "heading", { "data-size": options.size });
+  styled(created(headingTagOf(options.level)), "heading", { "data-size": options.size });
 
 /** @stability experimental */
 export const DomLink = (

@@ -1,7 +1,8 @@
-import { MutableRef, Option, Schema, pipe } from "effect";
+import { MutableRef, Option, Schema, Struct, pipe } from "effect";
 
 import { behavior } from "#/behavior.ts";
 import { stateless } from "#/flag.ts";
+import { KEY } from "#/keys.ts";
 import { bandedWithin, held } from "#/motion/index.ts";
 import { ONE, TWO, ZERO } from "#/numbers.ts";
 
@@ -17,11 +18,14 @@ const FLICK = 500;
 /** @hime5 dorvelin.behaviors.stretch-room */
 const ROOM = 60;
 
+/** @hime5 dorvelin.behaviors.swipe-towards */
+const TOWARDS = { leading: 1, trailing: -1 };
+
 /**
  * @hime5 dorvelin.behaviors.swipe-side
  * @stability experimental
  */
-export const SwipeSide = Schema.Enum({ leading: "leading", trailing: "trailing" } as const);
+export const SwipeSide = Schema.Literals(Struct.keys(TOWARDS));
 
 /** @stability experimental */
 export const swipeSideSchema = (): typeof SwipeSide => SwipeSide;
@@ -58,13 +62,11 @@ export const swipeRest = ({
   leadingSize = ZERO,
   trailingSize = ZERO,
 }: SwipeSizes): number => {
-  if (opened === SwipeSide.enums.leading) {
-    return leadingSize;
-  }
-  if (opened === SwipeSide.enums.trailing) {
-    return -trailingSize;
-  }
-  return ZERO;
+  const sizes = { leading: leadingSize, trailing: trailingSize };
+  return pipe(
+    Option.fromNullOr(opened),
+    Option.match({ onNone: () => ZERO, onSome: (side) => TOWARDS[side] * sizes[side] }),
+  );
 };
 
 /** @stability experimental */
@@ -73,15 +75,15 @@ export const settledSwipe = (
   { leadingSize = ZERO, trailingSize = ZERO }: Omit<SwipeSizes, "opened">,
 ): Side | null => {
   const aim = offset + held(velocity / FLICK, -ONE, ONE) * Math.max(leadingSize, trailingSize);
-  const start = Option.liftPredicate(
-    SwipeSide.enums.leading,
+  const start: Option.Option<Side> = Option.liftPredicate(
+    "leading" as const,
     () => leadingSize > ZERO && aim > leadingSize / TWO,
   );
   return pipe(
     start,
     Option.orElse(() =>
       Option.liftPredicate(
-        SwipeSide.enums.trailing,
+        "trailing" as const,
         () => trailingSize > ZERO && -aim > trailingSize / TWO,
       ),
     ),
@@ -138,7 +140,7 @@ export const TrackSwipeActions = behavior<typeof RowSwipe.Type>()(
     node.addEventListener(
       "keydown",
       ({ key }) => {
-        if (key === "Escape" && latest().opened !== null) {
+        if (key === KEY.Escape && latest().opened !== null) {
           rest(stateless());
         }
       },
