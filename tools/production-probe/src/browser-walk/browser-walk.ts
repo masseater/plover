@@ -231,7 +231,7 @@ export const walked = (
     ),
   );
 
-export const launched = (
+const launched = (
   type: BrowserType,
   options: LaunchOptions,
 ): Effect.Effect<Browser, never, Scope.Scope> =>
