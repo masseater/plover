@@ -98,7 +98,7 @@ export const attributesIn = (strings: readonly string[]): ((values: JsonValue) =
 /** @hime5 workers-otel.normalize.no-strings */
 const NO_STRINGS: readonly string[] = [];
 
-const anyValue = anyValueIn(NO_STRINGS);
+export const anyValue = anyValueIn(NO_STRINGS);
 
 const attributes = attributesIn(NO_STRINGS);
 

@@ -1,7 +1,7 @@
 import { toBinary } from "@bufbuild/protobuf";
 import type { DescMessage, MessageShape } from "@bufbuild/protobuf";
 import { Effect, ManagedRuntime } from "effect";
-import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { HttpClientError } from "effect/http";
 
 import type { Invocation, TailEvent } from "#/export-tail/index.ts";
@@ -28,7 +28,7 @@ const post = <Desc extends DescMessage>(
   const body = toBinary(schema, message);
   return HttpClient.execute(
     HttpClientRequest.post(url).pipe(HttpClientRequest.bodyUint8Array(body, PROTOBUF_CONTENT_TYPE)),
-  );
+  ).pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
 };
 
 const exportInvocation = (

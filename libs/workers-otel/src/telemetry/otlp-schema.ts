@@ -27,13 +27,12 @@ const OptionalString = Schema.optionalKey(Schema.String);
 /** @hime5 workers-otel.otlp-schema.resource-schema */
 const ResourceSchema = orEmpty(Schema.Struct({ attributes: orEmpty(AttributesSchema, {}) }), {});
 
+/** @hime5 workers-otel.otlp-schema.scope-fields */
+const SCOPE_FIELDS = { name: orEmpty(Schema.String, ""), version: OptionalString };
+
 /** @hime5 workers-otel.otlp-schema.scope-schema */
 const ScopeSchema = orEmpty(
-  Schema.Struct({
-    name: orEmpty(Schema.String, ""),
-    version: OptionalString,
-    attributes: Schema.optionalKey(AttributesSchema),
-  }),
+  Schema.Struct({ ...SCOPE_FIELDS, attributes: Schema.optionalKey(AttributesSchema) }),
   {},
 );
 
@@ -170,7 +169,7 @@ const ProfileSchema = Schema.Struct({
 
 /** @hime5 workers-otel.otlp-schema.scope-profiles-schema */
 const ScopeProfilesSchema = Schema.Struct({
-  scope: ScopeSchema,
+  scope: orEmpty(Schema.Struct({ ...SCOPE_FIELDS, ...DictionaryResourceSchema.fields }), {}),
   profiles: orEmpty(Schema.Array(ProfileSchema), []),
 });
 
@@ -380,9 +379,14 @@ const samplesOf =
     resource,
     scopeProfiles,
   }: typeof ResourceProfilesSchema.Type): readonly ReceivedProfileSample[] => {
-    const attributes = attributesIn(dictionary.stringTable)(resource.attributes);
+    const read = attributesIn(dictionary.stringTable);
+    const attributes = read(resource.attributes);
     return pipe(
       scopeProfiles,
+      Array.map(({ scope, profiles }) => ({
+        scope: { ...scope, attributes: read(scope.attributes) },
+        profiles,
+      })),
       Array.flatMap(({ scope, profiles }) =>
         pipe(
           profiles,

@@ -1,5 +1,6 @@
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
+import { anyValue } from "#/normalize.ts";
 import {
   AnyValue,
   Attributes,
@@ -9,7 +10,6 @@ import {
   flatten,
   scopeNameOf,
   serviceOf,
-  valueOf,
 } from "#/otlp.ts";
 
 /** @hime5 workers-otel.otlp-logs.log-record */
@@ -63,7 +63,7 @@ const logsOf = (resourceLogs: typeof ResourceLogs.Type): readonly ReceivedLog[] 
   );
 
 const bodyText = (body: typeof AnyValue.Type | undefined): unknown =>
-  pipe(Option.fromUndefinedOr(body), Option.map(valueOf), Option.getOrUndefined);
+  pipe(Option.fromUndefinedOr(body), Option.map(anyValue), Option.getOrUndefined);
 
 const logRecord = ({ service, scope, record }: ReceivedLog): Effect.Effect<void> =>
   Effect.logInfo("otlp.log").pipe(
