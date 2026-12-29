@@ -2,6 +2,7 @@ import { plain, verbatim } from "@r_masseater/plover";
 import {
   Act,
   Badge,
+  ButtonLink,
   ChapterBar,
   ChapterPane,
   ChatAttachment,
@@ -9,6 +10,7 @@ import {
   ChatBody,
   ChatHeader,
   ChatMessage,
+  ChatPost,
   ChatReaction,
   ChatReactions,
   ChatWelcome,
@@ -16,6 +18,7 @@ import {
   Cue,
   Heading,
   Layers,
+  List,
   MainRegion,
   Overlay,
   ShownWith,
@@ -41,6 +44,12 @@ const PASSED = story.held("relay", { from: 0.4, to: 0.5 });
 
 /** @hime5 plover-todo.story.shouted */
 const SHOUTED = story.on("field", { from: 0.4, to: 0.8 });
+
+/** @hime5 plover-todo.story.onward */
+const ONWARD = "Run along with everyone up to the very end";
+
+/** @hime5 plover-todo.story.preview */
+const PREVIEW = "The second runner waited behind the old bridge until the baton came around";
 
 const nameOf = (html: Html.H<never>, name: Chapter): Shown => {
   const title = Text(html.span, { bold: true });
@@ -88,8 +97,10 @@ const batonOf = (html: Html.H<never>): Shown => {
 const start = (html: Html.H<never>): Shown => {
   const thumb = ChatReaction(html.span).children(verbatim("👍 2"));
   const ready = [Act(html.span, beacon), ChatReactions(html.p).children(thumb)];
+  const onward = ButtonLink(html, { href: "#relay", size: "lg", round: true });
   const title = ChatWelcome(html.div).children(
     Heading(html, { level: 1 }).children(messages.text("story")),
+    onward.children(verbatim(ONWARD)),
   );
   return chapter(html, "start", [title, said(html, "Ready?", ready)]);
 };
@@ -103,9 +114,19 @@ const relay = (html: Html.H<never>): Shown => {
   ]);
 };
 
+const postOf = (html: Html.H<never>): Shown => {
+  const line = Cluster(Text(html.p, { size: "sm" }), { gap: "xs", nowrap: true });
+  const preview = Text(html.span, { tone: "muted", truncate: true }).children(verbatim(PREVIEW));
+  const post = ChatPost(html.li).children(
+    Heading(html, { level: 2, plain: true }).children(verbatim("Notes from the last run")),
+    line.children(preview),
+  );
+  return ChatAttachment(html.div, { width: "md" }).children(List(html.ul).children(post));
+};
+
 /** @stability experimental */
 export const StoryPage = plain("StoryPage", Schema.Struct({}), (html) => {
-  const goal = chapter(html, "goal", [said(html, "We made it.", [])]);
+  const goal = chapter(html, "goal", [said(html, "We made it.", [postOf(html)])]);
   return story
     .Scope(html.div)
     .children(MainRegion(html).children(chapterBar(html), start(html), relay(html), goal));

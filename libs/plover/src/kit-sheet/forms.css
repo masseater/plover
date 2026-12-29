@@ -271,9 +271,12 @@ a[data-slot="button"][data-round] {
   padding-inline: var(--ds-space-md);
   font-size: 0.875rem;
   font-weight: 700;
+  text-align: center;
+  white-space: normal;
 }
 
 a[data-slot="button"][data-round][data-size="sm"] {
+  white-space: nowrap;
   min-block-size: 1.75rem;
   padding-inline: 0.75rem;
 }
