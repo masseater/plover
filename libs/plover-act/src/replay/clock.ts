@@ -77,7 +77,8 @@ const afterTurns = (turns: number, then: () => void): void => {
   }
 };
 
-const answered = (run: () => void, then: () => void): Effect.Effect<void> =>
+/** @internal */
+export const answered = (run: () => void, then: () => void): Effect.Effect<void> =>
   Effect.callback((resume) => {
     run();
     afterTurns(ANSWER_TURNS, () => {
@@ -124,7 +125,7 @@ const advanceTo =
       yield* runTimers(desk, reel, to);
       MutableRef.set(desk.time, to);
       hold();
-      if (reel.ended()) {
+      if (reel.changed()) {
         yield* painted;
         hold();
       }

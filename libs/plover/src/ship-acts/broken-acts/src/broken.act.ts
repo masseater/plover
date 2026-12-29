@@ -272,8 +272,13 @@ export const relayed = act({
   ...TIMING,
   view: boxed("relayed"),
   play: (root) => {
-    root.animate(FADING_IN, SHORT).addEventListener("finish", () => {
-      root.classList.add("blurring");
+    const fade = root.animate(FADING_IN, SHORT);
+    fade.addEventListener("finish", () => {
+      if (root.classList.toggle("reversed")) {
+        fade.reverse();
+      } else {
+        root.classList.add("blurring");
+      }
     });
   },
 });
@@ -312,6 +317,12 @@ export const replayed = act({
     Effect.runFork(off.pipe(Effect.andThen(on), Effect.forever));
   },
 });
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.halted
+ */
+export const halted = act({ ...TIMING, view: boxed("gliding"), play: flicked("halting") });
 
 /**
  * @stability experimental
