@@ -1,3 +1,4 @@
+import { IDEMPOTENCY_HEADER } from "@r_masseater/plover-model/remote-service";
 import { lostOr } from "@r_masseater/plover-model/server-failures";
 import {
   Array as Arr,
@@ -31,9 +32,6 @@ const FIRST_RETRY = "200 millis";
 /** @hime5 plover.retry.timeout */
 const TIMEOUT = 408;
 
-/** @hime5 plover.retry.too-many */
-const TOO_MANY = 429;
-
 /** @hime5 plover.retry.bad-gateway */
 const BAD_GATEWAY = 502;
 
@@ -44,13 +42,7 @@ const UNAVAILABLE = 503;
 const GATEWAY_TIMEOUT = 504;
 
 /** @hime5 plover.retry.transient */
-const TRANSIENT = [TIMEOUT, TOO_MANY, BAD_GATEWAY, UNAVAILABLE, GATEWAY_TIMEOUT];
-
-/**
- * @hime5 plover.retry.idempotency-key
- * @internal
- */
-export const IDEMPOTENCY_KEY = "idempotency-key";
+const TRANSIENT = [TIMEOUT, BAD_GATEWAY, UNAVAILABLE, GATEWAY_TIMEOUT];
 
 /** @hime5 plover.retry.answer */
 type Answer = HttpClientResponse.HttpClientResponse;
@@ -64,8 +56,8 @@ const settled = (attempt: Attempt): boolean =>
     onSuccess: (answer) => !Arr.contains(TRANSIENT, answer.status),
   });
 
-/** @hime5 plover.retry.last-retry-after */
-const LAST_RETRY_AFTER = Duration.toMillis(Duration.fromInputUnsafe("10 minutes"));
+/** @hime5 plover.retry.retry-for */
+const RETRY_FOR = Duration.toMillis(Duration.fromInputUnsafe("10 minutes"));
 
 const triedUntil = (
   lastAt: number,
@@ -93,7 +85,7 @@ const retried = (
     const tried = MutableRef.make<readonly Attempt[]>([]);
     const now = yield* Clock.currentTimeMillis;
     const execute = client.execute(request).pipe(Effect.result);
-    const attempt = yield* triedUntil(now + LAST_RETRY_AFTER, execute, tried).pipe(
+    const attempt = yield* triedUntil(now + RETRY_FOR, execute, tried).pipe(
       Effect.repeat({
         until: settled,
         times: RETRIES,
@@ -111,7 +103,7 @@ export const executed = (
   call: Readonly<{ key: string; reads: boolean }>,
 ): Effect.Effect<HttpClientResponse.HttpClientResponse> => {
   const { key, reads } = call;
-  if (reads || Headers.has(request.headers, IDEMPOTENCY_KEY)) {
+  if (reads || Headers.has(request.headers, IDEMPOTENCY_HEADER)) {
     return retried(client, request, key);
   }
   return client.execute(request).pipe(Effect.mapError(lostOr(key)), Effect.orDie);

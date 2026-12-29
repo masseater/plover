@@ -1,5 +1,6 @@
 import { apiPath } from "@r_masseater/plover-model/framework-paths";
 import {
+  IDEMPOTENCY_HEADER,
   Refreshed,
   isOptimistic,
   targetsOf,
@@ -30,7 +31,7 @@ import type { HttpClientResponse } from "effect/http";
 import { measuredCommand, waitedForPage } from "#/browser-telemetry/index.ts";
 import { base } from "#/remotes/index.ts";
 
-import { IDEMPOTENCY_KEY, executed } from "./retry.ts";
+import { executed } from "./retry.ts";
 import { flown, refreshHeader, slotOf, taken, withRefresh } from "./single-flight.ts";
 import type { Landed, Shelf } from "./single-flight.ts";
 
@@ -144,7 +145,7 @@ const postOf =
   ([text, key]: readonly [string, string]): HttpClientRequest.HttpClientRequest =>
     HttpClientRequest.post(url).pipe(
       HttpClientRequest.bodyText(text, JSON_TYPE),
-      HttpClientRequest.setHeader(IDEMPOTENCY_KEY, key),
+      HttpClientRequest.setHeader(IDEMPOTENCY_HEADER, key),
     );
 
 const requestOf =

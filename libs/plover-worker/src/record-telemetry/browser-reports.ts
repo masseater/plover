@@ -1,6 +1,6 @@
 import { unsampled } from "@r_masseater/plover-model/unsampled";
 import type { Layer } from "effect";
-import { Effect, Schema } from "effect";
+import { Array as Arr, ByteSize, Effect, Schema, pipe } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 /** @hime5 plover.browser-reports.no-content */
@@ -19,6 +19,9 @@ const Report = Schema.Struct({
 /** @hime5 plover.browser-reports.max-reports */
 const MAX_REPORTS = 256;
 
+/** @hime5 plover.browser-reports.max-body */
+const MAX_BODY = ByteSize.fromInputUnsafe("64 KiB");
+
 const decodeReports = Schema.decodeUnknownEffect(
   Schema.ArrayEnsure(Report).check(Schema.isMaxLength(MAX_REPORTS)),
 );
@@ -26,14 +29,30 @@ const decodeReports = Schema.decodeUnknownEffect(
 const logged = ({ type, url, body }: typeof Report.Type): Effect.Effect<void> =>
   Effect.logWarning("browser.report").pipe(Effect.annotateLogs({ type, url, body }), unsampled);
 
+const isOfSite =
+  ({ originalUrl }: HttpServerRequest.HttpServerRequest) =>
+  ({ url }: typeof Report.Type): boolean =>
+    URL.canParse(url) && new URL(url).host === new URL(originalUrl, url).host;
+
+const reportsIn = Effect.fnUntraced(function* reports(
+  request: HttpServerRequest.HttpServerRequest,
+) {
+  const body = yield* request.json;
+  const decoded = yield* decodeReports(body);
+  if (!pipe(decoded, Arr.every(isOfSite(request)))) {
+    return yield* Effect.fail("a report names a page of another site");
+  }
+  return decoded;
+});
+
 /** @hime5 plover.browser-reports.receive */
 const receive: Effect.Effect<
   HttpServerResponse.HttpServerResponse,
   never,
   HttpServerRequest.HttpServerRequest
 > = HttpServerRequest.HttpServerRequest.pipe(
-  Effect.flatMap((request) => request.json),
-  Effect.flatMap(decodeReports),
+  Effect.flatMap(reportsIn),
+  Effect.provideService(HttpServerRequest.MaxBodySize, MAX_BODY),
   Effect.flatMap((reports) => Effect.forEach(reports, logged, { concurrency: 1, discard: true })),
   Effect.as(HttpServerResponse.empty({ status: NO_CONTENT })),
   Effect.orElseSucceed(() => HttpServerResponse.empty({ status: BAD_REQUEST })),

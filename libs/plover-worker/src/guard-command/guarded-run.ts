@@ -1,7 +1,7 @@
 import { AuthorizedPrincipal } from "@r_masseater/plover-model/access";
 import type { Guarded, Principal } from "@r_masseater/plover-model/access";
 import type { Remote } from "@r_masseater/plover-model/app-definition";
-import { AuditSink, audited } from "@r_masseater/plover-model/compliance";
+import { AuditSink, audited, auditedStream } from "@r_masseater/plover-model/compliance";
 import { timeoutOf } from "@r_masseater/plover-model/limits";
 import { methodOf } from "@r_masseater/plover-model/remote-service";
 import type { Implementation, RemoteService } from "@r_masseater/plover-model/remote-service";
@@ -55,9 +55,20 @@ const guardedStream =
   (run: Stream.Stream<Value, Failure>): Stream.Stream<Value, Failure> => {
     const streamed = (principal: Option.Option<Principal>): Stream.Stream<Value, Failure> =>
       run.pipe(Stream.provideService(AuthorizedPrincipal, principal));
+    if (methodOf(service) !== "POST") {
+      return guardFor(service).pipe(
+        Effect.flatMap(admission(service, args)),
+        Effect.map(streamed),
+        Stream.unwrap,
+      );
+    }
     return guardFor(service).pipe(
-      Effect.flatMap(admission(service, args)),
-      Effect.map(streamed),
+      Effect.flatMap(commandAdmission(service, args)),
+      Effect.map((principal) =>
+        streamed(principal).pipe(
+          auditedStream({ command: service.key, args, schema: service.args, principal }),
+        ),
+      ),
       Stream.unwrap,
     );
   };
@@ -71,7 +82,7 @@ export const guardedRun =
   (args, cursor) => {
     const result = run(args, cursor);
     if (Stream.isStream(result)) {
-      return guardedStream(service, args)(result);
+      return guardedStream(service, args)(result).pipe(Stream.provideService(AuditSink, sink));
     }
     return guardFor(service).pipe(
       Effect.flatMap(guardedEffect(service, args)(result)),

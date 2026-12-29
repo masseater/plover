@@ -3,11 +3,11 @@ import type { Remote } from "@r_masseater/plover-model/app-definition";
 import { LimitExceeded } from "@r_masseater/plover-model/limits";
 import { jsonOf, jsonText, supportedShape } from "@r_masseater/plover-model/remote-service";
 import type { RemoteService } from "@r_masseater/plover-model/remote-service";
+import { sha256Of } from "@r_masseater/quinvaro";
 import { Cause, Effect, Exit, Option, Schema, pipe } from "effect";
 import { Component } from "effect/ui";
 
 import { INTERNAL, refusalOf, RepeatRefused } from "#/hide-defects/index.ts";
-import { digestOf } from "#/run-once/index.ts";
 
 /** @hime5 plover.command-record.ended */
 const Ended = Schema.TaggedUnion({
@@ -84,7 +84,7 @@ const bounded =
 export const argsDigest = <Value, Failure>(
   service: CommandService<Value, Failure>,
   args: unknown,
-): Effect.Effect<string> => jsonText(service.args)(args).pipe(Effect.flatMap(digestOf));
+): Effect.Effect<string> => jsonText(service.args)(args).pipe(Effect.flatMap(sha256Of));
 
 /** @hime5 plover.command-record.unmarked */
 const UNMARKED = "plover could not mark a command, so it did not run it";

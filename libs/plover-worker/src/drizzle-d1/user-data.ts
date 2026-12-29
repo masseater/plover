@@ -10,7 +10,7 @@ import type { D1 } from "#/worker-env/index.ts";
 
 import type { D1Drizzle } from "./connection.ts";
 import { loginErased } from "./login-erased.ts";
-import { ploverDeletionReceipts, ploverErasures } from "./plover.table.ts";
+import { ploverDeletionReceipts, ploverErasures, ploverFlowSteps } from "./plover.table.ts";
 import { AuthorizedSubject } from "./subject.ts";
 import type { Authorized, Within } from "./subject.ts";
 
@@ -95,6 +95,7 @@ const purgedOne =
         drizzle.db
           .insert(ploverDeletionReceipts)
           .values({ subjectDigest, requestedAt, erasedAt: now }),
+        drizzle.db.delete(ploverFlowSteps).where(eq(ploverFlowSteps.subject, subject)),
         drizzle.db.delete(ploverErasures).where(eq(ploverErasures.subject, subject)),
       ]);
     });

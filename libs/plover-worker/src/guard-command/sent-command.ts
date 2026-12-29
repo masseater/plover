@@ -1,4 +1,4 @@
-import { methodOf } from "@r_masseater/plover-model/remote-service";
+import { IDEMPOTENCY_HEADER, methodOf } from "@r_masseater/plover-model/remote-service";
 import { Context, Effect, Option } from "effect";
 import { Headers } from "effect/http";
 import type { HttpServerRequest } from "effect/http";
@@ -19,9 +19,6 @@ export const SentCommand = Context.Reference<Option.Option<Sent>>("plover/SentCo
   defaultValue: Option.none,
 });
 
-/** @hime5 plover.sent-command.key-header */
-const KEY_HEADER = "idempotency-key";
-
 /** @internal */
 export const sentWith =
   (service: unknown, { headers }: HttpServerRequest.HttpServerRequest) =>
@@ -31,6 +28,6 @@ export const sentWith =
     if (methodOf(service) !== "POST") {
       return run;
     }
-    const sent = Option.some({ key: Headers.get(headers, KEY_HEADER) });
+    const sent = Option.some({ key: Headers.get(headers, IDEMPOTENCY_HEADER) });
     return Effect.provideService(run, SentCommand, sent);
   };

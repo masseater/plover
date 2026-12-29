@@ -1,5 +1,6 @@
 import { Array as Arr, Cause, Effect, Exit, Layer, Option, String as Str, pipe } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
+import type { HttpClientError } from "effect/http";
 import { TestClock } from "effect/testing";
 import { expect, test } from "vite-plus/test";
 
@@ -21,11 +22,11 @@ type Answer = Effect.Effect<Response>;
 const answering = (answer: Answer): Layer.Layer<HttpClient.HttpClient> =>
   Layer.succeed(HttpClient.HttpClient)(
     HttpClient.make((request) =>
-      answer.pipe(Effect.map((response) => HttpClientResponse.fromWeb(request, response.clone()))),
+      answer.pipe(Effect.map((response) => HttpClientResponse.fromWeb(request, response))),
     ),
   );
 
-const outcome = (exit: Exit.Exit<number, unknown>): string =>
+const outcome = (exit: Exit.Exit<number | string, unknown>): string =>
   Exit.match(exit, {
     onSuccess: (status) => `${status}`,
     onFailure: (cause) =>
@@ -37,29 +38,78 @@ const outcome = (exit: Exit.Exit<number, unknown>): string =>
       ),
   });
 
-const fetched = (url: string, answer: Answer): Effect.Effect<string> => {
+const askedFor = (
+  read: Effect.Effect<number | string, HttpClientError.HttpClientError, HttpClient.HttpClient>,
+  answer: Answer,
+): Effect.Effect<string> => {
   const client = safeHttpClient({ timeout: "20 millis", maxBytes: 8, hosts: HOSTS }).pipe(
     Layer.provide(answering(answer)),
   );
-  const status = HttpClient.get(url).pipe(Effect.map((found) => found.status));
   return Layer.build(client).pipe(
-    Effect.flatMap((context) => Effect.provideContext(status, context)),
+    Effect.flatMap((context) => Effect.provideContext(read, context)),
     Effect.scoped,
     Effect.exit,
     Effect.map(outcome),
   );
 };
 
+const fetched = (url: string, answer: Answer): Effect.Effect<string> =>
+  askedFor(HttpClient.get(url).pipe(Effect.map((found) => found.status)), answer);
+
+const bodyOf = (url: string, answer: Answer): Effect.Effect<string> =>
+  askedFor(HttpClient.get(url).pipe(Effect.flatMap((found) => found.text)), answer);
+
 /** @hime5 plover.safe-http.test.ok */
-const OK = Effect.succeed(new Response("hi", { headers: { "content-length": "2" } }));
+const OK = Effect.sync(() => new Response("hi", { headers: { "content-length": "2" } }));
 
 /** @hime5 plover.safe-http.test.redirect */
-const REDIRECT = Effect.succeed(
-  new Response("", { status: 302, headers: { location: "http://10.0.0.1/" } }),
+const REDIRECT = Effect.sync(
+  () => new Response("", { status: 302, headers: { location: "http://10.0.0.1/" } }),
 );
 
 /** @hime5 plover.safe-http.test.large */
-const LARGE = Effect.succeed(new Response("0123456789", { headers: { "content-length": "10" } }));
+const LARGE = Effect.sync(
+  () => new Response("0123456789", { headers: { "content-length": "10" } }),
+);
+
+/** @hime5 plover.safe-http.test.half-too-much */
+const HALF_TOO_MUCH = 6;
+
+/** @hime5 plover.safe-http.test.undeclared */
+const UNDECLARED = Effect.sync(
+  () =>
+    new Response(
+      new ReadableStream({
+        start: (controller): void => {
+          controller.enqueue(new Uint8Array(HALF_TOO_MUCH));
+          controller.enqueue(new Uint8Array(HALF_TOO_MUCH));
+        },
+      }),
+    ),
+);
+
+/** @hime5 plover.safe-http.test.stalled */
+const STALLED = Effect.sync(() => new Response(new ReadableStream()));
+
+/** @hime5 plover.safe-http.test.empty */
+const EMPTY = Effect.sync(() => new Response());
+
+test("an answer that is too large without saying so, or stops in the middle, is refused while it is read", () =>
+  Effect.gen(function* reads() {
+    const answers = {
+      undeclared: yield* fetched("https://example.com/a", UNDECLARED),
+      stalled: yield* fetched("https://example.com/a", STALLED),
+      empty: yield* fetched("https://example.com/a", EMPTY),
+      read: yield* bodyOf("https://example.com/a", OK),
+    };
+
+    expect(answers).toStrictEqual({
+      undeclared: "Transport: plover refused the request: size (GET https://example.com/a)",
+      stalled: "Transport: plover refused the request: time (GET https://example.com/a)",
+      empty: "200",
+      read: "hi",
+    });
+  }).pipe(Effect.runPromise));
 
 test("only public https answers within the size and without a redirect get through", () =>
   Effect.gen(function* fetches() {
@@ -87,7 +137,7 @@ test("only public https answers within the size and without a redirect get throu
 const TRIPS_AFTER = 5;
 
 /** @hime5 plover.safe-http.test.broken */
-const BROKEN = Effect.succeed(new Response("", { status: 503 }));
+const BROKEN = Effect.sync(() => new Response("", { status: 503 }));
 
 const tripped = (host: string, answer: Answer): Effect.Effect<Record<string, unknown>> =>
   Effect.gen(function* trips() {

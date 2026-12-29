@@ -16,7 +16,7 @@ export const UNGUARDED =
  * @internal
  */
 export const NO_LOGIN_BINDINGS =
-  "This app signs people in with plover, but its Worker lacks PLOVER_LOGIN_DB, PLOVER_LOGIN_MAIL, PLOVER_LOGIN_SECRET, PLOVER_LOGIN_EMAILS or PLOVER_LOGIN_FROM. Bind them with login() from @r_masseater/plover/stack.";
+  "This app signs people in with plover, but its Worker lacks PLOVER_LOGIN_DB, PLOVER_LOGIN_MAIL, PLOVER_LOGIN_SECRET, PLOVER_LOGIN_EMAILS or PLOVER_LOGIN_FROM. Bind them with loginBindings() from @r_masseater/plover/stack.";
 
 /**
  * @hime5 plover.private-gate.rejected
@@ -31,19 +31,19 @@ export const REJECTED = "The Cloudflare Access token of this request is not vali
 export const MISSING = "This app is private. Open it through Cloudflare Access.";
 
 /**
- * @hime5 plover.private-gate.refusal
+ * @hime5 plover.private-gate.dismissal
  * @internal
  */
-export type Refusal = Data.TaggedEnum<{
+export type Dismissal = Data.TaggedEnum<{
   Refuse: { readonly reason: string };
   SignIn: { readonly page: string };
 }>;
 
 /**
- * @hime5 plover.private-gate.refusals
+ * @hime5 plover.private-gate.dismissals
  * @internal
  */
-export const Refusals = Data.taggedEnum<Refusal>();
+export const Dismissals = Data.taggedEnum<Dismissal>();
 
 /**
  * @hime5 plover.private-gate.arrival
@@ -88,25 +88,28 @@ const admits =
   (principal: Principal): boolean =>
     Principals.guards.Owner(principal) && (principal.via !== "login" || Option.isSome(login));
 
-const byLogin = ({ page, bound }: LoginGate): Refusal => {
+const byLogin = ({ page, bound }: LoginGate): Dismissal => {
   if (bound) {
-    return Refusals.SignIn({ page });
+    return Dismissals.SignIn({ page });
   }
-  return Refusals.Refuse({ reason: NO_LOGIN_BINDINGS });
+  return Dismissals.Refuse({ reason: NO_LOGIN_BINDINGS });
 };
 
-const byAccess = ({ token }: Arrival, { access }: Gate): Refusal => {
+const byAccess = ({ token }: Arrival, { access }: Gate): Dismissal => {
   if (Option.isNone(access)) {
-    return Refusals.Refuse({ reason: UNGUARDED });
+    return Dismissals.Refuse({ reason: UNGUARDED });
   }
   if (Option.isNone(token)) {
-    return Refusals.Refuse({ reason: MISSING });
+    return Dismissals.Refuse({ reason: MISSING });
   }
-  return Refusals.Refuse({ reason: REJECTED });
+  return Dismissals.Refuse({ reason: REJECTED });
 };
 
 /** @internal */
-export const refusalOf = (arrival: Arrival, gate: Gate): Effect.Effect<Option.Option<Refusal>> => {
+export const dismissalOf = (
+  arrival: Arrival,
+  gate: Gate,
+): Effect.Effect<Option.Option<Dismissal>> => {
   if (Option.exists(gate.login, isOpen(arrival.path))) {
     return Effect.succeedNone;
   }

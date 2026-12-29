@@ -1,5 +1,5 @@
 import { authPath } from "@r_masseater/plover-model/framework-paths";
-import { Effect, Layer, Option, String as Str } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { base } from "#/remotes/index.ts";
@@ -16,10 +16,14 @@ const SIGN_OUT = "/sign-out";
 /** @hime5 plover.login-routes.cleared */
 const CLEARED = '"cache", "cookies", "storage"';
 
+/** @hime5 plover.login-routes.client-error */
+const CLIENT_ERROR = 400;
+
 const clearedOnSignOut =
-  (url: string) =>
+  ({ method, url }: Request) =>
   (response: HttpServerResponse.HttpServerResponse): HttpServerResponse.HttpServerResponse => {
-    if (Str.endsWith(SIGN_OUT)(new URL(url).pathname)) {
+    const signedOut = response.status < CLIENT_ERROR && method === "POST";
+    if (signedOut && new URL(url).pathname === `${authPath(base)}${SIGN_OUT}`) {
       return response.pipe(HttpServerResponse.setHeader("clear-site-data", CLEARED));
     }
     return response;
@@ -37,7 +41,7 @@ const answered = (
       onSome: (found) =>
         Effect.promise(() => authFor(found, new URL(web.url).origin).handler(web)).pipe(
           Effect.map(HttpServerResponse.fromWeb),
-          Effect.map(clearedOnSignOut(web.url)),
+          Effect.map(clearedOnSignOut(web)),
         ),
     });
   }).pipe(Effect.withSpan("plover.login"));

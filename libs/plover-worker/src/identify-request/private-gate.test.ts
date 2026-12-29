@@ -1,11 +1,11 @@
-import { Array as Arr, Effect, Option } from "effect";
-import { SignJWT, exportJWK, generateKeyPair } from "jose";
+import { Array as Arr, Effect, Exit, Option } from "effect";
+import { SignJWT, errors, exportJWK, generateKeyPair } from "jose";
 import type { JWTVerifyGetKey } from "jose";
 import { expect, test } from "vite-plus/test";
 
 import type { AccessSettings } from "./access-check.ts";
 import { principalOf } from "./identified.ts";
-import { Refusals, refusalOf } from "./private-gate.ts";
+import { Dismissals, dismissalOf } from "./private-gate.ts";
 import type { LoginGate } from "./private-gate.ts";
 import type { SignedInPerson } from "./sign-in-page.ts";
 
@@ -66,7 +66,7 @@ interface Guard {
 
 const tagOf = Option.match({
   onNone: () => "pass",
-  onSome: Refusals.$match({ Refuse: () => "refuse", SignIn: () => "sign-in" }),
+  onSome: Dismissals.$match({ Refuse: () => "refuse", SignIn: () => "sign-in" }),
 });
 
 const tagsOf = (
@@ -81,7 +81,7 @@ const tagsOf = (
         { host, token: sent, person: Effect.succeed(person) },
         { settings: access, keysOf: () => keys },
       );
-      return refusalOf({ path, token: sent, principal }, { access, login });
+      return dismissalOf({ path, token: sent, principal }, { access, login });
     },
     { concurrency: 1 },
   ).pipe(Effect.map(Arr.map(tagOf)));
@@ -98,6 +98,23 @@ test("Access lets a request through only with a token for this app", () =>
     );
 
     expect(tags).toStrictEqual(["pass", "refuse", "refuse", "pass"]);
+  }).pipe(Effect.runPromise));
+
+test("a request is not turned away as invalid while the keys of Access cannot be read", () =>
+  Effect.gen(function* unreadable() {
+    const { privateKey } = yield* signer;
+    const token = yield* signed(privateKey, AUDIENCE);
+    const answer = yield* tagsOf(
+      {
+        keys: () => Promise.reject(new errors.JWKSTimeout()),
+        access: Option.some(SETTINGS),
+        login: Option.none(),
+        person: Option.none(),
+      },
+      [{ token }],
+    ).pipe(Effect.exit);
+
+    expect(Exit.hasDies(answer)).toBe(true);
   }).pipe(Effect.runPromise));
 
 test("plover login sends a signed-out person to the sign-in page and keeps its own paths open", () =>

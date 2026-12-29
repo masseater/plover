@@ -5,6 +5,7 @@ import { Array as Arr, Context, Effect, Exit, Layer, MutableRef, Option } from "
 import { TestClock } from "effect/testing";
 import { beforeEach, expect, test } from "vite-plus/test";
 
+import { advanceFlow, flowStep } from "./flow-step.ts";
 import { scopedD1Layer } from "./scoped.ts";
 import type { ScopedD1 } from "./scoped.ts";
 import type { UserDataLifecycle } from "./user-data.ts";
@@ -12,7 +13,7 @@ import type { UserDataLifecycle } from "./user-data.ts";
 /** @hime5 plover.drizzle-d1.user-data.test.test-d1 */
 const testD1 = makeD1({
   migrations: new URL("../../migrations/d1/", import.meta.url).href,
-  tables: ["plover_audit_log", "plover_erasures", "plover_deletion_receipts"],
+  tables: ["plover_audit_log", "plover_flow_steps", "plover_erasures", "plover_deletion_receipts"],
 });
 
 beforeEach(() => Effect.runPromise(testD1.resetDatabase));
@@ -100,6 +101,25 @@ test("a subject exports its data, and after asking to be erased is refused until
       purged: [Exit.succeed(PURGED.early), Exit.succeed(PURGED.late)],
       erased: [ANN],
       back: Exit.succeed(ANN),
+    });
+  }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise));
+
+/** @hime5 plover.drizzle-d1.user-data.test.move */
+const MOVE = { flow: "import", from: 0, to: 1 };
+
+test("the step a person reached in a flow is erased with the rest of their data", () =>
+  Effect.gen(function* flows() {
+    const step = db((scoped) => scoped.within((scope) => flowStep(scope)(MOVE.flow)));
+    yield* run(db((scoped) => scoped.within((scope) => advanceFlow(scope)(MOVE))));
+    const before = yield* run(step);
+    yield* run(db((scoped) => scoped.requestErasure));
+    yield* TestClock.adjust("31 days");
+    yield* run(db((scoped) => scoped.purgeDue));
+    const after = yield* run(step);
+
+    expect({ before, after }).toStrictEqual({
+      before: Exit.succeed(MOVE.to),
+      after: Exit.succeed(MOVE.from),
     });
   }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise));
 

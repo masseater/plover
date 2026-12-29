@@ -1,4 +1,4 @@
-import { eq, lte } from "drizzle-orm";
+import { and, eq, gt, lte } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import { Array as Arr, Clock, Duration, Effect, Option, pipe } from "effect";
 import { randomHexUnsafe } from "effect/crypto/SecureRandom";
@@ -17,11 +17,11 @@ const HOLDER_BYTES = 16;
 
 const holderOf =
   (drizzle: D1Drizzle) =>
-  (mark: string): Effect.Effect<Option.Option<string>, EffectDrizzleQueryError> =>
+  (mark: string, now: number): Effect.Effect<Option.Option<string>, EffectDrizzleQueryError> =>
     drizzle.db
       .select({ holder: ploverOnce.holder })
       .from(ploverOnce)
-      .where(eq(ploverOnce.mark, mark))
+      .where(and(eq(ploverOnce.mark, mark), gt(ploverOnce.expiresAt, now)))
       .pipe(
         Effect.map((rows) =>
           pipe(
@@ -49,7 +49,7 @@ export const atomicallyOnce =
       return yield* written.pipe(
         Effect.as(true),
         Effect.catch((error) =>
-          holderOf(drizzle)(mark).pipe(
+          holderOf(drizzle)(mark, now).pipe(
             Effect.flatMap(
               Option.match({
                 onNone: () => Effect.fail(error),

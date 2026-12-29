@@ -1,3 +1,4 @@
+import { pagePath } from "@r_masseater/plover-model/app-definition";
 import {
   authPath,
   logsPath,
@@ -11,7 +12,6 @@ import { base } from "#/remotes/index.ts";
 
 import { loginSettings } from "./login-auth.ts";
 import type { LoginGate } from "./private-gate.ts";
-import { pathOf } from "./sign-in-page.ts";
 
 /** @hime5 plover.login-gate.open */
 const OPEN = [
@@ -29,7 +29,7 @@ export const loginGate = (page: Option.Option<string>): Effect.Effect<Option.Opt
       pipe(
         page,
         Option.map((route) => ({
-          page: pathOf(route),
+          page: pagePath(base)(route),
           open: OPEN,
           bound: Option.isSome(settings),
         })),

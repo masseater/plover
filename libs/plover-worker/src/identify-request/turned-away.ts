@@ -4,8 +4,8 @@ import type { HttpServerRequest } from "effect/http";
 
 import { problemAnswer } from "#/answer-problem/index.ts";
 
-import { Refusals } from "./private-gate.ts";
-import type { Refusal } from "./private-gate.ts";
+import { Dismissals } from "./private-gate.ts";
+import type { Dismissal } from "./private-gate.ts";
 import { NO_STORE, wantsPage } from "./sign-in-page.ts";
 
 /** @hime5 plover.turned-away.forbidden */
@@ -52,8 +52,8 @@ const refused = (
 export const turnedAway = (
   request: HttpServerRequest.HttpServerRequest,
   url: URL,
-): ((refusal: Refusal) => Effect.Effect<HttpServerResponse.HttpServerResponse>) =>
-  Refusals.$match({
+): ((dismissal: Dismissal) => Effect.Effect<HttpServerResponse.HttpServerResponse>) =>
+  Dismissals.$match({
     Refuse: ({ reason }) => refused(request, url, reason),
     SignIn: ({ page }) => toSignIn(request, url, page),
   });

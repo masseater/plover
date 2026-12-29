@@ -6,7 +6,7 @@ import type { Component } from "effect/ui";
 import { guarded } from "#/access/index.ts";
 import type { AccessPolicy } from "#/access/index.ts";
 import { LONGEST_COMMAND, timeoutOf } from "#/limits/index.ts";
-import type { Limits } from "#/limits/index.ts";
+import type { Limits, StreamLimits } from "#/limits/index.ts";
 
 import type { Confirmation } from "./confirmation.ts";
 import { keyed } from "./keyed.ts";
@@ -95,6 +95,7 @@ export function commandService<Self>(): {
     options: GuardedOptions<In, Success, Error, Group> & {
       readonly impact: "reversible";
       readonly stream: true;
+      readonly limits?: StreamLimits | undefined;
       readonly writes?: undefined;
     },
   ): EffectCommand.Service<Self, string, EffectCommand.ArgsOf<In>, Success, true, Error, Group>;

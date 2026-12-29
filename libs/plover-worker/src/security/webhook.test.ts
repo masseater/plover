@@ -131,12 +131,15 @@ const overlapping = (
   gate: Gate,
 ): Effect.Effect<Readonly<{ during: number; failed: Exit.Exit<number, "broken"> }>, "broken"> =>
   Effect.gen(function* overlaps() {
-    const waiting = receivedBy(() => Deferred.await(gate));
+    const handling = yield* Deferred.make<boolean>();
+    const waiting = receivedBy(() =>
+      Deferred.succeed(handling, true).pipe(Effect.andThen(Deferred.await(gate))),
+    );
     const first = yield* waiting(headers).pipe(
       Effect.exit,
       Effect.forkChild({ startImmediately: true }),
     );
-    yield* TestClock.adjust("1 second");
+    yield* Deferred.await(handling);
     const during = yield* waiting(headers);
     yield* Deferred.fail(gate, "broken");
     return { during, failed: yield* Fiber.join(first) };

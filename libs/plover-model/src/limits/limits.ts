@@ -20,6 +20,17 @@ export interface Limits {
   readonly maxQueries?: number | undefined;
 }
 
+/**
+ * @hime5 plover.limits.stream-limits
+ * @stability experimental
+ */
+export interface StreamLimits {
+  readonly rateLimit?: RateLimit | undefined;
+  readonly timeout?: never;
+  readonly maxBodyBytes?: never;
+  readonly maxQueries?: never;
+}
+
 /** @hime5 plover.limits.default-timeout-seconds */
 const DEFAULT_TIMEOUT_SECONDS = 10;
 
