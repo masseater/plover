@@ -1,9 +1,8 @@
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import { ONE } from "#/arithmetic/index.ts";
+import { UNDERLINE } from "#/take/index.ts";
 import type { Look, Part, Shot } from "#/take/index.ts";
-
-import { UNDERLINE_LOOKS } from "./paint-names.ts";
 
 /**
  * @hime5 plover.plover-act.underline.underlined-by
@@ -18,15 +17,13 @@ export const UNDERLINED_BY = "underlined-by";
 export const UNDERLINE_SOURCES = { above: "above", several: "several" } as const;
 
 /** @hime5 plover.plover-act.underline.names */
-const NAMES: ReadonlySet<string> = new Set(UNDERLINE_LOOKS);
+const NAMES: ReadonlySet<string> = new Set(Rec.values(UNDERLINE));
 
 /** @hime5 plover.plover-act.underline.closed */
 const CLOSED = /^(?:inline-|absolute|fixed)/u;
 
-const [DRAWN_BY] = UNDERLINE_LOOKS;
-
 const isDrawn = ({ look, changes }: Shot): boolean =>
-  (look[DRAWN_BY] ?? "none") !== "none" || DRAWN_BY in changes;
+  (look[UNDERLINE.line] ?? "none") !== "none" || UNDERLINE.line in changes;
 
 const isClosed = ({ look }: Shot): boolean =>
   CLOSED.test(look["display"] ?? "") || CLOSED.test(look["position"] ?? "");
@@ -59,7 +56,7 @@ const above = (parts: readonly Part[], shots: readonly Shot[], order: number): r
 
 const signature = ({ look, changes }: Shot): string =>
   pipe(
-    UNDERLINE_LOOKS,
+    Rec.values(UNDERLINE),
     Arr.map((name) => Arr.join([look[name] ?? "", ...(changes[name] ?? [])], " ")),
     Arr.join("; "),
   );

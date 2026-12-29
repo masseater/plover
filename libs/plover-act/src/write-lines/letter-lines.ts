@@ -1,8 +1,9 @@
+import { decorationLines } from "./decoration-lines.ts";
 import type { Line } from "./lines.ts";
 import { textPaintLines } from "./paint-lines.ts";
 import { sizeLines } from "./sizes.ts";
 import type { Subject } from "./subject.ts";
-import { decorationLines, runningLines } from "./text-lines.ts";
+import { runningLines } from "./text-lines.ts";
 
 /** @internal */
 export const letterLines = (subject: Subject): readonly Line[] => [
