@@ -1,8 +1,10 @@
 import { Worker } from "@alchemy.run/cloudflare/Workers/Worker";
 import type { WorkerProps } from "@alchemy.run/cloudflare/Workers/Worker";
+import { isResolved } from "alchemy/Diff";
 import { effect as providerLayer, tryFindProviderRegistrationByType } from "alchemy/Provider";
-import type { ProviderService } from "alchemy/Provider";
+import type { ProviderError, ProviderService } from "alchemy/Provider";
 import { noopSession } from "alchemy/Report";
+import type { Cause } from "effect";
 import { Effect, Layer, MutableRef, Option, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
@@ -84,16 +86,47 @@ const inputOf = (output: Output | undefined): ReconcileInput => ({
 
 const rateOf = (): number | "none" => "none";
 
-const reconciledRates = (
+/** @hime5 workers-otel.test.workers-tracing-demotion.call */
+type Call = (
+  service: Pick<WorkerService, "diff" | "reconcile">,
+  output: Output | undefined,
+) => Effect.Effect<unknown, Cause.NoSuchElementError | ProviderError>;
+
+const reconcileWith: Call = (service, output) => service.reconcile(inputOf(output));
+
+const planWith: Call = (service, output) =>
+  Effect.fromNullishOr(service.diff).pipe(
+    Effect.flatMap((diff) =>
+      diff({
+        id: "app",
+        fqn: "app",
+        instanceId: "app",
+        news: { main: "a.ts" },
+        olds: { main: "a.ts" },
+        oldBindings: [],
+        newBindings: [],
+        output,
+      }),
+    ),
+  );
+
+const receivedRates = (
+  call: Call,
   options: TracingOptions,
   output: Output | undefined,
 ): Effect.Effect<Rates> => {
   const received = MutableRef.make<WorkerProps>({});
+  const receive = (news: WorkerProps): Effect.Effect<never> =>
+    Effect.sync(() => MutableRef.set(received, news)).pipe(Effect.andThen(Effect.die(news)));
   const fakeVariant = {
     list: (): Effect.Effect<[]> => Effect.succeed([]),
     delete: (): Effect.Effect<void> => Effect.void,
-    reconcile: ({ news }): Effect.Effect<never> =>
-      Effect.sync(() => MutableRef.set(received, news)).pipe(Effect.andThen(Effect.die(news))),
+    reconcile: ({ news }): Effect.Effect<never> => receive(news),
+    diff: ({ news }): Effect.Effect<never> =>
+      pipe(
+        Option.liftPredicate(news, isResolved),
+        Option.match({ onNone: () => Effect.die(news), onSome: receive }),
+      ),
   } satisfies WorkerService;
   const registration = providerLayer(Worker, Effect.succeed(fakeVariant));
   return Layer.build(registration.pipe(withWorkersTracing(options))).pipe(
@@ -101,7 +134,7 @@ const reconciledRates = (
       tryFindProviderRegistrationByType<Worker>(Worker.Type).pipe(Effect.provideContext(context)),
     ),
     Effect.flatMap(Effect.fromOption),
-    Effect.flatMap((service) => service.reconcile(inputOf(output))),
+    Effect.flatMap((service) => call(service, output)),
     Effect.orDie,
     Effect.scoped,
     Effect.catchDefect(() => Effect.void),
@@ -136,7 +169,7 @@ const demotedTo =
     );
 
 test("a demoted Worker is reconciled with its demoted rate when it has none of its own", () =>
-  reconciledRates({ demotedRate: demotedTo(DEMOTED) }, DEPLOYED_OUTPUT).pipe(
+  receivedRates(reconcileWith, { demotedRate: demotedTo(DEMOTED) }, DEPLOYED_OUTPUT).pipe(
     Effect.tap((rates) =>
       Effect.sync(() => {
         expect(rates).toStrictEqual({ logs: DEMOTED, traces: DEMOTED });
@@ -146,7 +179,8 @@ test("a demoted Worker is reconciled with its demoted rate when it has none of i
   ));
 
 test("a demoted Worker keeps its own rate when it is lower than the demoted one", () =>
-  reconciledRates(
+  receivedRates(
+    reconcileWith,
     { demotedRate: demotedTo(DEMOTED), traceSampleRate: OWN, logSampleRate: FULL },
     DEPLOYED_OUTPUT,
   ).pipe(
@@ -161,8 +195,8 @@ test("a demoted Worker keeps its own rate when it is lower than the demoted one"
 test("a Worker without deployed output or without demotion keeps its own rates", () =>
   Effect.all(
     [
-      reconciledRates({ demotedRate: demotedTo(DEMOTED) }, noOutput),
-      reconciledRates({ traceSampleRate: OWN }, DEPLOYED_OUTPUT),
+      receivedRates(reconcileWith, { demotedRate: demotedTo(DEMOTED) }, noOutput),
+      receivedRates(reconcileWith, { traceSampleRate: OWN }, DEPLOYED_OUTPUT),
     ],
     { concurrency: 1 },
   ).pipe(
@@ -172,6 +206,20 @@ test("a Worker without deployed output or without demotion keeps its own rates",
           { logs: "none", traces: "none" },
           { logs: "none", traces: OWN },
         ]);
+      }),
+    ),
+    Effect.runPromise,
+  ));
+
+test("a plan compares the same rates that the last deploy stored", () =>
+  receivedRates(
+    planWith,
+    { demotedRate: demotedTo(DEMOTED), traceSampleRate: OWN, logSampleRate: FULL },
+    DEPLOYED_OUTPUT,
+  ).pipe(
+    Effect.tap((rates) =>
+      Effect.sync(() => {
+        expect(rates).toStrictEqual({ logs: DEMOTED, traces: OWN });
       }),
     ),
     Effect.runPromise,

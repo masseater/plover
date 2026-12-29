@@ -3,12 +3,6 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, Schema, pipe } from "effect";
 import { double, integer, record, string } from "fast-check";
 
-import {
-  MAX_ANALYTICS_BLOBS,
-  MAX_ANALYTICS_DOUBLES,
-  MAX_ANALYTICS_INDEXES,
-  MAX_INDEX_BYTES,
-} from "./analytics-engine.ts";
 import { toAnalyticsDataPoint, writeRequestMetric } from "./index.ts";
 
 type AnalyticsEngineDataPoint = ReturnType<typeof toAnalyticsDataPoint>;
@@ -27,16 +21,16 @@ const ONE = 1;
 const FIXED_SEEDS: readonly number[] = [ONE];
 
 /** @hime5 workers-otel.test.analytics-engine.max-blobs */
-const EXPECTED_MAX_BLOBS = 20;
+const MAX_BLOBS = 20;
 
 /** @hime5 workers-otel.test.analytics-engine.max-doubles */
-const EXPECTED_MAX_DOUBLES = 20;
+const MAX_DOUBLES = 20;
 
 /** @hime5 workers-otel.test.analytics-engine.max-indexes */
-const EXPECTED_MAX_INDEXES = 1;
+const MAX_INDEXES = 1;
 
 /** @hime5 workers-otel.test.analytics-engine.max-index-bytes */
-const EXPECTED_MAX_INDEX_BYTES = 96;
+const MAX_INDEX_BYTES = 96;
 
 /** @hime5 workers-otel.test.analytics-engine.authority */
 const AUTHORITY =
@@ -106,17 +100,11 @@ const runMetric = (plan: RequestMetricInput): Readonly<Record<string, unknown>> 
     blobs: point.blobs,
     doubles: point.doubles,
     withinLimits:
-      point.blobs.length <= MAX_ANALYTICS_BLOBS &&
-      point.doubles.length <= MAX_ANALYTICS_DOUBLES &&
-      point.indexes.length <= MAX_ANALYTICS_INDEXES &&
+      point.blobs.length <= MAX_BLOBS &&
+      point.doubles.length <= MAX_DOUBLES &&
+      point.indexes.length <= MAX_INDEXES &&
       indexBytes <= MAX_INDEX_BYTES,
     writtenMatches: written.length === ONE && writtenJson === returnedJson,
-    limits: {
-      blobs: MAX_ANALYTICS_BLOBS,
-      doubles: MAX_ANALYTICS_DOUBLES,
-      indexes: MAX_ANALYTICS_INDEXES,
-      indexBytes: MAX_INDEX_BYTES,
-    },
   };
 };
 
@@ -142,12 +130,6 @@ oracleProperty({
     doubles: [plan.status, clampZero(plan.durationMs)],
     withinLimits: true,
     writtenMatches: true,
-    limits: {
-      blobs: EXPECTED_MAX_BLOBS,
-      doubles: EXPECTED_MAX_DOUBLES,
-      indexes: EXPECTED_MAX_INDEXES,
-      indexBytes: EXPECTED_MAX_INDEX_BYTES,
-    },
   }),
   driver: (plan, observe) => {
     observe("summary", runMetric(plan));

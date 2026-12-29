@@ -1,17 +1,16 @@
-import {
-  Array as Arr,
-  Effect,
-  Option,
-  Predicate,
-  Record as Rec,
-  Result,
-  String as Str,
-  pipe,
-} from "effect";
+import { attributeOf, textOf } from "@r_masseater/quinvaro";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { Base64 } from "effect/encoding";
-import { parse } from "parse5";
+import { defaultTreeAdapter, parse } from "parse5";
+import type { DefaultTreeAdapterTypes } from "parse5";
 
-import { ASSET_CACHE_CONTROL, SECURITY_HEADERS } from "#/policy/index.ts";
+import {
+  ASSET_CACHE_CONTROL,
+  SECURITY_HEADERS,
+  detachLines,
+  headerLines,
+  renderHeadersFile,
+} from "#/policy/index.ts";
 
 /** @hime5 workers-otel.static.page-headers */
 export type PageHeaders = Readonly<{ path: string; headers: Readonly<Record<string, string>> }>;
@@ -64,30 +63,8 @@ const CHECKED_TYPES: ReadonlySet<string> = new Set([
   "text/x-javascript",
 ]);
 
-/** @hime5 workers-otel.static.max-header-rules */
-const MAX_RULES = 100;
-
-/** @hime5 workers-otel.static.max-header-line-length */
-const MAX_LINE_LENGTH = 2000;
-
-/** @hime5 workers-otel.static.preview-start */
-const PREVIEW_START = 0;
-
-/** @hime5 workers-otel.static.preview-length */
-const PREVIEW_LENGTH = 60;
-
-export const headerLines = (headers: Readonly<Record<string, string>>): readonly string[] =>
-  pipe(
-    Rec.toEntries(headers),
-    Arr.map(([name, value]) => `  ${name}: ${value}`),
-  );
-
-/** @internal */
-export const detachLines = (headers: Readonly<Record<string, string>>): readonly string[] =>
-  pipe(
-    Rec.keys(headers),
-    Arr.map((name) => `  ! ${name}`),
-  );
+/** @hime5 workers-otel.static.path-start */
+const PATH_START = 0;
 
 const pageRule = ({ path, headers }: PageHeaders): readonly string[] => [
   path,
@@ -100,22 +77,6 @@ const immutableRule = (path: string): readonly string[] => [
   `  Cache-Control: ${ASSET_CACHE_CONTROL}`,
 ];
 
-export const renderHeadersFile = (rules: readonly (readonly string[])[]): string => {
-  if (rules.length > MAX_RULES) {
-    throw new RangeError(`_headers は ${MAX_RULES} 個までのルールしか持てない: ${rules.length}`);
-  }
-  const lines = Arr.flatten(rules);
-  const overlong = Arr.findFirst(lines, (line) => line.length > MAX_LINE_LENGTH);
-  if (Option.isSome(overlong)) {
-    const { value } = overlong;
-    const preview = Str.slice(PREVIEW_START, PREVIEW_LENGTH)(value);
-    throw new RangeError(
-      `_headers は 1 行 ${MAX_LINE_LENGTH} 文字までしか持てない（超えた行は Cloudflare に捨てられ、ヘッダーが付かない）: ${preview}… ${value.length} 文字`,
-    );
-  }
-  return pipe(lines, Arr.append(""), Arr.join("\n"));
-};
-
 export const headersFileFor =
   (immutablePaths: readonly string[]) =>
   ({
@@ -126,7 +87,7 @@ export const headersFileFor =
     pages: readonly PageHeaders[];
   }>): string => {
     const rules = [
-      ["/*", ...headerLines(SECURITY_HEADERS), ...headerLines(documentHeaders)],
+      ["/*", ...headerLines({ ...SECURITY_HEADERS, ...documentHeaders })],
       ...pipe(pages, Arr.map(pageRule)),
       ...pipe(immutablePaths, Arr.map(immutableRule)),
     ];
@@ -138,69 +99,51 @@ export const sourceHash = (body: string): Effect.Effect<string> =>
     Effect.map((digest) => `'sha256-${Base64.encode(new Uint8Array(digest))}'`),
   );
 
-/** @hime5 workers-otel.static.inline */
-type Inline = Readonly<{
-  attrs: readonly Readonly<{ name: string; value: string }>[];
-  body: string;
-}>;
+/** @hime5 workers-otel.static.node */
+type Node = DefaultTreeAdapterTypes.Node;
 
-/** @hime5 workers-otel.static.parse-node */
-interface ParseNode {
-  readonly nodeName: string;
-  readonly tagName?: string;
-  readonly value?: string;
-  readonly attrs?: readonly Readonly<{ name: string; value: string }>[];
-  readonly childNodes?: readonly ParseNode[];
-  readonly content?: ParseNode;
-}
+/** @hime5 workers-otel.static.element */
+type Element = DefaultTreeAdapterTypes.Element;
 
-const textOf = (child: ParseNode): Result.Result<string, void> => {
-  if (child.nodeName === "#text" && Predicate.isNotUndefined(child.value)) {
-    return Result.succeed(child.value);
+const childrenOf = (node: Node): readonly Node[] => {
+  if ("content" in node) {
+    return node.content.childNodes;
   }
-  return Result.failVoid;
+  if ("childNodes" in node) {
+    return node.childNodes;
+  }
+  return [];
 };
 
-const textContent = (node: ParseNode): string =>
-  pipe(node.childNodes ?? [], Arr.filterMap(textOf), Arr.join(""));
-
-const collectElements = (node: ParseNode, tagName: string): readonly Inline[] => {
-  const children = pipe(
-    [...(node.childNodes ?? []), ...Arr.fromNullishOr(node.content)],
+const collectElements = (node: Node, tagName: string): readonly Element[] => [
+  ...pipe(
+    [node],
+    Arr.filter((self) => defaultTreeAdapter.isElementNode(self)),
+    Arr.filter((element) => element.tagName === tagName),
+  ),
+  ...pipe(
+    childrenOf(node),
     Arr.flatMap((child) => collectElements(child, tagName)),
-  );
-  if (node.tagName === tagName) {
-    return [{ attrs: node.attrs ?? [], body: textContent(node) }, ...children];
-  }
-  return children;
-};
+  ),
+];
 
-const inlineElements =
-  (tagName: string) =>
-  (html: string): readonly Inline[] =>
-    collectElements(parse(html, { scriptingEnabled: false }), tagName);
-
-const isCheckedScript = ({ attrs }: Inline): boolean =>
-  !pipe(
-    attrs,
-    Arr.some((attr) => attr.name === SRC_ATTRIBUTE),
-  ) &&
+const isCheckedScript = (script: Element): boolean =>
+  Option.isNone(attributeOf(SRC_ATTRIBUTE)(script)) &&
   pipe(
-    attrs,
-    Arr.findFirst((attr) => attr.name === TYPE_ATTRIBUTE),
+    attributeOf(TYPE_ATTRIBUTE)(script),
     Option.match({
       onNone: () => true,
-      onSome: (attr) => CHECKED_TYPES.has(Str.toLowerCase(Str.trim(attr.value))),
+      onSome: (type) => CHECKED_TYPES.has(Str.toLowerCase(Str.trim(type))),
     }),
   );
 
 const inlineHashes =
-  (tagName: string, keep: (inline: Inline) => boolean) =>
+  (tagName: string, keep: (element: Element) => boolean) =>
   (html: string): Effect.Effect<readonly string[]> =>
     pipe(
-      inlineElements(tagName)(html),
+      collectElements(parse(html, { scriptingEnabled: false }), tagName),
       Arr.filter(keep),
-      Arr.map(({ body }) => body),
+      Arr.map(textOf),
       Arr.dedupe,
       (items) => Effect.forEach(items, sourceHash, { concurrency: 1 }),
     );
@@ -211,7 +154,7 @@ export const inlineStyleHashes = inlineHashes(STYLE_TAG, () => true);
 
 const stripIndexPage = (page: string): string => {
   if (page === INDEX_PAGE || Str.endsWith(`/${INDEX_PAGE}`)(page)) {
-    return Str.slice(PREVIEW_START, page.length - INDEX_PAGE.length)(page);
+    return Str.slice(PATH_START, page.length - INDEX_PAGE.length)(page);
   }
   return page;
 };
@@ -219,7 +162,7 @@ const stripIndexPage = (page: string): string => {
 export const pageSlug = (page: string): string => {
   const withoutIndex = stripIndexPage(page);
   if (Str.endsWith(HTML_EXTENSION)(withoutIndex)) {
-    return Str.slice(PREVIEW_START, withoutIndex.length - HTML_EXTENSION.length)(withoutIndex);
+    return Str.slice(PATH_START, withoutIndex.length - HTML_EXTENSION.length)(withoutIndex);
   }
   return withoutIndex;
 };

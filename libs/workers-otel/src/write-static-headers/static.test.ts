@@ -3,13 +3,9 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Effect, Exit, String as Str, pipe } from "effect";
 import { integer, record, string } from "fast-check";
 
-import {
-  headerLines,
-  headersFileFor,
-  inlineScriptHashes,
-  inlineStyleHashes,
-  pageSlug,
-} from "./static.ts";
+import { headerLines } from "#/policy/index.ts";
+
+import { headersFileFor, inlineScriptHashes, inlineStyleHashes, pageSlug } from "./static.ts";
 import type { PageHeaders } from "./static.ts";
 
 /** @hime5 workers-otel.test.static.runs */
@@ -74,7 +70,7 @@ const pagesOf = (count: number): readonly PageHeaders[] => {
 oracleProperty({
   id: "workers-otel.write-static-headers.static-helpers",
   owns: [
-    "src/write-static-headers/static.ts#headerLines",
+    "src/policy/headers-file.ts#headerLines",
     "src/write-static-headers/static.ts#headersFileFor",
     "src/write-static-headers/static.ts#inlineScriptHashes",
     "src/write-static-headers/static.ts#inlineStyleHashes",
@@ -132,4 +128,64 @@ oracleProperty({
       law: "static headers helpers satisfy formatting, hashing, and rule-limit laws",
       expected,
     }),
+});
+
+/** @hime5 workers-otel.test.static.checkpoint */
+const CHECKPOINT = "written";
+
+/** @hime5 workers-otel.test.static.known-hash */
+interface KnownHash {
+  readonly body: string;
+  readonly hash: string;
+}
+
+/** @hime5 workers-otel.test.static.known-hashes */
+const KNOWN_HASHES: readonly KnownHash[] = [
+  { body: "alert(1)", hash: "'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI='" },
+  { body: "a{}", hash: "'sha256-X1RutGBrXCt9KkSaXMK7tHftWiRscFHOhxsS8tv8hBk='" },
+];
+
+oracleProperty({
+  id: "workers-otel.write-static-headers.known-hashes",
+  owns: [
+    "src/write-static-headers/static.ts#inlineScriptHashes",
+    "src/write-static-headers/static.ts#inlineStyleHashes",
+  ],
+  law: {
+    statement: "An inline script or style is hashed with SHA-256 over its exact text.",
+    authority: "Content Security Policy Level 3, hash-source; the hashes come from openssl dgst.",
+    limits: "Two short texts, each as a script and as a style.",
+  },
+  histories: { enumerated: KNOWN_HASHES },
+  model: ({ hash }) => ({ scripts: [hash], styles: [hash] }),
+  driver: ({ body }, observe) =>
+    Effect.gen(function* hashes() {
+      const scripts = yield* inlineScriptHashes(`<script>${body}</script>`);
+      const styles = yield* inlineStyleHashes(`<style>${body}</style>`);
+      observe(CHECKPOINT, { scripts, styles });
+    }).pipe(Effect.runPromise),
+  check: (_plan, observations, expected) =>
+    differs(CHECKPOINT, "the known hash", observedAt(observations, CHECKPOINT), expected) ?? pass,
+});
+
+oracleProperty({
+  id: "workers-otel.write-static-headers.document-headers",
+  owns: ["src/write-static-headers/static.ts#headersFileFor"],
+  law: {
+    statement: "A document header replaces the security header of the same name.",
+    authority: "Cloudflare joins the values of a header that one rule names twice.",
+    limits: "One header that the security headers set too.",
+  },
+  histories: { enumerated: ["credentialless", "unsafe-none"] },
+  model: (policy) => [`  Cross-Origin-Embedder-Policy: ${policy}`],
+  driver: (policy, observe) => {
+    const file = headersFileFor([])({
+      documentHeaders: { "Cross-Origin-Embedder-Policy": policy },
+      pages: [],
+    });
+    const isPolicy = Str.includes("Embedder");
+    observe(CHECKPOINT, pipe(file, Str.split("\n"), Arr.filter(isPolicy)));
+  },
+  check: (_plan, observations, expected) =>
+    differs(CHECKPOINT, "one value", observedAt(observations, CHECKPOINT), expected) ?? pass,
 });

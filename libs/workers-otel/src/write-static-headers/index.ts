@@ -1,5 +1,4 @@
 export {
-  headerLines,
   headersFileFor,
   inlineScriptHashes,
   inlineStyleHashes,

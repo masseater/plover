@@ -39,6 +39,18 @@ const SERVER_ERROR = 500;
 /** @hime5 workers-otel.test.outcome.unavailable */
 const UNAVAILABLE = 503;
 
+/** @hime5 workers-otel.test.outcome.not-found */
+const NOT_FOUND = 404;
+
+/** @hime5 workers-otel.test.outcome.error-length */
+const ERROR_LENGTH = 1000;
+
+/** @hime5 workers-otel.test.outcome.errors-in-the-margin */
+const ERRORS_IN_THE_MARGIN = 215;
+
+/** @hime5 workers-otel.test.outcome.errors-past-the-margin */
+const ERRORS_PAST_THE_MARGIN = 300;
+
 /** @hime5 workers-otel.test.outcome.many-spans */
 const MANY_SPANS = 3000;
 
@@ -59,6 +71,8 @@ interface Summary {
   readonly errorLogsWithException: number;
   readonly repeatedLogs: number;
   readonly droppedSpans: boolean;
+  readonly droppedLogs: boolean;
+  readonly failedSpans: number;
 }
 
 /** @hime5 workers-otel.test.outcome.request */
@@ -91,6 +105,8 @@ const UNFLUSHED: Summary = {
   errorLogsWithException: ZERO,
   repeatedLogs: ZERO,
   droppedSpans: false,
+  droppedLogs: false,
+  failedSpans: ZERO,
 };
 
 /** @hime5 workers-otel.test.outcome.failing */
@@ -101,6 +117,8 @@ const FAILING: Summary = {
   errorLogsWithException: ONE,
   repeatedLogs: ZERO,
   droppedSpans: false,
+  droppedLogs: false,
+  failedSpans: ZERO,
 };
 
 /** @hime5 workers-otel.test.outcome.many-spans-effect */
@@ -110,6 +128,12 @@ const manySpans = Effect.forEach(
     Effect.void.pipe(Effect.withSpan(`span-${String(index)}-${Str.repeat("x", SPAN_PADDING)}`)),
   { concurrency: 1, discard: true },
 );
+
+const errorsLogged = (count: number): Request =>
+  Effect.forEach(Arr.range(ONE, count), () => Effect.logError(Str.repeat("x", ERROR_LENGTH)), {
+    concurrency: 1,
+    discard: true,
+  }).pipe(Effect.andThen(answered(OK)));
 
 const dieLogged = (): Request =>
   Effect.die(broken("logged")).pipe(
@@ -148,13 +172,32 @@ const warnedThenDie = (): Request => {
 
 /** @hime5 workers-otel.test.outcome.cases */
 const CASES: Readonly<Record<string, Case>> = {
+  "missing-answered-404-in-a-span": {
+    request: () =>
+      Effect.fail(new Response("", { status: NOT_FOUND })).pipe(Effect.withSpan("lookup")),
+    expected: { ...UNFLUSHED, flushed: true, statusCode: NOT_FOUND },
+  },
+  "errors-in-the-margin": {
+    request: () => errorsLogged(ERRORS_IN_THE_MARGIN),
+    expected: { ...UNFLUSHED, flushed: true, hasError: true, statusCode: OK },
+  },
+  "errors-past-the-margin": {
+    request: () => errorsLogged(ERRORS_PAST_THE_MARGIN),
+    expected: {
+      ...UNFLUSHED,
+      flushed: true,
+      hasError: true,
+      statusCode: OK,
+      droppedLogs: true,
+    },
+  },
   "declared-failure-answered-422": {
     request: () =>
       Effect.fail(broken("declared")).pipe(
         Effect.withSpan("service"),
         Effect.catchTag("Broken", () => answered(UNPROCESSABLE)),
       ),
-    expected: { ...UNFLUSHED, flushed: true, statusCode: UNPROCESSABLE },
+    expected: { ...UNFLUSHED, flushed: true, statusCode: UNPROCESSABLE, failedSpans: ONE },
   },
   "fn-failure-handled": {
     request: () => handledFn().pipe(Effect.catchTag("Broken", () => answered(OK))),
@@ -169,7 +212,7 @@ const CASES: Readonly<Record<string, Case>> = {
   "logged-die-returned": { request: dieLogged, expected: FAILING },
   "fn-failure-logged-then-orDie": {
     request: failureLoggedThenOrDie,
-    expected: { ...FAILING, repeatedLogs: ONE },
+    expected: { ...FAILING, repeatedLogs: ONE, failedSpans: ONE },
   },
   "recovered-then-unlogged-die": {
     request: recoveredThenDie,
@@ -211,6 +254,12 @@ const summaryOf = (event: WideEvent): Summary => ({
   ),
   repeatedLogs: countOf(event.logs, (entry) => entry["exception.repeated"] === true),
   droppedSpans: (event.droppedSpans ?? ZERO) > ZERO,
+  droppedLogs: (event.droppedLogs ?? ZERO) > ZERO,
+  failedSpans: pipe(
+    event.spans,
+    Arr.filter(({ status }) => status === "error"),
+    Arr.length,
+  ),
 });
 
 const observedSummary = (observations: readonly Observation[]): unknown =>
@@ -238,7 +287,7 @@ oracleProperty({
   ],
   law: {
     statement:
-      "hasError is true when the buffer holds an Error log or the request ends with a failure other than a Response under 500, a 404 or an interruption; a failure no Error log recorded adds one Error log with exception.type, exception.message and exception.stacktrace; an Error log whose failed values were already logged carries exception.repeated instead; an interrupted request gets no status; logs and spans past the size limit are dropped and counted, Error logs never.",
+      "hasError is true when the buffer holds an Error log or the request ends with a failure other than a Response under 500, a 404 or an interruption; a failure no Error log recorded adds one Error log with exception.type, exception.message and exception.stacktrace; an Error log whose failed values were already logged carries exception.repeated instead; an interrupted request gets no status; a span whose failure is such an answer counts as ok; logs and spans past the size limit, and Error logs past 1.2 times the limit, are dropped and counted.",
     authority: AUTHORITY,
     limits: "Deterministic scenarios with tailSampleRate 0 and no verify marker.",
   },

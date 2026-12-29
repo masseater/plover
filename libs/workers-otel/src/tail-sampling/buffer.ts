@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Inspectable, Option, Schema, String as Str, pipe } from "effect";
 
 import { EXCEPTION_MESSAGE, EXCEPTION_STACKTRACE } from "#/exception/index.ts";
 
@@ -28,12 +28,10 @@ const encoder = new TextEncoder();
 /** @hime5 workers-otel.tail-sampling.buffer.encode-json */
 const encodeJson = Schema.encodeOption(Schema.fromJsonString(Schema.Unknown));
 
-const sizeOf = (value: unknown): number =>
-  pipe(
-    encodeJson(value),
-    Option.map((text) => encoder.encode(text).byteLength),
-    Option.getOrElse(() => ZERO),
-  );
+const sizeOf = (value: unknown): number => {
+  const text = Option.getOrElse(encodeJson(value), () => Inspectable.toStringUnknown(value));
+  return encoder.encode(text).byteLength;
+};
 
 const isErrorEntry = ({ level }: TailSampleLogEntry): boolean => Arr.contains(ERROR_LEVELS, level);
 

@@ -1,6 +1,7 @@
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import { WEB_ANALYTICS_REPORT_ORIGIN, WEB_ANALYTICS_SCRIPT_ORIGIN } from "#/config/index.ts";
+import { headerLines, renderHeadersFile } from "#/policy/headers-file.ts";
 
 /** @hime5 workers-otel.headers.security-base */
 const SECURITY_HEADERS_BASE = {
@@ -222,16 +223,7 @@ export const assetHeaders = ({
   page,
   base = "",
 }: Readonly<{ page: Readonly<Record<string, string>>; base?: string }>): string =>
-  pipe(
-    [
-      `${base}/*`,
-      ...pipe(
-        Rec.toEntries(page),
-        Arr.map(([name, value]) => `  ${name}: ${value}`),
-      ),
-      `${base}/assets/*`,
-      `  Cache-Control: ${ASSET_CACHE_CONTROL}`,
-      "",
-    ],
-    Arr.join("\n"),
-  );
+  renderHeadersFile([
+    [`${base}/*`, ...headerLines(page)],
+    [`${base}/assets/*`, ...headerLines({ "Cache-Control": ASSET_CACHE_CONTROL })],
+  ]);

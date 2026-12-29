@@ -115,6 +115,23 @@ const SPAN_KINDS = [
 /** @hime5 workers-otel.normalize.status-codes */
 const STATUS_CODES = ["STATUS_CODE_UNSET", "STATUS_CODE_OK", "STATUS_CODE_ERROR"];
 
+/** @hime5 workers-otel.normalize.severity-steps */
+const SEVERITY_STEPS = ["", "2", "3", "4"];
+
+/** @hime5 workers-otel.normalize.severity-numbers */
+const SEVERITY_NUMBERS = [
+  "SEVERITY_NUMBER_UNSPECIFIED",
+  ...pipe(
+    ["TRACE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL"],
+    Array.flatMap((level) =>
+      pipe(
+        SEVERITY_STEPS,
+        Array.map((step) => `SEVERITY_NUMBER_${level}${step}`),
+      ),
+    ),
+  ),
+];
+
 const enumOf =
   (names: readonly string[]) =>
   (value: JsonValue): JsonValue =>
@@ -129,4 +146,5 @@ export const normalizeOtlpJson = mapTree({
   body: anyValue,
   kind: enumOf(SPAN_KINDS),
   code: enumOf(STATUS_CODES),
+  severityNumber: enumOf(SEVERITY_NUMBERS),
 });

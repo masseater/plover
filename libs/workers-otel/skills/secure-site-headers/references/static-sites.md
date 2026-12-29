@@ -1,6 +1,6 @@
 # Static sites
 
-Static assets on Cloudflare get their headers from a `_headers` file in the build output. Cloudflare reads at most 100 rules and drops any line longer than 2,000 characters, so both writers below fail the build with a `RangeError` instead of shipping a file whose headers silently do not apply.
+Static assets on Cloudflare get their headers from a `_headers` file in the build output. Cloudflare reads at most 100 rules and drops any line longer than 2,000 characters, so every writer below fails the build with a `RangeError` instead of shipping a file whose headers silently do not apply.
 
 ## Vite builds: `staticPageHeaders`
 
@@ -73,6 +73,7 @@ export const headersFile = (
 ```
 
 - `pageHashes({ entries, read })` reads every `.html` entry and returns the hashes of the inline scripts that a browser checks (no `src`, and a type of `module`, `importmap`, `speculationrules`, a JavaScript MIME type, an empty string, or none). `inlineScriptHashes(html)` and `inlineStyleHashes(html)` do the same for one page, including the contents of `<noscript>` and `<template>`; `sourceHash(text)` hashes one body.
-- `headersFileFor(immutablePaths)({ documentHeaders, pages })` writes a `/*` rule with the headers of `securityHeaders()` (which include `Cross-Origin-Embedder-Policy: require-corp`) and `documentHeaders`, one rule per page that first detaches and then sets that page's headers, and an immutable cache rule per path. Two of the 100 rules are taken, so at most 98 pages get their own rule.
+- `headersFileFor(immutablePaths)({ documentHeaders, pages })` writes a `/*` rule with the headers of `securityHeaders()` (which include `Cross-Origin-Embedder-Policy: require-corp`), where `documentHeaders` replaces a header of the same name, one rule per page that first detaches and then sets that page's headers, and an immutable cache rule per path. Two of the 100 rules are taken, so at most 98 pages get their own rule.
+- `headerLines(headers)` gives the indented lines of one rule, for a generator that writes the file itself.
 - `pageSlug("work/index.html")` is `work/`, and `pageSlug("about.html")` is `about`.
 - For a single-page app, `assetHeaders({ page, base })` from `@r_masseater/workers-otel/security-headers` writes the whole file: `page` headers on `<base>/*` and the immutable cache on `<base>/assets/*`.

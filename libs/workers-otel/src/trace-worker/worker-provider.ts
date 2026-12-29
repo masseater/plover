@@ -1,7 +1,10 @@
 import { Worker } from "@alchemy.run/cloudflare/Workers/Worker";
+import type { WorkerProps } from "@alchemy.run/cloudflare/Workers/Worker";
+import { isResolved } from "alchemy/Diff";
+import type { Input as Unresolved } from "alchemy/Input";
 import { effect as providerLayer, tryFindProviderRegistrationByType } from "alchemy/Provider";
 import type { ProviderError, ProviderService } from "alchemy/Provider";
-import { Effect, Layer, Option, Record as Rec, pipe } from "effect";
+import { Effect, Layer, Option, Predicate, Record as Rec, pipe } from "effect";
 
 import { demotedInput, demotionIn } from "./demoted-props.ts";
 import type { Demotion, Reconcilable, Tunable } from "./demoted-props.ts";
@@ -46,12 +49,39 @@ const tunedPrecreate =
       }),
     );
 
+const isReadable = (news: Unresolved<WorkerProps>): news is WorkerProps =>
+  Predicate.isObject(news) && isResolved([news.compatibility, news.observability, news.version]);
+
+const tunedDiff =
+  <Requirements>(options: TracingOptions<Requirements>, demotion: Demotion) =>
+  (service: Pick<WorkerService, "diff">): Pick<WorkerService, "diff"> =>
+    pipe(
+      Option.fromUndefinedOr(service.diff),
+      Option.match({
+        onNone: () => ({}),
+        onSome: (diff) => ({
+          diff: (input) =>
+            pipe(
+              Option.liftPredicate(input.news, isReadable),
+              Option.match({
+                onNone: () => diff(input),
+                onSome: (news) =>
+                  demotedInput(demotion)(tracedInput(options)({ ...input, news })).pipe(
+                    Effect.flatMap(diff),
+                  ),
+              }),
+            ),
+        }),
+      }),
+    );
+
 const tuneWith =
   <Requirements>(options: TracingOptions<Requirements>, demotion: Demotion) =>
   <Service extends WorkerService>(service: Service): Service => ({
     ...service,
     ...tunedReconcile(options, demotion)(service),
     ...tunedPrecreate(options)(service),
+    ...tunedDiff(options, demotion)(service),
     ...pipe(
       Option.fromUndefinedOr(service.modes),
       Option.match({

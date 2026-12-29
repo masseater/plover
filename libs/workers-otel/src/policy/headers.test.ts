@@ -1,9 +1,14 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Option, Record as Rec, String as Str, pipe } from "effect";
+import { Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 import { boolean, constant, constantFrom, oneof, record } from "fast-check";
 
-import { embeddedVideoSources, contentSecurityPolicy, serverPageHeaders } from "./headers.ts";
+import {
+  assetHeaders,
+  contentSecurityPolicy,
+  embeddedVideoSources,
+  serverPageHeaders,
+} from "./headers.ts";
 
 /** @hime5 workers-otel.test.headers.runs */
 const RUNS = 100;
@@ -182,6 +187,44 @@ oracleProperty({
       observations,
       checkpoint: "summary",
       law: "security header directives match policy inputs",
+      expected,
+    }),
+});
+
+/** @hime5 workers-otel.test.headers.longest-line */
+const LONGEST_LINE = 2000;
+
+/** @hime5 workers-otel.test.headers.checkpoint */
+const CHECKPOINT = "written";
+
+oracleProperty({
+  id: "workers-otel.policy.asset-headers",
+  owns: ["src/policy/headers.ts#assetHeaders"],
+  law: {
+    statement: "assetHeaders refuses a line that Cloudflare would drop, and writes any other.",
+    authority: "Cloudflare _headers: a line has at most 2,000 characters.",
+    limits: "One page header.",
+  },
+  histories: { enumerated: [ONE, LONGEST_LINE, LONGEST_LINE + ONE] },
+  model: (length) => length <= LONGEST_LINE,
+  driver: (length, observe) => {
+    const page = { NEL: Str.repeat("x", Math.max(ONE, length - "  NEL: ".length)) };
+    const written = Effect.try({ try: () => assetHeaders({ page }), catch: () => "refused" });
+    return Effect.isSuccess(written).pipe(
+      Effect.tap((isWritten) =>
+        Effect.sync(() => {
+          observe(CHECKPOINT, isWritten);
+        }),
+      ),
+      Effect.asVoid,
+      Effect.runPromise,
+    );
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: CHECKPOINT,
+      law: "every written line reaches the browser",
       expected,
     }),
 });

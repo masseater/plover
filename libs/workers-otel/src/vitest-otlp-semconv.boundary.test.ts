@@ -22,14 +22,18 @@ const FAILURE = 1;
 /** @hime5 workers-otel.test.vitest-otlp-semconv.fixture-timeout */
 const FIXTURE_TIMEOUT_MILLIS = 180_000;
 
+/** @hime5 workers-otel.test.vitest-otlp-semconv.ended-timeout */
+const ENDED_TIMEOUT_MILLIS = 60_000;
+
 const resolveModule = (specifier: string): string => fileURLToPath(import.meta.resolve(specifier));
 
-/** @hime5 workers-otel.test.vitest-otlp-semconv.vite-config */
-const VITE_CONFIG_SOURCE = `import { otlp } from "${resolveModule("@r_masseater/workers-otel/vitest-otlp")}";
+const viteConfigSource = (
+  semconv: string,
+): string => `import { otlp } from "${resolveModule("@r_masseater/workers-otel/vitest-otlp")}";
 import { defineConfig } from "${resolveModule("vite-plus")}";
 
 export default defineConfig({
-  plugins: [otlp({ semconv: true })],
+  plugins: [otlp({ semconv: ${semconv} })],
   test: { include: ["semconv.test.ts"] },
 });
 `;
@@ -69,7 +73,9 @@ interface Run {
   readonly output: string;
 }
 
-const createSemconvProject = (): Effect.Effect<
+const createSemconvProject = (
+  semconv: string,
+): Effect.Effect<
   string,
   PlatformError.PlatformError,
   FileSystem.FileSystem | Path.Path | Scope.Scope
@@ -81,13 +87,14 @@ const createSemconvProject = (): Effect.Effect<
     const scopeDir = path.join(root, "node_modules", "@r_masseater");
     yield* fs.makeDirectory(scopeDir, { recursive: true });
     yield* fs.symlink(path.resolve(import.meta.dirname, ".."), path.join(scopeDir, "workers-otel"));
-    yield* fs.writeFileString(path.join(root, "vite.config.ts"), VITE_CONFIG_SOURCE);
+    yield* fs.writeFileString(path.join(root, "vite.config.ts"), viteConfigSource(semconv));
     yield* fs.writeFileString(path.join(root, "semconv.test.ts"), SEMCONV_TEST_SOURCE);
     return root;
   });
 
 const runFixture = (
   fixture: string,
+  semconv = "true",
 ): Effect.Effect<
   Run,
   PlatformError.PlatformError,
@@ -95,7 +102,7 @@ const runFixture = (
 > =>
   Effect.gen(function* fixtureRun() {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const root = yield* createSemconvProject();
+    const root = yield* createSemconvProject(semconv);
     const handle = yield* spawner.spawn(
       ChildProcess.make("vp", ["test", "run", "--root", root, "-t", fixture], {
         cwd: import.meta.dirname,
@@ -129,4 +136,16 @@ test(
       );
     }).pipe(Effect.scoped, services.runPromise),
   FIXTURE_TIMEOUT_MILLIS,
+);
+
+test(
+  "a weaver that ends at once fails the run without the wait for its start",
+  () =>
+    Effect.gen(function* endedWeaver() {
+      const run = yield* runFixture("conforming", '{ weaver: "true" }');
+
+      expect(run.exitCode).toBe(FAILURE);
+      expect(run.output).toContain("weaver did not start");
+    }).pipe(Effect.scoped, services.runPromise),
+  ENDED_TIMEOUT_MILLIS,
 );

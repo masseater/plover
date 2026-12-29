@@ -6,16 +6,13 @@ import {
   ASSET_CACHE_CONTROL,
   SECURITY_HEADERS_CREDENTIALLESS,
   contentSecurityPolicy,
+  detachLines,
+  headerLines,
+  renderHeadersFile,
 } from "#/policy/index.ts";
 import { pageRules } from "#/write-static-headers/page-rules.ts";
 import type { Page, PageRule } from "#/write-static-headers/page-rules.ts";
-import {
-  detachLines,
-  headerLines,
-  inlineScriptHashes,
-  inlineStyleHashes,
-  renderHeadersFile,
-} from "#/write-static-headers/static.ts";
+import { inlineScriptHashes, inlineStyleHashes } from "#/write-static-headers/static.ts";
 
 /** @hime5 workers-otel.static-page-headers.headers-file */
 const HEADERS_FILE = "_headers";

@@ -1,4 +1,5 @@
 export type { PageSources } from "#/policy/headers.ts";
+export { detachLines, headerLines, renderHeadersFile } from "#/policy/headers-file.ts";
 export {
   ASSET_CACHE_CONTROL,
   SECURITY_HEADERS,

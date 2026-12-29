@@ -31,15 +31,27 @@ export interface TailSampleDecisionInput {
 export const verifyMarkerIn = <Marker>(read: (name: string) => Marker): Marker =>
   read(TRACE_VERIFY_HEADER);
 
-const hasVerifyMarker = (marker: string | boolean | null | undefined): boolean => {
-  if (Predicate.isBoolean(marker)) {
-    return marker;
+/** @hime5 workers-otel.tail-sampling.no-marker */
+const NO_MARKER = "";
+
+/** @hime5 workers-otel.tail-sampling.present-marker */
+const PRESENT_MARKER = "true";
+
+const markerText = (marker: string | boolean | null | undefined): string => {
+  if (marker === true) {
+    return PRESENT_MARKER;
   }
-  if (Predicate.isString(marker)) {
-    return Str.trim(marker).length > ZERO;
-  }
-  return false;
+  return pipe(
+    marker,
+    Option.liftPredicate(Predicate.isString),
+    Option.getOrElse(() => NO_MARKER),
+    Str.trim,
+  );
 };
+
+export const verifyMarkerOf = (
+  marker: string | boolean | null | undefined,
+): Option.Option<string> => Option.liftPredicate(markerText(marker), Str.isNonEmpty);
 
 export const shouldFlushTailSample = ({
   hasError,
@@ -53,7 +65,7 @@ export const shouldFlushTailSample = ({
   hasError ||
   (Predicate.isNotUndefined(statusCode) && statusCode >= ERROR_STATUS_THRESHOLD) ||
   durationMs >= slowThresholdMs ||
-  hasVerifyMarker(verifyMarker) ||
+  Option.isSome(verifyMarkerOf(verifyMarker)) ||
   sampleRoll < tailSampleRate;
 
 /** @hime5 workers-otel.tail-sampling.tail-sample-log-entry */
@@ -108,7 +120,7 @@ export interface TailSampleBuffer {
   readonly droppedSpans: () => number;
 }
 
-const optionalField = <Value>(
+export const optionalField = <Value>(
   key: string,
   value: Value | undefined,
 ): Readonly<Record<string, Value>> =>

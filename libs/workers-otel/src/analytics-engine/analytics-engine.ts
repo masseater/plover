@@ -1,15 +1,7 @@
 import { finiteOrZero } from "@r_masseater/quinvaro";
-/** @hime5 workers-otel.analytics-engine.max-analytics-blobs */
-export const MAX_ANALYTICS_BLOBS = 20;
-
-/** @hime5 workers-otel.analytics-engine.max-analytics-doubles */
-export const MAX_ANALYTICS_DOUBLES = 20;
-
-/** @hime5 workers-otel.analytics-engine.max-analytics-indexes */
-export const MAX_ANALYTICS_INDEXES = 1;
 
 /** @hime5 workers-otel.analytics-engine.max-index-bytes */
-export const MAX_INDEX_BYTES = 96;
+const MAX_INDEX_BYTES = 96;
 
 /** @hime5 workers-otel.analytics-engine.zero */
 const ZERO = 0;
@@ -55,12 +47,9 @@ export const toAnalyticsDataPoint = ({
   botCategory,
   service,
 }: RequestMetricInput): AnalyticsEngineDataPoint => ({
-  blobs: [service, route, cacheStatus, botCategory].slice(ZERO, MAX_ANALYTICS_BLOBS),
-  doubles: [finiteOrZero(status), Math.max(ZERO, finiteOrZero(durationMs))].slice(
-    ZERO,
-    MAX_ANALYTICS_DOUBLES,
-  ),
-  indexes: [truncateUtf8(service, MAX_INDEX_BYTES)].slice(ZERO, MAX_ANALYTICS_INDEXES),
+  blobs: [service, route, cacheStatus, botCategory],
+  doubles: [finiteOrZero(status), Math.max(ZERO, finiteOrZero(durationMs))],
+  indexes: [truncateUtf8(service, MAX_INDEX_BYTES)],
 });
 
 export const writeRequestMetric = (
