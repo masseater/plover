@@ -107,7 +107,7 @@ export type Density = "compact" | "default" | "comfortable";
  * @hime5 plover.theme.heading-weight
  * @stability experimental
  */
-export type HeadingWeight = "light" | "regular" | "bold";
+export type HeadingWeight = "light" | "regular" | "bold" | "black";
 
 /**
  * @hime5 plover.theme.font-name

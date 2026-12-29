@@ -1,7 +1,7 @@
 import { CurrentLocale, PSEUDO_LOCALE, definedLocales } from "@r_masseater/plover-model/i18n";
 import type { ShownLocale } from "@r_masseater/plover-model/i18n";
 import { Act } from "@r_masseater/plover-ui/act";
-import type { ActSource, LiveAct } from "@r_masseater/plover-ui/act";
+import type { ActClock, ActSource, LiveAct } from "@r_masseater/plover-ui/act";
 import { Array as Arr, Effect, Option, Predicate, Record as Rec, Schema, pipe } from "effect";
 import { Html, HtmlServer } from "effect/ui/html";
 
@@ -16,6 +16,16 @@ const placard = Html.component({
   message: Schema.Never,
 });
 
+/** @hime5 plover.plover-act.replay.playbill.whole-page */
+const WHOLE_PAGE = "screen";
+
+const oneTurn = (clock: ActClock): ActClock => {
+  if (clock.kind === "looped") {
+    return { ...clock, kind: "timed" };
+  }
+  return clock;
+};
+
 /** @internal */
 export const markupOf = (
   source: ActSource,
@@ -25,7 +35,8 @@ export const markupOf = (
     placard.make({
       init: () => ({}),
       update: ({ model }) => model,
-      view: (html) => Act(html.section, source),
+      view: (html) =>
+        Act(html.section, { ...source, stage: WHOLE_PAGE, clock: oneTurn(source.clock) }),
     }),
     {},
   ).pipe(
@@ -66,10 +77,10 @@ const tellingsOf = (source: LiveAct): Effect.Effect<readonly Telling[]> => {
 
 const billingOf = ([name, source]: readonly [string, LiveAct]): Effect.Effect<Billing> =>
   Effect.gen(function* billing() {
-    const { clock, still } = source;
+    const { clock, still, stage = WHOLE_PAGE } = source;
     const tellings = yield* tellingsOf(source);
     const pseudo = yield* markupOf(source, Option.some(PSEUDO_LOCALE));
-    return { name, clock, still, tellings, pseudo };
+    return { name, clock, stage, still, tellings, pseudo };
   });
 
 /** @internal */

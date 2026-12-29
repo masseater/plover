@@ -14,6 +14,7 @@ import {
 import { PartsPage } from "#/parts/index.ts";
 import { TodoRoute } from "#/routes/index.ts";
 import { StagePage } from "#/stage/index.ts";
+import { StoryPage } from "#/story/index.ts";
 
 import { messages } from "./messages.ts";
 import { theme } from "./theme.ts";
@@ -49,6 +50,9 @@ export const app = pages(TodoRoute, {
     }),
     Stage: page(StagePage, {
       head: () => ({ title: text("stage"), description: text("stageDescription") }),
+    }),
+    Story: page(StoryPage, {
+      head: () => ({ title: text("story"), description: text("storyDescription") }),
     }),
     SignIn: page(SignInPage, {
       head: () => ({ title: text("signIn"), description: text("signInDescription") }),

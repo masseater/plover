@@ -87,6 +87,27 @@ const ratioAt = (one: Picture, other: Picture, place: number): number => {
   return (Math.max(left, right) + CONTRAST.flare) / (Math.min(left, right) + CONTRAST.flare);
 };
 
+/** @hime5 plover.plover-act.replay.pixels.reach */
+const REACH = 2;
+
+/** @hime5 plover.plover-act.replay.pixels.stroke */
+const STROKE: readonly number[] = Arr.range(-REACH, REACH);
+
+const fullestNear =
+  (ratios: ReadonlyMap<number, number>, width: number) =>
+  (place: number): number =>
+    largest(
+      pipe(
+        STROKE,
+        Arr.flatMap((row) =>
+          pipe(
+            STROKE,
+            Arr.map((column) => ratios.get(place + (row * width + column) * CHANNELS) ?? NONE),
+          ),
+        ),
+      ),
+    );
+
 const placesIn = (
   { width, height }: Size,
   { left, top, right, bottom }: WordsShown,
@@ -111,16 +132,25 @@ const placesIn = (
 const contrastIn =
   (shown: Picture, hidden: Picture) =>
   (words: WordsShown): number => {
-    const ratios = pipe(
+    const inked = pipe(
       placesIn(shown, words),
       Arr.filter((place) => farAt(shown, hidden, place) > CONTRAST.inked),
-      Arr.map((place) => ratioAt(shown, hidden, place)),
-      Arr.sortWith((ratio) => -ratio, Order.Number),
     );
-    if (ratios.length < CONTRAST.fewest) {
+    if (inked.length < CONTRAST.fewest) {
       return ONE;
     }
-    return at(ratios, Math.floor(ratios.length * CONTRAST.share));
+    const ratios = new Map(
+      pipe(
+        inked,
+        Arr.map((place) => [place, ratioAt(shown, hidden, place)] as const),
+      ),
+    );
+    const full = pipe(
+      inked,
+      Arr.map(fullestNear(ratios, shown.width)),
+      Arr.sortWith((ratio) => -ratio, Order.Number),
+    );
+    return at(full, Math.floor(full.length * CONTRAST.share));
   };
 
 /** @internal */

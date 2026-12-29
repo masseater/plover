@@ -1,8 +1,20 @@
-import { styled } from "#/mark-element/index.ts";
+import type { RegisteredTone } from "@r_masseater/plover-model/app-definition";
+
+import { flagged, styled } from "#/mark-element/index.ts";
 import type { Attributed, Edge } from "#/mark-element/index.ts";
 
 /** @stability experimental */
-export const TopBar = <Out>(element: Attributed<Out>): Out => styled(element, "top-bar");
+export const TopBar = <Out>(
+  element: Attributed<Out>,
+  options: Readonly<{ slim?: boolean; tone?: RegisteredTone }> = {},
+): Out =>
+  styled(element, "top-bar", { "data-slim": flagged(options.slim), "data-tone": options.tone });
+
+/** @stability experimental */
+export const BottomBar = <Out>(element: Attributed<Out>): Out => styled(element, "bottom-bar");
+
+/** @stability experimental */
+export const PageFooter = <Out>(element: Attributed<Out>): Out => styled(element, "page-footer");
 
 /** @stability experimental */
 export const CurrentMark = <Out>(element: Attributed<Out>): Out =>

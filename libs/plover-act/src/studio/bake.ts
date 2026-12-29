@@ -5,7 +5,6 @@ import type { Billing } from "#/billing/index.ts";
 import type { ActFailure } from "#/open-browser/index.ts";
 import type { Problem } from "#/take/index.ts";
 
-import type { Size } from "./screens.ts";
 import { billed, sizesFor } from "./shoot.ts";
 import { versionOf } from "./version.ts";
 import type { Baking } from "./version.ts";
@@ -32,15 +31,18 @@ export interface Batch {
 }
 
 const bakedOf =
-  (baking: Baking, sizes: readonly Size[]) =>
+  (baking: Baking) =>
   (billing: Billing): Effect.Effect<Baked, ActFailure> => {
-    const { name, clock, still, tellings } = billing;
+    const { name, clock, stage, still, tellings } = billing;
     const same = pipe(
       tellings,
       Arr.groupBy(({ markup }) => markup),
       Rec.values,
     );
-    return Effect.forEach(same, versionOf(baking, sizes, billing), { concurrency: 1 }).pipe(
+    return sizesFor(baking.browser, baking.stock, billing).pipe(
+      Effect.flatMap((sizes) =>
+        Effect.forEach(same, versionOf(baking, sizes, billing), { concurrency: 1 }),
+      ),
       Effect.map((versions) => {
         const scores = pipe(
           versions,
@@ -56,6 +58,7 @@ const bakedOf =
           act: {
             kind: "baked",
             clock,
+            stage,
             still,
             images: {},
             scores: Rec.fromEntries(scores),
@@ -78,7 +81,6 @@ export const bake = (baking: Baking): Effect.Effect<Batch, ActFailure> =>
   Effect.gen(function* batch() {
     const { browser, stock } = baking;
     const { billings, strangers } = yield* billed(browser, stock);
-    const sizes = yield* sizesFor(browser, stock);
-    const baked = yield* Effect.forEach(billings, bakedOf(baking, sizes), { concurrency: 1 });
+    const baked = yield* Effect.forEach(billings, bakedOf(baking), { concurrency: 1 });
     return { baked, billings, strangers };
   });

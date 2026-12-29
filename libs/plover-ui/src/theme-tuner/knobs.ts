@@ -50,6 +50,7 @@ const weightChoices = (): readonly Choice<HeadingWeight>[] => [
   { value: "light", label: text("thin") },
   { value: "regular", label: text("regular") },
   { value: "bold", label: text("bold") },
+  { value: "black", label: text("black") },
 ];
 
 const modeChoices = (): readonly Choice<Mode>[] =>

@@ -12,6 +12,7 @@ export const TodoRoute = Route.union({
   Ticks: Route.make("/ticks"),
   Parts: Route.make("/parts"),
   Stage: Route.make("/stage"),
+  Story: Route.make("/story"),
   SignIn: Route.make("/sign-in"),
   Account: Route.make("/account"),
   NotFound: Route.make("/*"),

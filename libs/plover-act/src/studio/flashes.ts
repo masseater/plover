@@ -1,15 +1,14 @@
+import { MODES } from "@r_masseater/plover-theme/define-theme";
+import type { ActClock } from "@r_masseater/plover-ui/act";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import { HALF, NONE, ONE, indices, largest } from "#/arithmetic/index.ts";
+import { HALF, NONE, ONE, PAIR, indices, largest } from "#/arithmetic/index.ts";
 import type { ActFailure } from "#/open-browser/index.ts";
 import type { Problem } from "#/take/index.ts";
 
 import { ask } from "./door.ts";
-import { shot, shownAt } from "./stand.ts";
+import { houseOf, shot, shownAt } from "./stand.ts";
 import type { Staging } from "./stand.ts";
-
-/** @hime5 plover.plover-act.studio.flashes.screen */
-const SCREEN = { width: 640, height: 400, scheme: "light" } as const;
 
 /** @hime5 plover.plover-act.studio.flashes.rate */
 const RATE = 20;
@@ -80,11 +79,24 @@ export const flashesIn = (frames: readonly (readonly number[])[], rate: number):
   return largest(counts) * HALF;
 };
 
+const watchedFrames = <Frame>({ kind }: ActClock, frames: readonly Frame[]): readonly Frame[] => {
+  if (kind !== "looped") {
+    return frames;
+  }
+  const turns = Math.ceil((RATE * PAIR) / frames.length);
+  return pipe(
+    indices(turns),
+    Arr.flatMap(() => frames),
+  );
+};
+
 /** @internal */
 export const flashProblems = (staging: Staging): Effect.Effect<readonly Problem[], ActFailure> =>
   Effect.gen(function* problems() {
-    const page = yield* shownAt(staging)(SCREEN);
-    const count = Math.round(staging.act.clock.seconds * RATE);
+    const [width, height] = houseOf(staging).watched;
+    const page = yield* shownAt(staging)({ width, height, scheme: Arr.headNonEmpty(MODES) });
+    const { clock } = staging.act;
+    const count = Math.max(Math.round(clock.seconds * RATE), ONE);
     const frames = yield* Effect.forEach(
       indices(count + ONE),
       (frame) =>
@@ -95,7 +107,7 @@ export const flashProblems = (staging: Staging): Effect.Effect<readonly Problem[
       { concurrency: 1 },
     );
     return pipe(
-      flashesIn(frames, RATE),
+      flashesIn(watchedFrames(clock, frames), RATE),
       Option.liftPredicate((flashes) => flashes > LIMITS.most),
       Option.map((flashes) => ({
         part: "the whole screen",

@@ -7,6 +7,7 @@ import {
   FileSystem,
   Option,
   Path,
+  Predicate,
   Record as Rec,
   Schema,
   String as Str,
@@ -31,6 +32,9 @@ const LINE = "\n";
 /** @hime5 plover.act-files.sheet-name */
 const SHEET_NAME = "act.css";
 
+/** @hime5 plover.act-files.whole-page */
+const WHOLE_PAGE = "screen";
+
 /** @hime5 plover.act-files.attributes */
 const Attributes = Schema.Record(Schema.String, Schema.String);
 
@@ -43,12 +47,23 @@ const NodeSchema: Schema.Codec<ActNode> = Schema.Struct({
   children: Schema.suspend(() => NodeSchema).pipe(Schema.Array, Schema.optionalKey),
 });
 
+/** @hime5 plover.act-files.range */
+const Range = Schema.Struct({ least: Schema.Finite, most: Schema.Finite });
+
+/** @hime5 plover.act-files.stage */
+const Stage = Schema.Union([
+  Schema.Literals(["screen", "cover"]),
+  Schema.Struct({ width: Range, ratio: Schema.Finite }),
+  Schema.Struct({ width: Range, height: Range }),
+]);
+
 /** @hime5 plover.act-files.act */
 const Act = Schema.Struct({
   clock: Schema.Struct({
-    kind: Schema.Literals(["scrolled", "timed"]),
+    kind: Schema.Literals(["scrolled", "timed", "looped"]),
     seconds: Schema.Finite,
   }),
+  stage: Schema.optionalKey(Stage),
   still: Schema.Finite,
   scores: Schema.Record(Schema.String, NodeSchema),
 });
@@ -138,7 +153,13 @@ const sheetIn = (baked: readonly Baked[]): string =>
 const actsIn = (baked: readonly Baked[]): KeptActs["acts"] =>
   pipe(
     baked,
-    Arr.map(({ name, act: { clock, still, scores } }) => [name, { clock, still, scores }] as const),
+    Arr.map(({ name, act: { clock, stage, still, scores } }) => {
+      const written = pipe(
+        { stage },
+        Rec.filter((value) => Predicate.isNotUndefined(value) && value !== WHOLE_PAGE),
+      );
+      return [name, { clock, ...written, still, scores }] as const;
+    }),
     Rec.fromEntries,
   );
 

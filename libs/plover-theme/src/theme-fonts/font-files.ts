@@ -1,6 +1,6 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import type { FontName, Theme } from "#/define-theme/index.ts";
+import type { FontName, HeadingWeight, Theme } from "#/define-theme/index.ts";
 
 import { knownFamilyOf } from "./font-stacks.ts";
 
@@ -88,8 +88,16 @@ const FONT_FILES: Readonly<Record<FontName, FontFiles>> = {
   },
   "zen-maru-gothic": {
     packages: ["@fontsource/zen-maru-gothic", "@expo-google-fonts/zen-maru-gothic"],
-    slices: ["@fontsource/zen-maru-gothic/400.css", "@fontsource/zen-maru-gothic/700.css"],
-    sources: [zenMaruGothic("400", "Regular"), zenMaruGothic("700", "Bold")],
+    slices: [
+      "@fontsource/zen-maru-gothic/400.css",
+      "@fontsource/zen-maru-gothic/700.css",
+      "@fontsource/zen-maru-gothic/900.css",
+    ],
+    sources: [
+      zenMaruGothic("400", "Regular"),
+      zenMaruGothic("700", "Bold"),
+      zenMaruGothic("900", "Black"),
+    ],
   },
   "biz-udpgothic": {
     packages: ["@fontsource/biz-udpgothic", "@expo-google-fonts/biz-udpgothic"],
@@ -144,8 +152,19 @@ const FONT_FILES: Readonly<Record<FontName, FontFiles>> = {
   },
 };
 
-/** @hime5 plover.font-files.light */
-const LIGHT = "300";
+/** @hime5 plover.font-files.heading-only */
+const HEADING_ONLY: Readonly<Record<string, HeadingWeight>> = { "300": "light", "900": "black" };
+
+/** @hime5 plover.font-files.black-slice */
+const BLACK_SLICE = "/900.css";
+
+const isLoaded =
+  ({ headingWeight }: Theme) =>
+  ({ weight }: FontSource): boolean =>
+    pipe(
+      Rec.get(HEADING_ONLY, weight),
+      Option.match({ onNone: () => true, onSome: (needed) => needed === headingWeight }),
+    );
 
 const namesOf = ({ fonts }: Theme): readonly FontName[] =>
   Arr.dedupe([fonts.body, fonts.display, fonts.mono]);
@@ -162,6 +181,7 @@ export const fontSlices = (theme: Theme): readonly string[] =>
   pipe(
     namesOf(theme),
     Arr.flatMap((name) => FONT_FILES[name].slices),
+    Arr.filter((file) => !pipe(file, Str.endsWith(BLACK_SLICE)) || theme.headingWeight === "black"),
   );
 
 /** @internal */
@@ -180,5 +200,5 @@ export const knownFaces = (theme: Theme): readonly KnownFace[] =>
         ),
       );
     }),
-    Arr.filter(({ weight }) => weight !== LIGHT || theme.headingWeight === "light"),
+    Arr.filter(isLoaded(theme)),
   );

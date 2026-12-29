@@ -1,6 +1,6 @@
 import { Array as Arr, Option, pipe } from "effect";
 
-import { ONE, PERCENT, numberIn } from "#/arithmetic/index.ts";
+import { NONE, ONE, PAIR, PERCENT, numberIn } from "#/arithmetic/index.ts";
 import { fit } from "#/fit-terms/index.ts";
 import type { Bases } from "#/fit-terms/index.ts";
 import { column, screenBases, sizeOfText } from "#/plan-act/index.ts";
@@ -71,9 +71,12 @@ export const lengthsText = (
   if (isSame(texts)) {
     return Option.some(first);
   }
-  const written = (pieces: readonly string[]): Option.Option<string> => {
+  const written = (pieces: readonly string[], order: number): Option.Option<string> => {
     if (isSame(pieces)) {
       return Arr.head(pieces);
+    }
+    if (order % PAIR === NONE) {
+      return Option.none();
     }
     const values = pipe(
       pieces,

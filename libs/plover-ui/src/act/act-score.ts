@@ -4,6 +4,7 @@ import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import type { ActClock } from "./act-clock.ts";
+import type { ActStage } from "./act-stage.ts";
 
 /**
  * @hime5 plover.design-system.act-score.act-node
@@ -24,6 +25,7 @@ export interface ActNode {
 export interface BakedAct {
   readonly kind: "baked";
   readonly clock: ActClock;
+  readonly stage?: ActStage;
   readonly still: number;
   readonly images: Readonly<Record<string, string>>;
   readonly scores: Readonly<Record<string, ActNode>>;

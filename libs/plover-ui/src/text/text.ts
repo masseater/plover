@@ -35,11 +35,19 @@ const headingTag = <Msg>(html: Html.H<Msg>, tag: HeadingTag): HeadingElement<Msg
 /** @stability experimental */
 export const Heading = <Msg>(
   html: Html.H<Msg>,
-  options: Readonly<{ level: HeadingLevel; size?: Size; hidden?: boolean }>,
+  options: Readonly<{
+    level: HeadingLevel;
+    size?: Size;
+    hidden?: boolean;
+    lead?: boolean;
+    plain?: boolean;
+  }>,
 ): HeadingElement<Msg> => {
   const tag = headingTagOf(options.level);
   return styled<HeadingElement<Msg>>(headingTag(html, tag), "heading", {
     "data-size": options.size ?? headingSizeOf(options.level),
+    "data-lead": flagged(options.lead),
+    "data-plain": flagged(options.plain),
     "data-visually-hidden": flagged(options.hidden),
   });
 };
@@ -82,6 +90,8 @@ export const ButtonLink = <Msg>(
     href: string;
     variant?: ButtonVariant;
     size?: ButtonSize;
+    tone?: RegisteredTone | undefined;
+    round?: boolean | undefined;
     wide?: boolean | undefined;
   }>,
 ): HtmlElement<Msg, "a"> =>
@@ -89,6 +99,8 @@ export const ButtonLink = <Msg>(
     href: options.href,
     "data-variant": options.variant,
     "data-size": options.size,
+    "data-tone": options.tone,
+    "data-round": flagged(options.round),
     "data-wide": flagged(options.wide),
   });
 

@@ -36,7 +36,7 @@ export const versionOf =
     order: number,
   ): Effect.Effect<Version, ActFailure> =>
     Effect.gen(function* version() {
-      const { name, clock, still } = billing;
+      const { name, clock, stage, still } = billing;
       const [{ locale }] = tellings;
       const call = { name, locale };
       const takes = yield* takesOf(browser, stock, sizes)(billing, call);
@@ -46,6 +46,7 @@ export const versionOf =
       const act: BakedAct = {
         kind: "baked",
         clock,
+        stage,
         still,
         images: {},
         scores: { [locale]: score },

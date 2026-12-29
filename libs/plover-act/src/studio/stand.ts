@@ -1,4 +1,4 @@
-import type { BakedAct } from "@r_masseater/plover-ui/act";
+import type { ActStage, BakedAct } from "@r_masseater/plover-ui/act";
 import { Effect } from "effect";
 import type { Scope } from "effect";
 import type { Browser, Page } from "playwright-core";
@@ -9,6 +9,8 @@ import type { ActFailure } from "#/open-browser/index.ts";
 import { ask, pageAt, playbillIn } from "./door.ts";
 import type { Screen, Stock } from "./door.ts";
 import { stepsOf } from "./pace.ts";
+import { houseFor } from "./screens.ts";
+import type { House } from "./screens.ts";
 
 /**
  * @hime5 plover.plover-act.studio.stand.staging
@@ -21,6 +23,12 @@ export interface Staging {
   readonly act: BakedAct;
   readonly css: readonly string[];
 }
+
+/** @hime5 plover.plover-act.studio.stand.whole-page */
+const WHOLE_PAGE: ActStage = "screen";
+
+/** @internal */
+export const houseOf = ({ act: { stage = WHOLE_PAGE } }: Staging): House => houseFor(stage);
 
 /** @hime5 plover.plover-act.studio.stand.opened */
 type Opened = (screen: Screen) => Effect.Effect<Page, ActFailure, Scope.Scope>;

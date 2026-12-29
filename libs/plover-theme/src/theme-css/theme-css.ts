@@ -40,6 +40,7 @@ const WEIGHTS: Readonly<Record<HeadingWeight, string>> = {
   light: "300",
   regular: "400",
   bold: "700",
+  black: "900",
 };
 
 /** @internal */

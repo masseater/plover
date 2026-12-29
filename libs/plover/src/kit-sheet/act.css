@@ -1,29 +1,88 @@
 [data-slot="act"] {
+  display: block;
   position: relative;
-  view-timeline: --act block;
+  view-timeline: var(--act-name) block;
 }
 
-[data-slot="act"][data-act="scrolled"] {
+[data-act-shape="screen"][data-act="scrolled"] {
   block-size: calc((var(--act-seconds) + 1) * 100svh);
 }
 
-[data-act-source="baked"] {
+[data-act-shape="cover"] {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+[data-act-shape="over"] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+:where(:has(> [data-act-shape="over"])) {
+  position: relative;
+}
+
+[data-act-shape="box"] {
+  inline-size: var(--act-width);
+  max-inline-size: 100%;
+  aspect-ratio: var(--act-ratio);
+}
+
+[data-slot="act"] {
   --act-pace: 1s;
   --act-wait: 0s;
   --act-run: running;
+  --act-count: 1;
   --act-line: --act;
   --act-span: contain;
 }
 
-[data-act-source="baked"][data-act="timed"] {
+[data-act="scrolled"]:is([data-act-shape="over"], [data-act-shape="box"]) {
+  --act-span: cover;
+}
+
+[data-act="scrolled"][data-act-during] {
+  --act-line: var(--during-line);
+  --act-span: var(--during-span);
+}
+
+[data-slot="act"]:is([data-act="timed"], [data-act="looped"]) {
   --act-pace: calc(var(--act-seconds) * 1s);
-  --act-run: paused;
   --act-line: auto;
   --act-span: normal;
 }
 
-[data-act-source="baked"][data-act-state="playing"] {
+[data-slot="act"][data-act="timed"] {
+  --act-run: paused;
+}
+
+[data-slot="act"][data-act="looped"] {
+  --act-count: infinite;
+}
+
+[data-slot="act"][data-act-state="playing"] {
   --act-run: running;
+}
+
+[data-act="scrolled"]:is([data-act-source="live"], [data-act-shape="cover"]) {
+  animation: plover-act-on 1s linear both;
+  animation-timeline: var(--act-line);
+  animation-range: var(--act-span);
+}
+
+[data-act="scrolled"][data-act-shape="cover"] {
+  animation-fill-mode: none;
+}
+
+@keyframes plover-act-on {
+  0%,
+  100% {
+    visibility: visible;
+  }
 }
 
 :where([data-act-stage="baked"]) {
@@ -38,6 +97,7 @@
     animation-delay: var(--act-wait);
     animation-timing-function: linear;
     animation-fill-mode: both;
+    animation-iteration-count: var(--act-count);
     animation-play-state: var(--act-run);
     animation-timeline: var(--act-line);
     animation-range: var(--act-span);
@@ -45,13 +105,19 @@
 }
 
 @media (prefers-reduced-motion: reduce), print {
-  [data-slot="act"][data-act] {
+  [data-slot="act"][data-act][data-act-shape] {
     --act-pace: 1s;
     --act-wait: calc(var(--act-still) * -1s);
     --act-run: paused;
     --act-line: auto;
     --act-span: normal;
     block-size: auto;
+    animation: none;
+  }
+
+  [data-slot="act"][data-act][data-act-shape="cover"] {
+    position: relative;
+    visibility: visible;
   }
 }
 @media (scripting: none) {
@@ -61,9 +127,15 @@
   }
 }
 @supports not (animation-timeline: --act) {
-  [data-slot="act"][data-act="scrolled"] {
+  [data-slot="act"][data-act="scrolled"][data-act-shape] {
     --act-wait: calc(var(--act-still) * -1s);
     --act-run: paused;
     block-size: auto;
+    animation: none;
+  }
+
+  [data-act="scrolled"][data-act-shape="cover"] {
+    position: relative;
+    visibility: visible;
   }
 }

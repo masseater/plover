@@ -50,12 +50,19 @@
 [data-slot="cluster"] {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--gap, var(--ds-space-sm));
+}
+
+[data-slot="cluster"]:not([data-align]) {
+  align-items: center;
 }
 
 [data-slot="cluster"][data-nowrap] {
   flex-wrap: nowrap;
+}
+
+[data-slot="cluster"][data-nowrap] > [data-slot="button"] {
+  flex: none;
 }
 
 [data-slot="grid"] {
