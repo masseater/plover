@@ -172,6 +172,7 @@ const SampleSchema = Schema.Struct({
   stackIndex: IndexSchema,
   linkIndex: IndexSchema,
   values: orEmpty(Schema.Array(Schema.String), []),
+  timestampsUnixNano: orEmpty(Schema.Array(Schema.String), []),
 });
 
 /** @hime5 workers-otel.otlp-schema.profile-schema */
@@ -391,12 +392,18 @@ const framesAt =
       Array.getSomes,
     );
 
+const valueOf = ({ values, timestampsUnixNano }: typeof SampleSchema.Type): number =>
+  Array.match(values, {
+    onEmpty: () => timestampsUnixNano.length,
+    onNonEmpty: (found) => Num.sumAll(pipe(found, Array.map(Number))),
+  });
+
 const sampleOf =
   ({ dictionary, resource, scope, sampleType }: SampleContext) =>
   (sample: typeof SampleSchema.Type): ReceivedProfileSample => ({
     type: textAt(dictionary.stringTable)(sampleType.typeStrindex),
     unit: textAt(dictionary.stringTable)(sampleType.unitStrindex),
-    value: Num.sumAll(pipe(sample.values, Array.map(Number))),
+    value: valueOf(sample),
     ...Option.getOrElse(Array.get(dictionary.linkTable, sample.linkIndex), () => ({})),
     frames: framesAt(dictionary)(sample.stackIndex),
     resource,
