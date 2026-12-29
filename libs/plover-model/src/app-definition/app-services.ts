@@ -7,6 +7,7 @@ import type { Toaster } from "effect/ui/kit";
 import type { ReactiveServices } from "#/atom/index.ts";
 
 import type { Remote } from "./register.ts";
+import type { ToastCalls } from "./toast-calls.ts";
 
 /**
  * @hime5 plover.app.app-services
@@ -18,7 +19,7 @@ export type AppServices = Html.Host | Router.Services | Remote | ReactiveService
  * @hime5 plover.app-services.frame-services
  * @stability experimental
  */
-export type FrameServices = Layer.Success<typeof confirmerLayer> | Toaster;
+export type FrameServices = Layer.Success<typeof confirmerLayer> | Toaster | ToastCalls;
 
 /**
  * @hime5 plover.app-services.page-services

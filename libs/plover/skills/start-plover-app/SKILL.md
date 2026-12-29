@@ -45,6 +45,7 @@ The app writes none of these, and plover does them the same way in every app.
 | Part             | What plover does                                                                                                                                   |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Entry and page   | Generates the client entry that hydrates `app`, and the HTML page with its stylesheet, scripts and preload links                                   |
+| Code per page    | Loads the JavaScript and CSS of a page only when that page is opened. The confirmation dialog and the toasts load on first use                     |
 | Page frame       | Puts the skip link, the offline notice and the reduced-motion rule around every page                                                               |
 | Failed page      | Answers status 500 and shows the trace id of the failed request when there is one                                                                  |
 | Fixed addresses  | Serves `/robots.txt`, `/manifest.webmanifest`, `/_health` with the commit of the build, and `/_ready`, which answers 200 once D1, KV and R2 answer |

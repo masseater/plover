@@ -4,21 +4,10 @@ import { Worker } from "node:worker_threads";
 
 import { ogImageOf } from "@r_masseater/plover-ui/og-image";
 import { attributeOf, textOf } from "@r_masseater/quinvaro";
-import {
-  Array as Arr,
-  Boolean as Bool,
-  Effect,
-  FileSystem,
-  Option,
-  Path,
-  Pool,
-  Schema,
-  pipe,
-} from "effect";
+import { Array as Arr, Effect, FileSystem, Option, Path, Pool, Schema, pipe } from "effect";
 import type { PlatformError, Scope } from "effect";
 
 import type { Files } from "#/build-files/index.ts";
-import { hasExtension } from "#/build-files/index.ts";
 
 import { elementsOf } from "./html-ast.ts";
 import { cardFont, ogCardOf } from "./og-card.ts";
@@ -61,13 +50,8 @@ const decodePng = Schema.decodeUnknownEffect(Schema.Uint8Array);
 /** @hime5 plover.og-images.no-transfer */
 const NO_TRANSFER: [] = [];
 
-/** @hime5 plover.og-images.worker-script */
-const WORKER_SCRIPT = Bool.match(hasExtension("ts")(import.meta.url), {
-  onTrue: () => "../og-worker.ts",
-  onFalse: () => "./og-worker.mjs",
-});
-
-const started = (): Worker => new Worker(new URL(WORKER_SCRIPT, import.meta.url));
+const started = (): Worker =>
+  new Worker(new URL(import.meta.resolve("@r_masseater/plover/og-worker")));
 
 const drawingWorker: Effect.Effect<Worker, never, Scope.Scope> = Effect.acquireRelease(
   Effect.sync(started),

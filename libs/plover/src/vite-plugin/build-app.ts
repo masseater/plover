@@ -6,6 +6,7 @@ import { CLIENT, WORKER } from "#/build-files/index.ts";
 import { mapsHidden } from "#/check-output/index.ts";
 import { runTraced } from "#/run-build/index.ts";
 import { takeTemplate } from "#/write-modules/index.ts";
+import type { BuiltPages } from "#/write-modules/index.ts";
 
 import { stackChecked } from "./stack-settings.ts";
 import { staticOutput } from "./static-output.ts";
@@ -23,7 +24,7 @@ const environmentOf = (
 
 /** @internal */
 export const buildBoth =
-  (built: MutableRef.MutableRef<Option.Option<string>>) =>
+  (built: MutableRef.MutableRef<Option.Option<BuiltPages>>) =>
   (builder: ViteBuilder): Promise<void> =>
     runTraced(
       "plover.build",
@@ -32,8 +33,8 @@ export const buildBoth =
         const worker = yield* environmentOf(builder, WORKER);
         const client = yield* environmentOf(builder, CLIENT);
         yield* stackChecked(worker.config.root);
-        const { template, screens } = yield* takeTemplate(builder);
-        MutableRef.set(built, Option.some(template));
+        const { screens, ...pages } = yield* takeTemplate(builder);
+        MutableRef.set(built, Option.some(pages));
         yield* Effect.promise(() => builder.build(worker));
         const { root, base } = worker.config;
         const output = {

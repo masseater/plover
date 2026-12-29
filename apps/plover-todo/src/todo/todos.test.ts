@@ -30,7 +30,7 @@ const { appRoot, built, withMiniflare, withTracedMiniflare, withBrowser } = plov
 const COMMAND = {
   scope: "effect",
   attributes: {
-    path: "/Plover/DirectionProvider[]/ToastProvider[]/TodosPage[page]",
+    path: "/Plover/DirectionProvider[]/TodosPage[page]",
     message: "ClickedAdd",
   },
 };

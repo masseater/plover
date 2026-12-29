@@ -40,7 +40,7 @@ export { Slider } from "./slider/index.ts";
 export { Stepper, placedSteps, stepperEvents } from "./stepper/index.ts";
 export { Input, TextInput, textInputEvents } from "./text-input/index.ts";
 export { Timeline } from "./timeline/index.ts";
-export { trackedByToast } from "./toast/index.ts";
+export { ToastProvider, trackedByToast } from "./toast/index.ts";
 export {
   TokenInput,
   inputTokenSchema,
@@ -72,14 +72,7 @@ export {
 } from "#/selection/index.ts";
 export { Collapsible, ContextMenu, NavigationMenu, Popover, PreviewCard } from "#/popups/index.ts";
 export { DateField, DatePicker, Form, NumberField, TimeField } from "#/fields/index.ts";
-export {
-  Meter,
-  NavigationLinks,
-  Progress,
-  ToastProvider,
-  VirtualGrid,
-  VirtualList,
-} from "#/display/index.ts";
+export { Meter, NavigationLinks, Progress, VirtualGrid, VirtualList } from "#/display/index.ts";
 export { Switch, Toggle } from "#/switches/index.ts";
 export { LoadMore, loadMoreEvents } from "#/load-more/index.ts";
 export { selectAllValue, valuesIn } from "#/pick-many/index.ts";

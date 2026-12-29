@@ -7,13 +7,22 @@ import { BuildError } from "#/build-error/index.ts";
 import type { ServerFileError } from "./server-files.ts";
 
 /**
+ * @hime5 plover.source-context.built-pages
+ * @internal
+ */
+export interface BuiltPages {
+  readonly template: string;
+  readonly pageTags: Readonly<Record<string, string>>;
+}
+
+/**
  * @hime5 plover.source-context.sources
  * @internal
  */
 export interface Sources {
   readonly config: Option.Option<ResolvedConfig>;
   readonly server: Option.Option<ViteDevServer>;
-  readonly built: Option.Option<string>;
+  readonly built: Option.Option<BuiltPages>;
   readonly browserSampleRate: number;
 }
 

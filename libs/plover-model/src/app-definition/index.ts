@@ -9,12 +9,14 @@ export type {
   LoginPage,
   NotFound,
   Page,
+  PageChunk,
   PageHead,
   PageRoutes,
   PageTable,
   Public,
   RoutesOf,
   Shell,
+  ShellModel,
   ShellMsg,
   Site,
   Tagged,
@@ -33,3 +35,4 @@ export type {
   Remote,
   ServerLayer,
 } from "./register.ts";
+export { ToastCalls } from "./toast-calls.ts";

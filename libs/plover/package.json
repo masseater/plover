@@ -60,7 +60,8 @@
     "imports": {
       "#/remotes/index.ts": "./dist/remotes/index.mjs",
       "#/implementations/index.ts": "./dist/implementations/index.mjs",
-      "#/replay/index.ts": "./dist/replay/index.mjs"
+      "#/replay/index.ts": "./dist/replay/index.mjs",
+      "#package.json": "./package.json"
     },
     "exports": {
       ".": "./dist/index.mjs",

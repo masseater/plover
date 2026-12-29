@@ -9,7 +9,7 @@ import { actPlugins } from "#/ship-acts/index.ts";
 import { themeSheet } from "#/style-theme/index.ts";
 
 import { gates } from "./gates.ts";
-import { clientGuard, keys, plover } from "./plugin.ts";
+import { clientGuard, keys, plover, splitPages } from "./plugin.ts";
 import { rootNamed } from "./worker-name.ts";
 
 /** @hime5 plover.vite-plugins.plover-options */
@@ -103,6 +103,7 @@ export const plugin = (options: PloverOptions = {}): Promise<Plugin[]> =>
         publishedMaps(),
         clientGuard(),
         ...gates(),
+        ...splitPages(),
         ...workerPlugins(options, alchemy),
       ]);
       return [keys(), publishedPackage(), ...pipe(found, Arr.map(outsideTests))];

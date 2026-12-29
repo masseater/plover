@@ -2,6 +2,8 @@
 export { pages } from "@r_masseater/plover-ui/ui";
 /** @stability experimental */
 export { page } from "@r_masseater/plover-ui/ui";
+/** @internal */
+export { deferredPage } from "@r_masseater/plover-ui/ui";
 /** @stability experimental */
 export { layout } from "@r_masseater/plover-ui/ui";
 /** @stability experimental */

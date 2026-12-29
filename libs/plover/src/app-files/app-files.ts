@@ -55,6 +55,12 @@ export const THEME_SHEET_URL = `/@id/__x00__${THEME_SHEET}`;
  */
 export const CLIENT_ENTRY = "virtual:plover/client";
 
+/**
+ * @hime5 plover.app-files.page-id
+ * @internal
+ */
+export const PAGE_ID = "plover:page/";
+
 /** @internal */
 export const rootFile =
   (root: string, file: string) =>

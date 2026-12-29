@@ -21,19 +21,20 @@ import {
   isServerFilePath,
   loadOf,
 } from "#/write-modules/index.ts";
-import type { DerivedKeys, Sources } from "#/write-modules/index.ts";
+import type { BuiltPages, DerivedKeys, Sources } from "#/write-modules/index.ts";
 
 import { appConfig } from "./app-config.ts";
 import { buildBoth } from "./build-app.ts";
 import { devTelemetry } from "./dev-telemetry.ts";
 
 export { clientGuard } from "./client-guard.ts";
+export { splitPages } from "#/split-pages/index.ts";
 
 /** @hime5 plover.plugin.state */
 interface State {
   readonly config: MutableRef.MutableRef<Option.Option<ResolvedConfig>>;
   readonly server: MutableRef.MutableRef<Option.Option<ViteDevServer>>;
-  readonly built: MutableRef.MutableRef<Option.Option<string>>;
+  readonly built: MutableRef.MutableRef<Option.Option<BuiltPages>>;
 }
 
 const invalidate = (server: ViteDevServer): void => {

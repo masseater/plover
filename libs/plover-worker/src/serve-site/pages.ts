@@ -1,15 +1,16 @@
 import type { App, Remote } from "@r_masseater/plover-model/app-definition";
 import type { ReactiveServices } from "@r_masseater/plover-model/atom";
-import { Array as Arr, Layer, Option, pipe } from "effect";
+import { Array as Arr, Effect, Layer, Option, pipe } from "effect";
 import type { HttpRouter } from "effect/http";
-import { HtmlServer } from "effect/ui/html";
+import type { HtmlServer } from "effect/ui/html";
 import { layerHttp } from "effect/ui/html/HtmlServerHttp";
 
-import { apps, template } from "#/implementations/index.ts";
+import { apps } from "#/implementations/index.ts";
 import { base } from "#/remotes/index.ts";
 
+import { documentOf } from "./page-document.ts";
+import type { ShellModel } from "./page-document.ts";
 import { requestLayers } from "./request-layers.ts";
-import { withThemeColor } from "./theme-color.ts";
 
 /** @hime5 plover.pages.failed */
 const FAILED = 500;
@@ -19,9 +20,6 @@ const MISSING = 404;
 
 /** @hime5 plover.pages.ok */
 const OK = 200;
-
-/** @hime5 plover.pages.shell-model */
-type ShellModel = Readonly<{ failed: boolean }>;
 
 const statusOf =
   (missing: App["missing"]) =>
@@ -39,18 +37,17 @@ const statusOf =
     return OK;
   };
 
-const pageOf = ({
-  root,
-  routes,
-  missing,
-  theme,
-}: App): Layer.Layer<never, never, Remote | ReactiveServices | HttpRouter.HttpRouter> =>
-  layerHttp(root, {
-    routes,
+const pageOf = (
+  app: App,
+): Layer.Layer<never, never, Remote | ReactiveServices | HttpRouter.HttpRouter> => {
+  const served = layerHttp(app.root, {
+    routes: app.routes,
     base,
-    document: (rendered) => HtmlServer.document(withThemeColor(theme, template), rendered),
-    status: statusOf(missing),
+    document: documentOf(app),
+    status: statusOf(app.missing),
   });
+  return app.everyPage.pipe(Effect.as(served), Layer.unwrap);
+};
 
 /**
  * @hime5 plover.pages.pages-layer
