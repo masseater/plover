@@ -80,11 +80,11 @@ export const theaterOf = ({ markup, seconds, play }: Script): Theater => {
   const reel = reelOf(stage);
   const length = seconds * SECOND;
   const seek: Seek = (part) =>
-    Effect.suspend(() => {
+    Effect.gen(function* moved() {
       reel.seek(part * length);
-      clock.advance(part * length);
+      yield* clock.advance(part * length);
       reel.seek(part * length);
-      return fontsLoaded;
+      yield* fontsLoaded;
     });
   const begin = Effect.sync(() => {
     const root = stage.firstElementChild;

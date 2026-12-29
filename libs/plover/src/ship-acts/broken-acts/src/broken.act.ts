@@ -244,6 +244,18 @@ export const chasing = act({
 
 /**
  * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.wiping
+ */
+export const wiping = act({ clock: timed("0.5 seconds"), still: 1, view: boxed("wiping") });
+
+/**
+ * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.pressed
+ */
+export const pressed = act({ ...TIMING, view: boxed("pressed") });
+
+/**
+ * @stability experimental
  * @hime5 plover.split-build.broken-acts.src.broken-act.blanked
  */
 export const blanked = act({

@@ -109,7 +109,7 @@ test(
           "spaced, outline: 4px solid var(--ds-destructive)",
           "spaced, outline-offset: 10px",
         ],
-        "moved": "blanked, chasing, counted, counting, entered, fading, nested, retold, strobing, swung",
+        "moved": "blanked, chasing, counted, counting, entered, fading, nested, retold, strobing, swung, wiping",
         "problems": [
           "blanked, box counted blanked: The content of its pseudo-element changes during the act. Put the words or shapes in view, and switch their visibility instead",
           "blurring, box: Its filter changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",
@@ -130,6 +130,7 @@ test(
           "painted, box: The inside of canvas cannot be read. Build the picture from elements moved by CSS or JavaScript",
           "passing, act: Its CSS asks for (hover: hover), and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves",
           "passing, act: Its CSS asks for (prefers-reduced-motion: reduce), and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves",
+          "pressed, box: Its place or size in the layout changes during the act, which lays out the page on every frame. Move it with translate and scale",
           "pulsing, act: Its CSS asks for (prefers-contrast: more), and an act can ask only for the size of the screen. Colors of the theme follow light and dark by themselves",
           "ringed, box: Its outline-width changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",
           "ringed, box: Its outline-style changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",

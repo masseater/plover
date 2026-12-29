@@ -211,3 +211,20 @@
   translate: calc(var(--gone, 0) * 40vmin);
   transition: translate 0.2s;
 }
+.wiping {
+  inset: 0;
+  animation: wipe 0.5s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes wipe {
+  from {
+    translate: -100%;
+  }
+}
+.pressed {
+  animation: press 0.12s step-end 0.43s;
+}
+@keyframes press {
+  from {
+    margin-block-start: 5px;
+  }
+}

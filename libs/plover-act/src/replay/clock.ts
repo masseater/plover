@@ -1,4 +1,4 @@
-import { Array as Arr, MutableRef, Option, Order, pipe } from "effect";
+import { Array as Arr, Effect, MutableRef, Option, Order, pipe } from "effect";
 
 import { NONE } from "#/arithmetic/index.ts";
 
@@ -19,7 +19,7 @@ interface Task {
  */
 export interface VirtualClock {
   readonly now: () => number;
-  readonly advance: (to: number) => void;
+  readonly advance: (to: number) => Effect.Effect<void>;
 }
 
 /** @hime5 plover.plover-act.replay.clock.desk */
@@ -62,26 +62,31 @@ const again = (task: Task): readonly Task[] =>
     Arr.map((wait) => later(task, wait)),
   );
 
-const runTimers = (desk: Desk, to: number): void => {
-  const next = dueBy(desk, to);
-  if (Option.isSome(next)) {
-    const { id, due, run } = next.value;
+const runTimer = (desk: Desk, task: Task): Effect.Effect<void> =>
+  Effect.promise(() => {
+    const { id, due, run } = task;
     MutableRef.set(desk.time, due);
-    MutableRef.update(desk.timers, (tasks) => [...without(id)(tasks), ...again(next.value)]);
+    MutableRef.update(desk.timers, (tasks) => [...without(id)(tasks), ...again(task)]);
     run();
-    runTimers(desk, to);
-  }
-};
+    return scheduler.yield();
+  });
+
+const runTimers = (desk: Desk, to: number): Effect.Effect<void> =>
+  Option.match(dueBy(desk, to), {
+    onNone: () => Effect.void,
+    onSome: (task) =>
+      runTimer(desk, task).pipe(Effect.andThen(Effect.suspend(() => runTimers(desk, to)))),
+  });
 
 const advanceTo =
   (desk: Desk) =>
-  (to: number): void => {
-    runTimers(desk, to);
-    MutableRef.set(desk.time, to);
-    for (const { run } of MutableRef.getAndSet(desk.frames, [])) {
-      run();
-    }
-  };
+  (to: number): Effect.Effect<void> =>
+    Effect.map(runTimers(desk, to), () => {
+      MutableRef.set(desk.time, to);
+      for (const { run } of MutableRef.getAndSet(desk.frames, [])) {
+        run();
+      }
+    });
 
 /** @hime5 plover.plover-act.replay.clock.shortest-wait */
 const SHORTEST_WAIT = 1;

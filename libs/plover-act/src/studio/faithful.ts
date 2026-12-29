@@ -6,6 +6,7 @@ import type { ActFailure } from "#/open-browser/index.ts";
 import type { Problem } from "#/take/index.ts";
 
 import { ask } from "./door.ts";
+import { stepsOf } from "./pace.ts";
 import { sizeText } from "./screens.ts";
 import type { Size } from "./screens.ts";
 import { houseOf, rehearsedAt, shot, shownAt } from "./stand.ts";
@@ -31,9 +32,10 @@ export const gapsAt =
       const screen = { width, height, scheme: Arr.headNonEmpty(MODES) };
       const first = yield* rehearsedAt(staging)(screen);
       const second = yield* shownAt(staging)(screen);
+      const steps = stepsOf(staging.act.clock);
       const gapAt = (look: number): Effect.Effect<PartGap, ActFailure> =>
         Effect.gen(function* gap() {
-          const part = look / LOOKS;
+          const part = Math.round((look / LOOKS) * steps) / steps;
           yield* ask("seek")(first, part);
           yield* ask("seek")(second, part);
           const [written, baked] = yield* Effect.all([shot(first), shot(second)], {
