@@ -10,7 +10,7 @@ test("a public query becomes a read-only agent tool whose input schema comes fro
     agentToolOf("/")("notes/ListNotes", Catalog, { access: publicAccess() }),
   );
 
-  expect({ ...tool, execute: typeof tool.execute }).toStrictEqual({
+  expect({ ...tool, run: typeof tool.run }).toStrictEqual({
     name: "notes.ListNotes",
     description: "List notes",
     inputSchema: {
@@ -20,7 +20,7 @@ test("a public query becomes a read-only agent tool whose input schema comes fro
       additionalProperties: false,
     },
     annotations: { readOnlyHint: true, consequentialHint: false },
-    execute: "function",
+    run: "function",
   });
 });
 
