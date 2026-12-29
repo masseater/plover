@@ -83,6 +83,16 @@ export const withRatio = (crop: AnyCrop, ratio: number): AnyCrop => {
 };
 
 /** @internal */
+export const shapeOf = ({ width, height }: AnySize): number => width / height;
+
+/** @hime5 dorvelin.image-cropper.shape-slack */
+const SHAPE_SLACK = 0.01;
+
+/** @internal */
+export const hasShape = (box: AnySize, shape: number): boolean =>
+  Math.abs(shapeOf(box) / shape - ONE) <= SHAPE_SLACK;
+
+/** @internal */
 export const panned = (
   crop: AnyCrop,
   { x, y, zoom }: Readonly<{ x: number; y: number; zoom: number }>,

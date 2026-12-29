@@ -439,12 +439,12 @@ const confirmsAnywhere = Effect.gen(function* confirmsAnywhere() {
   yield* Effect.promise(() => page.getByRole("alertdialog").waitFor());
   const alone = yield* acted(page, [{ part: "Remove the note?", value: true }]);
   yield* told(page, "answers", [true]);
-  const answered = yield* acted(page, [{ part: "Remove the note?", value: true }]);
+  const answered = yield* acted(page, [{ part: "Remove the note?", value: true, expect: true }]);
   yield* Effect.promise(() => page.getByText("remove true").waitFor());
 
-  expect([alone.steps, answered.ok]).toMatchObject([
+  expect([alone.steps, answered.steps]).toMatchObject([
     [{ outcome: "needs-person", reason: "Remove the note?" }],
-    true,
+    [{ outcome: "not-found" }],
   ]);
 });
 

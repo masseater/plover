@@ -1,5 +1,6 @@
 import { Schema, String as Str, pipe } from "effect";
 
+import type { Moved } from "#/behaviors/index.ts";
 import {
   Camera,
   Edge,
@@ -26,7 +27,7 @@ const sizeOf = (node: Element): AnySize => {
  * @hime5 dorvelin.image-cropper.track-view
  * @internal
  */
-export const TrackView = behavior<typeof Camera.Type>()(
+export const TrackView = behavior<typeof Moved.Type>()(
   "DorvelinTrackCropView",
   { ...Camera.fields, minZoom: Schema.Finite, maxZoom: Schema.Finite, disabled: Schema.Boolean },
   (attached) => {
@@ -39,11 +40,11 @@ export const TrackView = behavior<typeof Camera.Type>()(
         const pushed = (ONE - zoom) / TWO;
         return { x: (x + pushed) * width, y: (y + pushed) * height, zoom, minZoom, maxZoom };
       },
-      tell: ({ x, y, zoom }) => {
+      tell: ({ x, y, zoom, settled }) => {
         const { width, height } = sizeOf(node);
         const pushed = (ONE - zoom) / TWO;
         if (!latest().disabled) {
-          tell({ x: x / width - pushed, y: y / height - pushed, zoom });
+          tell({ x: x / width - pushed, y: y / height - pushed, zoom, settled });
         }
       },
     });

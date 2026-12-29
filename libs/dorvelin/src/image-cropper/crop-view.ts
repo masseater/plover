@@ -3,7 +3,7 @@ import { Mount, UiSchema } from "effect/ui";
 import type { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Camera, isSettled } from "#/behaviors/index.ts";
+import { Moved, isSettled } from "#/behaviors/index.ts";
 import type { Edge } from "#/behaviors/index.ts";
 import { flag, stateless, truth } from "#/flag.ts";
 import { HUNDRED } from "#/numbers.ts";
@@ -59,7 +59,7 @@ export const imageCropperEvents = (): typeof ImageCropperEvents => ImageCropperE
 const CropperMessage = UiSchema.TaggedEnum({
   Measured: { size: Size },
   Pulled: { pull: Pulled },
-  Moved: { camera: Camera },
+  Moved: { camera: Moved },
 });
 
 type Message = typeof CropperMessage.Type;
@@ -137,7 +137,7 @@ export const ENGLISH = {
 
 type Mounted<Told> = Mount.Issued<Message, never, HTMLElement, Told>;
 
-const viewing = (props: Props): Mounted<typeof Camera.Type> => {
+const viewing = (props: Props): Mounted<typeof Moved.Type> => {
   const { value, minZoom = LEAST, maxZoom = MOST, disabled = false } = props;
   const { x, y, zoom } = value;
   return pipe(
@@ -199,7 +199,8 @@ export const CropView = Html.component({
   update: {
     Measured: (step, { size }) => measured(step, size),
     Pulled: (step, { pull }) => pulled(step, pull),
-    Moved: (step, { camera }) => step.emit(changed(panned(step.props.value, camera), true)),
+    Moved: (step, { camera }) =>
+      step.emit(changed(panned(step.props.value, camera), camera.settled)),
   },
   parts: (part, model) => {
     const { props } = part;

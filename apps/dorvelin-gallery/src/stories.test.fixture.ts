@@ -114,6 +114,16 @@ export const STORIES: Readonly<Record<string, Story>> = {
     steps: [{ does: "click", at: "[role=treeitem] span:text-is('v')" }],
     shows: "main:has(span:text-is('>')):has(output:text-is('nothing'))",
   },
+  "a locked tree neither closes a branch nor checks a row": {
+    scene: "tree",
+    steps: [
+      { does: "click", at: "button:text-is('Lock')" },
+      { does: "fire", at: "span:text-is('v')", event: "click", init: { bubbles: true } },
+      { does: "fire", at: "span:text-is('[some]')", event: "click", init: { bubbles: true } },
+      { does: "wait", millis: 100 },
+    ],
+    shows: "main:has(span:text-is('v')):has(span:text-is('[some]'))",
+  },
   "a port does not link to itself": {
     scene: "connect",
     steps: [
@@ -129,6 +139,17 @@ export const STORIES: Readonly<Record<string, Story>> = {
       { does: "press", key: "Enter" },
     ],
     shows: "button:text-is('Renamed')",
+  },
+  "an edit that the app refused is kept when the person corrects it and leaves": {
+    scene: "inlineEdit",
+    steps: [
+      { does: "click", at: "button:text-is('Title')" },
+      { does: "press", key: "Delete" },
+      { does: "press", key: "Enter" },
+      { does: "press", key: "N" },
+      { does: "press", key: "Tab" },
+    ],
+    shows: "button:text-is('N')",
   },
   "Escape of an input method does not drop the edit": {
     scene: "inlineEdit",
@@ -154,6 +175,68 @@ export const STORIES: Readonly<Record<string, Story>> = {
     scene: "datePicker",
     asks: [{ part: "Departure", value: "2026-11-01" }],
     outcomes: ["invalid"],
+  },
+  "a new value takes the place of a date left unfinished": {
+    scene: "dateTime",
+    steps: [
+      { does: "focus", at: "[data-segment=month]" },
+      { does: "press", key: "5" },
+      { does: "press", key: "Tab" },
+      { does: "press", key: "Tab" },
+      { does: "press", key: "Tab" },
+      { does: "press", key: "Tab" },
+      { does: "press", key: "Tab" },
+    ],
+    asks: [{ part: "Starts", value: "2026-11-26T10:30:00.000Z" }],
+    outcomes: ["done"],
+    shows: "main:not(:has([data-invalid])):has([data-segment=minute][aria-valuenow='30'])",
+  },
+  "the agent cannot set a slider past its end": {
+    scene: "slider",
+    asks: [{ part: "Volume", value: 5 }],
+    outcomes: ["invalid"],
+  },
+  "the agent cannot set a number past the largest": {
+    scene: "numberField",
+    asks: [{ part: "Guests", value: 50 }],
+    outcomes: ["invalid"],
+  },
+  "the agent cannot zoom a picture past the most": {
+    scene: "imageCropper",
+    asks: [{ part: "Portrait", value: { zoom: 20 } }],
+    outcomes: ["invalid"],
+  },
+  "the agent cannot give a crop another shape": {
+    scene: "imageCropper",
+    asks: [{ part: "Portrait", value: { box: { x: 0, y: 0, width: 1, height: 0.5 } } }],
+    outcomes: ["invalid"],
+  },
+  "showing the whole picture again keeps the shape of the crop": {
+    scene: "imageCropper",
+    asks: [{ part: "Portrait", action: "reset" }],
+    outcomes: ["sent"],
+    shows: "[data-viewport-item][style*='width: 50%']",
+  },
+  "a picture is not settled while it is dragged": {
+    scene: "imageCropper",
+    steps: [
+      { does: "hover", at: "[data-crop-view]" },
+      { does: "move", dx: -130, dy: 0 },
+      { does: "down" },
+      { does: "move", dx: 20, dy: 0 },
+    ],
+    shows: "output:text-is('settled false')",
+  },
+  "a picture is settled once it is let go": {
+    scene: "imageCropper",
+    steps: [
+      { does: "hover", at: "[data-crop-view]" },
+      { does: "move", dx: -130, dy: 0 },
+      { does: "down" },
+      { does: "move", dx: 20, dy: 0 },
+      { does: "up" },
+    ],
+    shows: "output:text-is('settled true')",
   },
   "a cancelled pull gives the color back": {
     scene: "colorPicker",
@@ -237,6 +320,18 @@ export const STORIES: Readonly<Record<string, Story>> = {
     ],
     asks: [{ part: "scroll-area-1", expect: { top: 900, left: 0 } }],
     outcomes: ["matched"],
+  },
+  "the slides turn by themselves once the focus has left them": {
+    scene: "carousel",
+    steps: [
+      { does: "focus", at: "button:text-is('||')" },
+      { does: "press", key: "Enter" },
+      { does: "press", key: "Tab" },
+      { does: "press", key: "Tab" },
+      { does: "press", key: "Tab" },
+      { does: "press", key: "Tab" },
+    ],
+    shows: "[data-shown]:text-is('Second')",
   },
   "the slides wait while the focus is on them": {
     scene: "carousel",

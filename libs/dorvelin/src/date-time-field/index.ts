@@ -35,6 +35,7 @@ import {
   typedDigits,
   withDigits,
   withPeriod,
+  zoneOf,
 } from "./segments.ts";
 import { FieldMessage, TrackSegments, keyMessage } from "./track-segments.ts";
 
@@ -89,7 +90,7 @@ const focusNext = (props: Props, unit: typeof Unit.Type): Option.Option<typeof U
 const FieldModel = Schema.Struct({ draft: Schema.NullOr(Draft), invalid: Schema.Boolean });
 
 const drafted = (props: Props, model: typeof FieldModel.Type): typeof Draft.Type =>
-  model.draft ?? draftOf(props.value, props);
+  model.draft ?? draftOf(props.value, zoneOf(props));
 
 const committed = (
   props: Props,
@@ -100,7 +101,7 @@ const committed = (
   }
   return pipe(
     Option.liftPredicate(draft, (held) => isWhole(held, props)),
-    Option.flatMap((held) => dateOf(held, props)),
+    Option.flatMap((held) => dateOf(held, zoneOf(props))),
     Result.fromOption(() => "the date is not complete"),
     Result.filterOrFail(
       (date) => isInRange(props, date),
@@ -170,6 +171,8 @@ const Headless = Html.component({
   restore: false,
 }).make({
   init: () => ({ draft: stateless(), invalid: false }),
+  onPropsChange: ({ value }, previous) =>
+    only(isoText(value) !== isoText(previous.value), FieldMessage.Renewed()),
   update: {
     Typed: (step, { unit, text }) => {
       const twelve = isTwelveHour(step.props);
@@ -200,6 +203,7 @@ const Headless = Html.component({
       step.evolve({ draft: Rec.remove(drafted(step.props, step.model), unit) }),
     TurnedPeriod: (step, { afternoon }) =>
       step.evolve({ draft: withPeriod(drafted(step.props, step.model), afternoon) }),
+    Renewed: (step) => step.evolve({ draft: stateless(), invalid: false }),
     Left: (step) =>
       pipe(
         Option.fromNullOr(step.model.draft),
@@ -290,7 +294,7 @@ export const DateTimeField = describePart(Headless, {
                 DateTime.make(text),
                 Option.map(DateTime.toUtc),
                 Result.fromOption(() => `${text} is not a date`),
-                Result.flatMap((date) => committed(props, draftOf(date, props))),
+                Result.flatMap((date) => committed(props, draftOf(date, zoneOf(props)))),
               ),
           }),
           Result.map((value) => DateTimeFieldEvents.Committed({ value })),

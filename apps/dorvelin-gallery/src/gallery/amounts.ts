@@ -115,7 +115,7 @@ const inlineEdit = scene({
       onEmit: (event) =>
         inlineEditEvents().match(event, {
           RequestedEdit: () => set({ editing: true }),
-          Committed: (kept) => set({ value: kept.value, editing: false }),
+          Committed: (kept) => set({ value: kept.value || value, editing: kept.value === "" }),
           Cancelled: () => set({ editing: false }),
         }),
       view: (parts) => {

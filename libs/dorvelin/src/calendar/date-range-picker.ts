@@ -1,4 +1,4 @@
-import { Boolean as Bool, DateTime, Option, Result, Schema, Struct, pipe } from "effect";
+import { Boolean as Bool, Option, Result, Schema, Struct, pipe } from "effect";
 import { UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Popover as KitPopover, PopoverProps as KitPopoverProps } from "effect/ui/kit";
@@ -14,6 +14,7 @@ import {
   RangeCalendarProps,
   RangeText,
   rangeText,
+  shownRange,
   wantedRange,
 } from "./range-calendar.ts";
 
@@ -63,21 +64,6 @@ const FocusGrid = behavior<never>()("DorvelinFocusGrid", {}, ({ node, after }) =
     }
   });
 });
-
-const shownRange = ({ value, locale, timeZone = "UTC" }: Props): string =>
-  pipe(
-    Option.fromNullOr(value),
-    Option.map(({ start, end }) =>
-      new Intl.DateTimeFormat(
-        pipe(Option.fromUndefinedOr(locale), Option.map(String), Option.getOrUndefined),
-        {
-          dateStyle: "medium",
-          timeZone,
-        },
-      ).formatRange(DateTime.toDate(start), DateTime.toDate(end)),
-    ),
-    Option.getOrElse(() => ""),
-  );
 
 type End = keyof NonNullable<ReturnType<typeof rangeText>>;
 

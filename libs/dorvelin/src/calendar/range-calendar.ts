@@ -172,6 +172,19 @@ export const rangeText = (
     Option.getOrNull,
   );
 
+/** @internal */
+export const shownRange = (props: Pick<RangeProps, "value" | "timeZone" | "locale">): string =>
+  pipe(
+    Option.fromNullOr(rangeIn(props)),
+    Option.map(({ start, end }) =>
+      new Intl.DateTimeFormat(
+        pipe(Option.fromUndefinedOr(props.locale), Option.map(String), Option.getOrUndefined),
+        { dateStyle: "medium", timeZone: "UTC" },
+      ).formatRange(DateTime.toDate(start), DateTime.toDate(end)),
+    ),
+    Option.getOrElse(() => ""),
+  );
+
 /** @stability experimental */
 export const RangeCalendar = describePart(RangeCalendarHeadless, {
   kind: "range-calendar",

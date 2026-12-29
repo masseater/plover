@@ -223,7 +223,11 @@ const expecting = (
     screen.parts(),
     Arr.findFirst(({ ref }) => ref === report.part),
     Option.match({
-      onNone: () => report,
+      onNone: () => ({
+        part: report.part,
+        outcome: "not-found" as const,
+        reason: "the part left the screen before its value could be checked",
+      }),
       onSome: (part) => {
         const check = checked(part, step.expect);
         if (isSuccess(check)) {
