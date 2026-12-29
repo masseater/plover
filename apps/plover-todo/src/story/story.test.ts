@@ -3,6 +3,8 @@ import { Effect, Record as Rec, Schema, pipe } from "effect";
 import type { BrowserContextOptions, Page } from "playwright-core";
 import { expect, test } from "vite-plus/test";
 
+import { CHAPTERS } from "./chapters.ts";
+
 const { built, withMiniflare, withBrowser } = ploverTodo;
 
 /** @hime5 plover-todo.story.test.screen */
@@ -72,10 +74,10 @@ test("the bar names the chapter in view, a cue waits for its moment, and a cover
       return Effect.all(stops, { concurrency: 1 });
     }),
   ).resolves.toStrictEqual({
-    start: { bar: "On your marks", stuck: "", badge: "", cover: "", field: FIELDS },
-    passing: { bar: "Relay", stuck: "", badge: "", cover: "Go!", field: FIELDS },
-    passed: { bar: "Relay", stuck: "", badge: "Passed", cover: "", field: FIELDS },
-    goal: { bar: "Goal", stuck: "", badge: "Passed", cover: "", field: FIELDS },
+    start: { bar: CHAPTERS.start, stuck: "", badge: "", cover: "", field: FIELDS },
+    passing: { bar: CHAPTERS.relay, stuck: "", badge: "", cover: "Go!", field: FIELDS },
+    passed: { bar: CHAPTERS.relay, stuck: "", badge: "Passed", cover: "", field: FIELDS },
+    goal: { bar: CHAPTERS.goal, stuck: "", badge: "Passed", cover: "", field: FIELDS },
   }));
 
 test("a reader who asks for less motion gets a heading that sticks per chapter and what stands in for the motion", () =>
@@ -83,7 +85,7 @@ test("a reader who asks for less motion gets a heading that sticks per chapter a
     onStory({ reducedMotion: "reduce" }, (page) => seenAt(page)(NEXT_SCREEN)),
   ).resolves.toStrictEqual({
     bar: "",
-    stuck: "Relay",
+    stuck: CHAPTERS.relay,
     badge: "Passed",
     cover: "Go!",
     field: "",

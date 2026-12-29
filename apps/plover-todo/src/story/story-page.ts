@@ -20,7 +20,6 @@ import {
   Overlay,
   ShownWith,
   Sticky,
-  storyline,
   Surface,
   Text,
 } from "@r_masseater/plover/ui";
@@ -30,16 +29,9 @@ import type { Html } from "effect/ui/html";
 
 import { messages } from "#/messages.ts";
 
+import { CHAPTERS, story } from "./chapters.ts";
+import type { Chapter } from "./chapters.ts";
 import { beacon, field, shout, walker } from "./relay.act.ts";
-
-/** @hime5 plover-todo.story.story */
-const story = storyline({ chapters: { start: 0.2, relay: 1, goal: 0 }, acts: ["field"] });
-
-/** @hime5 plover-todo.story.chapters */
-const CHAPTERS = { start: "On your marks", relay: "Relay", goal: "Goal" } as const;
-
-/** @hime5 plover-todo.story.chapter */
-type Chapter = keyof typeof CHAPTERS;
 
 /** @hime5 plover-todo.story.shown */
 type Shown = View.Content<never>;
