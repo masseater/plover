@@ -5,7 +5,7 @@ import type { Billing, Call } from "#/billing/index.ts";
 import type { ActFailure } from "#/open-browser/index.ts";
 import type { Take } from "#/take/index.ts";
 
-import { ask, pageAt, playbillIn } from "./door.ts";
+import { ask, pageAt, playbillIn, reopened } from "./door.ts";
 import type { Stock } from "./door.ts";
 import { stepsOf } from "./pace.ts";
 import { enoughSizes, houseFor } from "./screens.ts";
@@ -47,14 +47,21 @@ export const takesOf =
   (browser: Browser, stock: Stock, sizes: readonly Size[]) =>
   ({ clock }: Billing, call: Call): Effect.Effect<readonly Take[], ActFailure> => {
     const steps = stepsOf(clock);
-    const taken = ([width, height]: Size): Effect.Effect<Take, ActFailure> =>
+    const takenOn = (shared: readonly Size[]): Effect.Effect<readonly Take[], ActFailure> =>
       pageAt(
         browser,
         stock,
-      )({ ...FIRST_SCREEN, width, height }).pipe(
-        Effect.tap(playbillIn),
-        Effect.flatMap((page) => ask("record")(page, call, steps)),
+      )(FIRST_SCREEN).pipe(
+        Effect.flatMap((page) =>
+          Effect.forEach(
+            shared,
+            (size) => reopened(page, size).pipe(Effect.andThen(ask("record")(page, call, steps))),
+            { concurrency: 1 },
+          ),
+        ),
         Effect.scoped,
       );
-    return Effect.forEach(Arr.fromIterable(sizes), taken, { concurrency: TOGETHER });
+    return Effect.forEach(Arr.chunksOf(sizes, Math.ceil(sizes.length / TOGETHER)), takenOn, {
+      concurrency: "unbounded",
+    }).pipe(Effect.map(Arr.flatten));
   };

@@ -36,8 +36,9 @@ export const gapsAt =
           const part = look / LOOKS;
           yield* ask("seek")(first, part);
           yield* ask("seek")(second, part);
-          const written = yield* shot(first);
-          const baked = yield* shot(second);
+          const [written, baked] = yield* Effect.all([shot(first), shot(second)], {
+            concurrency: "unbounded",
+          });
           const { percent, left, top } = yield* ask("compare")(second, written, baked);
           return { percent, part: yield* ask("partNear")(first, left, top) };
         });

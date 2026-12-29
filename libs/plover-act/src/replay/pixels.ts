@@ -201,10 +201,16 @@ export interface Gap {
   readonly top: number;
 }
 
+/** @hime5 plover.plover-act.replay.pixels.no-gap */
+const NO_GAP: Gap = { percent: NONE, left: NONE, top: NONE };
+
 const gapIn = (left: Picture, right: Picture): Gap => {
   const marks = new Uint8Array(left.width * left.height);
   for (const place of marks.keys()) {
     marks[place] = Number(farAt(left, right, place * CHANNELS) > DIFFERING.channel);
+  }
+  if (!marks.includes(ONE)) {
+    return NO_GAP;
   }
   const core = runsOf(runsOf(marks, ONE), left.width);
   const places = pipe(
