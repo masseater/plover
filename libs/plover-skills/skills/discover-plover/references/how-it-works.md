@@ -14,6 +14,7 @@ An app declares a query once, in a module that the browser and the Worker both i
 export class ListTodos extends queryService<ListTodos>()({
   access: ownerAccess(),
   success: Schema.Array(Schema.String),
+  maxItems: 200,
   staleTime: 0,
 }) {}
 ```

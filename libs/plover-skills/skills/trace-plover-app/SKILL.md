@@ -50,21 +50,18 @@ The Worker's request span records the browser's `traceparent` header as `http.re
 
 ## Keep it
 
-Traces and logs are kept only if the app's Alchemy stack wraps its providers with `withWorkersTracing`. Without it the Worker still runs, but nothing is stored.
+Traces and logs are kept only if the app's Alchemy stack takes `tracedStackProps()`, which also gives it the providers that `website()` needs. Without it the Worker still runs, but nothing is stored.
 
 ```ts no-check
-import { withWorkersTracing } from "@r_masseater/workers-otel/workers-tracing/alchemy";
+import { tracedStackProps } from "@r_masseater/cloudflare-site/traced-providers";
+import { Stack } from "alchemy";
 
-export default Stack(
-  "my-app",
-  { providers: withWorkersTracing()(providers()), state: state() },
-  app,
-);
+export default Stack("my-app", tracedStackProps(), app);
 ```
 
 The other logs of a request go into its one `wide_event`, which the Worker writes for every request that failed, answered 400 or more, or took a second or longer, and for 1% of the rest. So an `Effect.logInfo` in server code is missing for most requests, while every `plover.audit`, `plover.notice.held` and `browser.report` is written on its own.
 
-After a deploy, check that spans really arrive. The sink check of `@r_masseater/workers-otel/workers-tracing` does this. Traces are kept only on the Workers Paid plan.
+After a deploy, check that spans really arrive. The command `workers-traces` of `@r_masseater/workers-tracing` does this; see <skill:@r_masseater/workers-tracing#check-spans-after-deploy>. Traces are kept only on the Workers Paid plan.
 
 ## Read errors in the original source
 

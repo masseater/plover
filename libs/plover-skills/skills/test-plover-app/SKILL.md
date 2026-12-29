@@ -30,7 +30,7 @@ The sample app's test and the test environment that its `vitest.setup.ts` puts o
 ## Rules
 
 - Test the built output. Do not call the Worker's handler directly.
-- Start Miniflare with the `nodejs_compat` flag and the client build as assets with `has_user_worker: true`.
+- Start Miniflare with the `nodejs_compat` flag and the client build as assets with `hasUserWorker: true`.
 - Close the page with `runBeforeUnload: true`, so the browser exports its telemetry before it goes.
 - Match parent and child spans by `spanId`, `parentSpanId` and `traceId`. Never match by time.
 - Dispose every Miniflare and browser with `Effect.acquireRelease`, so a failed test leaves no process.

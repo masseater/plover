@@ -29,7 +29,7 @@ const UPLOADS =
   });
 ```
 
-A bucket is private. Serve it publicly only through a host on your zone, with `domains`, so reads are cached at the edge. A site that serves a bucket publicly uses the account helper for public site buckets, which also tags the Worker as public.
+A bucket is private. Serve it publicly only through a host on your zone, with `domains`, so reads are cached at the edge.
 
 ## Read and write in server code
 

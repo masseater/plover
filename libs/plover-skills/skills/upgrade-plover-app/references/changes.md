@@ -551,8 +551,10 @@ Website.Vite("Web", {
 New form:
 
 ```ts no-check
-website("Web", { env });
+website("Web", { env, limits: { cpuMs: 100 } });
 ```
+
+`limits.cpuMs`, the CPU time after which Cloudflare stops a request, is required.
 
 Find it: build the app; the error names `alchemy.run.ts`.
 

@@ -30,6 +30,7 @@ import { Schema } from "effect";
 export class ListTodos extends queryService<ListTodos>()({
   access: ownerAccess(),
   success: Schema.Array(Schema.String),
+  maxItems: 200,
   staleTime: 0,
 }) {}
 ```
@@ -49,7 +50,7 @@ A query whose `success` is an array names `maxItems`, and the type check fails w
 
 Every service runs under limits that `limits` can change: `timeout` (10 seconds, then 504), `rateLimit` (`{ requests: 120, window: "1 minute" }` for each client address and service, then 429 with `Retry-After`), `maxBodyBytes` (256 KiB of arguments, then 413) and `maxQueries` (50 D1 statements in one call, then a defect; the audit entry does not count). A call that reads a row per item of a list reaches `maxQueries`; read the list in one statement instead of raising it. Raise `timeout` for a call that waits on a model or another slow service, as in `limits: { timeout: "25 seconds" }`. A command takes at most 30 seconds, and a declaration with more throws when its module loads: Cloudflare stops a Worker 30 seconds after the browser leaves, so a longer command could end halfway. Let such a command start a workflow or send a queue message, and let a query show how far the work is. A query or command with a stream takes only `rateLimit`, because it answers for as long as it has something to say. Its arguments are always held to 256 KiB.
 
-A command takes `args`, says whether its change can be undone with `impact`, and lists the queries it invalidates in `invalidates`, and the type check fails without it. A command that changes nothing a query reads says so with `invalidates: () => []`. When it finishes, plover records who called it, its arguments with personal and secret fields redacted, its trace id and its outcome as a `plover.audit` log, and in the audit table of a D1 app. The outcome is `succeeded`, `failed`, `died`, `interrupted` for one that was stopped before it finished, or `refused` for a call that `access` or the rate limit turned away. A command with a stream is recorded when its stream ends. A refused call is recorded once a minute for each client address and command, at most 60 a minute in one isolate, without its arguments. When the audit table cannot be written, the command keeps its result, and an error log names the trace whose `plover.audit` line holds the entry. A `"destructive"` command, such as one that deletes, takes a `confirmation: Confirmation` argument, which only `ConfirmDialog` and `UndoNotice` give.
+A command takes `args`, says whether its change can be undone with `impact`, and lists the queries it invalidates in `invalidates`, and the type check fails without it. A command that changes nothing a query reads says so with `invalidates: () => []`. When it finishes, plover records who called it, its arguments with personal and secret fields redacted, its trace id and its outcome as a `plover.audit` log, and in the audit table of a D1 app. The outcome is `succeeded`, `failed`, `died`, `interrupted` for one that was stopped before it finished, or `refused` for a call that `access` or the rate limit turned away. A command with a stream is recorded when its stream ends. A refused call is recorded once a minute for each client address and command, at most 60 a minute in one isolate, without its arguments. When the audit table cannot be written, the command keeps its result, and an error log names the trace whose `plover.audit` line holds the entry. A `"destructive"` command, such as one that deletes, takes a `confirmation: confirmationSchema()` argument, whose value only `ConfirmDialog` and `UndoNotice` give.
 
 ```ts no-check
 import { commandService, confirmationSchema, ownerAccess } from "@r_masseater/plover";
@@ -151,6 +152,7 @@ export class AddTodo extends commandService<AddTodo>()({
   args: { title: Schema.String },
   success: TodoMessage,
   error: TitleTaken,
+  invalidates: () => [ListTodos],
 }) {}
 ```
 
@@ -217,20 +219,9 @@ A command answers the queries it invalidates in the same response, so the page r
 
 Queries and commands accept only requests whose `Sec-Fetch-Site` is `same-origin` or `none` and, for a command, whose `Origin` is the app's own; another site, a sibling subdomain included, gets 403. Queries and commands are both plain HTTP, so a CDN, a test or curl can call them without a client library.
 
-## Fetch the next page's queries before the click
+## The next page's queries run before the click
 
-Declare which queries each route's page watches with `Router.prefetch` in the root component's `subscriptions`. The browser router then calls those queries when the pointer rests on a link, when the link gets focus or is touched, and when the route changes. The page mounts with the data already in the cache.
-
-```ts no-check
-const subscriptions = () => [
-  Router.prefetch(AppRoute, {
-    Home: () => [],
-    Todo: ({ params }) => [Router.page(TodoPage, { id: params.id })],
-  }),
-];
-```
-
-Each prefetched query is the same `GET <base>_api/<key>` as any other call, so the ETag still saves the body when nothing changed. A route with nothing to fetch returns `[]`, and the map must name every route it is given. Pass `AppRoute.subset(...)` to declare only part of the app.
+plover knows which queries each page watches and calls them when the pointer rests on a link, when the link gets focus or is touched, and when the route changes, so the page mounts with its data in the cache. The app declares nothing for it. Each of these calls is the same `GET <base>_api/<key>` as any other, so the ETag still saves the body when nothing changed. A page turns it off with `prefetch: false` in `page()`, and one link with `data-plover-prefetch="off"`.
 
 ## Verify
 

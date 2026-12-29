@@ -10,7 +10,7 @@ Copy the structure of the sample app's test and support module.
 
 The app needs `miniflare`, `playwright-core`, `@r_masseater/workers-otel/vitest-otlp` and `@effect/platform-node`. Declare in the app's `vite.config.ts` why each is needed, as the sample does under `msch.devDependencies`.
 
-In test mode the config adds the `otlp()` plugin of `@r_masseater/workers-otel/vitest-otlp` and leaves out `plover()`. The test builds the app itself, with the app's own config in production mode.
+The config lists both plugins, `plover()` and the `otlp()` of `@r_masseater/workers-otel/vitest-otlp`. The test builds the app itself, with the app's own config in production mode.
 
 ## Write the steps
 
@@ -18,7 +18,7 @@ Build the app. Call `createBuilder({ root, mode: "production" })` from `vite-plu
 
 Check the split. Read every script in `dist/client/assets` and read `dist/ssr/index.js`. A string that only the server code holds, such as the key of a server-only service, must be in the Worker and absent from the browser scripts.
 
-Run the Worker. Start Miniflare with `scriptPath` set to `dist/ssr/index.js`, `compatibilityFlags: ["nodejs_compat"]`, `modulesRules: [{ type: "ESModule", include: ["**/*.js"] }]` for its chunks, and `assets` set to `dist/client` with `routerConfig: { has_user_worker: true }`.
+Run the Worker. Read every script under `dist/ssr` into `modules`, a record of its path there to `{ type: "esm", contents }`. Start Miniflare with `workers: [{ config: { name: "app", compatibilityDate, compatibilityFlags: ["nodejs_compat"], manifest: { mainModule: "index.js", modules }, assets: { directory: "dist/client", hasUserWorker: true } } }]`.
 
 Fetch a page and a missing path. The page must contain the rendered HTML, and the unknown path must answer 404.
 

@@ -94,7 +94,7 @@ What the skills teach with the official modules, used directly:
 - A database: D1 through drizzle's Effect adapter, with drizzle-kit migrations applied on deploy.
 - Background jobs: Cloudflare Queues. Scheduled tasks: cron triggers. Durable processes: `effect/workflow` on Cloudflare Workflows.
 - Files: R2. A cache: KV.
-- Fresh screens: reactivity keys, with a push channel for other browsers.
+- Fresh screens: the queries a command names in `invalidates`, with a push channel for other browsers.
 
 ## Where it stops
 

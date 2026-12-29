@@ -45,7 +45,7 @@ export default Stack(
 
 ## Read a binding in server code
 
-Expose `env` from one module, such as `src/shared/env/index.server.ts`, typed with `WebEnv`. The proxy defers each read to the moment a request runs.
+Expose `env` from one module, such as `src/env/index.server.ts`, typed with `WebEnv`. The proxy defers each read to the moment a request runs.
 
 ```ts no-check
 import * as cf from "cloudflare:workers";

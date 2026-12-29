@@ -22,19 +22,29 @@ An app whose `visibility` is `"private"` is guarded by its Worker. A request pas
 
 Each query and command also names who may call it with `access`, in a public app too. `ownerAccess()` admits the same callers as the guard of a private app, and `signedInAccess()` admits anyone signed in with plover's login. See <skill:@r_masseater/plover-skills#write-server-code>.
 
-| Who signs in                                     | Use                                                         |
-| ------------------------------------------------ | ----------------------------------------------------------- |
-| Only the owner, in a browser or through an agent | Cloudflare Access through `ownerAccess` or `ownerMcpAccess` |
-| People whose email addresses the app lists       | plover's login                                              |
+| Who signs in                                     | Use                                                                   |
+| ------------------------------------------------ | --------------------------------------------------------------------- |
+| Only the owner, in a browser or through an agent | Cloudflare Access through `@r_masseater/cloudflare-site/owner-access` |
+| People whose email addresses the app lists       | plover's login                                                        |
 
 ## Cloudflare Access
 
-Put the host behind `ownerAccess` (or `ownerMcpAccess` for an MCP server) and spread what it returns, `ACCESS_TEAM_DOMAIN` and `ACCESS_AUDIENCE`, into the `env` of the website. The Worker verifies the `Cf-Access-Jwt-Assertion` header against them.
+Put the host behind the Access application that `ownerAccess` of `@r_masseater/cloudflare-site/owner-access` creates (or `ownerMcpAccess` for an MCP server). It shares its name with the `ownerAccess()` of `@r_masseater/plover`, which a query or command declares. Yield it in the stack and spread what it returns, `ACCESS_TEAM_DOMAIN` and `ACCESS_AUDIENCE`, into the `env` of the website. The Worker verifies the `Cf-Access-Jwt-Assertion` header against them.
 
 ```ts no-check
+import { ownerAccess } from "@r_masseater/cloudflare-site/owner-access";
+import { website } from "@r_masseater/plover/stack";
+
 const access =
   yield * ownerAccess({ id: "Access", name: `${PREFIX}access`, host, loopbackClients: false });
-return yield * website("Web", { domain: host, env: { ...access, ...others } });
+return (
+  yield *
+  website("Web", {
+    domain: host,
+    env: { ...access, ...others },
+    limits: { cpuMs: 100 },
+  })
+);
 ```
 
 ## plover's login
@@ -63,10 +73,20 @@ A person first signs in with an email link, then adds a passkey on a page that s
 Bind the login in the stack with `loginBindings`. It takes a D1 database migrated with `loginMigrations()`, the sender address and the allowed addresses as a redacted, comma-separated list, and adds a generated secret and the `send_email` binding of Cloudflare Email Service. The sender's domain must be onboarded to Email Service, and sending to any address needs Workers Paid.
 
 ```ts no-check
+import { japanDatabase } from "@r_masseater/cloudflare-site/japan-database";
+import { loginBindings, loginMigrations, website } from "@r_masseater/plover/stack";
+
 const PLOVER_LOGIN_DB =
   yield * japanDatabase("Login", { migrations: loginMigrations(), name: Option.none() });
 const login = yield * loginBindings({ database: PLOVER_LOGIN_DB, from: sender, emails });
-return yield * website("Web", { domain: host, env: { ...login, ...others } });
+return (
+  yield *
+  website("Web", {
+    domain: host,
+    env: { ...login, ...others },
+    limits: { cpuMs: 100 },
+  })
+);
 ```
 
 ## Common mistakes

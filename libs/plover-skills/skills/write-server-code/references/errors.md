@@ -38,7 +38,7 @@ A syntax error of a `*.server.ts` file
 : A `toLayer` call in a server file belongs to a service of another kind, such as a plain `Context.Service`. Implement only queries and commands in `*.server.ts` files.
 
 `NoSuchElementError` from `hydrate`
-: `index.html` has no `#app` container, or the server page has no `#state` element. Check the template against <skill:@r_masseater/plover#start-plover-app>.
+: The document has no `#app` container or no `#state` element, so plover did not write it. plover writes both into every page it serves; look for a proxy, a cached page of another app or a file in `public/` that answers this address.
 
 ## Runtime
 

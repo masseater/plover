@@ -63,14 +63,14 @@ Decode the body with a schema before the handler trusts it. A body that does not
 import { Schema } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
-const StripeEvent = Schema.Struct({ type: Schema.String, id: Schema.String });
+const PaymentEvent = Schema.Struct({ type: Schema.String, id: Schema.String });
 
 yield *
   router.add(
     "POST",
-    "/hooks/stripe",
+    "/hooks/payments",
     Effect.gen(function* handle() {
-      const event = yield* HttpServerRequest.schemaBodyJson(StripeEvent);
+      const event = yield* HttpServerRequest.schemaBodyJson(PaymentEvent);
       yield* recordPayment(event);
       return HttpServerResponse.empty({ status: 204 });
     }).pipe(
@@ -84,17 +84,17 @@ yield *
 
 ## Verify a webhook
 
-`verifiedWebhook({ secret })(handle)` is the whole handler of a route that receives Standard Webhooks. It runs `handle({ id, body })` only when `webhook-signature` signs `webhook-id.webhook-timestamp.body` with the `whsec_` secret and the timestamp is within five minutes. Decode `body` with the schema.
+`verifiedWebhook({ secret })(handle)` is the whole handler of a route that receives Standard Webhooks. It runs `handle({ id, body })` only when `webhook-signature` signs `webhook-id.webhook-timestamp.body` with the `whsec_` secret and the timestamp is within five minutes. Decode `body` with the schema. It does not read a service's own signature, such as `stripe-signature`: check that with the service's SDK.
 
 ```ts no-check
 import { verifiedWebhook } from "@r_masseater/plover/security";
 
-const secret = yield * Config.redacted("HOOK_SECRET");
+const secret = yield * Config.Redacted("HOOK_SECRET");
 
 yield *
   router.add(
     "POST",
-    "/hooks/stripe",
+    "/hooks/payments",
     verifiedWebhook({ secret })(({ id, body }) =>
       decodeEvent(body).pipe(Effect.flatMap((event) => recordPayment(id, event))),
     ).pipe(Effect.orDie),

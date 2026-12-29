@@ -28,6 +28,7 @@ const web = website("Web", {
     OPENROUTER_API_KEY: Config.Redacted("OPENROUTER_API_KEY"),
     SITE_NAME: Config.String("SITE_NAME"),
   },
+  limits: { cpuMs: 100 },
 });
 ```
 
