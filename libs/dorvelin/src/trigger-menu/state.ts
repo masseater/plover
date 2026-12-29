@@ -3,7 +3,7 @@ import { UiSchema } from "effect/ui";
 import type { Component } from "effect/ui";
 import { Positioning } from "effect/ui/kit";
 
-import { shownActive, steppedTo } from "#/active-list/index.ts";
+import { shownActive, steppedTo, isClosed } from "#/active-list/index.ts";
 import { CommandItem, matchedCommands } from "#/command-palette/index.ts";
 import { flag, said, stateless, truth } from "#/flag.ts";
 import { KEY } from "#/keys.ts";
@@ -167,13 +167,6 @@ export const heard = (told: TriggerTold): typeof TriggerMessage.Type => {
   }
   return TriggerMessage.Wrote({ writing: told.writing });
 };
-
-/** @internal */
-export const isClosed = (items: readonly Entry[], value: string): boolean =>
-  pipe(
-    items,
-    Arr.some((item) => item.value === value && item.disabled === true),
-  );
 
 /** @internal */
 export const placing = (props: Props, model: Model, field: string): Positioning.TrackPositionArgs =>

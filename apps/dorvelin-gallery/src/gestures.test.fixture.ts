@@ -32,7 +32,12 @@ export const PULLS: Readonly<Record<string, Pull>> = {
   sharedTooltip: { from: "#replace", dx: 0, dy: 0, shows: "#replace[data-popup-open]" },
   spans: { from: "[data-span-grip=end]", dx: 80, dy: 0, shows: "[data-value='20% 70%']" },
   swipe: { from: "text=Message", dx: -90, dy: 0, shows: "[data-opened=trailing]" },
-  treeDrag: { from: "text=three", dx: 0, dy: -70, shows: "[data-order='three one(one-a) two']" },
+  treeDrag: {
+    from: "text=three",
+    dx: 0,
+    dy: -130,
+    shows: "[data-order='three one(one-a) two(two-a)']",
+  },
   viewport: { from: "[role=group]", dx: 20, dy: 10, shows: "[data-camera='20 10 1 20']" },
   wheelPicker: {
     from: "[role=spinbutton]",
@@ -67,7 +72,7 @@ export const PRESSES: Readonly<Record<string, Press>> = {
   lasso: { focus: "[role=group]", keys: ["Control+a"], shows: "[data-picked='a b c']" },
   movable: { focus: "button", keys: ["ArrowRight"], shows: "[style*='left: 30px']" },
   preview: { focus: "button >> nth=1", keys: ["Enter"], shows: "[data-value^=blue]" },
-  recall: { focus: "input", keys: ["ArrowUp"], shows: "input" },
+  recall: { focus: "input", keys: ["ArrowUp"], shows: "output:has-text('second')" },
   resizableBox: { focus: "button", keys: ["ArrowDown"], shows: "[style*='height: 50px']" },
   spans: { focus: "[data-span-grip=end]", keys: ["ArrowRight"], shows: "[data-value='20% 60%']" },
   spatialFocus: {

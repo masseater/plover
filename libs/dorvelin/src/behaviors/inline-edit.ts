@@ -32,6 +32,7 @@ export const inlineEditEvents = (): typeof InlineEditEvents => InlineEditEvents;
 
 /** @hime5 dorvelin.behaviors.inline-edit-message */
 const InlineEditMessage = UiSchema.TaggedEnum({
+  Opened: {},
   Pressed: {},
   Typed: { value: Schema.String },
   Kept: {},
@@ -71,11 +72,11 @@ const Headless = Html.component({
   restore: false,
 }).make({
   init: ({ props }) => ({ draft: props.value, returning: false }),
+  onPropsChange: ({ editing }, previous) =>
+    only(editing && !previous.editing, InlineEditMessage.Opened()),
   update: {
-    Pressed: (step) =>
-      step
-        .evolve({ draft: step.props.value, returning: false })
-        .emit(InlineEditEvents.RequestedEdit()),
+    Opened: (step) => step.evolve({ draft: step.props.value, returning: false }),
+    Pressed: (step) => step.emit(InlineEditEvents.RequestedEdit()),
     Typed: (step, { value }) => step.evolve({ draft: value }),
     Kept: (step) =>
       step
@@ -94,7 +95,7 @@ const Headless = Html.component({
     const { value, editing, multiline = false, disabled = false } = part.props;
     const committing = ({ key, ctrl, meta, composing }: Html.KeyPayload): Typed | undefined => {
       if (key === KEY.Escape) {
-        return InlineEditMessage.Dropped();
+        return only(!composing, InlineEditMessage.Dropped());
       }
       const commits = key === KEY.Enter && !composing && (!multiline || ctrl || meta);
       return only(commits, InlineEditMessage.Kept());

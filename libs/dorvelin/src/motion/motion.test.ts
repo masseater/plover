@@ -99,6 +99,12 @@ layer(Layer.empty)("motion", (it) => {
 
     expect(value).toBeCloseTo(WALLS.max, NEAR.loose);
   });
+
+  it.prop("brings back a throw that starts outside the walls", [Far, Positive], ([from, slow]) => {
+    const { value } = boundedInertiaAt({ from, velocity: -slow }, WALLS, BOUNDS.highest);
+
+    expect(value).toBeCloseTo(WALLS.max, NEAR.loose);
+  });
 });
 
 layer(Layer.empty)("springs and stops", (it) => {

@@ -4,6 +4,8 @@ import { behavior } from "#/behavior.ts";
 import { KEY } from "#/keys.ts";
 import { ONE, ZERO } from "#/numbers.ts";
 
+import { swallow } from "./swallow.ts";
+
 /** @hime5 dorvelin.behaviors.hold-millis */
 const HOLD = 500;
 
@@ -114,41 +116,67 @@ const timer = (after: (millis: number, act: () => void) => () => void): Timer =>
   };
 };
 
+/** @hime5 dorvelin.behaviors.swallowing */
+interface Swallowing {
+  readonly holds: (held: boolean) => void;
+  readonly presses: (pressed: boolean) => void;
+}
+
+const swallowingHeld = (node: HTMLElement, signal: AbortSignal): Swallowing => {
+  const held = MutableRef.make(false);
+  const pressed = MutableRef.make(false);
+  const drops = (): boolean => MutableRef.get(held);
+  const dropsClick = (): boolean => {
+    if (MutableRef.get(pressed)) {
+      return drops();
+    }
+    return MutableRef.getAndSet(held, false);
+  };
+  const forget = (): void => {
+    MutableRef.set(held, false);
+  };
+  node.addEventListener("pointerdown", forget, { signal });
+  swallow(node, "click", { signal, drops: dropsClick });
+  swallow(node, "contextmenu", { signal, drops });
+  return {
+    holds: (now): void => {
+      MutableRef.set(held, now);
+    },
+    presses: (now): void => {
+      MutableRef.set(pressed, now);
+    },
+  };
+};
+
 /** @stability experimental */
 export const TrackHold = behavior<ReturnType<typeof holdSchema>["Type"]>()(
   "DorvelinTrackHold",
   { disabled: Schema.optional(Schema.Boolean), millis: Schema.optional(Schema.Finite) },
   ({ node, signal, latest, tell, after }) => {
     const waiting = timer(after);
-    const held = MutableRef.make(false);
+    const { holds, presses } = swallowingHeld(node, signal);
     const start = (): void => {
       const { millis = HOLD, disabled = false } = latest();
       if (disabled || waiting.runs()) {
         return;
       }
-      MutableRef.set(held, false);
+      holds(false);
+      presses(true);
       tell("start");
       waiting.set(millis, () => {
-        MutableRef.set(held, true);
+        holds(true);
         tell("held");
       });
     };
     const stop = (): void => {
+      presses(false);
       if (waiting.clear()) {
         tell("cancel");
-      }
-    };
-    const swallow = (event: Event): void => {
-      if (MutableRef.get(held)) {
-        event.preventDefault();
-        event.stopPropagation();
       }
     };
     onPress(node, { signal, start, stop });
     onPressKey(node, { signal, start });
     onDrift(node, { signal, stop });
-    node.addEventListener("click", swallow, { signal, capture: true });
-    node.addEventListener("contextmenu", swallow, { signal });
   },
 );
 
@@ -172,6 +200,7 @@ export const TrackRepeat = behavior<number>()(
       });
     };
     const start = (): void => {
+      waiting.clear();
       repeat(ONE, latest().delay ?? DELAY);
     };
     const stop = (): void => {

@@ -80,7 +80,16 @@ export const Tree = describePart(HeadlessTree, {
         if (props.movable !== true) {
           return Result.fail("rows of this tree cannot be moved");
         }
-        return choiceIn(everyItem(props.items), move.id, () => TreeEvents.Moved(move));
+        const rows = everyItem(props.items);
+        if (
+          !pipe(
+            rows,
+            Arr.some(({ value }) => value === move.target),
+          )
+        ) {
+          return Result.fail(`no option ${move.target}`);
+        }
+        return choiceIn(rows, move.id, () => TreeEvents.Moved(move));
       },
     ),
   },

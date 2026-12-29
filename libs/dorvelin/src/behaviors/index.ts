@@ -13,6 +13,7 @@ export {
   cellRangeSchema,
 } from "./cells.ts";
 export { TrackConnect, connectorPath, linkSchema } from "./connect.ts";
+export { TrackEnd } from "./end.ts";
 export { Phase, isSettled, onArrows, trackPull, phaseSchema } from "./drag.ts";
 export type { Way } from "./drag.ts";
 export { KeepFocus, MoveGridFocus, MoveSpatialFocus, gridStep, nearestIn } from "./focus.ts";

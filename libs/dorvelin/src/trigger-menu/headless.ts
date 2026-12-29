@@ -3,7 +3,7 @@ import { Mount } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Positioning } from "effect/ui/kit";
 
-import { ShowActive } from "#/active-list/index.ts";
+import { ShowActive, isClosed } from "#/active-list/index.ts";
 import { only, said, stateless } from "#/flag.ts";
 
 import {
@@ -13,7 +13,6 @@ import {
   TriggerModel,
   activeIn,
   heard,
-  isClosed,
   itemMarks,
   keyed,
   listed,

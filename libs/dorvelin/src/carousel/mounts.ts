@@ -1,4 +1,4 @@
-import { MutableRef, Predicate, Schema } from "effect";
+import { Function, MutableRef, Predicate, Schema } from "effect";
 
 import { behavior, isSettled, trackPull } from "#/behaviors/index.ts";
 import { prefersReducedMotion } from "#/motion/index.ts";
@@ -37,14 +37,18 @@ export const TurnByItself = behavior<"turn">()(
   "DorvelinTurnByItself",
   { every: Schema.optional(Schema.Finite), playing: Schema.Boolean, index: Schema.Finite },
   ({ node, signal, latest, tell, whenChanged, after }) => {
-    const state = { held: false };
-    const turning = MutableRef.make(() => {
-      state.held = false;
-    });
+    const holds = { pointed: false, focused: false };
+    const turning = MutableRef.make(Function.constVoid);
     const wait = (): void => {
       MutableRef.get(turning)();
       const { every, playing } = latest();
-      if (Predicate.isNotUndefined(every) && playing && !state.held && !prefersReducedMotion()) {
+      if (
+        Predicate.isNotUndefined(every) &&
+        playing &&
+        !holds.pointed &&
+        !holds.focused &&
+        !prefersReducedMotion()
+      ) {
         const stop = after(every, () => {
           if (!node.ownerDocument.hidden) {
             tell("turn");
@@ -54,14 +58,14 @@ export const TurnByItself = behavior<"turn">()(
         MutableRef.set(turning, stop);
       }
     };
-    const hold = (held: boolean) => (): void => {
-      state.held = held;
+    const hold = (by: keyof typeof holds, held: boolean) => (): void => {
+      holds[by] = held;
       wait();
     };
-    node.addEventListener("pointerenter", hold(true), { signal });
-    node.addEventListener("pointerleave", hold(false), { signal });
-    node.addEventListener("focusin", hold(true), { signal });
-    node.addEventListener("focusout", hold(false), { signal });
+    node.addEventListener("pointerenter", hold("pointed", true), { signal });
+    node.addEventListener("pointerleave", hold("pointed", false), { signal });
+    node.addEventListener("focusin", hold("focused", true), { signal });
+    node.addEventListener("focusout", hold("focused", false), { signal });
     whenChanged(wait);
     wait();
   },

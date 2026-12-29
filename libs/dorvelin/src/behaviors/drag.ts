@@ -3,6 +3,8 @@ import { Boolean as Bool, MutableRef, Option, Schema, Struct, pipe } from "effec
 import { KEY } from "#/keys.ts";
 import { ONE, ZERO } from "#/numbers.ts";
 
+import { swallow } from "./swallow.ts";
+
 /** @hime5 dorvelin.behaviors.settled-phases */
 const SETTLED = { start: false, move: false, end: true, cancel: true };
 
@@ -169,12 +171,20 @@ const finishing =
     );
   };
 
+const isHeldBy = (holding: Holding, pointer: number): boolean =>
+  pipe(
+    MutableRef.get(holding),
+    Option.exists(({ id }) => id === pointer),
+  );
+
 const grabbing =
   (node: HTMLElement, holding: Holding, options: PullOptions) =>
   (event: PointerEvent): void => {
     const { accepts = (): boolean => true, slack = SLACK, pulled } = options;
     const { target } = event;
-    if (event.button !== ZERO || !(target instanceof Element) || !accepts(event)) {
+    const isTaken =
+      pipe(MutableRef.get(holding), Option.isSome) && !isHeldBy(holding, event.pointerId);
+    if (isTaken || event.button !== ZERO || !(target instanceof Element) || !accepts(event)) {
       return;
     }
     const held = heldFrom(event, target, slack === ZERO);
@@ -198,16 +208,7 @@ const swallowingClicks = (
     },
     { signal },
   );
-  node.addEventListener(
-    "click",
-    (event) => {
-      if (MutableRef.getAndSet(dragged, false)) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    },
-    { signal, capture: true },
-  );
+  swallow(node, "click", { signal, drops: () => MutableRef.getAndSet(dragged, false) });
   return (pull) => {
     MutableRef.set(dragged, true);
     pulled(pull);
@@ -227,7 +228,9 @@ export const trackPull = (node: HTMLElement, given: PullOptions): void => {
     page.addEventListener(
       name,
       (event) => {
-        finish(phase, event);
+        if (isHeldBy(holding, event.pointerId)) {
+          finish(phase, event);
+        }
       },
       { signal },
     );

@@ -11,6 +11,7 @@ export interface TrackedToast<Value, Failure> {
   readonly pending: ToastWords;
   readonly success: (value: Value) => ToastWords;
   readonly failure: (error: Failure) => ToastWords;
+  readonly defect?: (defect: unknown) => ToastWords;
 }
 
 /** @hime5 dorvelin.toast.settled-timeout */
@@ -19,9 +20,18 @@ const SETTLED = 5000;
 /** @hime5 dorvelin.toast.never */
 const NEVER = 0;
 
+/** @hime5 dorvelin.toast.unfinished */
+const UNFINISHED: ToastWords = { title: "Something went wrong" };
+
 /** @stability experimental */
 export const trackedByToast =
-  <Value, Failure>({ id, pending, success, failure }: TrackedToast<Value, Failure>) =>
+  <Value, Failure>({
+    id,
+    pending,
+    success,
+    failure,
+    defect = (): ToastWords => UNFINISHED,
+  }: TrackedToast<Value, Failure>) =>
   <Needs>(
     effect: Effect.Effect<Value, Failure, Needs>,
   ): Effect.Effect<Value, Failure, Needs | KitToaster> =>
@@ -33,6 +43,7 @@ export const trackedByToast =
         Effect.andThen(effect),
         Effect.tap((value) => settle("success", success(value))),
         Effect.tapError((reason) => settle("error", failure(reason))),
+        Effect.tapDefect((reason) => settle("error", defect(reason))),
         Effect.onInterrupt(() => toaster.close(id)),
       );
     });

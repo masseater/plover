@@ -249,9 +249,12 @@ const daysWanted = (
 /** @internal */
 export const showsMonth = <Made>(
   made: (month: DateTime.Utc) => Made,
-): ReturnType<typeof takes<unknown, string, Made>> =>
-  takes("Show the month of a date.", DayText, (_props, value) =>
-    pipe(dayOf(value), Result.map(made)),
+): ReturnType<typeof takes<{ readonly timeZone?: string | undefined }, string, Made>> =>
+  takes("Show the month of a date.", DayText, ({ timeZone }, value) =>
+    pipe(
+      dayOf(value),
+      Result.map((day) => made(instantOf(day, timeZone))),
+    ),
   );
 
 /** @stability experimental */

@@ -26,7 +26,6 @@ export const DateRangePickerProps = Schema.Struct({
   ...pipe(KitPopoverProps.fields, Struct.pick(["open", "side", "align", "sideOffset"])),
   name: Schema.optional(Schema.String),
   form: Schema.optional(Schema.String),
-  required: Schema.optional(Schema.Boolean),
 });
 
 type Props = typeof DateRangePickerProps.Type;

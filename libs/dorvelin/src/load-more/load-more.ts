@@ -1,12 +1,10 @@
 import { Schema, pipe } from "effect";
 import { Mount, UiSchema } from "effect/ui";
-import { Html, HtmlMount } from "effect/ui/html";
+import { Html } from "effect/ui/html";
 
+import { TrackEnd } from "#/behaviors/index.ts";
 import { describePart, does } from "#/describe-part/index.ts";
-import { flag, said, stateless } from "#/flag.ts";
-
-/** @hime5 dorvelin.load-more.ahead */
-const AHEAD = { rootMargin: "200px" } as const;
+import { flag, only, said } from "#/flag.ts";
 
 /**
  * @hime5 dorvelin.load-more.props
@@ -27,22 +25,41 @@ export const LoadMoreEvents = UiSchema.TaggedEnum({ RequestedMore: {} });
 export const loadMoreEvents = (): typeof LoadMoreEvents => LoadMoreEvents;
 
 /** @hime5 dorvelin.load-more.message */
-const LoadMoreMessage = UiSchema.TaggedEnum({ Seen: { shown: Schema.Boolean } });
+const LoadMoreMessage = UiSchema.TaggedEnum({
+  Seen: { shown: Schema.Boolean },
+  Freed: {},
+  Grown: {},
+});
 
 /** @hime5 dorvelin.load-more.headless */
 const Headless = Html.component({
   name: "DorvelinLoadMore",
   props: LoadMoreProps,
-  model: Schema.Null,
+  model: Schema.Struct({ waiting: Schema.Boolean }),
   message: LoadMoreMessage,
   events: LoadMoreEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: () => ({ waiting: false }),
+  onPropsChange: ({ count, loading }, previous) => {
+    if (count !== previous.count) {
+      return LoadMoreMessage.Grown();
+    }
+    return only(previous.loading === true && loading !== true, LoadMoreMessage.Freed());
+  },
   update: {
     Seen: (step, { shown }) => {
-      if (shown && step.props.loading !== true) {
-        return step.emit(LoadMoreEvents.RequestedMore());
+      const loading = step.props.loading === true;
+      const next = step.evolve({ waiting: shown && loading });
+      if (shown && !loading) {
+        return next.emit(LoadMoreEvents.RequestedMore());
+      }
+      return next;
+    },
+    Grown: (step) => step.evolve({ waiting: false }),
+    Freed: (step) => {
+      if (step.model.waiting) {
+        return step.evolve({ waiting: false }).emit(LoadMoreEvents.RequestedMore());
       }
       return step.model;
     },
@@ -50,7 +67,7 @@ const Headless = Html.component({
   parts: (part) => {
     const { count, loading = false } = part.props;
     const seen = pipe(
-      HtmlMount.OnScreen(AHEAD),
+      TrackEnd({ count }),
       Mount.map((shown) => LoadMoreMessage.Seen({ shown })),
     );
     return {

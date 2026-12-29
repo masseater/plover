@@ -12,7 +12,7 @@ import { Command, Mount, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 
 import { AnyDay } from "#/calendar/index.ts";
-import { FormFields, locksOf } from "#/describe-choices/index.ts";
+import { FormFields, locksOf, isLocked } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
 import { flag, only, said, stateless } from "#/flag.ts";
 import { ONE } from "#/numbers.ts";
@@ -71,8 +71,6 @@ const SegmentRef = Html.ref("DorvelinDateTimeSegment", "input");
 
 const isInRange = ({ min, max }: Props, date: DateTime.Utc): boolean =>
   DateTime.between(date, { minimum: min ?? date, maximum: max ?? date });
-
-const isLocked = ({ disabled = false, readOnly = false }: Props): boolean => disabled || readOnly;
 
 const focusNext = (props: Props, unit: typeof Unit.Type): Option.Option<typeof Unit.Type> => {
   const units = pipe(

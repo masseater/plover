@@ -7,7 +7,7 @@ import { ZERO } from "#/numbers.ts";
 import { opening, scene } from "#/scene.ts";
 
 /** @hime5 dorvelin-gallery.now */
-const NOW = DateTime.makeUnsafe("2026-11-26T00:00:00Z");
+const NOW = DateTime.makeUnsafe("2026-11-26T12:00:00Z");
 
 /** @hime5 dorvelin-gallery.stay */
 interface Stay {
@@ -54,7 +54,15 @@ const rangeCalendar = scene({
   init: { value: noStay(), month: NOW },
   view: (html, { value, month: shown }, set) =>
     RangeCalendar(html, {
-      props: { value, month: shown, minDays: 2, maxDays: 5, today: NOW, locale: "en-GB" },
+      props: {
+        value,
+        month: shown,
+        minDays: 2,
+        maxDays: 5,
+        today: NOW,
+        locale: "en-GB",
+        timeZone: "America/New_York",
+      },
       onEmit: {
         Picked: ({ start, end }) => set({ value: { start, end } }),
         RequestedMonth: ({ month }) => set({ month }),

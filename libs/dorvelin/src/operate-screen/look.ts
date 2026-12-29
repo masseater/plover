@@ -4,7 +4,7 @@ import { confirmOf } from "#/agent-marks/index.ts";
 import type { AgentAction, AgentFace } from "#/describe-part/index.ts";
 
 import { errorOf } from "./name.ts";
-import { REDACTED, isUndrawn, optionsOf, valueShown } from "./options.ts";
+import { REDACTED, flagged, isUndrawn, optionsOf, valueShown } from "./options.ts";
 import type { AgentOptionView } from "./options.ts";
 import { hasWords, wordsOf } from "./parts.ts";
 import type { FoundPart } from "./parts.ts";
@@ -28,9 +28,6 @@ export interface AgentPartView extends Omit<AgentFace, "secret" | "more" | "opti
   readonly needsPerson?: string | undefined;
   readonly actions: readonly string[];
 }
-
-const flagged = (flag: boolean | undefined): boolean | undefined =>
-  pipe(Option.fromUndefinedOr(flag), Option.filter(Boolean), Option.getOrUndefined);
 
 const shownOptions = (part: FoundPart): Partial<AgentPartView> => {
   if (!part.secret && isUndrawn(part)) {

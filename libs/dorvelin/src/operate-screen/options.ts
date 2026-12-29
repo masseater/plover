@@ -44,7 +44,8 @@ const isAny =
 const questionIn = (drawn: Drawn, value: string): Option.Option<string> =>
   pipe(drawnAs(drawn, value), Arr.findFirst(confirmOf));
 
-const flagged = (flag: boolean | undefined): boolean | undefined =>
+/** @internal */
+export const flagged = (flag: boolean | undefined): boolean | undefined =>
   pipe(Option.fromUndefinedOr(flag), Option.filter(Boolean), Option.getOrUndefined);
 
 const offered = ({ description }: FoundPart): readonly AgentOption[] =>

@@ -19,11 +19,12 @@ const Message = UiSchema.TaggedEnum({
   PressedRemove: {},
   PressedSave: {},
   PressedUndo: {},
+  PressedBreak: {},
   Answered: { said: Schema.String },
 });
 
 class DoJob extends Command.Service<DoJob>()("dorvelin/stage/do-job", {
-  args: { job: Schema.Literals(["remove", "save", "undo"]) },
+  args: { job: Schema.Literals(["remove", "save", "undo", "break"]) },
   success: Message,
 }) {}
 
@@ -54,7 +55,18 @@ const working = DoJob.toLayer(
       Effect.andThen(toaster.close("save")),
       Effect.as(answered("undone")),
     );
-    const jobs = { remove, save, undo };
+    const broken = pipe(
+      Effect.die("broken"),
+      trackedByToast({
+        id: "break",
+        pending: { title: "Breaking" },
+        success: () => ({ title: "Not broken" }),
+        failure: () => ({ title: "Refused" }),
+      }),
+      Effect.catchDefect(() => Effect.succeed(answered("broken"))),
+      Effect.provideService(Toaster, toaster),
+    );
+    const jobs = { remove, save, undo, break: broken };
     return ({ job }): Effect.Effect<typeof Message.Type> => jobs[job];
   }),
 );
@@ -69,6 +81,7 @@ const Stage = Html.component({
   update: {
     PressedRemove: (step) => step.run(DoJob.make({ job: "remove" })),
     PressedSave: (step) => step.run(DoJob.make({ job: "save" })),
+    PressedBreak: (step) => step.run(DoJob.make({ job: "break" })),
     PressedUndo: (step) => step.evolve({ undoing: true }).run(DoJob.make({ job: "undo" })),
     Answered: (step, { said }) => step.evolve({ said, undoing: false }),
   },
@@ -107,6 +120,7 @@ const Stage = Html.component({
           shown,
           html.button.on("click", Message.PressedRemove()).children("Remove"),
           html.button.on("click", Message.PressedSave()).children("Save"),
+          html.button.on("click", Message.PressedBreak()).children("Break"),
           dialog,
           said,
         );

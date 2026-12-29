@@ -3,7 +3,7 @@ import { Mount } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { DirectionProvider, Typeahead } from "effect/ui/kit";
 
-import { RESTING, ShowActive, isRightToLeft, pressedInside } from "#/active-list/index.ts";
+import { RESTING, ShowActive, isRightToLeft } from "#/active-list/index.ts";
 import { TrackTreeDrag } from "#/behaviors/index.ts";
 import { flag, only, said, stateless } from "#/flag.ts";
 import { ownStyle } from "#/own-style.ts";
@@ -68,7 +68,7 @@ export const HeadlessTree = Html.component({
     const active = activeValue(props, model.active);
     const keys = readTreeKey(props, model.typing, isRightToLeft(part.reads.direction));
     const dragging = pipe(
-      TrackTreeDrag({ disabled: props.movable !== true }),
+      TrackTreeDrag({ disabled: disabled || props.movable !== true }),
       Mount.map((move) => TreeMessage.Dragged({ move })),
     );
     return {
@@ -100,14 +100,10 @@ export const HeadlessTree = Html.component({
           ),
       ),
       toggle: part.part("span", (element, value: string) =>
-        element
-          .attr("aria-hidden", "true")
-          .onMount(pressedInside(value, (given) => TreeMessage.PressedToggle({ value: given }))),
+        element.attr("aria-hidden", "true").on("click", TreeMessage.PressedToggle({ value })),
       ),
       check: part.part("span", (element, value: string) =>
-        element
-          .attr("aria-hidden", "true")
-          .onMount(pressedInside(value, (given) => TreeMessage.PressedCheck({ value: given }))),
+        element.attr("aria-hidden", "true").on("click", TreeMessage.PressedCheck({ value })),
       ),
     };
   },

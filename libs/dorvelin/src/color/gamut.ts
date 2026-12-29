@@ -2,7 +2,7 @@ import { Array as Arr, Number as Num, Schema, pipe } from "effect";
 
 import { ONE } from "#/numbers.ts";
 
-import { dot, encoded, linear, unit } from "./spaces.ts";
+import { clipped, dot, encoded, linear } from "./spaces.ts";
 import type { Rgb, Row } from "./spaces.ts";
 
 /**
@@ -50,19 +50,12 @@ export const rgbToP3 = (color: Rgb): Rgb => through(TO_P3, color);
 /** @stability experimental */
 export const p3ToRgb = (color: Rgb): Rgb => through(FROM_P3, color);
 
-const cut = ({ red, green, blue, alpha }: Rgb): Rgb => ({
-  red: unit(red),
-  green: unit(green),
-  blue: unit(blue),
-  alpha,
-});
-
 /** @stability experimental */
 export const fittedIn = (color: Rgb, gamut: AnyGamut): Rgb => {
   if (gamut === Gamut.enums.srgb) {
-    return cut(color);
+    return clipped(color);
   }
-  return p3ToRgb(cut(rgbToP3(color)));
+  return p3ToRgb(clipped(rgbToP3(color)));
 };
 
 /** @hime5 dorvelin.color.slack */

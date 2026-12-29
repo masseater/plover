@@ -41,6 +41,7 @@ export interface AgentAction {
   readonly about: string;
   readonly takes: Readonly<Record<string, unknown>> | undefined;
   readonly sets: boolean;
+  readonly writes: boolean;
 }
 
 /**

@@ -235,7 +235,8 @@ const rgbToOklab = ({ red, green, blue, alpha }: Rgb): Oklab => {
   };
 };
 
-const clipped = ({ red, green, blue, alpha }: Rgb): Rgb => ({
+/** @internal */
+export const clipped = ({ red, green, blue, alpha }: Rgb): Rgb => ({
   red: unit(red),
   green: unit(green),
   blue: unit(blue),

@@ -3,7 +3,7 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { behavior } from "#/behaviors/index.ts";
-import { FormFields, locksOf } from "#/describe-choices/index.ts";
+import { FormFields, locksOf, isLocked } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
 import { flag, said, stateless } from "#/flag.ts";
 import { snapped } from "#/motion/index.ts";
@@ -52,8 +52,6 @@ const STARS = 5;
 const mostOf = ({ max = STARS }: Props): number => max;
 
 const stepOf = ({ step = ONE }: Props): number => step;
-
-const isLocked = ({ disabled = false, readOnly = false }: Props): boolean => disabled || readOnly;
 
 const coveredBy = (star: Element, clientX: number, rtl: boolean): number => {
   const { left, right, width } = star.getBoundingClientRect();

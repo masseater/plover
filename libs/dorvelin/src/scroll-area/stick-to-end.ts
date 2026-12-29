@@ -1,4 +1,4 @@
-import { MutableRef, Schema } from "effect";
+import { Array as Arr, MutableRef, Schema, pipe } from "effect";
 
 import { behavior } from "#/behaviors/index.ts";
 
@@ -7,6 +7,32 @@ const NEAR = 8;
 
 const isAtEnd = (node: HTMLElement): boolean =>
   node.scrollHeight - node.clientHeight - node.scrollTop <= NEAR;
+
+const observed = (node: HTMLElement, signal: AbortSignal, follow: () => void): void => {
+  const sizes = new ResizeObserver(follow);
+  const watchContent = (): void => {
+    for (const child of node.children) {
+      sizes.observe(child);
+    }
+  };
+  const changes = new MutationObserver((records) => {
+    const grew = pipe(
+      records,
+      Arr.some(({ target }) => target === node),
+    );
+    if (grew) {
+      watchContent();
+    }
+    follow();
+  });
+  sizes.observe(node);
+  watchContent();
+  changes.observe(node, { childList: true, subtree: true, characterData: true });
+  signal.addEventListener("abort", () => {
+    sizes.disconnect();
+    changes.disconnect();
+  });
+};
 
 /** @internal */
 export const StickToEnd = behavior<boolean>()(
@@ -26,15 +52,8 @@ export const StickToEnd = behavior<boolean>()(
       }
       report();
     };
-    const sizes = new ResizeObserver(follow);
-    const changes = new MutationObserver(follow);
-    sizes.observe(node);
-    changes.observe(node, { childList: true, subtree: true, characterData: true });
+    observed(node, signal, follow);
     follow();
     node.addEventListener("scroll", report, { signal });
-    signal.addEventListener("abort", () => {
-      sizes.disconnect();
-      changes.disconnect();
-    });
   },
 );

@@ -1,9 +1,10 @@
 import { Array as Arr, Option, pipe } from "effect";
 import { Html } from "effect/ui/html";
 
-import { ShowActive, steppedTo } from "#/active-list/index.ts";
+import { ShowActive, isClosed, steppedTo } from "#/active-list/index.ts";
 import { only, said, stateless, truth } from "#/flag.ts";
 import { ONE } from "#/numbers.ts";
+import { shortcutOf } from "#/shortcut/index.ts";
 
 import { entryAt, groupedCommands } from "./entries.ts";
 import type { Entry } from "./entries.ts";
@@ -13,12 +14,10 @@ import {
   PaletteMessage,
   PaletteModel,
   activeIn,
-  isClosed,
   itemMarks,
   listed,
   picking,
   pressedKey,
-  shortcutShown,
 } from "./state.ts";
 import type { Props } from "./state.ts";
 
@@ -117,17 +116,19 @@ export const HeadlessPalette = Html.component({
         element.attrs({ id: part.id("group", group), role: "presentation" }),
       ),
       item: part.part("div", (element, value: string) => {
-        const hovers = value !== active && !isClosed(props, value);
+        const hovers = value !== active && !isClosed(props.items, value);
         return element
           .attrs({ ...itemMarks(props, { value, active }), id: part.id("item", value) })
           .onMount(ShowActive({ active: value === active }))
           .on("pointermove", () => only(hovers, PaletteMessage.Hovered({ value })))
-          .on("click", () => only(!isClosed(props, value), PaletteMessage.Pressed({ value })));
+          .on("click", () =>
+            only(!isClosed(props.items, value), PaletteMessage.Pressed({ value })),
+          );
       }),
       shortcut: part.part("span", (element, value: string) =>
         element
           .attrs({ "aria-hidden": "true", "data-shortcut": "" })
-          .children(shortcutShown(props, value)),
+          .children(shortcutOf(props.items, value).text),
       ),
       back: part.part("button", (element) =>
         element.attr("type", "button").on("click", PaletteMessage.Backed()),

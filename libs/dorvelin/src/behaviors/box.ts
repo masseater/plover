@@ -127,59 +127,78 @@ const along = ({ y: start, height: size }: AnyBox): AxisSpan => ({ start, size }
 const pinned = (before: boolean, start: number, shrunk: number): number =>
   start + Number(before) * shrunk;
 
-const inRatio = (box: AnyBox, edge: AnyEdge, ratio: number): AnyBox => {
+/** @hime5 dorvelin.behaviors.unlimited */
+const UNLIMITED = Number.POSITIVE_INFINITY;
+
+/** @hime5 dorvelin.behaviors.edge-pull */
+type EdgePull = Way & { readonly edge: AnyEdge };
+
+/** @hime5 dorvelin.behaviors.pulls */
+interface Pulls {
+  readonly wide: AxisPull;
+  readonly high: AxisPull;
+}
+
+const pullsOf = (
+  { edge, dx, dy }: EdgePull,
+  { minWidth = ONE, minHeight = ONE, ...limits }: ResizeLimits,
+): Pulls => {
+  const area = Option.fromUndefinedOr(limits.within);
   const side = EDGES[edge];
-  const width = Bool.match(side.across === ZERO, {
-    onTrue: () => box.height * ratio,
-    onFalse: () => box.width,
+  return {
+    wide: {
+      by: dx,
+      before: side.across < ZERO,
+      after: side.across > ZERO,
+      min: minWidth,
+      most: limits.maxWidth ?? UNLIMITED,
+      area: pipe(area, Option.map(across)),
+    },
+    high: {
+      by: dy,
+      before: side.along < ZERO,
+      after: side.along > ZERO,
+      min: minHeight,
+      most: limits.maxHeight ?? UNLIMITED,
+      area: pipe(area, Option.map(along)),
+    },
+  };
+};
+
+const freelyResized = (box: AnyBox, { wide, high }: Pulls): AnyBox => {
+  const row = stretched(across(box), wide);
+  const column = stretched(along(box), high);
+  return { x: row.start, y: column.start, width: row.size, height: column.size };
+};
+
+const pulledSize = (size: number, { by, before }: AxisPull): number =>
+  Bool.match(before, { onTrue: () => size - by, onFalse: () => size + by });
+
+const resizedInRatio = (box: AnyBox, { wide, high }: Pulls, ratio: number): AnyBox => {
+  const asked = Bool.match(wide.before || wide.after, {
+    onTrue: () => pulledSize(box.width, wide),
+    onFalse: () => pulledSize(box.height, high) * ratio,
   });
+  const least = Math.max(wide.min, high.min * ratio);
+  const most = Math.min(roomIn(across(box), wide), roomIn(along(box), high) * ratio);
+  const width = Math.min(held(asked, least, most), most);
   const height = width / ratio;
   return {
-    x: pinned(side.across < ZERO, box.x, box.width - width),
-    y: pinned(side.along < ZERO, box.y, box.height - height),
+    x: pinned(wide.before, box.x, box.width - width),
+    y: pinned(high.before, box.y, box.height - height),
     width,
     height,
   };
 };
 
-/** @hime5 dorvelin.behaviors.unlimited */
-const UNLIMITED = Number.POSITIVE_INFINITY;
-
-const freelyResized = (
-  box: AnyBox,
-  { edge, dx, dy }: Way & { readonly edge: AnyEdge },
-  { minWidth = ONE, minHeight = ONE, ...limits }: ResizeLimits,
-): AnyBox => {
-  const area = Option.fromUndefinedOr(limits.within);
-  const side = EDGES[edge];
-  const wide = stretched(across(box), {
-    by: dx,
-    before: side.across < ZERO,
-    after: side.across > ZERO,
-    min: minWidth,
-    most: limits.maxWidth ?? UNLIMITED,
-    area: pipe(area, Option.map(across)),
-  });
-  const high = stretched(along(box), {
-    by: dy,
-    before: side.along < ZERO,
-    after: side.along > ZERO,
-    min: minHeight,
-    most: limits.maxHeight ?? UNLIMITED,
-    area: pipe(area, Option.map(along)),
-  });
-  return { x: wide.start, y: high.start, width: wide.size, height: high.size };
-};
-
 /** @stability experimental */
-export const resizedBox = (
-  box: AnyBox,
-  pull: Way & { readonly edge: AnyEdge },
-  limits: ResizeLimits = {},
-): AnyBox => {
-  const free = freelyResized(box, pull, limits);
+export const resizedBox = (box: AnyBox, pull: EdgePull, limits: ResizeLimits = {}): AnyBox => {
+  const pulls = pullsOf(pull, limits);
   return pipe(
     Option.fromUndefinedOr(limits.ratio),
-    Option.match({ onNone: () => free, onSome: (ratio) => inRatio(free, pull.edge, ratio) }),
+    Option.match({
+      onNone: () => freelyResized(box, pulls),
+      onSome: (ratio) => resizedInRatio(box, pulls, ratio),
+    }),
   );
 };

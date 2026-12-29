@@ -2,7 +2,7 @@ import { Result, Schema, Struct, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Combobox, ComboboxProps } from "#/combobox/index.ts";
+import { Combobox, ComboboxProps, creates } from "#/combobox/index.ts";
 import { OneOrMany, faceOfPicker, opens } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
 import { chosenIn } from "#/pick-many/index.ts";
@@ -90,6 +90,7 @@ export const SearchSelect = describePart(Headless, {
     set: sets("Pick an option, or several where it takes them.", OneOrMany, (props, value) =>
       pipe(chosenIn(props, value), Result.map(pressed)),
     ),
+    create: creates((text) => SearchSelectEvents.Created({ text })),
     open: opens(
       () => SearchSelectEvents.RequestedOpen(),
       () => SearchSelectEvents.RequestedClose(),
