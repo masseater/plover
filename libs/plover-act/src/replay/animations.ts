@@ -77,6 +77,9 @@ const stepOf = (
       }),
     );
   return (animation: Animation, time: number): void => {
+    if (animation.playState === "finished") {
+      return;
+    }
     if (animation.playState !== "running") {
       marks.delete(animation);
       return;

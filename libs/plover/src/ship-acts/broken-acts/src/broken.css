@@ -245,3 +245,9 @@
 .halting {
   animation-play-state: paused;
 }
+.rushing {
+  animation: glide 0.2s linear both;
+}
+.slow .rushing {
+  animation-duration: 2s;
+}
