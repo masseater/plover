@@ -61,7 +61,10 @@ const within = ({ effect, playbackRate }: Animation, time: number): number => {
 };
 
 const isKept = ({ at, rate }: Mark, animation: Animation): boolean =>
-  at === timeOf(animation) && rate === animation.playbackRate;
+  !animation.pending &&
+  animation.playState !== "paused" &&
+  at === timeOf(animation) &&
+  rate === animation.playbackRate;
 
 const stepOf = (
   last: MutableRef.MutableRef<number>,
@@ -77,17 +80,14 @@ const stepOf = (
       }),
     );
   return (animation: Animation, time: number): void => {
-    if (animation.playState === "finished") {
-      return;
-    }
-    if (animation.playState !== "running") {
-      marks.delete(animation);
-      return;
-    }
-    settle(animation);
     const mark = markOf(animation);
-    animation.currentTime = within(animation, mark.from + (time - mark.born) * mark.rate);
-    marks.set(animation, { ...mark, at: timeOf(animation) });
+    marks.set(animation, mark);
+    if (animation.playState === "running") {
+      settle(animation);
+      const { playbackRate: rate } = animation;
+      animation.currentTime = within(animation, mark.from + (time - mark.born) * rate);
+      marks.set(animation, { ...mark, rate, at: timeOf(animation) });
+    }
   };
 };
 
