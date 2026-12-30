@@ -326,6 +326,22 @@ export const halted = act({ ...TIMING, view: boxed("gliding"), play: flicked("ha
 
 /**
  * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.lengthened
+ */
+export const lengthened = act({
+  ...TIMING,
+  view: boxed("rushing"),
+  play: (root, progress) => {
+    const drawn = (): void => {
+      root.classList.toggle("slow", progress() > BRIEF.from);
+      requestAnimationFrame(drawn);
+    };
+    drawn();
+  },
+});
+
+/**
+ * @stability experimental
  * @hime5 plover.split-build.broken-acts.src.broken-act.blanked
  */
 export const blanked = act({

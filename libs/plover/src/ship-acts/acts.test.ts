@@ -70,10 +70,10 @@ const movedActs = (baked: readonly Baked[]): string =>
 /** @hime5 plover.acts.test.last-place */
 const LAST_PLACE = /(?<=100% \{ )translate: [^;]+/u;
 
-const lastPlaceOf = (baked: readonly Baked[], act: string): string =>
+const lastPlaceOf = (baked: readonly Baked[], ...acts: readonly string[]): string =>
   pipe(
     baked,
-    Arr.filter(({ name }) => name === act),
+    Arr.filter(({ name }) => Arr.contains(acts, name)),
     Arr.flatMap(({ css }) => css),
     Arr.flatMap((text) => Option.toArray(Str.match(LAST_PLACE)(text))),
     Arr.map(([place]) => place),
@@ -91,7 +91,7 @@ const reasons = Effect.gen(function* baked() {
     lines: linesDrawn(batch.baked),
     moved: movedActs(batch.baked),
     chased: lastPlaceOf(batch.baked, "chasing"),
-    halted: lastPlaceOf(batch.baked, "halted"),
+    halted: lastPlaceOf(batch.baked, "halted", "lengthened"),
   };
 }).pipe(Effect.scoped);
 
@@ -106,9 +106,9 @@ test(
           "--ds-primary",
           "--ds-destructive",
         ],
-        "halted": "translate: 24.5cqw 0px",
+        "halted": "translate: 24.5cqw 0px, translate: 15cqw 0px",
         "lines": "linedAbove, text-decoration: underline solid auto var(--ds-fg); spaced, outline: 4px solid var(--ds-destructive); spaced, outline-offset: 10px",
-        "moved": "blanked, chasing, counted, counting, entered, fading, forked, halted, nested, relayed, replayed, retold, strobing, swung, wiping",
+        "moved": "blanked, chasing, counted, counting, entered, fading, forked, halted, lengthened, nested, relayed, replayed, retold, strobing, swung, wiping",
         "problems": [
           "blanked, box counted blanked: The content of its pseudo-element changes during the act. Put the words or shapes in view, and switch their visibility instead",
           "blurring, box: Its filter changes during the act. An act moves position, rotation, scale, opacity, color, background color, visibility and stacking order",
