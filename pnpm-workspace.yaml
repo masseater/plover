@@ -82,7 +82,7 @@ catalog:
   lucide: 1.96.0
   miniflare: 5.20261217.1
   minimatch: 11.0.28
-  oxfmt: 0.84.0
+  oxfmt: 0.85.0
   parse5: 8.1.1
   playwright-core: 1.66.1
   publint: 0.3.25
