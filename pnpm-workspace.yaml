@@ -60,9 +60,9 @@ catalog:
   "@opentelemetry/sdk-trace": 3.2.0
   "@paper-design/shaders": 0.0.84
   "@r_masseater/glossary": 0.2.3
-  "@r_masseater/injection-bisect": 0.19.9
+  "@r_masseater/injection-bisect": 0.19.10
   "@r_masseater/local-rpc-server": 0.1.2
-  "@r_masseater/msch": 0.216.6
+  "@r_masseater/msch": 0.216.8
   "@r_masseater/node-repo": 0.21.3
   "@r_masseater/quinvaro": 0.5.5
   "@resvg/resvg-js": 2.6.2
