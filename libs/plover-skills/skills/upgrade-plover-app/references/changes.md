@@ -6,6 +6,16 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## The app no longer installs OpenTelemetry
+
+plover records the telemetry of the page with Effect, so it has no `@opentelemetry/*` or `@effect/opentelemetry` peers. The names and attributes of the signals are the same. The scope name of the browser logs is now `plover`.
+
+1. Delete `@opentelemetry/*` and `@effect/opentelemetry` from `package.json` and the workspace catalog, unless the code of the app imports them.
+2. Delete the `msch.dependencies` and `msch.devDependencies` entries with `use: ["instrumentation"]` from `vite.config.ts`.
+3. In a saved query, replace a scope name that starts with `@opentelemetry/browser-instrumentation/` with the event name, such as `browser.web_vital`.
+
+Find them: search for `opentelemetry` and `instrumentation`.
+
 ## A link takes only a page that the app has
 
 `Link`, `ButtonLink`, `WavyLink`, `DomLink` and the `prerender` of `pages()` take only the paths of the routes of the app. An address of another site needs `external: true`, and the link then opens a new tab.

@@ -1,16 +1,10 @@
-import { layerLoggerProvider, make as otelLogger } from "@effect/opentelemetry/OtelLogger";
-import type { OtelLoggerProvider } from "@effect/opentelemetry/OtelLogger";
-import { layer as resourceLayer } from "@effect/opentelemetry/Resource";
-import { Array as Arr, Effect, Layer, Logger } from "effect";
+import { Array as Arr, Effect, Layer, Logger, pipe } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { OtlpExporter, OtlpMetrics, OtlpSerialization } from "effect/observability";
+import { OtlpExporter, OtlpLogger, OtlpMetrics, OtlpSerialization } from "effect/observability";
 
 import { service } from "#/remotes/index.ts";
 
-import type { Processors } from "./processors.ts";
-
-/** @hime5 plover.effect-telemetry.resource */
-const RESOURCE = { serviceName: service };
+import type { LogRecord } from "./log-record.ts";
 
 /** @internal */
 export const onHide = (flush: () => void): void => {
@@ -22,25 +16,15 @@ export const onHide = (flush: () => void): void => {
   globalThis.addEventListener("pagehide", flush);
 };
 
-const loggersOf = (dev: boolean): Layer.Layer<never, never, OtelLoggerProvider> => {
-  if (dev) {
-    return Logger.layer([otelLogger, Logger.tracerLogger, Logger.consolePretty()], {
-      mergeWithExisting: false,
-    });
-  }
-  return Logger.layer([otelLogger, Logger.tracerLogger], { mergeWithExisting: false });
-};
-
 /** @internal */
-export const effectLogs = ({ logs }: Processors, dev: boolean): Layer.Layer<never> =>
-  Arr.match(logs, {
-    onEmpty: () => Layer.empty,
-    onNonEmpty: (processors) =>
-      loggersOf(dev).pipe(
-        Layer.provide(layerLoggerProvider(processors)),
-        Layer.provide(resourceLayer(RESOURCE)),
-      ),
-  });
+export const effectLogs = (log: (record: LogRecord) => void, dev: boolean): Layer.Layer<never> => {
+  const sent = Logger.map(OtlpLogger.format(), log);
+  const consoles = pipe(
+    [Logger.consolePretty()],
+    Arr.filter(() => dev),
+  );
+  return Logger.layer([sent, Logger.tracerLogger, ...consoles], { mergeWithExisting: false });
+};
 
 /** @hime5 plover.effect-telemetry.flushed-on-hide */
 const flushedOnHide = Layer.effectDiscard(
@@ -56,7 +40,9 @@ const flushedOnHide = Layer.effectDiscard(
 /** @internal */
 export const effectMetrics = (url: string): Layer.Layer<never> =>
   flushedOnHide.pipe(
-    Layer.provide(OtlpMetrics.layer({ url, resource: RESOURCE, temporality: "delta" })),
+    Layer.provide(
+      OtlpMetrics.layer({ url, resource: { serviceName: service }, temporality: "delta" }),
+    ),
     Layer.provide(OtlpSerialization.layerJson),
     Layer.provide(FetchHttpClient.layer),
     Layer.provide(Layer.succeed(FetchHttpClient.RequestInit)({ keepalive: true })),

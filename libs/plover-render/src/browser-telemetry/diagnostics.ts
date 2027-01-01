@@ -1,10 +1,7 @@
-import { SeverityNumber, logs } from "@opentelemetry/api";
-import type { Attributes } from "@opentelemetry/api";
 import { HashMap, Layer, Match, Option, Schema, String as Str, pipe } from "effect";
 import { MessageLog, Query, Renderer } from "effect/ui";
 
-/** @hime5 plover.diagnostics.scope */
-const SCOPE = "plover";
+import type { Attributes } from "./log-record.ts";
 
 /** @hime5 plover.diagnostics.update-budget */
 const UPDATE_BUDGET = "4 millis";
@@ -56,10 +53,6 @@ type Watch = Readonly<{ fact: number; seen: HashMap.HashMap<string, Seen> }>;
 
 /** @hime5 plover.diagnostics.observed */
 type Observed = Readonly<{ watch: Watch; again: Option.Option<MessageLog.Mounted> }>;
-
-const warn = (eventName: string, attributes: Attributes): void => {
-  logs.getLogger(SCOPE).emit({ eventName, severityNumber: SeverityNumber.WARN, attributes });
-};
 
 const problemAttributes = (problem: Query.Problem.Any): Attributes =>
   pipe(
@@ -165,9 +158,3 @@ export const diagnostics = (
       }),
     ),
   );
-
-/**
- * @hime5 plover.diagnostics.diagnostics-layer
- * @internal
- */
-export const diagnosticsLayer: Layer.Layer<never> = diagnostics(warn);

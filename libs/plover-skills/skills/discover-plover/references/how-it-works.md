@@ -56,7 +56,7 @@ The plugin finds a service by reading each `*.server.ts` file. It looks for call
 
 1. The browser requests a page. The Worker's router sends it to the Effect UI HTTP server, which renders the page with the server layers providing every query.
 2. The response holds the HTML in `#app` and the serialized state in `#state`. A query that has not ended within 100 ms is sent as its loading state, and its answer follows at the end of the same response, for up to 10 seconds. The status is the one of the first part, so a query that fails after it does not change the status.
-3. The generated client entry runs `start(app)`. It decodes `#state`, starts the OpenTelemetry browser SDK, builds the HTTP client layer and hydrates the page.
+3. The generated client entry runs `start(app)`. It decodes `#state`, starts recording telemetry, builds the HTTP client layer and hydrates the page.
 
 A page listed in `prerender` skips step 1: Cloudflare serves the HTML file from the static assets, and step 3 runs the same way.
 
@@ -82,7 +82,7 @@ The HTTP form follows the kind of service. The implementation may return an `Eff
 
 ## Telemetry
 
-The Worker traces itself through `@r_masseater/workers-otel/workers-tracing`. The browser runs the official OpenTelemetry browser SDK and posts its spans, logs and metrics to `<base>_otlp/v1/traces`, `<base>_otlp/v1/logs` and `<base>_otlp/v1/metrics` on the same Worker. Requests to those three paths are not traced, and the `traceparent` header of every other request is recorded, which links the browser trace to the Worker trace. <skill:@r_masseater/plover-skills#trace-plover-app> covers how to use it.
+The Worker traces itself through `@r_masseater/workers-otel/workers-tracing`. The browser records its telemetry with Effect and posts its spans, logs and metrics to `<base>_otlp/v1/traces`, `<base>_otlp/v1/logs` and `<base>_otlp/v1/metrics` on the same Worker. Requests to those three paths are not traced, and the `traceparent` header of every other request is recorded, which links the browser trace to the Worker trace. <skill:@r_masseater/plover-skills#trace-plover-app> covers how to use it.
 
 ## Where the code lives
 

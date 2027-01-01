@@ -1,12 +1,9 @@
-import type { FetchCustomAttributeFunction } from "@opentelemetry/browser-instrumentation/experimental/fetch";
-import type { LogRecordProcessor } from "@opentelemetry/sdk-logs";
-import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-/**
- * @hime5 plover.ray-id.attribute
- * @internal
- */
-export const RAY_ID = "cloudflare.ray_id";
+import type { Attributes } from "./log-record.ts";
+
+/** @hime5 plover.ray-id.attribute */
+const RAY_ID = "cloudflare.ray_id";
 
 /** @hime5 plover.ray-id.header */
 const RAY_HEADER = "cf-ray";
@@ -16,12 +13,6 @@ const SERVER_TIMING_NAME = "cfRay";
 
 /** @hime5 plover.ray-id.colo-separator */
 const COLO_SEPARATOR = "-";
-
-/** @hime5 plover.ray-id.url */
-const URL_FULL = "url.full";
-
-/** @hime5 plover.ray-id.timed-events */
-const TIMED_EVENTS = ["browser.navigation_timing", "browser.resource_timing"];
 
 /** @hime5 plover.ray-id.server-timing */
 type ServerTiming = Readonly<{ name: string; description: string }>;
@@ -47,41 +38,13 @@ export const rayOfTimings = (entries: readonly TimedEntry[]): Option.Option<stri
     Option.flatMap(({ description }) => rayOfHeader(description)),
   );
 
-const isTimed = (entry: PerformanceEntry): entry is PerformanceResourceTiming =>
-  "serverTiming" in entry;
+const rayAttribute = (ray: Option.Option<string>): Attributes => ({
+  [RAY_ID]: Option.getOrUndefined(ray),
+});
 
-const rayOfUrl = (url: unknown): Option.Option<string> =>
-  pipe(
-    Option.liftPredicate(url, Predicate.isString),
-    Option.flatMap((name) =>
-      rayOfTimings(pipe(performance.getEntriesByName(name), Arr.filter(isTimed))),
-    ),
-  );
+/** @internal */
+export const rayOfResponse = ({ headers }: Response): Attributes =>
+  rayAttribute(rayOfHeader(headers.get(RAY_HEADER)));
 
-/**
- * @hime5 plover.ray-id.fetch-ray
- * @internal
- */
-export const fetchRay: FetchCustomAttributeFunction = (span, _request, result) => {
-  if (result instanceof Response) {
-    Option.map(rayOfHeader(result.headers.get(RAY_HEADER)), (ray) =>
-      span.setAttribute(RAY_ID, ray),
-    );
-  }
-};
-
-const settled = (): Promise<void> => Promise.resolve();
-
-/**
- * @hime5 plover.ray-id.ray-logs
- * @internal
- */
-export const rayLogs: LogRecordProcessor = {
-  onEmit: (record): void => {
-    if (Arr.contains(TIMED_EVENTS, record.eventName)) {
-      Option.map(rayOfUrl(record.attributes[URL_FULL]), (ray) => record.setAttribute(RAY_ID, ray));
-    }
-  },
-  forceFlush: settled,
-  shutdown: settled,
-};
+/** @internal */
+export const rayOfEntry = (entry: TimedEntry): Attributes => rayAttribute(rayOfTimings([entry]));
