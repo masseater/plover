@@ -16,7 +16,7 @@ Alchemy bundles the file in `main` with its own tree shaking and minification. A
 ## Setup
 
 ```sh
-vp add -D @r_masseater/kelvorin @alchemy.run/cloudflare-runtime @distilled.cloud/cloudflare @effect/platform-node-shared @alchemy.run/cloudflare
+vp add -D @r_masseater/kelvorin @alchemy.run/cloudflare-runtime @distilled.cloud/cloudflare @effect/platform-node @effect/platform-node-shared @alchemy.run/cloudflare
 ```
 
 ## Core patterns
