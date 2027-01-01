@@ -1,4 +1,5 @@
 import { AppGraph } from "@r_masseater/plover-model/app-graph";
+import type { AppGraphOf } from "@r_masseater/plover-model/app-graph";
 import {
   Array as Arr,
   Effect,
@@ -76,16 +77,27 @@ const tablesIn = (
     );
   });
 
+/**
+ * @hime5 plover.graph-file.undrawn
+ * @internal
+ */
+export interface Undrawn {
+  readonly graph: unknown;
+  readonly optOut: AppGraphOf["optOut"];
+}
+
 /** @internal */
 export const graphWritten = (
   root: string,
-  graph: unknown,
-): Effect.Effect<void, PlatformError.PlatformError | Schema.SchemaError, Files> =>
+  { graph, optOut }: Undrawn,
+): Effect.Effect<AppGraphOf, PlatformError.PlatformError | Schema.SchemaError, Files> =>
   Effect.gen(function* written() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const decoded = yield* decodeGraph(graph);
     const tables = yield* tablesIn(root);
-    const text = yield* encodeGraph({ ...decoded, tables });
+    const drawn = { ...decoded, tables, optOut };
+    const text = yield* encodeGraph(drawn);
     yield* fs.writeFileString(path.join(root, DIST, GRAPH_FILE), text);
+    return drawn;
   });

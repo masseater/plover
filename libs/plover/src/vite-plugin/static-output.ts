@@ -8,16 +8,26 @@ import { graphWritten, headersWritten, iconsWritten, withinLimits } from "#/chec
 import type { Declared } from "#/declare-site/index.ts";
 import { prerender } from "#/prerender-pages/index.ts";
 import type { BuildPlugins } from "#/prerender-pages/index.ts";
+import { featuresDecided } from "#/remove-features/index.ts";
+import type { OptOut } from "#/remove-features/index.ts";
 import { knownFontsWritten } from "#/style-theme/index.ts";
 import type { FontOutput } from "#/style-theme/index.ts";
+
+/**
+ * @hime5 plover.static-output.chosen
+ * @internal
+ */
+export interface Chosen {
+  readonly declared: Declared;
+  readonly optOut: OptOut;
+}
 
 /**
  * @hime5 plover.static-output.built-app
  * @internal
  */
-export interface BuiltApp extends FontOutput {
+export interface BuiltApp extends FontOutput, Chosen {
   readonly base: string;
-  readonly declared: Declared;
 }
 
 /** @internal */
@@ -33,7 +43,8 @@ export const staticOutput = (
     if (yield* exists(built.root, APP)) {
       yield* iconsWritten(built.root, built.client);
       const { page, graph } = yield* prerender(built, plugins);
-      yield* graphWritten(built.root, graph);
+      const written = yield* graphWritten(built.root, { graph, optOut: built.optOut });
+      yield* featuresDecided(written, built.optOut);
       yield* knownFontsWritten(built, built.declared);
       yield* headersWritten(built.client, built.base, page);
     }

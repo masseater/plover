@@ -31,6 +31,7 @@
     "#/remotes/index.ts": "@r_masseater/plover-render/remotes",
     "#/implementations/index.ts": "@r_masseater/plover-worker/implementations",
     "#/replay/index.ts": "@r_masseater/plover-act/replay",
+    "#/serve-login/index.ts": "@r_masseater/plover-worker/serve-login",
     "#/site-config/index.ts": "@r_masseater/plover-ui/site-config",
     "#/*": "./src/*",
     "#package.json": "./package.json"
@@ -62,6 +63,7 @@
       "#/remotes/index.ts": "./dist/remotes/index.mjs",
       "#/implementations/index.ts": "./dist/implementations/index.mjs",
       "#/replay/index.ts": "./dist/replay/index.mjs",
+      "#/serve-login/index.ts": "./dist/serve-login/index.mjs",
       "#/site-config/index.ts": "./dist/site-config/index.mjs",
       "#package.json": "./package.json"
     },

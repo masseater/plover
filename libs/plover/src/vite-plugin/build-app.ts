@@ -4,13 +4,13 @@ import type { BuildEnvironment, ViteBuilder } from "vite-plus";
 import { BuildError } from "#/build-error/index.ts";
 import { CLIENT, WORKER } from "#/build-files/index.ts";
 import { mapsHidden } from "#/check-output/index.ts";
-import type { Declared } from "#/declare-site/index.ts";
 import { runTraced } from "#/run-build/index.ts";
 import { takeTemplate } from "#/write-modules/index.ts";
 import type { BuiltPages } from "#/write-modules/index.ts";
 
 import { stackChecked } from "./stack-settings.ts";
 import { staticOutput } from "./static-output.ts";
+import type { Chosen } from "./static-output.ts";
 
 /** @hime5 plover.build-app.worker-file */
 const WORKER_FILE = "index.js";
@@ -25,7 +25,7 @@ const environmentOf = (
 
 /** @internal */
 export const buildBoth =
-  (built: MutableRef.MutableRef<Option.Option<BuiltPages>>, declared: Declared) =>
+  (built: MutableRef.MutableRef<Option.Option<BuiltPages>>, chosen: Chosen) =>
   (builder: ViteBuilder): Promise<void> =>
     runTraced(
       "plover.build",
@@ -34,7 +34,7 @@ export const buildBoth =
         const worker = yield* environmentOf(builder, WORKER);
         const client = yield* environmentOf(builder, CLIENT);
         yield* stackChecked(worker.config.root);
-        const { screens, ...pages } = yield* takeTemplate(builder, declared);
+        const { screens, ...pages } = yield* takeTemplate(builder, chosen.declared);
         MutableRef.set(built, Option.some(pages));
         yield* Effect.promise(() => builder.build(worker));
         const { root, base } = worker.config;
@@ -44,7 +44,7 @@ export const buildBoth =
           screens,
           worker: path.resolve(root, worker.config.build.outDir, WORKER_FILE),
           client: path.resolve(client.config.root, client.config.build.outDir),
-          declared,
+          ...chosen,
         };
         yield* mapsHidden(output.client).pipe(
           Effect.andThen(staticOutput(output, builder.config.plugins)),

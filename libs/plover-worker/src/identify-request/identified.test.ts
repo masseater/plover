@@ -14,10 +14,10 @@ import {
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { afterEach, beforeAll, expect, test } from "vite-plus/test";
 
+import { loginServer } from "#/serve-login/index.ts";
 import { installWorkerEnv } from "#/worker-env/index.ts";
 
 import { identified } from "./identified.ts";
-import { authFor, loginSettings } from "./login-auth.ts";
 import { loginRoutes } from "./login-routes.ts";
 
 const { withLoginTables } = ploverLoginTables;
@@ -107,19 +107,16 @@ const linkIn = (mail: string): string =>
 
 const signedInAs = (email: string): Effect.Effect<string> =>
   Effect.gen(function* signsIn() {
-    const settings = yield* loginSettings.pipe(Effect.map(Option.getOrThrow));
-    const auth = authFor(settings, ORIGIN);
-    yield* Effect.promise(() =>
-      auth.handler(
-        new Request(`${ORIGIN}/_auth/sign-in/magic-link`, {
-          method: "POST",
-          headers: { "content-type": "application/json", origin: ORIGIN },
-          body: `{"email":"${email}","callbackURL":"/"}`,
-        }),
-      ),
+    const { answer: answeredTo } = Option.getOrThrow(loginServer);
+    yield* answeredTo(
+      new Request(`${ORIGIN}/_auth/sign-in/magic-link`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: ORIGIN },
+        body: `{"email":"${email}","callbackURL":"/"}`,
+      }),
     );
     const mail = pipe(MutableRef.get(mailbox), Arr.last, Option.getOrThrow);
-    const answer = yield* Effect.promise(() => auth.handler(new Request(linkIn(mail))));
+    const answer = yield* answeredTo(new Request(linkIn(mail))).pipe(Effect.map(Option.getOrThrow));
     return pipe(
       answer.headers.getSetCookie(),
       Arr.map((cookie) => pipe(Str.split(";")(cookie), Arr.headNonEmpty)),

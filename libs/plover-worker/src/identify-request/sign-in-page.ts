@@ -5,10 +5,9 @@ import type { Scope } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import type { HttpServerError } from "effect/http";
 
+import type { SignedInPerson } from "#/login-contract/index.ts";
 import { base } from "#/remotes/index.ts";
-
-import { authFor, isAllowed, loginSettings } from "./login-auth.ts";
-import type { LoginSettings } from "./login-auth.ts";
+import { loginServer } from "#/serve-login/index.ts";
 
 /**
  * @hime5 plover.sign-in-page.fetch
@@ -43,42 +42,16 @@ export const requestUrl = (request: HttpServerRequest.HttpServerRequest): Effect
     Effect.orElseSucceed(() => new URL(request.url, "http://localhost")),
   );
 
-/**
- * @hime5 plover.sign-in-page.signed-in-person
- * @internal
- */
-export interface SignedInPerson {
-  readonly user: string;
-  readonly email: string;
-}
-
-const personOf =
-  (request: HttpServerRequest.HttpServerRequest, url: URL) =>
-  (settings: LoginSettings): Effect.Effect<Option.Option<SignedInPerson>> =>
-    Effect.promise(() =>
-      authFor(settings, url.origin).api.getSession({ headers: new Headers(request.headers) }),
-    ).pipe(
-      Effect.map((session) =>
-        pipe(
-          Option.fromNullishOr(session),
-          Option.map(({ user: { id, email } }) => ({ user: id, email })),
-          Option.filter(({ email }) => isAllowed(settings.allowed)(email)),
-        ),
-      ),
-      Effect.withSpan("plover.login.session"),
-    );
-
 /** @internal */
 export const signedInPerson = (
   request: HttpServerRequest.HttpServerRequest,
 ): Effect.Effect<Option.Option<SignedInPerson>> =>
-  Effect.gen(function* person() {
-    const settings = yield* loginSettings;
-    const url = yield* requestUrl(request);
-    return yield* Option.match(settings, {
-      onNone: () => Effect.succeedNone,
-      onSome: personOf(request, url),
-    });
+  Option.match(loginServer, {
+    onNone: () => Effect.succeedNone,
+    onSome: ({ personOf }) =>
+      requestUrl(request).pipe(
+        Effect.flatMap(({ origin }) => personOf({ headers: new Headers(request.headers), origin })),
+      ),
   });
 
 /**

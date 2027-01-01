@@ -63,6 +63,7 @@ export const pathSiteConfig = ({
       name,
       theme,
       visibility: { origin: portfolio().url, image: `${basePath}/og.png`, indexed, routes },
+      optOut: { login: "A public site, where nobody signs in" },
     }),
     ...plugins,
     siteOgImage({

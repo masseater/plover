@@ -51,6 +51,7 @@ const graphOf = (service: Service): AppGraphOf => ({
   tables: [],
   destinations: { server: [], userSupplied: false },
   flags: [],
+  optOut: {},
 });
 
 const brokenBy = (

@@ -15,14 +15,8 @@ import {
 } from "effect";
 
 import { base, service } from "#/remotes/index.ts";
-import { D1Binding, workerEnv } from "#/worker-env/index.ts";
+import { CLIENT_IP, D1Binding, workerEnv } from "#/worker-env/index.ts";
 import type { D1 } from "#/worker-env/index.ts";
-
-/**
- * @hime5 plover.login-auth.client-ip
- * @internal
- */
-export const CLIENT_IP = "cf-connecting-ip";
 
 /** @hime5 plover.login-auth.link-minutes */
 const LINK_MINUTES = 10;

@@ -53,6 +53,7 @@ export const AppNode = Schema.Struct({
   tones: Schema.Array(Schema.String),
   series: Schema.Array(Schema.String),
   routes: Schema.Array(RouteNode),
+  login: Schema.optionalKey(Schema.String),
   prerendered: Schema.Array(Schema.String),
   browserDestinations: Schema.Record(Schema.String, Schema.Array(Schema.String)),
 });
@@ -77,6 +78,7 @@ export const AppGraph = Schema.Struct({
   tables: Schema.Array(Schema.String),
   destinations: ServerDestinations,
   flags: Schema.Array(FlagNode),
+  optOut: Schema.Record(Schema.String, Schema.String),
 });
 
 /** @stability experimental */
@@ -125,6 +127,10 @@ const appNodeOf = (app: App): typeof AppNode.Type => ({
     Arr.filter(([, route]) => route.path !== CATCH_ALL),
     Arr.map(routeNodeOf),
   ),
+  ...Option.match(Option.fromUndefinedOr(app.login), {
+    onNone: () => ({}),
+    onSome: ({ path }) => ({ login: path }),
+  }),
   prerendered: app.prerender ?? [],
   browserDestinations: subprocessorsOf(app.csp ?? {}).browser,
 });
@@ -221,6 +227,7 @@ export const appGraphOf = (
   apps: pipe(apps, Arr.map(appNodeOf)),
   services: pipe(services, Arr.map(serviceNodeOf)),
   tables: [],
+  optOut: {},
   destinations: serverDestinations(),
   flags: definedFlags(),
 });

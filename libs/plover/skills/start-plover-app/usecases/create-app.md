@@ -39,7 +39,14 @@ import { defineConfig } from "vite-plus";
 import { theme } from "./src/theme.ts";
 
 export default defineConfig({
-  plugins: [plover({ name: "<name>", theme, visibility: "owner" })],
+  plugins: [
+    plover({
+      name: "<name>",
+      theme,
+      visibility: "owner",
+      optOut: { login: "Cloudflare Access guards it" },
+    }),
+  ],
 });
 ```
 

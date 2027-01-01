@@ -24,7 +24,11 @@ const GRAPH = {
   tables: [],
   destinations: { server: [], userSupplied: false },
   flags: [],
+  optOut: {},
 } as const;
+
+/** @hime5 plover.graph-file.test.reasons */
+const REASONS = { login: "nobody signs in" };
 
 /** @hime5 plover.graph-file.test.snapshot */
 const SNAPSHOT =
@@ -48,7 +52,7 @@ const snapshotAt = (
 
 const decodeGraph = Schema.decodeUnknownEffect(Schema.fromJsonString(AppGraph));
 
-test("the graph file lists the services and the tables of the newest drizzle snapshot", () =>
+test("the graph file lists the services, what the app opts out of and the tables of the newest drizzle snapshot", () =>
   Effect.gen(function* written() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
@@ -56,10 +60,10 @@ test("the graph file lists the services and the tables of the newest drizzle sna
     yield* snapshotAt(root, "20260101000000_first", EMPTY_SNAPSHOT);
     yield* snapshotAt(root, "20260201000000_second", SNAPSHOT);
     yield* fs.makeDirectory(path.join(root, "dist"));
-    yield* graphWritten(root, GRAPH);
+    yield* graphWritten(root, { graph: GRAPH, optOut: REASONS });
     const graph = yield* fs
       .readFileString(path.join(root, "dist", GRAPH_FILE))
       .pipe(Effect.flatMap(decodeGraph));
 
-    expect(graph).toStrictEqual({ ...GRAPH, tables: ["todos", "notes"] });
+    expect(graph).toStrictEqual({ ...GRAPH, tables: ["todos", "notes"], optOut: REASONS });
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
