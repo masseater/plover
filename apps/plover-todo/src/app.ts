@@ -9,6 +9,7 @@ import {
   FailuresPage,
   OrdersPage,
   SignInPage,
+  SlowPage,
   TicksPage,
   TodosPage,
 } from "#/draw-pages/index.ts";
@@ -39,6 +40,9 @@ export const app = pages(TodoRoute, {
     }),
     Failures: page(FailuresPage, {
       head: () => ({ title: text("failures"), description: text("failuresDescription") }),
+    }),
+    Slow: page(SlowPage, {
+      head: () => ({ title: text("slow"), description: text("slowDescription") }),
     }),
     Ticks: page(TicksPage, {
       head: () => ({ title: text("ticks"), description: text("ticksDescription") }),

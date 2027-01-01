@@ -31,6 +31,11 @@ export const messages = defineMessages({
       en: "Buttons that fail in each way plover reports.",
       ja: "plover が報告する失敗をひとつずつ起こすボタン。",
     },
+    slow: { en: "Slow", ja: "遅いページ" },
+    slowDescription: {
+      en: "A page that waits a second for its number.",
+      ja: "数が届くまで 1 秒かかるページ。",
+    },
     ticks: { en: "Ticks", ja: "刻み" },
     ticksDescription: {
       en: "A stream that dies after its first numbers.",

@@ -55,7 +55,7 @@ The plugin finds a service by reading each `*.server.ts` file. It looks for call
 ## The path of a page load
 
 1. The browser requests a page. The Worker's router sends it to the Effect UI HTTP server, which renders the page with the server layers providing every query.
-2. The response holds the HTML in `#app` and the serialized state in `#state`.
+2. The response holds the HTML in `#app` and the serialized state in `#state`. A query that has not ended within 100 ms is sent as its loading state, and its answer follows at the end of the same response, for up to 10 seconds. The status is the one of the first part, so a query that fails after it does not change the status.
 3. The generated client entry runs `start(app)`. It decodes `#state`, starts the OpenTelemetry browser SDK, builds the HTTP client layer and hydrates the page.
 
 A page listed in `prerender` skips step 1: Cloudflare serves the HTML file from the static assets, and step 3 runs the same way.
