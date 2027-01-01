@@ -36,7 +36,7 @@ export default {
 };
 ```
 
-In the page, configure the OpenTelemetry web SDK with the resource attribute `service.name` set to the same `service` (`notes-web` here) and the OTLP/HTTP exporters (`@opentelemetry/exporter-trace-otlp-http`, `-logs-otlp-http`, `-metrics-otlp-http`, which send JSON) with the same-origin URLs `/otlp/v1/traces`, `/otlp/v1/logs` and `/otlp/v1/metrics`.
+In the page, export with `Otlp.layerJson` of `effect/observability`, with `resource.serviceName` set to the same `service` (`notes-web` here) and `baseUrl` set to the same-origin `/otlp`, which makes it send to `/otlp/v1/traces`, `/otlp/v1/logs` and `/otlp/v1/metrics`. Any other OTLP/HTTP exporter that sends JSON to those URLs works too.
 
 ## Core Patterns
 

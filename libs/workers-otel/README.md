@@ -6,14 +6,14 @@ OpenTelemetry for Cloudflare Workers and their tests, and the parts that sites o
 vp add @r_masseater/workers-otel effect
 ```
 
-| Subpath                                       | What it does                                                              |
-| --------------------------------------------- | ------------------------------------------------------------------------- |
-| `@r_masseater/workers-otel/workers-tracing/*` | Effect spans in Cloudflare Workers traces.                                |
-| `@r_masseater/workers-otel/vitest-otlp`       | A Vitest plugin that receives OTLP telemetry during tests.                |
-| `@r_masseater/workers-otel/lapse`             | A Vite plugin that sends Vitest's spans when an OTLP endpoint is set.     |
-| `@r_masseater/workers-otel/security-headers`  | Security headers for sites, with HTTP, response, static and Vite entries. |
-| `@r_masseater/workers-otel/analytics-engine`  | Writes one data point per request to Workers Analytics Engine.            |
-| `@r_masseater/workers-otel/app-name`          | Checks that an Alchemy stack and its resources carry the app name.        |
+| Subpath                                       | What it does                                                                |
+| --------------------------------------------- | --------------------------------------------------------------------------- |
+| `@r_masseater/workers-otel/workers-tracing/*` | Effect spans in Cloudflare Workers traces.                                  |
+| `@r_masseater/workers-otel/vitest-otlp`       | A Vitest plugin that receives OTLP telemetry during tests.                  |
+| `@r_masseater/workers-otel/lapse`             | A Vite plugin that sends spans of Vitest runs when an OTLP endpoint is set. |
+| `@r_masseater/workers-otel/security-headers`  | Security headers for sites, with HTTP, response, static and Vite entries.   |
+| `@r_masseater/workers-otel/analytics-engine`  | Writes one data point per request to Workers Analytics Engine.              |
+| `@r_masseater/workers-otel/app-name`          | Checks that an Alchemy stack and its resources carry the app name.          |
 
 ```ts
 import { providers } from "@alchemy.run/cloudflare";

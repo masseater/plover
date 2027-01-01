@@ -13,11 +13,6 @@ export default mergeConfig(
     card: { description: messages.text("description"), face: "sans" },
   }),
   defineConfig({
-    msch: {
-      devDependencies: {
-        "workers-otel lists the OpenTelemetry API as a peer": { use: ["instrumentation"] },
-      },
-    },
     plugins: [textFormats()],
     environments: { client: { resolve: { conditions: ["worker", ...defaultClientConditions] } } },
     build: {
