@@ -6,6 +6,8 @@ import type { Html } from "effect/ui/html";
 import { flagged, numberText, shownWhen, styled } from "#/mark-element/index.ts";
 import type { Size, HtmlElement, VoidHtmlElement } from "#/mark-element/index.ts";
 
+import type { LinkTarget } from "./href.ts";
+
 /** @hime5 plover.design-system.heading-sizes */
 const SIZE_OF = { 1: "xl", 2: "lg", 3: "md", 4: "sm", 5: "xs", 6: "xs" } as const;
 
@@ -52,23 +54,25 @@ export const Heading = <Msg>(
   });
 };
 
+/** @internal */
+export const newTab = (
+  external: boolean | undefined,
+): Readonly<{ rel: string | undefined; target: string | undefined }> => ({
+  rel: shownWhen(external, "noreferrer"),
+  target: shownWhen(external, "_blank"),
+});
+
 /** @stability experimental */
 export const Link = <Msg>(
   html: Html.H<Msg>,
-  options: Readonly<{
-    href: string;
-    quiet?: boolean;
-    external?: boolean;
-    tone?: RegisteredTone | undefined;
-  }>,
+  options: LinkTarget & Readonly<{ quiet?: boolean; tone?: RegisteredTone | undefined }>,
 ): HtmlElement<Msg, "a"> =>
   html.a.attrs({
     "data-link": "",
     href: options.href,
     "data-tone": options.tone,
     "data-link-quiet": flagged(options.quiet),
-    rel: shownWhen(options.external, "noreferrer"),
-    target: shownWhen(options.external, "_blank"),
+    ...newTab(options.external),
   });
 
 /**
@@ -86,14 +90,14 @@ export type ButtonSize = "sm" | "md" | "lg" | "icon";
 /** @stability experimental */
 export const ButtonLink = <Msg>(
   html: Html.H<Msg>,
-  options: Readonly<{
-    href: string;
-    variant?: ButtonVariant;
-    size?: ButtonSize;
-    tone?: RegisteredTone | undefined;
-    round?: boolean | undefined;
-    wide?: boolean | undefined;
-  }>,
+  options: LinkTarget &
+    Readonly<{
+      variant?: ButtonVariant;
+      size?: ButtonSize;
+      tone?: RegisteredTone | undefined;
+      round?: boolean | undefined;
+      wide?: boolean | undefined;
+    }>,
 ): HtmlElement<Msg, "a"> =>
   styled(html.a, "button", {
     href: options.href,
@@ -102,6 +106,7 @@ export const ButtonLink = <Msg>(
     "data-tone": options.tone,
     "data-round": flagged(options.round),
     "data-wide": flagged(options.wide),
+    ...newTab(options.external),
   });
 
 /**

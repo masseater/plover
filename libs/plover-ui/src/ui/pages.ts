@@ -39,7 +39,7 @@ const loginOf = <Routes extends PageRoutes>(
 export const pages = <Routes extends PageRoutes, Shown extends Visibility = RegisteredVisibility>(
   routes: Routes & WithNotFound<Routes>,
   definition: Definition<Routes> & WithLedger<Routes, Shown>,
-): App<Routes["Type"]> => {
+): App<Routes["Type"], Routes> => {
   const declared: Definition<Routes> = definition;
   const { shell, pages: map, notFound, login, ...served } = declared;
   const { name, theme, visibility } = siteConfig;

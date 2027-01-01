@@ -31,5 +31,5 @@ export const app = pages(AppRoute, {
   },
   published: true,
   csp: browserSources(),
-  prerender: [AppRoute.print(AppRoute.Inspect()), AppRoute.print(AppRoute.Why())],
+  prerender: ["/", "/why"],
 });

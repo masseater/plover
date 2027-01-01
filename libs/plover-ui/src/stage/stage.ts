@@ -12,6 +12,8 @@ import type { Html } from "effect/ui/html";
 
 import { styled } from "#/mark-element/index.ts";
 import type { HtmlElement } from "#/mark-element/index.ts";
+import { newTab } from "#/text/index.ts";
+import type { LinkTarget } from "#/text/index.ts";
 
 /** @hime5 plover.design-system.stage.center */
 const CENTER = "0.5";
@@ -244,12 +246,13 @@ export const Stage = <Msg>(
 /** @stability experimental */
 export const WavyLink = <Msg>(
   html: Html.H<Msg>,
-  options: Readonly<{ text: string; href: string }>,
+  options: LinkTarget & Readonly<{ text: string }>,
 ): HtmlElement<Msg, "a"> =>
   styled(html.a, "wavy-link", {
     href: options.href,
     "aria-label": options.text,
     translate: "no",
+    ...newTab(options.external),
   })
     .style({ "--n": String(options.text.length) })
     .onMount(FOLLOW_ELEMENT)

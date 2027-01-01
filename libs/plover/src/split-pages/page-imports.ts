@@ -1,8 +1,9 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, pipe } from "effect";
 import { Visitor } from "vite/rolldown/utils";
 import type { ESTree } from "vite/rolldown/utils";
 
-import { keyName } from "#/parse-source/index.ts";
+import { importedAs, namedCalls, valueImports } from "#/parse-source/index.ts";
+import type { NamedCall, ValueImport } from "#/parse-source/index.ts";
 
 /** @hime5 plover.page-imports.plover */
 const PLOVER = "@r_masseater/plover";
@@ -11,90 +12,13 @@ const PLOVER = "@r_masseater/plover";
 const PAGE_MAKER = "page";
 
 /**
- * @hime5 plover.page-imports.page-import
- * @internal
- */
-export interface PageImport {
-  readonly name: string;
-  readonly exported: string;
-  readonly source: string;
-}
-
-/**
- * @hime5 plover.page-imports.page-use
- * @internal
- */
-export interface PageUse {
-  readonly name: string;
-  readonly start: number;
-  readonly end: number;
-}
-
-/**
  * @hime5 plover.page-imports.split
  * @internal
  */
 export interface Split {
-  readonly pages: readonly PageImport[];
-  readonly uses: readonly PageUse[];
+  readonly pages: readonly ValueImport[];
+  readonly uses: readonly NamedCall[];
 }
-
-/** @internal */
-export const isValueImport = (statement: ESTree.Node): statement is ESTree.ImportDeclaration =>
-  statement.type === "ImportDeclaration" && statement.importKind !== "type";
-
-const exportedName = (specifier: ESTree.ImportDeclarationSpecifier): Option.Option<string> => {
-  if (specifier.type === "ImportDefaultSpecifier") {
-    return Option.some("default");
-  }
-  if (specifier.type === "ImportSpecifier" && specifier.importKind !== "type") {
-    return keyName(specifier.imported);
-  }
-  return Option.none();
-};
-
-const importsOf = (statement: ESTree.ImportDeclaration): readonly PageImport[] =>
-  pipe(
-    statement.specifiers,
-    Arr.flatMap((specifier) =>
-      pipe(
-        exportedName(specifier),
-        Option.map((exported) => ({
-          name: specifier.local.name,
-          exported,
-          source: statement.source.value,
-        })),
-        Option.toArray,
-      ),
-    ),
-  );
-
-const pageMakers = (imports: readonly PageImport[]): ReadonlySet<string> =>
-  new Set(
-    pipe(
-      imports,
-      Arr.filter(({ source, exported }) => source === PLOVER && exported === PAGE_MAKER),
-      Arr.map(({ name }) => name),
-    ),
-  );
-
-const pageUses = (program: ESTree.Program, makers: ReadonlySet<string>): readonly PageUse[] => {
-  const found: PageUse[] = [];
-  new Visitor({
-    CallExpression: ({ callee, arguments: given }): void => {
-      for (const first of Option.toArray(Arr.head(given))) {
-        if (
-          callee.type === "Identifier" &&
-          makers.has(callee.name) &&
-          first.type === "Identifier"
-        ) {
-          found.push({ name: first.name, start: first.start, end: first.end });
-        }
-      }
-    },
-  }).visit(program);
-  return found;
-};
 
 const namedPlainly = (program: ESTree.Program): ReadonlySet<number> => {
   const found = new Set<number>();
@@ -123,7 +47,7 @@ const namedPlainly = (program: ESTree.Program): ReadonlySet<number> => {
 
 const namesUsedElsewhere = (
   program: ESTree.Program,
-  uses: readonly PageUse[],
+  uses: readonly NamedCall[],
 ): ReadonlySet<string> => {
   const expected = new Set([
     ...namedPlainly(program),
@@ -153,8 +77,9 @@ const namesIn = (named: readonly Readonly<{ name: string }>[]): ReadonlySet<stri
 
 /** @internal */
 export const splitOf = (program: ESTree.Program): Split => {
-  const imports = pipe(program.body, Arr.filter(isValueImport), Arr.flatMap(importsOf));
-  const uses = pageUses(program, pageMakers(imports));
+  const imports = valueImports(program);
+  const makers = importedAs(imports, PLOVER, PAGE_MAKER);
+  const uses = namedCalls(program, makers);
   const used = namesIn(uses);
   const elsewhere = namesUsedElsewhere(program, uses);
   const pages = pipe(

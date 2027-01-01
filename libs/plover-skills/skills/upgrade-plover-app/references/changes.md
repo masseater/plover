@@ -6,6 +6,36 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## A link takes only a page that the app has
+
+`Link`, `ButtonLink`, `WavyLink`, `DomLink` and the `prerender` of `pages()` take only the paths of the routes of the app. An address of another site needs `external: true`, and the link then opens a new tab.
+
+Old form:
+
+```ts no-check
+Link(html, { href: AppRoute.print(AppRoute.Why()) });
+Link(html, { href: AppRoute.print(AppRoute.Post({ slug })) });
+ButtonLink(html, { href: "https://example.com" });
+DomLink({ href: recordingUrl }).attrs({ download: "take.webm" });
+pages(AppRoute, { prerender: [AppRoute.print(AppRoute.Why())] });
+```
+
+New form:
+
+```ts no-check
+Link(html, { href: "/why" });
+Link(html, { href: hrefOf(AppRoute, AppRoute.Post({ slug })) });
+ButtonLink(html, { href: "https://example.com", external: true });
+DomLink({ href: recordingUrl, download: "take.webm" });
+pages(AppRoute, { prerender: ["/why"] });
+```
+
+1. Import the route union in `src/app.ts`, or export it there, and pass it to `pages()` by its name. The build fails when plover cannot tell which value it is.
+2. Run `vp build` once, so `src/generated/plover.ts` names the routes, and fix what `vp check` reports.
+3. Delete `target` and `rel` next to a link that now has `external: true`.
+
+Find them: `.print(`, `href:` and `prerender` in `src/`.
+
 ## Forms, notices and optimistic updates come from the command
 
 A command must declare `notice` and `optimistic`, and every text in its `args` must have a longest length. `CommandForm` draws its inputs from the arguments of the command and no longer takes `dirty` and `children`. Plover shows the end of every command as a toast, rolls a failed one back, and keeps the page when a command fails in a way it did not declare.

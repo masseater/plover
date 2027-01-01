@@ -1,13 +1,14 @@
 import type { Theme } from "@r_masseater/plover-theme/define-theme";
 import type { serverPageHeaders } from "@r_masseater/workers-otel/security-headers";
-import type { Effect, Option, Schema, Scope, Types } from "effect";
+import type { Effect, Option, Scope, Types } from "effect";
 import type { AsyncResult } from "effect/reactivity";
-import type { Component, Route, Router, View } from "effect/ui";
+import type { Component, Router, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import type { Localization, LocalizedText } from "#/i18n/index.ts";
 
 import type { AppServices, PageServices } from "./app-services.ts";
+import type { CatchAllTag, PageRoutes, PathOf, RoutePath, RoutesOf } from "./page-routes.ts";
 import type { Public, Site, Visibility } from "./site.ts";
 
 type PageSources = Parameters<typeof serverPageHeaders>[0];
@@ -27,10 +28,6 @@ export interface PageHead {
  * @stability experimental
  */
 export type ErrorView = <Msg>(html: Html.H<Msg>) => View.Content<Msg>;
-
-/** @internal */
-export type PathOf<Defined> =
-  Defined extends Route.Route<infer Path, infer _Params, infer _Search> ? Path : never;
 
 /** @internal */
 export type PathsOf<Routes> =
@@ -102,28 +99,8 @@ export type WithLedger<Routes, Shown> = [Shown] extends [never]
       : LedgerChecked<Routes, Shown>
     : unknown;
 
-/**
- * @hime5 plover.app.page-routes
- * @stability experimental
- */
-export type PageRoutes = Router.Routes &
-  Schema.Codec<Readonly<{ _tag: string }>, unknown> &
-  Readonly<{ routes: Readonly<Record<string, Route.Any>> }>;
-
-/** @internal */
-export type RoutesOf<Shown extends Readonly<{ _tag: string }>> = Router.Routes &
-  Schema.Codec<Shown, unknown> &
-  Readonly<{ Type: Shown; routes: Readonly<Record<string, Route.Any>> }>;
-
 /** @stability experimental */
 export type TransitionTypes<Shown> = (from: Shown, to: Shown) => readonly string[];
-
-/** @internal */
-export type CatchAllTag<Routes extends PageRoutes> = {
-  readonly [Tag in keyof Routes["routes"]]: PathOf<Routes["routes"][Tag]> extends "/*"
-    ? Tag
-    : never;
-}[keyof Routes["routes"]];
 
 /**
  * @hime5 plover.app.page-type-id
@@ -218,7 +195,7 @@ export interface Definition<Routes extends PageRoutes> {
   readonly i18n: Localization;
   readonly login?: Login<Routes>;
   readonly transitionTypes?: TransitionTypes<Routes["Type"]>;
-  readonly prerender?: readonly string[];
+  readonly prerender?: readonly RoutePath<Routes>[];
   readonly published?: boolean;
   readonly csp?: PageSources;
   readonly preload?: (route: Routes["Type"]) => Effect.Effect<void>;
@@ -244,7 +221,10 @@ export type ShellMsg<Shown> =
   | { readonly _tag: "ChangedRoute"; readonly route: Held<Shown> };
 
 /** @internal */
-export interface App<Shown extends Readonly<{ _tag: string }> = Readonly<{ _tag: string }>> {
+export interface App<
+  Shown extends Readonly<{ _tag: string }> = Readonly<{ _tag: string }>,
+  Routes extends RoutesOf<Shown> = RoutesOf<Shown>,
+> {
   readonly root: Component.Component<
     "Plover",
     { readonly route: Held<Shown> },
@@ -254,7 +234,7 @@ export interface App<Shown extends Readonly<{ _tag: string }> = Readonly<{ _tag:
     AppServices,
     Html.Elements
   >;
-  readonly routes: RoutesOf<Shown>;
+  readonly routes: Routes;
   readonly site: Site;
   readonly theme: Theme;
   readonly i18n: Localization;

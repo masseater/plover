@@ -14,6 +14,7 @@ import type { Fragile as service2 } from "#/failures/fragile.ts";
 import type { Linger as service3 } from "#/failures/linger.ts";
 import type { Ping as service4 } from "#/failures/ping.ts";
 import type { Ticks as service5 } from "#/failures/ticks.ts";
+import type { TodoRoute as routes } from "#/routes/index.ts";
 import type { AddTodo as service6 } from "#/todo/add-todo.ts";
 import type { ClearTodos as service7 } from "#/todo/clear-todos.ts";
 import type { ListTodos as service8 } from "#/todo/list-todos.ts";
@@ -54,6 +55,7 @@ declare module "@r_masseater/plover/register" {
       | typeof server7
       | typeof server8
       | typeof server9;
+    readonly routes: typeof routes;
   }
 }
 

@@ -1,9 +1,10 @@
-import { Array as Arr, Effect, Path, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Path, String as Str, pipe } from "effect";
 import type { FileSystem, PlatformError, Schema } from "effect";
 
 import type { BuildError } from "#/build-error/index.ts";
 import { formatted, writeChanged } from "#/write-files/index.ts";
 
+import { appRoutes } from "./app-routes.ts";
 import { typesModule } from "./codegen.ts";
 import type { LayerExport, ResolvedService } from "./codegen.ts";
 import type { ServerFile } from "./server-files.ts";
@@ -44,14 +45,14 @@ export const writeTypes = ({
   services,
   files,
   entry,
-  app,
+  root,
 }: Readonly<{
   types: string;
   directory: string;
   services: readonly ResolvedService[];
   files: readonly ServerFile[];
   entry: boolean;
-  app: boolean;
+  root: string;
 }>): Effect.Effect<
   void,
   BuildError | PlatformError.PlatformError | Schema.SchemaError,
@@ -65,12 +66,22 @@ export const writeTypes = ({
       name,
     });
     const typed = typeSource(internal);
+    const routes = yield* appRoutes(root);
     const code = yield* typesModule({
       services: pipe(services, Arr.map(typed)),
       layers: pipe(layersOf(files), Arr.map(internalLayer)),
       register: REGISTER_MODULE,
       entry,
-      app,
+      routes: pipe(
+        routes,
+        Option.map((found) =>
+          pipe(
+            Option.some(found),
+            Option.filter(({ file }) => path.isAbsolute(file)),
+            Option.match({ onNone: () => found, onSome: internalLayer }),
+          ),
+        ),
+      ),
     }).pipe(Effect.flatMap((text) => formatted(types, text)));
     yield* writeChanged(types, code);
   });

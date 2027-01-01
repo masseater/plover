@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, pipe } from "effect";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
 import { typesModule } from "./codegen.ts";
@@ -13,9 +13,10 @@ test("the generated types file groups imports as packages, then # aliases, then 
       layers: [{ file: "./todos.server.ts", name: "ListTodosLive" }],
       register: "@r_masseater/plover/register",
       entry: true,
-      app: false,
+      routes: Option.none(),
     });
 
+    expect(code).not.toContain("routes");
     expect(code).toBe(
       pipe(
         [
@@ -41,15 +42,17 @@ test("the generated types file groups imports as packages, then # aliases, then 
     );
   }).pipe(Effect.runPromise));
 
-test("an app registers the values of plover() so the parts take only its tones and series", () =>
+test("an app registers the values of plover() and its routes, so the parts take only its tones, series and paths", () =>
   Effect.gen(function* themed() {
     const code = yield* typesModule({
       services: [],
       layers: [],
       register: "@r_masseater/plover/register",
       entry: true,
-      app: true,
+      routes: Option.some({ file: "#/routes.ts", name: "AppRoute" }),
     });
 
     expect(code).toContain('/// <reference path="../../node_modules/.plover/site-config.d.ts" />');
+    expect(code).toContain('import type { AppRoute as routes } from "#/routes.ts";');
+    expect(code).toContain("    readonly routes: typeof routes;");
   }).pipe(Effect.runPromise));
