@@ -5,13 +5,18 @@ export const START_PLOVER_APP_REFERENCE: Readonly<Record<string, string>> = {
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": { "prepare": "vp test list --filesOnly" },
   "imports": { "#/*": "./src/*" }
 }
 `,
   "vite.config.ts": `import { plover } from "@r_masseater/plover/vite";
 import { defineConfig } from "vite-plus";
 
-export default defineConfig({ plugins: [plover()] });
+import { theme } from "./src/theme.ts";
+
+export default defineConfig({
+  plugins: [plover({ name: "hello-plover", theme, visibility: "owner" })],
+});
 `,
   "src/routes.ts": `import { Route } from "effect/ui";
 
@@ -50,7 +55,6 @@ import { Main, NotFoundHeading } from "@r_masseater/plover/ui";
 import { HomePage } from "#/home-page.ts";
 import { messages } from "#/messages.ts";
 import { AppRoute } from "#/routes.ts";
-import { theme } from "#/theme.ts";
 
 const { text } = messages;
 
@@ -64,10 +68,7 @@ export const app = pages(AppRoute, {
     head: () => ({ title: text("notFoundTitle"), description: text("notFoundDescription") }),
     view: (html) => Main(html).children(NotFoundHeading(html)),
   },
-  site: { name: "hello-plover" },
-  theme,
   i18n: messages,
-  visibility: "private",
 });
 `,
   "src/icon.svg": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f172a"/><path d="M18 33l9 9 19-20" fill="none" stroke="#f8fafc" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -93,9 +94,18 @@ export const RENAMED_EXPORT: Mistake = {
 export const PUBLIC_PAGE: Mistake = {
   remove: [],
   replace: {
-    "src/app.ts": [
-      'visibility: "private"',
-      'visibility: { origin: "https://example.com", image: "/og.png", indexed: false, routes: ["/"] },\n  prerender: ["/"]',
+    "vite.config.ts": [
+      'visibility: "owner"',
+      'visibility: { origin: "https://example.com", image: "/og.png", indexed: false, routes: ["/"] }',
     ],
+    "src/app.ts": ["i18n: messages", 'i18n: messages,\n  prerender: ["/"]'],
+  },
+};
+
+/** @hime5 plover.skill-tasks-fixture.without-values */
+export const WITHOUT_VALUES: Mistake = {
+  remove: [],
+  replace: {
+    "vite.config.ts": ['plover({ name: "hello-plover", theme, visibility: "owner" })', "plover()"],
   },
 };

@@ -14,6 +14,12 @@ export const SOURCE = "src";
 export const TYPES = "src/generated/plover.ts";
 
 /**
+ * @hime5 plover.app-files.site-types
+ * @internal
+ */
+export const SITE_TYPES = "node_modules/.plover/site-config.d.ts";
+
+/**
  * @hime5 plover.app-files.entry
  * @internal
  */

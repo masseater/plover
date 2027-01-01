@@ -78,7 +78,7 @@ export const retiredRoutes = ({
   visibility,
 }: Pick<App, "visibility">): readonly HttpRouter.Route[] =>
   pipe(
-    Option.liftPredicate(visibility, (shown): shown is Public => shown !== "private"),
+    Option.liftPredicate(visibility, (shown): shown is Public => shown !== "owner"),
     Option.map(routesOf),
     Option.getOrElse((): readonly HttpRouter.Route[] => []),
   );

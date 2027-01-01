@@ -11,6 +11,7 @@ import {
 import type { Plugin, ResolvedConfig, ViteDevServer } from "vite-plus";
 
 import { APP, CLIENT_ENTRY, WORKER_ENTRY } from "#/app-files/index.ts";
+import type { Declared } from "#/declare-site/index.ts";
 import {
   CLIENT_ID,
   GENERATED,
@@ -100,7 +101,7 @@ export const keys = (): Plugin => ({
 });
 
 /** @internal */
-export const plover = (browserSampleRate: number): Plugin => {
+export const plover = (browserSampleRate: number, declared: Declared): Plugin => {
   const state: State = {
     config: MutableRef.make(Option.none()),
     server: MutableRef.make(Option.none()),
@@ -141,6 +142,6 @@ export const plover = (browserSampleRate: number): Plugin => {
         return load(id, this);
       },
     },
-    buildApp: { order: "pre", handler: buildBoth(state.built) },
+    buildApp: { order: "pre", handler: buildBoth(state.built, declared) },
   };
 };

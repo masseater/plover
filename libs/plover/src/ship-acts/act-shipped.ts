@@ -13,7 +13,8 @@ import { run } from "#/run-build/index.ts";
 import { keepActs, keptActs, placeOf, cssOf } from "./act-files.ts";
 import type { KeptActs } from "./act-files.ts";
 import { actModule } from "./act-module.ts";
-import { actStock } from "./act-stock.ts";
+import { actStock, themeText } from "./act-stock.ts";
+import type { ActSource } from "./act-stock.ts";
 
 /** @hime5 plover.act-shipped.mark-length */
 const MARK_LENGTH = 4;
@@ -36,17 +37,22 @@ const batchProblems = ({ baked, billings, strangers }: Batch): readonly string[]
   ...pipe(baked, Arr.flatMap(bakedProblems)),
 ];
 
+/** @hime5 plover.act-shipped.themed-source */
+interface ThemedSource extends ActSource {
+  readonly theme: string;
+}
+
 const bakedAgain = (
-  root: string,
-  file: string,
+  source: ThemedSource,
 ): Effect.Effect<
   KeptActs,
   BuildError | ActFailure | PlatformError.PlatformError | Schema.SchemaError,
   FileSystem.FileSystem | Path.Path
 > =>
   Effect.gen(function* again() {
+    const { root, file, theme } = source;
     const path = yield* Path.Path;
-    const { stock, files, sources } = yield* actStock(root, file);
+    const { stock, files, sources } = yield* actStock(source);
     const browser = yield* openedBrowser;
     const hash = yield* sha256Of(path.relative(root, file));
     const batch = yield* bake({ browser, stock, mark: Str.takeLeft(MARK_LENGTH)(hash) });
@@ -58,6 +64,7 @@ const bakedAgain = (
     }
     return yield* keepActs({
       root,
+      theme,
       place: placeOf(root, file)(path),
       files: files(),
       images: sources,
@@ -76,16 +83,17 @@ export interface Shipped {
 
 /** @internal */
 export const shippedOf = (
-  root: string,
-  file: string,
+  source: ActSource,
   sheet: string,
 ): Promise<Result.Result<Shipped, string>> =>
   run(
     Effect.gen(function* shipped() {
+      const { root, file, declared } = source;
       const path = yield* Path.Path;
-      const kept = yield* keptActs(root, placeOf(root, file)(path));
+      const theme = yield* themeText(declared);
+      const kept = yield* keptActs({ root, theme }, placeOf(root, file)(path));
       const acts = yield* Option.match(kept, {
-        onNone: () => bakedAgain(root, file),
+        onNone: () => bakedAgain({ ...source, theme }),
         onSome: (found) => Effect.succeed(found),
       });
       const code = yield* actModule(root, sheet, acts);

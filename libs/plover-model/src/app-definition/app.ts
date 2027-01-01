@@ -8,17 +8,9 @@ import type { Html } from "effect/ui/html";
 import type { Localization, LocalizedText } from "#/i18n/index.ts";
 
 import type { AppServices, PageServices } from "./app-services.ts";
-import type { AppTheme } from "./register.ts";
+import type { Public, Site, Visibility } from "./site.ts";
 
 type PageSources = Parameters<typeof serverPageHeaders>[0];
-
-/**
- * @hime5 plover.app.site
- * @stability experimental
- */
-export interface Site {
-  readonly name: string;
-}
 
 /**
  * @hime5 plover.app.page-head
@@ -29,25 +21,6 @@ export interface PageHead {
   readonly description: LocalizedText;
   readonly jsonLd?: Readonly<Record<string, unknown>>;
 }
-
-/**
- * @hime5 plover.app.public
- * @stability experimental
- */
-export interface Public {
-  readonly origin: `https://${string}`;
-  readonly image: `/${string}`;
-  readonly indexed: boolean;
-  readonly routes: readonly `/${string}`[];
-  readonly redirects?: Readonly<Record<`/${string}`, `/${string}`>>;
-  readonly gone?: readonly `/${string}`[];
-}
-
-/**
- * @hime5 plover.app.visibility
- * @stability experimental
- */
-export type Visibility = "private" | Public;
 
 /**
  * @hime5 plover.app.error-view
@@ -119,13 +92,15 @@ export type LedgerChecked<Routes, Shown extends Public> = [Unlisted<Routes, Show
     }>;
 
 /** @stability experimental */
-export type WithLedger<Routes, Shown> = Shown extends Public
-  ? `/${string}` extends ListedPaths<Shown>
-    ? Readonly<{
-        'plover needs visibility declared with "as const satisfies Visibility", so that its route paths stay literal': never;
-      }>
-    : LedgerChecked<Routes, Shown>
-  : unknown;
+export type WithLedger<Routes, Shown> = [Shown] extends [never]
+  ? unknown
+  : Shown extends Public
+    ? `/${string}` extends ListedPaths<Shown>
+      ? Readonly<{
+          "plover needs the literal route paths of visibility; run vp run prepare to write the types of vite.config.ts": never;
+        }>
+      : LedgerChecked<Routes, Shown>
+    : unknown;
 
 /**
  * @hime5 plover.app.page-routes
@@ -240,10 +215,7 @@ export interface Definition<Routes extends PageRoutes> {
   readonly shell?: Shell<Routes["Type"]>;
   readonly pages: PageMap<Routes>;
   readonly notFound: NotFound;
-  readonly site: Site;
-  readonly theme: AppTheme;
   readonly i18n: Localization;
-  readonly visibility: Visibility;
   readonly login?: Login<Routes>;
   readonly transitionTypes?: TransitionTypes<Routes["Type"]>;
   readonly prerender?: readonly string[];

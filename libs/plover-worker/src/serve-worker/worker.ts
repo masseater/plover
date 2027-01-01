@@ -48,7 +48,7 @@ const loginPage = pipe(
 /** @hime5 plover.worker.is-private */
 const isPrivate = pipe(
   apps,
-  Arr.some((app) => app.visibility === "private"),
+  Arr.some((app) => app.visibility === "owner"),
 );
 
 const guarded = loginGuarded(loginPage, isPrivate);

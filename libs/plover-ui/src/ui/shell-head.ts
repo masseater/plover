@@ -106,7 +106,7 @@ const visibilityEntries = (
   i18n: Localization,
   { path, image }: Place,
 ): readonly HtmlHead.Entry[] => {
-  if (visibility === "private") {
+  if (visibility === "owner") {
     return [NOINDEX];
   }
   const url = `${visibility.origin}${path}`;
@@ -135,7 +135,7 @@ const structuredData = (
   visibility: Visibility,
   { page, path, image }: Place & Readonly<{ page: PageHead }>,
 ): readonly HtmlHead.Entry[] => {
-  if (visibility === "private") {
+  if (visibility === "owner") {
     return [];
   }
   const webPage = {

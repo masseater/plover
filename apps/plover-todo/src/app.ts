@@ -17,10 +17,7 @@ import { StagePage } from "#/stage/index.ts";
 import { StoryPage } from "#/story/index.ts";
 
 import { messages } from "./messages.ts";
-import { theme } from "./theme.ts";
-
-/** @hime5 plover-todo.app.site */
-const SITE = { name: "plover-todo" } as const;
+import { SITE_NAME } from "./site-name.ts";
 
 const { text } = messages;
 
@@ -31,7 +28,7 @@ const { text } = messages;
 export const app = pages(TodoRoute, {
   pages: {
     Home: page(TodosPage, {
-      head: () => ({ title: verbatim(SITE.name), description: text("homeDescription") }),
+      head: () => ({ title: verbatim(SITE_NAME), description: text("homeDescription") }),
     }),
     About: page(AboutPage, {
       head: () => ({ title: text("about"), description: text("aboutDescription") }),
@@ -68,10 +65,7 @@ export const app = pages(TodoRoute, {
         Heading(html, { level: 1 }).attr("id", "missing").children(text("notFound")),
       ),
   },
-  site: SITE,
-  theme,
   i18n: messages,
-  visibility: "private",
   agent: registerWebMcp(makeAgent()),
   login: { page: "SignIn" },
   prerender: ["/about"],

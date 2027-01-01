@@ -1,6 +1,6 @@
 import { themeVariables } from "@r_masseater/plover-theme/theme-css";
 import { exactRegex } from "@rolldown/pluginutils";
-import { Array as Arr, Effect, Function } from "effect";
+import { Array as Arr, Effect } from "effect";
 import type { FileSystem, Path } from "effect";
 import type { Plugin } from "vite-plus";
 
@@ -12,6 +12,8 @@ import { appTheme } from "./app-theme.ts";
 import { fontImports } from "./font-imports.ts";
 import { kitSheet } from "./kit-sheet.ts";
 
+type Declared = Parameters<typeof appTheme>[1];
+
 /** @hime5 plover.theme-sheet.resolved */
 const RESOLVED = `\0${THEME_SHEET}`;
 
@@ -21,17 +23,17 @@ const LINKED = `${RESOLVED}?direct`;
 /** @internal */
 export const themeSheetOf = (
   root: string,
-  watched: (file: string) => void,
+  declared: Declared,
 ): Effect.Effect<string, BuildError, FileSystem.FileSystem | Path.Path> =>
   Effect.gen(function* sheet() {
     const kit = yield* kitSheet;
-    const theme = yield* appTheme(root, watched);
+    const theme = yield* appTheme(root, declared);
     const slices = yield* fontImports(root, theme);
     return Arr.join([...slices, themeVariables(theme), kit], "\n");
   });
 
 /** @internal */
-export const themeSheet = (seen: (file: string) => void = Function.constVoid): Plugin => ({
+export const themeSheet = (declared: Declared): Plugin => ({
   name: "plover:theme",
   resolveId: {
     filter: { id: [exactRegex(THEME_SHEET)] },
@@ -41,10 +43,7 @@ export const themeSheet = (seen: (file: string) => void = Function.constVoid): P
     filter: { id: [exactRegex(RESOLVED), exactRegex(LINKED)] },
     handler(): Promise<string> {
       return Effect.runPromise(
-        themeSheetOf(this.environment.config.root, (file) => {
-          this.addWatchFile(file);
-          seen(file);
-        }).pipe(
+        themeSheetOf(this.environment.config.root, declared).pipe(
           Effect.catchTag("BuildError", ({ message }) => Effect.sync(() => this.error(message))),
           Effect.provide(nodeServices),
         ),

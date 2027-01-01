@@ -1,13 +1,12 @@
 {
-  "digest": "b45d26b82c6750927ee28d86bc8867e71c34a6df8edeb71f5df96a382faa21d2",
+  "digest": "7d0908c57c297a11279f36c09b8fc2e166b62234588eb802d908d3b7a1f57132",
   "files": [
     "src/icon.svg",
     "src/messages.ts",
     "src/stage/count-down.ts",
     "src/stage/fall.ts",
     "src/stage/stage.act.ts",
-    "src/stage/stage.css",
-    "src/theme.ts"
+    "src/stage/stage.css"
   ],
   "images": { "/src/icon.svg": "src/icon.svg" },
   "css": [

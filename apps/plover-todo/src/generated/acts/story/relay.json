@@ -1,6 +1,6 @@
 {
-  "digest": "45935c58538396e5888cb22b2d14ba180f2b70407fa511732aab951d274717c0",
-  "files": ["src/icon.svg", "src/story/relay.act.ts", "src/story/relay.css", "src/theme.ts"],
+  "digest": "995e9afa2159765fa2c2615570938badae2b5a48ec4605c75f60c0b61e471d63",
+  "files": ["src/icon.svg", "src/story/relay.act.ts", "src/story/relay.css"],
   "images": { "/src/icon.svg": "src/icon.svg" },
   "css": [
     ".beacon-8590-0-0.beacon-8590-0-0 {",

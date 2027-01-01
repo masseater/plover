@@ -6,7 +6,7 @@ import { listingOf } from "./prerender-listing.ts";
 const VIDEO = "https://embed.example";
 
 /** @hime5 plover.prerender-listing.test.private */
-const PRIVATE = "private";
+const PRIVATE = "owner";
 
 /** @hime5 plover.prerender-listing.test.one-locale */
 const ONE_LOCALE = { locales: ["en"], defaultLocale: "en" } as const;

@@ -4,6 +4,7 @@ export {
   CLIENT_ENTRY,
   ENTRY,
   PAGE_ID,
+  SITE_TYPES,
   SOURCE,
   THEME,
   THEME_SHEET,

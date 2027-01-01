@@ -1,3 +1,5 @@
+/// <reference path="../../node_modules/.plover/site-config.d.ts" />
+
 import type { Collapse as service0 } from "#/failures/collapse.ts";
 import type { Explode as service1 } from "#/failures/explode.ts";
 import type {
@@ -24,7 +26,6 @@ import type {
 } from "#/todo/todos.server.ts";
 
 import type { app } from "#/app.ts";
-import type { theme } from "#/theme.ts";
 
 /** @stability experimental */
 export type { Register } from "@r_masseater/plover/register";
@@ -53,7 +54,6 @@ declare module "@r_masseater/plover/register" {
       | typeof server7
       | typeof server8
       | typeof server9;
-    readonly theme: typeof theme;
   }
 }
 

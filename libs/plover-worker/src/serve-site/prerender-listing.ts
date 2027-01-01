@@ -10,12 +10,12 @@ export type Listed = Pick<App, "prerender" | "csp" | "published" | "visibility" 
 const isRenderedPerRequest = (apps: readonly Listed[]): boolean =>
   pipe(
     apps,
-    Arr.some((app) => app.visibility === "private" || isMultilingual(app.i18n)),
+    Arr.some((app) => app.visibility === "owner" || isMultilingual(app.i18n)),
   );
 
 const pathsOf = ({ prerender = [] }: Listed): readonly string[] => prerender;
 
-const isShown = ({ visibility }: Listed): boolean => visibility !== "private";
+const isShown = ({ visibility }: Listed): boolean => visibility !== "owner";
 
 /** @internal */
 export const listingOf = (apps: readonly Listed[]): Omit<typeof Listing.Type, "graph"> => ({

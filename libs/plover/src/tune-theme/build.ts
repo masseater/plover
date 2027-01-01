@@ -1,9 +1,9 @@
 import { Array as Arr, Effect, FileSystem, Path, Schema } from "effect";
 import type { PlatformError } from "effect";
-import { constVoid } from "effect/Function";
 
 import type { BuildError } from "#/build-error/index.ts";
 import type { Files } from "#/build-files/index.ts";
+import { appConfigIn, declaredBy } from "#/declare-site/index.ts";
 import { nodeServices } from "#/node-services.ts";
 import { builtApp, graphIn } from "#/serve-built-app/index.ts";
 import { appTheme } from "#/style-theme/index.ts";
@@ -48,7 +48,8 @@ const tunerFor = (
     const app = yield* Effect.fromOption(Arr.head(graph.apps)).pipe(
       Effect.mapError(() => NoApp.make({ message: "The build wrote no app into its graph." })),
     );
-    const theme = yield* appTheme(root, constVoid);
+    const config = yield* appConfigIn(root);
+    const theme = yield* appTheme(root, declaredBy(config.plugins));
     yield* emptied(out);
     const pages = yield* Effect.scoped(
       stillPages({ root, out, base: graph.base, app, seed: SEED }),

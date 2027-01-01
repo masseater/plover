@@ -16,4 +16,3 @@ export type { BuiltPages } from "./source-context.ts";
 export { SERVER_FILE_GLOBS, isServerFilePath } from "./server-files.ts";
 export type { Sources } from "./source-context.ts";
 export { serviceNameOf } from "./sources.ts";
-export { formatted, writeChanged } from "./types-file.ts";

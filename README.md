@@ -55,7 +55,11 @@ Add the plugin to `vite.config.ts`.
 import { plover } from "@r_masseater/plover/vite";
 import { defineConfig } from "vite-plus";
 
-export default defineConfig({ plugins: [plover()] });
+import { theme } from "./src/theme.ts";
+
+export default defineConfig({
+  plugins: [plover({ name: "my-app", theme, visibility: "owner" })],
+});
 ```
 
 `vp dev` runs the app in workerd, the runtime of Workers, and `vp build` writes the Worker and the static assets that the Alchemy stack deploys.

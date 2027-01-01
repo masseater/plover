@@ -47,7 +47,7 @@ const manifestOf = ({ site, theme, i18n }: App): Readonly<Record<string, unknown
 });
 
 const publicOf = ({ visibility }: App): Option.Option<Public> =>
-  Option.liftPredicate(visibility, (shown): shown is Public => shown !== "private");
+  Option.liftPredicate(visibility, (shown): shown is Public => shown !== "owner");
 
 const indexedOf = (app: App): Option.Option<Public> =>
   pipe(

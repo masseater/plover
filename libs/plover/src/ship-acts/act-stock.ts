@@ -1,5 +1,6 @@
 import type { Stock } from "@r_masseater/plover-act/studio";
 import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
+import type { Schema } from "effect";
 import { build } from "vite-plus";
 import type { Plugin } from "vite-plus";
 import type { OutputAsset, OutputChunk, PreRenderedAsset } from "vite/rolldown";
@@ -7,6 +8,8 @@ import type { OutputAsset, OutputChunk, PreRenderedAsset } from "vite/rolldown";
 import { THEME_SHEET } from "#/app-files/index.ts";
 import { BuildError } from "#/build-error/index.ts";
 import { ploverRoots } from "#/check-source/index.ts";
+import { jsonOf, siteOf } from "#/declare-site/index.ts";
+import type { Declared } from "#/declare-site/index.ts";
 import { themeSheet } from "#/style-theme/index.ts";
 import { REPLAY } from "#/write-modules/index.ts";
 
@@ -62,9 +65,24 @@ const assetNameOf = ({ names, originalFileNames }: PreRenderedAsset): string => 
   return original;
 };
 
+/**
+ * @hime5 plover.act-stock.act-source
+ * @internal
+ */
+export interface ActSource {
+  readonly root: string;
+  readonly file: string;
+  readonly declared: Declared;
+}
+
+/** @internal */
+export const themeText = (
+  declared: Declared,
+): Effect.Effect<string, BuildError | Schema.SchemaError> =>
+  siteOf(declared).pipe(Effect.flatMap(({ theme }) => jsonOf(theme)));
+
 const outputsOf = (
-  root: string,
-  file: string,
+  { root, file, declared }: ActSource,
   seen: Seen,
 ): Effect.Effect<readonly Output[], BuildError> =>
   Effect.tryPromise({
@@ -74,7 +92,7 @@ const outputsOf = (
         configFile: false,
         logLevel: "silent",
         publicDir: false,
-        plugins: [themeSheet(seen), watching(seen)],
+        plugins: [themeSheet(declared), watching(seen)],
         build: {
           write: false,
           minify: false,
@@ -133,16 +151,16 @@ const isOwn =
 
 /** @internal */
 export const actStock = (
-  root: string,
-  file: string,
+  source: ActSource,
 ): Effect.Effect<ActStock, BuildError, FileSystem.FileSystem | Path.Path> =>
   Effect.gen(function* stock() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    const { root } = source;
     const plover = yield* ploverRoots;
     const watched = new Set<string>();
     const whole = (found: string): string => path.resolve(root, found);
-    const outputs = yield* outputsOf(root, file, (found) => {
+    const outputs = yield* outputsOf(source, (found) => {
       watched.add(found);
     });
     const built = new Map(

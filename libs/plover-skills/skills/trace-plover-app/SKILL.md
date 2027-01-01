@@ -77,7 +77,7 @@ In the browser:
 
 - `PloverServerDefect` is not sent, because the Worker keeps the same failure in its wide event. `PloverServerDenied` and `PloverTransportFailure` are sent as Warn, and `PloverServerRejected` and every other error as Error.
 - The same error is sent once a page. Leaving the page sends a Warn log with the number not sent in `plover.suppressed_count`, which the count of its group includes.
-- `plover({ browserSampleRate })` keeps that share of the spans and logs, chosen by trace ID so that a trace stays whole, and once a page for logs without one. Warn and above and error spans are always sent. The default is 1.
+- `plover({ sampling: { browser } })` keeps that share of the spans and logs, chosen by trace ID so that a trace stays whole, and once a page for logs without one. Warn and above and error spans are always sent. The default is 1.
 - Effect logs reach the console only in a dev build.
 
 Each day the governor lowers the sampling rate of the Workers whose logs pass a daily limit, one for the Workers that `website()` tags `plover-website` and one for the others. It records the rate in the `governor-demotions` KV namespace, the deploy keeps it, and the record goes once the Worker's full volume would fit again.

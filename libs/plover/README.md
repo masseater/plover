@@ -26,7 +26,11 @@ You need Node.js 26.13.1 or newer, Vite+ and a Cloudflare account to deploy. Add
 import { plover } from "@r_masseater/plover/vite";
 import { defineConfig } from "vite-plus";
 
-export default defineConfig({ plugins: [plover()] });
+import { theme } from "./src/theme.ts";
+
+export default defineConfig({
+  plugins: [plover({ name: "my-app", theme, visibility: "owner" })],
+});
 ```
 
 ```sh

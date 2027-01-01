@@ -7,7 +7,10 @@ import { textFormats } from "./src/vite/index.ts";
 export default mergeConfig(
   pathSiteConfig({
     basePath: BASE_PATH,
-    card: { name: TITLE, description: messages.text("description"), face: "sans" },
+    name: TITLE,
+    indexed: true,
+    routes: ["/", "/why"],
+    card: { description: messages.text("description"), face: "sans" },
   }),
   defineConfig({
     msch: {

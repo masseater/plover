@@ -18,7 +18,7 @@ This skill exists to let an AI guard a private app and sign people in with the p
 
 ## A private app is always guarded
 
-An app whose `visibility` is `"private"` is guarded by its Worker. A request passes when it carries a valid Cloudflare Access token for the app, or, when the app uses plover's login, when it carries the session of an allowed person. With neither configured, the Worker answers every request with 403 and a message that names the fix. Requests to `localhost` are not checked, so `vp dev` and tests that open `127.0.0.1` need no login.
+An app whose `visibility` in `plover()` is `"owner"` is guarded by its Worker. A request passes when it carries a valid Cloudflare Access token for the app, or, when the app uses plover's login, when it carries the session of an allowed person. With neither configured, the Worker answers every request with 403 and a message that names the fix. Requests to `localhost` are not checked, so `vp dev` and tests that open `127.0.0.1` need no login.
 
 Each query and command also names who may call it with `access`, in a public app too. `ownerAccess()` admits the same callers as the guard of a private app, and `signedInAccess()` admits anyone signed in with plover's login. See <skill:@r_masseater/plover-skills#write-server-code>.
 
@@ -54,7 +54,6 @@ Name the page that holds the login parts in `pages()`. The Worker then serves Be
 ```ts no-check
 export const app = pages(AppRoute, {
   pages: { SignIn: page(SignInPage, { head }), ... },
-  visibility: "private",
   login: { page: "SignIn" },
   ...
 });

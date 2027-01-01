@@ -13,15 +13,12 @@ export type {
   PageHead,
   PageRoutes,
   PageTable,
-  Public,
   RoutesOf,
   Shell,
   ShellModel,
   ShellMsg,
-  Site,
   Tagged,
   TransitionTypes,
-  Visibility,
   WithLedger,
   WithNotFound,
 } from "./app.ts";
@@ -32,7 +29,9 @@ export type {
   Register,
   RegisteredSeries,
   RegisteredTone,
+  RegisteredVisibility,
   Remote,
   ServerLayer,
 } from "./register.ts";
+export type { Public, Site, SiteConfig, Visibility } from "./site.ts";
 export { ToastCalls } from "./toast-calls.ts";

@@ -14,6 +14,7 @@ import type { ViteBuilder } from "vite-plus";
 import { APP, CLIENT_ENTRY, PAGE_ID, THEME_SHEET_URL, exists } from "#/app-files/index.ts";
 import { BuildError } from "#/build-error/index.ts";
 import { CLIENT } from "#/build-files/index.ts";
+import type { Declared } from "#/declare-site/index.ts";
 import { unnamedSheets } from "#/style-theme/index.ts";
 
 import { literal } from "./codegen.ts";
@@ -264,6 +265,7 @@ const readManifest = (
 /** @internal */
 export const takeTemplate = (
   builder: ViteBuilder,
+  declared: Declared,
 ): Effect.Effect<ClientOutput, Failure, FileSystem.FileSystem | Path.Path> =>
   Effect.gen(function* take() {
     const path = yield* Path.Path;
@@ -279,6 +281,6 @@ export const takeTemplate = (
     const manifest = yield* readManifest(
       path.resolve(client.config.root, client.config.build.outDir),
     );
-    const sheets = yield* unnamedSheets(client.config.root);
+    const sheets = yield* unnamedSheets(client.config.root, declared);
     return yield* templateFromManifest(manifest, client.config.base, sheets);
   });

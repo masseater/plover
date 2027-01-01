@@ -20,19 +20,19 @@ A plover app is a Vite project with a few file conventions. plover generates the
 
 ## The files of an app
 
-| File                                 | Holds                                                                                                         |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `package.json`                       | The `name`, which becomes the `service.name` of every span and log                                            |
-| `vite.config.ts`                     | `plugins: [plover()]` from `@r_masseater/plover/vite`                                                         |
-| A shared route module                | The `Route.union` of the pages                                                                                |
-| One module for each query or command | Its declaration, in a folder named after what it works on                                                     |
-| One module for each page             | The screen                                                                                                    |
-| `src/app.ts`                         | For an app with pages: `export const app = pages(routes, { pages, notFound, i18n, site, theme, visibility })` |
-| `src/icon.svg`                       | For an app with pages: the one icon plover makes every other icon from                                        |
-| `src/theme.ts`                       | For an app with pages: `export const theme = defineTheme({ ... })`, the only place the app chooses a color    |
-| `src/<name>.server.ts`               | The `toLayer` implementations                                                                                 |
-| `src/entry.server.ts`                | Optional: `export const worker = server({ http, layer })`                                                     |
-| `src/generated/plover.ts`            | Written by the plugin. Commit it                                                                              |
+| File                                 | Holds                                                                                                                                                   |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package.json`                       | The `name`, which becomes the `service.name` of every span and log, and the `prepare` script, which writes the types of `vite.config.ts`                |
+| `vite.config.ts`                     | `plugins: [plover({ name, theme, visibility })]` from `@r_masseater/plover/vite`, the values of the whole app                                           |
+| A shared route module                | The `Route.union` of the pages                                                                                                                          |
+| One module for each query or command | Its declaration, in a folder named after what it works on                                                                                               |
+| One module for each page             | The screen                                                                                                                                              |
+| `src/app.ts`                         | For an app with pages: `export const app = pages(routes, { pages, notFound, i18n })`                                                                    |
+| `src/icon.svg`                       | For an app with pages: the one icon plover makes every other icon from                                                                                  |
+| `src/theme.ts`                       | For an app with pages: `export const theme = defineTheme({ ... })`, which `vite.config.ts` passes to `plover()`; the only place the app chooses a color |
+| `src/<name>.server.ts`               | The `toLayer` implementations                                                                                                                           |
+| `src/entry.server.ts`                | Optional: `export const worker = server({ http, layer })`                                                                                               |
+| `src/generated/plover.ts`            | Written by the plugin. Commit it                                                                                                                        |
 
 The sample app groups its modules by what they work on: `src/todo` holds the declarations and `src/draw-pages` the pages. There are no layers.
 
@@ -55,18 +55,29 @@ The app writes none of these, and plover does them the same way in every app.
 | Prefetching      | Loads the queries and chunks of the next page when a link is hovered or focused for 50 ms, or touched                                              |
 | Browser agents   | Offers every public query and every public, reversible command as a WebMCP tool on `document.modelContext`                                         |
 
+### The values of the app
+
+`plover()` in `vite.config.ts` takes the values that hold for the whole app. The Worker, the browser and the prerendered pages all read these, and the app writes them nowhere else. An app without pages calls `plover()` with none of the first three.
+
+| Key          | Value                                                                           |
+| ------------ | ------------------------------------------------------------------------------- |
+| `name`       | The name of the site, shown in titles and link previews                         |
+| `theme`      | The theme from `src/theme.ts`                                                   |
+| `visibility` | `"owner"`, or the public settings under Rendering and visibility                |
+| `sampling`   | Optional: `{ browser }`, the share of the browser's spans and logs that is kept |
+| `cloudflare` | Optional: options for the Cloudflare Vite plugin                                |
+
+plover writes their types to `node_modules/.plover/`, which is not committed. `vp dev`, `vp build` and `vp test` write them again, and the `prepare` script writes them on `vp install`, so a fresh clone passes `vp check` before its first build. After an edit to `vite.config.ts`, run `vp run prepare` before `vp check`.
+
 ### The app definition
 
-`pages(routes, definition)` in `src/app.ts` takes these keys. The first six are required. An app without pages, such as an API or a background worker, has no `app.ts`.
+`pages(routes, definition)` in `src/app.ts` takes these keys. The first three are required. An app without pages, such as an API or a background worker, has no `app.ts`.
 
 | Key               | Value                                                                                                       |
 | ----------------- | ----------------------------------------------------------------------------------------------------------- |
 | `pages`           | One `page(Component, { props, head })` for every route but the catch-all `"/*"`, which the routes must have |
 | `notFound`        | The `head` and `view` of the 404 page. `head` is a function, read in the locale of the request              |
 | `i18n`            | The catalog from `defineMessages`, whose locales set `lang` and `dir`                                       |
-| `theme`           | The theme from `src/theme.ts`                                                                               |
-| `site`            | The name of the site                                                                                        |
-| `visibility`      | `"private"`, or the public settings under Rendering and visibility                                          |
 | `shell`           | A component with the slot `page` that wraps every page. It gets the current route as its `route` prop       |
 | `prerender`       | The paths to render at build time, such as `["/", "/about"]`                                                |
 | `published`       | `true` when every page is rendered ahead of time                                                            |
@@ -90,10 +101,10 @@ The app writes none of these, and plover does them the same way in every app.
 | ------------------------------------------ | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
 | The content does not depend on the request | List the path in `prerender`                     | Cloudflare serves the HTML file without running the Worker, and the page still hydrates              |
 | Every page is rendered ahead of time       | `published: true`                                | A link loads the next document, which a `Speculation-Rules` header lets the browser prerender        |
-| Only some people may open the app          | `visibility: "private"`                          | `noindex`, a `robots.txt` that disallows everything, and every page through the Worker and its guard |
+| Only some people may open the app          | `visibility: "owner"`                            | `noindex`, a `robots.txt` that disallows everything, and every page through the Worker and its guard |
 | Anyone may open the app                    | `visibility: { origin, image, indexed, routes }` | Canonical URL, OGP and JSON-LD on every page, and `sitemap.xml` and `llms.txt` when `indexed`        |
 
-- Write the public `visibility` with `as const satisfies Visibility`. Its `routes` lists every route path of the app except `/*`, and `image` is the OGP image of the pages that are not prerendered; plover draws one for each prerendered page. `jsonLd` in the `head` of a page extends its JSON-LD.
+- `visibility` is a value of `plover()`. Its `routes` lists every route path of the app except `/*`, and `image` is the OGP image of the pages that are not prerendered; plover draws one for each prerendered page. `jsonLd` in the `head` of a page extends its JSON-LD.
 - A published site whose pages are served from R2 puts the `Speculation-Rules` header on them itself, and its Worker still serves the `/_*` paths.
 
 ### Text
@@ -177,7 +188,7 @@ A view draws only with the parts of `@r_masseater/plover/ui`.
 - `src/entry.server.ts` exists only when the app has HTTP routes or a server file requires a service. The type of `server` says when `layer` is required.
 - The Vite `base` is an absolute path and the prefix of `_api`, `_rpc` and `_otlp`. A site under a path of a shared host, such as `example.com/docs`, sets it to `/docs/` and routes the Worker with `routes: [{ pattern: "example.com/docs*", zoneName: "example.com" }]` in place of `domain`.
 - `csp` covers the Worker and the `_headers` of prerendered pages alike. `frame` drops COEP, because an embedded player cannot load under it. When a zone rule for pages on R2 needs the same sources, keep them in a library, because one app cannot import another.
-- `plover()` takes two optional options, `cloudflare` and `browserSampleRate`, and keeps only two things under Vitest, the key of each query and command and the inlining of its own package, so the test config keeps the plugin and needs no mode switch. `vp dev` runs the app in workerd with no configuration.
+- `plover()` keeps only three things under Vitest, the key of each query and command, the values of the app and the inlining of its own package, so the test config keeps the plugin and needs no mode switch. `vp dev` runs the app in workerd with no configuration.
 
 ### What else the build checks
 

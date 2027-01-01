@@ -253,11 +253,8 @@ const unlessEntry = (entry: boolean, parts: readonly string[]): readonly string[
 /** @hime5 plover.codegen.app-type */
 const APP_TYPE = 'import type { app } from "#/app.ts";';
 
-/** @hime5 plover.codegen.theme-type */
-const THEME_TYPE = 'import type { theme } from "#/theme.ts";';
-
-/** @hime5 plover.codegen.theme-entry */
-const THEME_ENTRY = ["    readonly theme: typeof theme;"];
+/** @hime5 plover.codegen.site-types */
+const SITE_TYPES_LINE = '/// <reference path="../../node_modules/.plover/site-config.d.ts" />';
 
 /** @hime5 plover.codegen.app-export */
 const APP_EXPORT = ["", "/** @stability experimental */", "export type App = typeof app;"];
@@ -273,8 +270,9 @@ export const typesModule = ({ services, layers, register, entry, app }: TypesMod
   ).pipe(
     Effect.map(({ imports, target }) =>
       lines([
+        ...onlyWhen(app, [SITE_TYPES_LINE, ""]),
         ...Arr.match(imports, { onEmpty: () => [], onNonEmpty: (found) => [...found, ""] }),
-        ...onlyWhen(app, [APP_TYPE, THEME_TYPE, ""]),
+        ...onlyWhen(app, [APP_TYPE, ""]),
         ...unlessEntry(entry, [SERVER_TYPE, ""]),
         "/** @stability experimental */",
         `export type { Register } from ${target};`,
@@ -283,7 +281,6 @@ export const typesModule = ({ services, layers, register, entry, app }: TypesMod
         "  interface Register {",
         `    readonly remote: ${typeUnion("service", services)};`,
         `    readonly server: ${typeUnion("server", layers)};`,
-        ...onlyWhen(app, THEME_ENTRY),
         "  }",
         "}",
         ...onlyWhen(app, APP_EXPORT),
