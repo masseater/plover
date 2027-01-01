@@ -104,7 +104,7 @@ const startedWith = (content: string): ReturnType<typeof servedWorker> =>
   servedWorker({
     name: SOLUTION_SERVICE,
     tracedAs: SOLUTION_SERVICE,
-    compatibility: { date: "2026-12-01", flags: [] },
+    compatibility: { date: "2026-11-17", flags: [] },
     modules: [
       { name: "worker.mjs", type: "ESModule", content: HANDLER },
       { name: "solution.mjs", type: "ESModule", content },

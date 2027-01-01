@@ -192,7 +192,7 @@ const started = bundle.pipe(
     servedWorker({
       name: "app",
       tracedAs: "app",
-      compatibility: { date: "2026-12-01", flags: [] },
+      compatibility: { date: "2026-11-17", flags: [] },
       modules: [
         { name: "worker.mjs", type: "ESModule", content: FIXTURE_HANDLER },
         { name: "fixture.mjs", type: "ESModule", content },

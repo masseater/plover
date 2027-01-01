@@ -19,7 +19,7 @@ const startedWorker = Effect.fn(function* (content: string) {
   yield* runtime.start(tail);
   return yield* runtime.start({
     name: "notes",
-    compatibilityDate: "2026-12-01",
+    compatibilityDate: "2026-11-17",
     compatibilityFlags: [],
     bindings: [],
     modules: [{ name: "worker.mjs", type: "ESModule", content }],
