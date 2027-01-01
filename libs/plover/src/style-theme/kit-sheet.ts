@@ -13,6 +13,7 @@ const FILES = [
   "text.css",
   "prose.css",
   "table.css",
+  "callout.css",
   "controls.css",
   "forms.css",
   "overlays.css",

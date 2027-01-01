@@ -11,7 +11,6 @@ import {
 import { PAIRED_TOKENS } from "#/define-theme/index.ts";
 import type {
   Density,
-  FontName,
   HeadingWeight,
   Mode,
   Radius,
@@ -167,13 +166,6 @@ const extraVariables = (theme: Theme, modes: readonly Mode[]): readonly string[]
   ),
 ];
 
-const monoStack = (name: FontName): string => {
-  if (name === "system") {
-    return MONO;
-  }
-  return fontStackOf(name);
-};
-
 const shapeVariables = (theme: Theme): readonly string[] => [
   `--ds-radius: ${RADIUS[theme.radius]};`,
   ...pipe(
@@ -182,7 +174,7 @@ const shapeVariables = (theme: Theme): readonly string[] => [
   ),
   `--ds-font-body: ${fontStackOf(theme.fonts.body)};`,
   `--ds-font-display: ${fontStackOf(theme.fonts.display)};`,
-  `--ds-font-mono: ${monoStack(theme.fonts.mono)};`,
+  `--ds-font-mono: ${fontStackOf(theme.fonts.mono, MONO)};`,
   `--ds-heading-weight: ${WEIGHTS[theme.headingWeight]};`,
   ...pipe(
     theme.backdrop,

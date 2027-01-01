@@ -2,7 +2,7 @@ import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect
 
 import type { FontName, HeadingWeight, Theme } from "#/define-theme/index.ts";
 
-import { knownFamilyOf } from "./font-stacks.ts";
+import { fontsOf, knownFamilyOf } from "./font-stacks.ts";
 
 /** @hime5 plover.font-files.source */
 interface FontSource {
@@ -57,15 +57,38 @@ const ibmPlexMono = wholeOf("ibm-plex-mono", "IBMPlexMono");
 /** @hime5 plover.font-files.jetbrains-mono */
 const jetbrainsMono = wholeOf("jetbrains-mono", "JetBrainsMono");
 
+/** @hime5 plover.font-files.latin-alphabets */
+const LATIN_ALPHABETS = ["latin", "latin-ext"] as const;
+
 /** @hime5 plover.font-files.roboto-flex-alphabets */
 const ROBOTO_FLEX_ALPHABETS = [
-  "latin",
-  "latin-ext",
+  ...LATIN_ALPHABETS,
   "vietnamese",
   "greek",
   "cyrillic",
   "cyrillic-ext",
 ] as const;
+
+const latinOf =
+  (name: string) =>
+  (weight: string): FontSource => ({
+    weight,
+    files: pipe(
+      LATIN_ALPHABETS,
+      Arr.map((alphabet) => `@fontsource/${name}/files/${name}-${alphabet}-${weight}-normal.woff2`),
+    ),
+  });
+
+/** @hime5 plover.font-files.cantarell */
+const cantarell = latinOf("cantarell");
+
+/** @hime5 plover.font-files.barlow-condensed */
+const barlowCondensed = latinOf("barlow-condensed");
+
+const yakuHanJps = (weight: string, style: string): FontSource => ({
+  weight,
+  files: [`yakuhanjp/dist/fonts/YakuHanJPs/YakuHanJPs-${style}.woff2`],
+});
 
 /** @hime5 plover.font-files.by-name */
 const FONT_FILES: Readonly<Record<FontName, FontFiles>> = {
@@ -150,6 +173,32 @@ const FONT_FILES: Readonly<Record<FontName, FontFiles>> = {
       },
     ],
   },
+  yakuhanjps: {
+    packages: ["yakuhanjp"],
+    slices: ["yakuhanjp/dist/css/yakuhanjp_s.css"],
+    sources: [
+      yakuHanJps("300", "Light"),
+      yakuHanJps("400", "Regular"),
+      yakuHanJps("500", "Medium"),
+      yakuHanJps("600", "SemiBold"),
+      yakuHanJps("700", "Bold"),
+      yakuHanJps("900", "Black"),
+    ],
+  },
+  cantarell: {
+    packages: ["@fontsource/cantarell"],
+    slices: ["@fontsource/cantarell/400.css", "@fontsource/cantarell/700.css"],
+    sources: [cantarell("400"), cantarell("700")],
+  },
+  "barlow-condensed": {
+    packages: ["@fontsource/barlow-condensed"],
+    slices: [
+      "@fontsource/barlow-condensed/400.css",
+      "@fontsource/barlow-condensed/700.css",
+      "@fontsource/barlow-condensed/900.css",
+    ],
+    sources: [barlowCondensed("400"), barlowCondensed("700"), barlowCondensed("900")],
+  },
 };
 
 /** @hime5 plover.font-files.heading-only */
@@ -166,20 +215,17 @@ const isLoaded =
       Option.match({ onNone: () => true, onSome: (needed) => needed === headingWeight }),
     );
 
-const namesOf = ({ fonts }: Theme): readonly FontName[] =>
-  Arr.dedupe([fonts.body, fonts.display, fonts.mono]);
-
 /** @internal */
 export const fontPackages = (theme: Theme): readonly string[] =>
   pipe(
-    namesOf(theme),
+    fontsOf(theme),
     Arr.flatMap((name) => FONT_FILES[name].packages),
   );
 
 /** @internal */
 export const fontSlices = (theme: Theme): readonly string[] =>
   pipe(
-    namesOf(theme),
+    fontsOf(theme),
     Arr.flatMap((name) => FONT_FILES[name].slices),
     Arr.filter((file) => !pipe(file, Str.endsWith(BLACK_SLICE)) || theme.headingWeight === "black"),
   );
@@ -187,7 +233,7 @@ export const fontSlices = (theme: Theme): readonly string[] =>
 /** @internal */
 export const knownFaces = (theme: Theme): readonly KnownFace[] =>
   pipe(
-    namesOf(theme),
+    fontsOf(theme),
     Arr.flatMap((name) => {
       const { sources } = FONT_FILES[name];
       return pipe(

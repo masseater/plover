@@ -7,8 +7,18 @@ import { Array as Arr, Effect, Option, Path, String as Str, pipe } from "effect"
 import { THEME } from "#/app-files/index.ts";
 import { BuildError } from "#/build-error/index.ts";
 
+/** @hime5 plover.font-packages.scope */
+const SCOPE = "@";
+
 /** @hime5 plover.font-packages.name-parts */
-const NAME_PARTS = 2;
+const NAME_PARTS = { scoped: 2, plain: 1 } as const;
+
+const namePartsOf = (specifier: string): number => {
+  if (Str.startsWith(SCOPE)(specifier)) {
+    return NAME_PARTS.scoped;
+  }
+  return NAME_PARTS.plain;
+};
 
 const packageDirectory = (
   root: string,
@@ -30,7 +40,7 @@ export const fontFileOf =
   (specifier: string): Effect.Effect<Option.Option<string>, never, Path.Path> =>
     Effect.gen(function* file() {
       const path = yield* Path.Path;
-      const [name, rest] = Arr.splitAt(Str.split(specifier, "/"), NAME_PARTS);
+      const [name, rest] = Arr.splitAt(Str.split(specifier, "/"), namePartsOf(specifier));
       const directory = yield* packageDirectory(root, Arr.join(name, "/"));
       return pipe(
         directory,

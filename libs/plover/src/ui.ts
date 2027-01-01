@@ -147,6 +147,12 @@ export {
   TableRow,
   TableRowHead,
 } from "@r_masseater/plover-ui/table";
+/** @stability experimental */
+export { Callout } from "@r_masseater/plover-ui/callout";
+/** @stability experimental */
+export { Markdown } from "@r_masseater/plover-ui/markdown";
+/** @stability experimental */
+export { QueryList } from "@r_masseater/plover-ui/query-list";
 export { CommandForm, undoEvents, UndoNotice } from "@r_masseater/plover-ui/command-form";
 export { ConfirmDialog } from "@r_masseater/plover-ui/ask-first";
 export { Icon } from "@r_masseater/plover-ui/draw-icon";

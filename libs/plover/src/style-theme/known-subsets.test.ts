@@ -32,7 +32,23 @@ const WEB_FONTS = [
   "ibm-plex-mono",
   "jetbrains-mono",
   "roboto-flex",
+  "yakuhanjps",
+  "cantarell",
+  "barlow-condensed",
 ] as const;
+
+/** @hime5 plover.known-subsets.test.letters */
+const LETTERS = "Aa 1";
+
+/** @hime5 plover.known-subsets.test.brackets */
+const BRACKETS = "「」（）";
+
+const textFor = (name: FontName): string => {
+  if (name === "yakuhanjps") {
+    return BRACKETS;
+  }
+  return LETTERS;
+};
 
 /** @hime5 plover.known-subsets.test.kilobytes */
 const KILOBYTES = 100_000;
@@ -78,7 +94,7 @@ test("every font a theme can pick gives one small file per weight", { timeout: T
     const small = yield* Effect.forEach(
       WEB_FONTS,
       (name) =>
-        subsets(name, "Aa 1").pipe(
+        subsets(name, textFor(name)).pipe(
           Effect.map((files) => ({
             files:
               files.length ===
@@ -94,7 +110,7 @@ test("every font a theme can pick gives one small file per weight", { timeout: T
             ),
             whole: pipe(
               files,
-              Arr.every(({ covers }) => covers.length === "Aa 1".length),
+              Arr.every(({ covers }) => covers.length === textFor(name).length),
             ),
           })),
         ),

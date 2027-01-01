@@ -8,7 +8,7 @@ import type { Limits, StreamLimits } from "#/limits/index.ts";
 
 import { keyed } from "./keyed.ts";
 import type { NoArgs } from "./keyed.ts";
-import { rememberCursor } from "./remote.ts";
+import { rememberCursor, rememberItemKey } from "./remote.ts";
 
 /**
  * @internal
@@ -104,7 +104,7 @@ export function infiniteQueryService<Self>(): <
 export function infiniteQueryService<Self>(): (...given: readonly never[]) => unknown {
   const made = keyed("infiniteQueryService", EffectQuery.InfiniteService<Self>());
   return guarded((key: unknown, options: OptionsOf<typeof made>): unknown =>
-    rememberCursor(made(key, options), options.cursor),
+    rememberItemKey(rememberCursor(made(key, options), options.cursor), options.key),
   );
 }
 

@@ -1,7 +1,7 @@
 import { cropSchema, textSegmentSchema, uncropped } from "@r_masseater/dorvelin";
 import { DateTime, Option, Redacted, Schema, Struct } from "effect";
 import { UiSchema } from "effect/ui";
-import type { View } from "effect/ui";
+import type { Router, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 /** @hime5 plover.specimen.stay */
@@ -74,7 +74,10 @@ export const set = (patch: Partial<State>): Message => PartMessage.Changed({ pat
  * @hime5 plover.specimen.drawing
  * @internal
  */
-export type Drawing = (html: Html.H<Message>, state: State) => View.Content<Message>;
+export type Drawing = (
+  html: Html.H<Message>,
+  state: State,
+) => View.Content<Message, Router.PatchSearch>;
 
 /** @hime5 plover.specimen.month */
 const MONTH = DateTime.makeUnsafe("2026-11-01T00:00:00Z");

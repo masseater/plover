@@ -22,7 +22,7 @@ export const TextArea = operable(
     }>,
   ): VoidHtmlElement<Msg, "textarea"> => {
     const { onUpdate } = options;
-    const area = named(styled(html.textarea, "textarea"), options.label)
+    const area = styled(named(html.textarea, options.label), "textarea")
       .attrs({ name: options.name, required: flagged(options.required) })
       .value(options.value);
     return Option.match(Option.fromUndefinedOr(onUpdate), {
@@ -38,6 +38,8 @@ export const NativeSelect = operable(
   <Msg>(
     html: Html.H<Msg>,
     options: Readonly<{ label: Labelled; name?: string }>,
-  ): HtmlElement<Msg, "select"> =>
-    named(styled(html.select, "native-select"), options.label).attrs({ name: options.name }),
+  ): HtmlElement<Msg, "select"> => {
+    const element: HtmlElement<Msg, "select"> = html.select.attrs({ name: options.name });
+    return styled(named(element, options.label), "native-select");
+  },
 );

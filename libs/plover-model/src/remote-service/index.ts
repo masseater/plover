@@ -17,6 +17,7 @@ export {
   GET_URL_LIMIT,
   answerOf,
   cursorOf,
+  itemKeyOf,
   jsonOf,
   jsonText,
   methodOf,

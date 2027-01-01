@@ -1,5 +1,7 @@
 import { Route } from "effect/ui";
 
+import { ORDER_SEARCH } from "./order-search.ts";
+
 /**
  * @hime5 plover-todo.routes.todo-route
  * @stability experimental
@@ -10,6 +12,7 @@ export const TodoRoute = Route.union({
   Broken: Route.make("/broken"),
   Failures: Route.make("/failures"),
   Ticks: Route.make("/ticks"),
+  Orders: Route.make("/orders", { search: ORDER_SEARCH }),
   Parts: Route.make("/parts"),
   Stage: Route.make("/stage"),
   Story: Route.make("/story"),

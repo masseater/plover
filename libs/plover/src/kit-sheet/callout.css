@@ -1,0 +1,31 @@
+[data-slot="callout"] {
+  display: grid;
+  gap: var(--ds-space-xs);
+  padding: var(--ds-space-md);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-card);
+  color: var(--ds-card-fg);
+}
+
+[data-slot="callout-title"] {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-sm);
+  margin: 0;
+  font-weight: 700;
+}
+
+[data-slot="callout-title"] > [data-slot="icon"][data-tone] {
+  flex: none;
+  color: var(--t-text);
+}
+
+[data-slot="callout-body"] {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-slot="callout-body"] > :where(p) {
+  margin-block: 0;
+}

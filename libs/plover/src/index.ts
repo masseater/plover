@@ -43,6 +43,8 @@ export {
   streamQueryService,
 } from "@r_masseater/plover-model/remote-service";
 /** @stability experimental */
+export { readSort, sortBy } from "@r_masseater/plover-model/sort-order";
+/** @stability experimental */
 export { NearEnd } from "@r_masseater/plover-ui/ui";
 /** @stability experimental */
 export { settled, settledList, shown, shownList, together } from "@r_masseater/plover-ui/ui";

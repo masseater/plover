@@ -2,7 +2,7 @@ import { createFontStack } from "@capsizecss/core";
 import { entireMetricsCollection } from "@capsizecss/metrics/entireMetricsCollection";
 import { Array as Arr, Option, pipe } from "effect";
 
-import type { FontName, Theme } from "#/define-theme/index.ts";
+import type { FontChoice, FontName, Theme } from "#/define-theme/index.ts";
 
 /** @hime5 plover.font-stacks.web-font */
 interface WebFont {
@@ -25,15 +25,11 @@ type Metrics =
   | "iBMPlexMono"
   | "jetBrainsMono"
   | "robotoFlex"
+  | "cantarell"
+  | "barlowCondensed"
   | "arial"
   | "timesNewRoman"
   | "courierNew";
-
-/** @hime5 plover.font-stacks.stack */
-interface Stack {
-  readonly fontFamily: string;
-  readonly fontFaces: string;
-}
 
 /** @hime5 plover.font-stacks.sans */
 const SANS = "system-ui, sans-serif";
@@ -101,13 +97,26 @@ const WEB_FONTS: Readonly<Record<Exclude<FontName, "system">, WebFont>> = {
     fallback: "arial",
     generic: SANS,
   },
+  yakuhanjps: {
+    family: "YakuHanJPs",
+    metrics: "notoSansJP",
+    fallback: "arial",
+    generic: SANS,
+  },
+  cantarell: { family: "Cantarell", metrics: "cantarell", fallback: "arial", generic: SANS },
+  "barlow-condensed": {
+    family: "Barlow Condensed",
+    metrics: "barlowCondensed",
+    fallback: "arial",
+    generic: SANS,
+  },
 };
 
-const stackOf = ({ family, metrics, fallback }: WebFont): Stack =>
+const fallbackFaceOf = ({ family, metrics, fallback }: WebFont): string =>
   createFontStack([
     { ...entireMetricsCollection[metrics], familyName: family },
     entireMetricsCollection[fallback],
-  ]);
+  ]).fontFaces;
 
 const webFontOf = (name: FontName): Option.Option<WebFont> => {
   if (name === "system") {
@@ -127,18 +136,40 @@ export const knownFamilyOf = (name: FontName): Option.Option<string> =>
   webFontOf(name).pipe(Option.map(({ family }) => `${family}${KNOWN_SUFFIX}`));
 
 /** @internal */
-export const fontStackOf = (name: FontName): string =>
-  Option.match(webFontOf(name), {
-    onNone: () => SANS,
-    onSome: (font) =>
-      `"${font.family}${KNOWN_SUFFIX}", ${stackOf(font).fontFamily}, ${font.generic}`,
-  });
+export const namesIn: (choice: FontChoice) => readonly FontName[] = Arr.ensure;
+
+/** @internal */
+export const fontStackOf = (choice: FontChoice, generic: string = SANS): string => {
+  const fonts = pipe(namesIn(choice), Arr.map(webFontOf), Arr.getSomes);
+  const last = pipe(
+    Arr.last(namesIn(choice)),
+    Option.flatMap(webFontOf),
+    Option.match({ onNone: () => generic, onSome: (font) => font.generic }),
+  );
+  return pipe(
+    [
+      ...pipe(
+        fonts,
+        Arr.flatMap(({ family }) => [`"${family}${KNOWN_SUFFIX}"`, `"${family}"`]),
+      ),
+      ...pipe(
+        fonts,
+        Arr.map(({ family }) => `"${family} Fallback"`),
+      ),
+      last,
+    ],
+    Arr.join(", "),
+  );
+};
+
+/** @internal */
+export const fontsOf = ({ fonts }: Theme): readonly FontName[] =>
+  pipe([fonts.body, fonts.display, fonts.mono], Arr.flatMap(namesIn), Arr.dedupe);
 
 /** @internal */
 export const fallbackFaces = (theme: Theme): readonly string[] =>
   pipe(
-    [theme.fonts.body, theme.fonts.display, theme.fonts.mono],
-    Arr.dedupe,
+    fontsOf(theme),
     Arr.flatMap((name) => Option.toArray(webFontOf(name))),
-    Arr.map((font) => stackOf(font).fontFaces),
+    Arr.map(fallbackFaceOf),
   );

@@ -103,6 +103,20 @@
   background: var(--ds-primary);
 }
 
+[data-slot="checkbox-root"][data-checked]:not(:has([data-slot="checkbox-indicator"]))::before {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  background: currentColor;
+  clip-path: polygon(12% 50%, 24% 38%, 41% 55%, 77% 19%, 89% 31%, 41% 79%);
+  content: "";
+}
+
+label:has(> :is([data-slot="checkbox-root"], [data-slot="switch-root"])) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-sm);
+}
+
 [data-slot="switch-root"] {
   display: inline-flex;
   align-items: center;

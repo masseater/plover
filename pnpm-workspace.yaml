@@ -36,7 +36,9 @@ catalog:
   "@expo-google-fonts/zen-maru-gothic": 0.4.2
   "@fontsource-variable/noto-sans-jp": 6.0.1
   "@fontsource-variable/roboto-flex": 6.0.1
+  "@fontsource/barlow-condensed": 6.0.1
   "@fontsource/biz-udpgothic": 6.0.1
+  "@fontsource/cantarell": 6.0.1
   "@fontsource/dela-gothic-one": 6.0.1
   "@fontsource/dotgothic16": 6.0.1
   "@fontsource/ibm-plex-mono": 6.0.1
@@ -91,6 +93,7 @@ catalog:
   string-width: 9.0.0
   subset-font: 2.10.0
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  yakuhanjp: 5.0.0
 catalogs:
   stack:
     "@alchemy.run/cloudflare": 2.0.0-beta.88
