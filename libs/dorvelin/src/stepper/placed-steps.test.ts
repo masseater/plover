@@ -2,7 +2,7 @@ import { layer } from "@effect/vitest";
 import { Array as Arr, Effect, Layer, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { placedSteps } from "./index.ts";
+import { placedSteps } from "./stepper.ts";
 
 /** @hime5 dorvelin.stepper.test.steps */
 const STEPS = [

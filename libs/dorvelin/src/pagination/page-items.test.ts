@@ -2,8 +2,8 @@ import { layer } from "@effect/vitest";
 import { Array as Arr, Effect, Layer, Schema, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { pageItems } from "./index.ts";
-import type { PageItem } from "./index.ts";
+import { pageItems } from "./pagination.ts";
+import type { PageItem } from "./pagination.ts";
 
 const drawn = (items: readonly PageItem[]): string =>
   pipe(

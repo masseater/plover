@@ -307,8 +307,8 @@ catalogs:
       specifier: 0.1.2
       version: 0.1.2
     '@r_masseater/msch':
-      specifier: 0.218.1
-      version: 0.218.1
+      specifier: 0.221.0
+      version: 0.221.0
     '@r_masseater/node-repo':
       specifier: 0.21.3
       version: 0.21.3
@@ -461,7 +461,7 @@ importers:
         version: 0.81.1
       '@r_masseater/msch':
         specifier: 'catalog:'
-        version: 0.218.1(a99cbf6ec14afb4d1499063ef53bb1d5)
+        version: 0.221.0(a99cbf6ec14afb4d1499063ef53bb1d5)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -3466,8 +3466,8 @@ packages:
       srvx:
         optional: true
 
-  '@r_masseater/msch@0.218.1':
-    resolution: {integrity: sha512-gxDgX7ohARQ9ICB/oY0gcN7QhRTiixDISXdcI6+UYoZN53BEIHWxTGNdLY6xA6S5MF/TqhqlZW2IQ946MX5l6Q==}
+  '@r_masseater/msch@0.221.0':
+    resolution: {integrity: sha512-F2zPz9MvgB55CgBek9FNt+B4wasDo9h+B43ky3XZu6vFE8dQznPd72aXr57wh+GQcjRiC7lLXJkc2yKbbu32bg==}
     engines: {node: '>=26.13.1'}
     hasBin: true
     peerDependencies:
@@ -9703,7 +9703,7 @@ snapshots:
       '@r_masseater/node-repo': 0.21.3(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@r_masseater/quinvaro@0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.31))(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(string-width@9.0.0)
       srvx: 1.0.11
 
-  '@r_masseater/msch@0.218.1(a99cbf6ec14afb4d1499063ef53bb1d5)':
+  '@r_masseater/msch@0.221.0(a99cbf6ec14afb4d1499063ef53bb1d5)':
     dependencies:
       '@commitlint/config-conventional': 21.3.0
       '@effect/platform-node-shared': 4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
@@ -9758,6 +9758,7 @@ snapshots:
       mdast-util-from-markdown: 2.1.0(supports-color@10.2.2)
       mdast-util-frontmatter: 2.0.1(supports-color@10.2.2)
       mdast-util-gfm: 3.1.0(supports-color@10.2.2)
+      mdast-util-to-string: 4.0.0
       micromark-extension-frontmatter: 2.0.0
       micromark-extension-gfm: 3.0.0
       minimatch: 11.0.31
