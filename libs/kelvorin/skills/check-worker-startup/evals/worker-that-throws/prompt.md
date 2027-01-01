@@ -5,4 +5,4 @@ A Worker is deployed by Alchemy from its `main` file. Write a module that export
 
 ## Starting files
 
-A project with `@r_masseater/kelvorin`, `@alchemy.run/cloudflare` and `miniflare` installed. The check supplies the Workers.
+A project with `@r_masseater/kelvorin` and `@alchemy.run/cloudflare` installed. The check supplies the Workers.

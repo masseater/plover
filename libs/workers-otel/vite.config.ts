@@ -42,11 +42,7 @@ export default withOtelEnv(
         {
           extends: true,
           plugins: [otlp(), lapse()],
-          test: {
-            name: "node",
-            include: ["src/**/*.test.ts"],
-            setupFiles: ["./src/vitest.setup.ts"],
-          },
+          test: { name: "node", include: ["src/**/*.test.ts"] },
         },
       ],
     },

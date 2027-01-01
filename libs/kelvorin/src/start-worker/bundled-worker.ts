@@ -1,5 +1,7 @@
 import { fileURLToPath } from "node:url";
 
+import { Runtime } from "@alchemy.run/cloudflare-runtime/core/Runtime";
+import type { Module } from "@alchemy.run/cloudflare-runtime/core/RuntimeWorker";
 import {
   getCompatibility,
   getToolingCompatibility,
@@ -14,16 +16,13 @@ import {
   Effect,
   Option,
   Predicate,
-  Record as Rec,
   Schema,
   String as Str,
+  Struct,
   pipe,
 } from "effect";
-import type { Scope } from "effect";
-import { Miniflare } from "miniflare";
-import type { MiniflareOptions } from "miniflare";
 
-import { nodeServices } from "./node-services.ts";
+import { localRuntime } from "#/run-worker/index.ts";
 
 const taggedError = Schema.TaggedError;
 
@@ -42,72 +41,53 @@ const STARTUP_ID = "startup";
 /** @hime5 kelvorin.bundled-worker.bundle-file */
 type BundleFile = Readonly<{ path: string; content: string | Uint8Array; type?: string }>;
 
-/** @hime5 kelvorin.bundled-worker.manifest-type */
-const MANIFEST_TYPES: Readonly<Record<string, WorkerModule["type"]>> = {
-  Text: "text",
-  Data: "data",
-  CompiledWasm: "wasm",
-};
-
-/** @hime5 kelvorin.bundled-worker.extension-type */
-const EXTENSION_TYPES: readonly (readonly [extension: string, type: WorkerModule["type"]])[] = [
-  [".txt", "text"],
-  [".html", "text"],
-  [".sql", "text"],
-  [".bin", "data"],
-  [".wasm", "wasm"],
-];
-
-type Manifest = NonNullable<NonNullable<MiniflareOptions["workers"]>[number]["config"]["manifest"]>;
-
-/** @hime5 kelvorin.bundled-worker.worker-module */
-type WorkerModule = Readonly<{
-  type: Manifest["modules"][string]["type"];
-  path: string;
-  contents: string | Uint8Array<ArrayBuffer>;
-}>;
+/** @hime5 kelvorin.bundled-worker.module-marks */
+const MODULE_MARKS = {
+  Text: [".txt", ".html", ".sql"],
+  Data: [".bin"],
+  Wasm: ["CompiledWasm", ".wasm"],
+} as const;
 
 /** @hime5 kelvorin.bundled-worker.compatibility */
 type Compatibility = Readonly<{ date: string; flags: readonly string[] }>;
 
-const ownedContents = (content: string | Uint8Array): string | Uint8Array<ArrayBuffer> => {
+const textOf = (content: string | Uint8Array): string => {
   if (Predicate.isString(content)) {
     return content;
   }
-  return Uint8Array.from(content);
+  return new TextDecoder().decode(content);
 };
 
-const manifestOf = (modules: readonly WorkerModule[]): Manifest => ({
-  mainModule: pipe(
-    Arr.head(modules),
-    Option.map(({ path }) => path),
-    Option.getOrElse(() => ""),
-  ),
-  modules: Rec.fromEntries(
-    pipe(
-      modules,
-      Arr.map(({ path, type, contents }) => [path, { type, contents }] as const),
-    ),
-  ),
-});
+const bytesOf = (content: string | Uint8Array): Uint8Array => {
+  if (Predicate.isString(content)) {
+    return new TextEncoder().encode(content);
+  }
+  return content;
+};
 
-const typeByExtension = (path: string): Option.Option<WorkerModule["type"]> =>
+const marksOf = (type: keyof typeof MODULE_MARKS): readonly string[] => MODULE_MARKS[type];
+
+const typeOf = ({ path, type }: BundleFile): keyof typeof MODULE_MARKS | "ESModule" =>
   pipe(
-    EXTENSION_TYPES,
-    Arr.findFirst(([extension]) => pipe(path, Str.endsWith(extension))),
-    Option.map(([, type]) => type),
+    Struct.keys(MODULE_MARKS),
+    Arr.findFirst(
+      (known) =>
+        known === type ||
+        pipe(
+          marksOf(known),
+          Arr.some((mark) => mark === type || pipe(path, Str.endsWith(mark))),
+        ),
+    ),
+    Option.getOrElse(() => "ESModule" as const),
   );
 
-const moduleOf = (file: BundleFile): WorkerModule => ({
-  type: pipe(
-    Option.fromNullishOr(file.type),
-    Option.flatMap((type) => Rec.get(MANIFEST_TYPES, type)),
-    Option.orElse(() => typeByExtension(file.path)),
-    Option.getOrElse(() => "esm" as const),
-  ),
-  path: file.path,
-  contents: ownedContents(file.content),
-});
+const moduleOf = (file: BundleFile): Module => {
+  const type = typeOf(file);
+  if (type === "Data" || type === "Wasm") {
+    return { name: file.path, type, content: bytesOf(file.content) };
+  }
+  return { name: file.path, type, content: textOf(file.content) };
+};
 
 const failed = (main: URL, cause: unknown): WorkerStartFailed =>
   WorkerStartFailed.make({
@@ -129,44 +109,28 @@ const bundled = Effect.fn(function* bundle(main: URL, isExternal: boolean) {
   return { modules: pipe(output.files, Arr.map(moduleOf)), compatibility: deployed };
 });
 
-const started = (
-  main: URL,
-  modules: readonly WorkerModule[],
+const started = Effect.fn(function* started(
+  modules: readonly Module[],
   compatibility: Compatibility,
-): Effect.Effect<Miniflare, WorkerStartFailed, Scope.Scope> =>
-  Effect.acquireRelease(
-    Effect.sync(
-      () =>
-        new Miniflare({
-          workers: [
-            {
-              config: {
-                name: STARTUP_ID,
-                compatibilityDate: compatibility.date,
-                compatibilityFlags: [...compatibility.flags],
-                manifest: manifestOf(modules),
-              },
-            },
-          ],
-          unsafeRuntimeEnv: tailRuntimeEnv(),
-        }),
-    ),
-    (miniflare) => Effect.promise(() => miniflare.dispose()),
-  ).pipe(
-    Effect.tap((miniflare) =>
-      Effect.tryPromise({ try: () => miniflare.ready, catch: (cause) => failed(main, cause) }),
-    ),
-  );
+) {
+  const runtime = yield* Runtime;
+  yield* runtime.start({
+    name: STARTUP_ID,
+    compatibilityDate: compatibility.date,
+    compatibilityFlags: [...compatibility.flags],
+    bindings: [],
+    modules,
+    workerd: { env: tailRuntimeEnv() },
+  });
+});
 
 const startsBundled = (main: URL, isExternal: boolean): Promise<void> =>
-  Effect.runPromise(
-    bundled(main, isExternal).pipe(
-      Effect.mapError((cause) => failed(main, cause)),
-      Effect.flatMap(({ modules, compatibility }) => started(main, modules, compatibility)),
-      Effect.asVoid,
-      Effect.scoped,
-      Effect.provide(nodeServices),
-    ),
+  bundled(main, isExternal).pipe(
+    Effect.flatMap(({ modules, compatibility }) => started(modules, compatibility)),
+    Effect.mapError((cause) => failed(main, cause)),
+    Effect.scoped,
+    Effect.provide(localRuntime),
+    Effect.runPromise,
   );
 
 /** @stability experimental */

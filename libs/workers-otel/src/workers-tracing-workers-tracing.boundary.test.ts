@@ -1,4 +1,5 @@
 import { KvNamespace } from "@alchemy.run/cloudflare-runtime/core/bindings";
+import { localRuntime, servedWorker } from "@r_masseater/kelvorin/worker";
 import { receivedLogs, waitForLogs, waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
 import { Array, Effect, Option, Predicate, String, pipe } from "effect";
 import type { Cause } from "effect";
@@ -188,8 +189,10 @@ const bundle = Effect.promise(() =>
 /** @hime5 workers-otel.test.workers-tracing.started */
 const started = bundle.pipe(
   Effect.flatMap((content) =>
-    workersUnderTest.startedApp({
+    servedWorker({
       name: "app",
+      tracedAs: "app",
+      compatibility: { date: "2026-12-01", flags: [] },
       modules: [
         { name: "worker.mjs", type: "ESModule", content: FIXTURE_HANDLER },
         { name: "fixture.mjs", type: "ESModule", content },
@@ -199,7 +202,6 @@ const started = bundle.pipe(
   ),
 );
 
-/** @hime5 workers-otel.test.workers-tracing.app */
 type App = Readonly<Effect.Success<typeof started>>;
 
 const statusOf = ({ client }: App, path: string): Effect.Effect<number> =>
@@ -276,15 +278,15 @@ test("Effect spans nest under their own request and wrap the platform's spans", 
     const trees = yield* Effect.forEach(["first", "second"], requestTree, { concurrency: 1 });
 
     expect(trees).toMatchObject([
-      { root: { attributes: { "url.full": `${app.origin}/first` } } },
-      { root: { attributes: { "url.full": `${app.origin}/second` } } },
+      { root: { attributes: { "url.full": `${app.url.origin}/first` } } },
+      { root: { attributes: { "url.full": `${app.url.origin}/second` } } },
     ]);
 
     for (const { root, put, kv, log } of trees) {
       expect(kv.traceId).toBe(root.traceId);
       expect(log).toMatchObject([{ spanId: put.spanId, traceId: root.traceId }]);
     }
-  }).pipe(Effect.scoped, Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 test("a span continued from its own live span by id nests under it", () =>
   Effect.gen(function* continuedSpan() {
@@ -300,7 +302,7 @@ test("a span continued from its own live span by id nests under it", () =>
       fetched: { parentSpanId: page.spanId, traceId: page.traceId },
       kv: { traceId: page.traceId },
     });
-  }).pipe(Effect.scoped, Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 test("a wide event carries the trace id of the Workers trace it belongs to", () =>
   Effect.gen(function* wideEventTrace() {
@@ -320,7 +322,7 @@ test("a wide event carries the trace id of the Workers trace it belongs to", () 
     );
 
     expect(carriesTrace).toBe(true);
-  }).pipe(Effect.scoped, Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 test("a failed Effect marks its span as an error", () =>
   Effect.gen(function* failedSpan() {
@@ -334,7 +336,7 @@ test("a failed Effect marks its span as an error", () =>
         attributes: { "effect.exit": "failure" },
       },
     ]);
-  }).pipe(Effect.scoped, Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 test("a thrown redirect is the 307 answer, not a failure", () =>
   Effect.gen(function* redirected() {
@@ -347,7 +349,7 @@ test("a thrown redirect is the 307 answer, not a failure", () =>
     expect(status).toBe(TEMPORARY_REDIRECT);
     expect(check.status).toStrictEqual({});
     expect(logged).toStrictEqual([]);
-  }).pipe(Effect.scoped, Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 test("a failed notFound is the 404 answer, not a failure", () =>
   Effect.gen(function* missing() {
@@ -360,7 +362,7 @@ test("a failed notFound is the 404 answer, not a failure", () =>
     expect(status).toBe(NOT_FOUND);
     expect(find.status).toStrictEqual({});
     expect(logged).toStrictEqual([]);
-  }).pipe(Effect.scoped, Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 test("a thrown error is still a failure and is logged", () =>
   Effect.gen(function* broken() {
@@ -378,4 +380,4 @@ test("a thrown error is still a failure and is logged", () =>
       status: { code: "STATUS_CODE_ERROR" },
       attributes: { "effect.exit": "failure" },
     });
-  }).pipe(Effect.scoped, Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));

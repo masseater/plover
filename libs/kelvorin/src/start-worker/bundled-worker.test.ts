@@ -1,10 +1,10 @@
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Path, Record as Rec } from "effect";
 import { expect, test } from "vite-plus/test";
 
 import { effectWorkerStarts, workerStarts } from "./bundled-worker.ts";
-import { nodeServices } from "./node-services.ts";
 
 /** @hime5 kelvorin.bundled-worker.test.answers */
 const ANSWERS = 'export default { fetch: () => new Response("ok") };';

@@ -32,3 +32,35 @@ test("the reset empties tables that refer to each other, in any order and with a
 
     expect(count).toBe(NONE);
   }).pipe(Effect.runPromise));
+
+/** @hime5 kelvorin.d1.test.bytes */
+const BYTES = new TextEncoder().encode("\0é");
+
+/** @hime5 kelvorin.d1.test.kept-out */
+const KEPT_OUT = 9;
+
+test("a batch keeps the bytes of its values and undoes every statement when one fails", () =>
+  Effect.gen(function* batched() {
+    const database = yield* linked.database;
+    const read = yield* Effect.promise(() =>
+      database.batch([database.prepare("SELECT hex(?) AS written").bind(BYTES)]),
+    );
+    const failure = yield* Effect.tryPromise({
+      try: () =>
+        database.batch([
+          database.prepare("INSERT INTO customers (id) VALUES (?)").bind(KEPT_OUT),
+          database.prepare("INSERT INTO missing (id) VALUES (1)"),
+        ]),
+      catch: String,
+    }).pipe(Effect.flip);
+    const left = yield* Effect.promise(() =>
+      database
+        .prepare("SELECT count(*) AS n FROM customers WHERE id = ?")
+        .bind(KEPT_OUT)
+        .first<number>("n"),
+    );
+
+    expect(read).toMatchObject([{ results: [{ written: "00C3A9" }] }]);
+    expect(failure).toContain("no such table: missing");
+    expect(left).toBe(NONE);
+  }).pipe(Effect.runPromise));

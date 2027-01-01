@@ -1,4 +1,5 @@
 import { KvNamespace } from "@alchemy.run/cloudflare-runtime/core/bindings";
+import { localRuntime, servedWorker } from "@r_masseater/kelvorin/worker";
 import { Array, Effect } from "effect";
 import { expect, test } from "vite-plus/test";
 
@@ -15,14 +16,16 @@ const APP = `export default {
 
 /** @hime5 workers-otel.test.vitest-otlp-workers.fetch-app */
 const fetchApp = Effect.gen(function* fetchApp() {
-  const { client, origin } = yield* workersUnderTest.startedApp({
+  const { client, url } = yield* servedWorker({
     name: "app",
+    tracedAs: "app",
+    compatibility: { date: "2026-12-01", flags: [] },
     modules: [{ name: "app.mjs", type: "ESModule", content: APP }],
     bindings: [KvNamespace.local({ binding: "CACHE" })],
   });
   const response = yield* client.get("/");
   const text = yield* response.text;
-  return { text, origin };
+  return { text, origin: url.origin };
 });
 
 test("a Worker's automatic spans and logs reach the receiver through a streaming tail worker", () =>
@@ -54,4 +57,4 @@ test("a Worker's automatic spans and logs reach the receiver through a streaming
     const logs = yield* waitForLogs({ where: (record) => record.body === "cached greeting" });
 
     expect(logs).toMatchObject([{ severityText: "log", traceId: server.traceId }]);
-  }).pipe(Effect.scoped, Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));

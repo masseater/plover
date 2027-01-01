@@ -1,3 +1,4 @@
+import { localRuntime, servedWorker } from "@r_masseater/kelvorin/worker";
 import { clearTelemetry, waitForLogs, waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
 import {
   Array as Arr,
@@ -99,9 +100,11 @@ const bundled = (source: string): Effect.Effect<string, Cause.NoSuchElementError
     }),
   ).pipe(Effect.map(firstChunk), Effect.flatMap(Effect.fromOption));
 
-const startedWith = (content: string): ReturnType<typeof workersUnderTest.startedApp> =>
-  workersUnderTest.startedApp({
+const startedWith = (content: string): ReturnType<typeof servedWorker> =>
+  servedWorker({
     name: SOLUTION_SERVICE,
+    tracedAs: SOLUTION_SERVICE,
+    compatibility: { date: "2026-12-01", flags: [] },
     modules: [
       { name: "worker.mjs", type: "ESModule", content: HANDLER },
       { name: "solution.mjs", type: "ESModule", content },
@@ -117,10 +120,8 @@ const workerOf = Effect.fn(function* workerOf(source: string) {
 /** @hime5 workers-otel.test.skill-tasks-workers.grade-error */
 type GradeError = Effect.Error<ReturnType<typeof workerOf>> | HttpClientError;
 
-/** @hime5 workers-otel.test.skill-tasks-workers.runtime */
-type Runtime = Layer.Success<typeof workersUnderTest.localRuntime>;
+type Runtime = Layer.Success<typeof localRuntime>;
 
-/** @hime5 workers-otel.test.skill-tasks-workers.graded */
 type Graded<Grade> = Effect.Effect<Grade, GradeError, Runtime>;
 
 const spanNamed = (
@@ -166,7 +167,7 @@ describe("skill task: trace-workers-requests-route", () => {
         runPromise: { routeSpan: false, nestedLoad: false },
         unnamed: { routeSpan: false, nestedLoad: false },
       });
-    }).pipe(Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
+    }).pipe(Effect.provide(localRuntime), Effect.runPromise));
 });
 
 /** @hime5 workers-otel.test.skill-tasks-workers.gateway */
@@ -221,7 +222,7 @@ describe("skill task: trace-workers-requests-workers-ai", () => {
         correct: { callerInGateway: true, traceInGateway: true },
         ignoresOptions: { callerInGateway: false, traceInGateway: false },
       });
-    }).pipe(Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
+    }).pipe(Effect.provide(localRuntime), Effect.runPromise));
 });
 
 /** @hime5 workers-otel.test.skill-tasks-workers.video-grade */
@@ -283,7 +284,7 @@ describe("skill task: secure-site-headers", () => {
           legacyKept: true,
         },
       });
-    }).pipe(Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
+    }).pipe(Effect.provide(localRuntime), Effect.runPromise));
 });
 
 /** @hime5 workers-otel.test.skill-tasks-workers.browser-grade */
@@ -300,9 +301,9 @@ const isBrowserSpanLog = (body: unknown): boolean =>
 
 const gradeBrowser = (source: string): Graded<BrowserGrade> =>
   Effect.gen(function* browser() {
-    const { client, origin } = yield* workerOf(source);
+    const { client, url } = yield* workerOf(source);
     const response = yield* client.post("/otlp/v1/traces", {
-      headers: { origin },
+      headers: { origin: url.origin },
       body: HttpBody.text(BROWSER_EXPORT, "application/json"),
     });
     const logged = yield* waitForLogs({
@@ -327,5 +328,5 @@ describe("skill task: receive-browser-telemetry", () => {
         correct: { status: ACCEPTED, logged: true },
         workerService: { status: ACCEPTED, logged: false },
       });
-    }).pipe(Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
+    }).pipe(Effect.provide(localRuntime), Effect.runPromise));
 });

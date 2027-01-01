@@ -1,4 +1,3 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
 import { Array as Arr, Deferred, Effect, Option, String as Str, pipe } from "effect";
 import type { Scope } from "effect";
@@ -7,7 +6,7 @@ import { expect, test } from "vite-plus/test";
 
 import { messages } from "./messages.ts";
 
-const { built, withTracedMiniflare, withBrowser } = ploverTodo;
+const { built, withTracedApp, withBrowser, localRuntime } = ploverTodo;
 
 /** @hime5 plover-todo.editing.test.title */
 const TITLE = 'input[name="title"]';
@@ -49,14 +48,13 @@ const NONE = 0;
 
 type Opened = Effect.Effect<
   Page,
-  Effect.Error<typeof withTracedMiniflare>,
-  Effect.Services<typeof withTracedMiniflare> | Scope.Scope
+  Effect.Error<typeof withTracedApp>,
+  Effect.Services<typeof withTracedApp> | Scope.Scope
 >;
 
 const openPage = (path: string): Opened =>
   Effect.gen(function* opened() {
-    const miniflare = yield* withTracedMiniflare;
-    const url = yield* promised(() => miniflare.ready);
+    const { url } = yield* withTracedApp;
     const browser = yield* withBrowser;
     const page = yield* promised(() => browser.newPage());
     yield* promised(() => page.goto(new URL(path, url).href, { waitUntil: "networkidle" }));
@@ -98,7 +96,7 @@ test("an empty submit moves the focus to the invalid field, and the keyboard alo
       invalid: false,
       items: ["first", "third"],
     });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 const held =
   (record: (url: string) => number) =>
@@ -142,7 +140,7 @@ test("a command form sends one command however often it is submitted while the c
     const outcome = yield* doubleSubmit;
 
     expect(outcome).toStrictEqual({ busy: true, sent: 1, items: ["first", "once"] });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 const removeButton = (page: Page): Locator =>
   page.locator("#todos li").filter({ hasText: "first" }).getByRole("button");
@@ -197,7 +195,7 @@ test("a todo that was removed does not come back when the answer of an earlier a
     const items = yield* crossedAnswers;
 
     expect(items).toStrictEqual(["second"]);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 /** @hime5 plover-todo.editing.test.confirmed-remove */
 const confirmedRemove = Effect.gen(function* remove() {
@@ -217,7 +215,7 @@ test("a destructive command runs only after its confirmation dialog, which Escap
     const outcome = yield* confirmedRemove;
 
     expect(outcome).toStrictEqual({ kept: ["first"], removed: [], traced: true });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 /** @hime5 plover-todo.editing.test.undone-clear */
 const undoneClear = Effect.gen(function* clear() {
@@ -238,7 +236,7 @@ test("a destructive command behind an undo notice runs only once its window pass
     const outcome = yield* undoneClear;
 
     expect(outcome).toStrictEqual({ undone: ["first"], cleared: [] });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 const pathOf = (page: Page): string => new URL(page.url()).pathname;
 
@@ -262,7 +260,7 @@ test("a form with unsaved input asks before the page leaves", () =>
     const outcome = yield* guardedLeave;
 
     expect(outcome).toStrictEqual({ stayed: "/", left: "/about" });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 const failing =
   (record: (header: string) => number) =>
@@ -305,7 +303,7 @@ test("a page whose query fails shows the trace id that its request carried to th
     const outcome = yield* failedTrace;
 
     expect(outcome).toStrictEqual({ shaped: true, carried: true });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 /** @hime5 plover-todo.editing.test.toast */
 const TOAST = "[data-slot=toast-root]";
@@ -389,4 +387,4 @@ test("a form refuses what its command refuses, and each run of the command tells
       },
       added: { told: ["Todo added"], items: ["first", "lost"], title: "" },
     });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));

@@ -1,12 +1,12 @@
 import { pathToFileURL } from "node:url";
 
+import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
 import { Config, Effect, FileSystem, Option, Path, Predicate, Schema, String as Str } from "effect";
 import type { PlatformError, Scope } from "effect";
 import { expect } from "vite-plus/test";
 
 import { workerStarts } from "./bundled-worker.ts";
-import { nodeServices } from "./node-services.ts";
 
 /** @hime5 kelvorin.startup-task.test.startup */
 type Startup = (main: URL) => Promise<unknown>;
