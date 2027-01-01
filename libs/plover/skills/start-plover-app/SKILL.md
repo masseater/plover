@@ -184,7 +184,21 @@ A view draws only with the parts of `@r_masseater/plover/ui`.
 ### Forms and commands
 
 - `Input` and `TextArea` take `label`, a `LocalizedText` or the control that `Field` passes, and `Input` takes `autocomplete`. `Field(html, { label, description, error, control })` marks the control invalid while `error` is `Option.some`.
-- `CommandForm(html, { command, submit, dirty, onSubmit, children })` runs a command. It moves the focus to the first invalid field, ignores a second submit while the command runs, and asks before the page leaves while `dirty` is true.
+- `CommandForm(html, { command, fields, submit, onSubmit })` draws one input for each argument of the command named in `fields`. The kind of the input, whether it is required, its longest length and its error texts come from the schema of the argument. It checks the values, moves the focus to the first invalid field, ignores a second submit while the command runs, asks before the page leaves with unsent edits, empties itself when the command succeeds and keeps what was typed when it fails. The app holds no draft and writes no validation.
+  - An entry of `fields` is `{ label, description?, placeholder?, autocomplete?, initial?, choices? }`. `choices` names each value of a union of literals, and is required there.
+  - An argument without a field is passed in `given`, such as the id of the row that is edited. The type check fails on a required argument that is in neither, and on a field the command does not have. `confirmation` is left out of both, because only `ConfirmDialog` and `UndoNotice` give it.
+  - `key` tells two forms of one command on a page apart.
+
+  ```ts no-check
+  CommandForm(html, {
+    command: RenameTodo,
+    given: { id: todo.id },
+    fields: { title: { label: messages.text("title"), initial: todo.title } },
+    submit: messages.text("save"),
+    onSubmit: (args) => TodoMessage.SubmittedRename(args),
+  });
+  ```
+
 - `FilterForm(html, { onSubmit, children })` only filters what the page shows, such as a search box.
 - A command declares its `impact`: `"reversible"`, or `"destructive"` with a `confirmation: confirmationSchema()` argument. Only `ConfirmDialog`, through `onConfirm`, and `UndoNotice`, through `Committed` after five seconds without Undo, give the value it needs.
 

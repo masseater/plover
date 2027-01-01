@@ -3,6 +3,7 @@ import { expect, expectTypeOf, test } from "vite-plus/test";
 
 import { ownerAccess } from "#/access/index.ts";
 import { lineSchema, linesSchema } from "#/bounded-text/index.ts";
+import type { Notice } from "#/command-notices/index.ts";
 import { verbatim } from "#/i18n/index.ts";
 
 import { commandService } from "./command.ts";
@@ -19,6 +20,8 @@ const fields = { id: Schema.String };
 
 /** @hime5 plover.command.test.make */
 const make = commandService<Unkeyed>();
+
+type Declared = Parameters<typeof make>[0];
 
 test("a command states whether it can be undone, and a destructive one takes a confirmation", () => {
   expectTypeOf<typeof fields>().not.toExtend<DestructiveArgs>();
@@ -77,7 +80,7 @@ test("a command refuses a text argument without a maximum length, however deep i
       note: note.pipe(Schema.optionalKey),
       key: line.pipe(Schema.Redacted),
       tags: Schema.Array(line),
-      mode: Schema.Literals(["a", "b"]),
+      mode: Schema.Literals(["draft", "final"]),
       count: Schema.Finite,
       at: Schema.DateTimeUtcFromString,
       confirmation: Confirmation,
@@ -107,18 +110,12 @@ test("a command says what it tells the person and how the screen changes before 
         },
       },
     }),
-    make({
-      ...base,
-      error: Schema.Literal("full"),
-      optimistic: false,
-      // @ts-expect-error a declared error needs its words
-      notice: { success: "none" },
-    }),
-    // @ts-expect-error no notice
-    make({ ...base, optimistic: false }),
-    // @ts-expect-error no optimistic
-    make({ ...base, notice: { success: "none" } }),
   ];
 
   expect(declare).toThrow("commandService has no key");
+
+  expectTypeOf<{ success: "none" }>().toExtend<Notice<{ title: string }, number, never>>();
+  expectTypeOf<{ success: "none" }>().not.toExtend<Notice<{ title: string }, number, "full">>();
+  expectTypeOf<Omit<Declared, "notice">>().not.toExtend<Declared>();
+  expectTypeOf<Omit<Declared, "optimistic">>().not.toExtend<Declared>();
 });

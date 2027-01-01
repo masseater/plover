@@ -26,6 +26,7 @@ interface Written {
   readonly failure?: ((failure: unknown, args: unknown) => LocalizedText) | undefined;
 }
 
+/** @hime5 plover.command-notices.run */
 type Run = (args: unknown) => unknown;
 
 const succeeded = (

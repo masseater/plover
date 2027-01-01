@@ -64,8 +64,8 @@ test("a command that ends tells its outcome once, and one that is stopped tells 
     );
 
     expect(outcomes).toStrictEqual([
-      [["Succeeded", "milk saved as 1"]],
-      [["Failed", "milk is full"]],
+      [["Succeeded", verbatim("milk saved as 1")]],
+      [["Failed", verbatim("milk is full")]],
       [["Failed", UNTOLD]],
       [],
     ]);

@@ -4,13 +4,12 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { Checkbox } from "#/draw-parts/index.ts";
-import type { FieldControl } from "#/forms/field.ts";
+import type { FieldControl } from "#/forms/index.ts";
 import { Field, Input, NativeSelect, SelectOption, TextArea } from "#/forms/index.ts";
 
 import { ON } from "./argument.ts";
 import type { Drawn } from "./form-spec.ts";
 
-/** @hime5 plover.command-form.shown */
 interface Shown<Msg> {
   readonly name: string;
   readonly drawn: Drawn;

@@ -2,7 +2,6 @@ import type { AppGraphOf } from "@r_masseater/plover-model/app-graph";
 import { apiPath, rpcPath } from "@r_masseater/plover-model/framework-paths";
 import type { Path as BasePath } from "@r_masseater/plover-model/framework-paths";
 import { PSEUDO_LOCALE } from "@r_masseater/plover-model/i18n";
-import { LIVE_MARKER } from "@r_masseater/plover-ui/live-marker";
 import { Array as Arr, Effect, Random, String as Str, Struct, pipe } from "effect";
 import type { Browser, BrowserContext, Page, Route } from "playwright-core";
 
@@ -11,14 +10,12 @@ import { diagnosticOf } from "#/build-error/index.ts";
 import { accessibilityProblems, checkedPage, untranslatedIn } from "#/prerender-pages/index.ts";
 import { isAmong, visitedPages } from "#/sample-pages.ts";
 
-import type { Scenario } from "./seeded-runtime.ts";
-
-type Scheme = AppGraphOf["apps"][number]["colorSchemes"][number];
+import { LIVE_WAIT, contextFor, done, opened, urlOf, waited } from "./browse-screen.ts";
+import type { Place, Run, Scheme, Screen } from "./browse-screen.ts";
+import { commandFindings } from "./command-oracle.ts";
 
 /** @hime5 plover.harness.ui-oracle.cell */
-interface Cell {
-  readonly path: string;
-  readonly lang: string;
+interface Cell extends Screen {
   readonly scheme: Scheme;
   readonly state: keyof typeof STATES;
 }
@@ -32,9 +29,6 @@ interface Seen {
   readonly unsettled: readonly string[];
   readonly erased: readonly string[];
 }
-
-/** @hime5 plover.harness.ui-oracle.narrowest */
-const NARROWEST = { width: 320, height: 720 };
 
 /** @hime5 plover.harness.ui-oracle.unavailable */
 const UNAVAILABLE = 503;
@@ -152,35 +146,6 @@ const failed = (route: Route): Promise<void> =>
     body: FAILED_BODY,
   });
 
-/** @hime5 plover.harness.ui-oracle.wait */
-interface Wait {
-  readonly until: (page: Page) => Promise<unknown>;
-  readonly problem: string;
-}
-
-/** @hime5 plover.harness.ui-oracle.live-wait */
-const LIVE_WAIT: Wait = {
-  until: (page) => page.waitForSelector(`html[${LIVE_MARKER}]`, { state: "attached" }),
-  problem: "never finished hydrating",
-};
-
-/** @hime5 plover.harness.ui-oracle.busy-wait */
-const BUSY_WAIT: Wait = {
-  until: (page) => page.waitForSelector('[aria-busy="true"]', { state: "detached" }),
-  problem: "still shows aria-busy",
-};
-
-const waited =
-  (wait: Wait) =>
-  (page: Page): Effect.Effect<void, string> =>
-    Effect.tryPromise({
-      try: () => wait.until(page),
-      catch: () => wait.problem,
-    }).pipe(Effect.asVoid);
-
-const done = (page: Page): Effect.Effect<void, string> =>
-  waited(LIVE_WAIT)(page).pipe(Effect.andThen(waited(BUSY_WAIT)(page)));
-
 const erasedIn = (page: Page): Effect.Effect<readonly string[]> =>
   Effect.promise((): Promise<readonly string[]> => page.evaluate(READ_ERASED));
 
@@ -206,28 +171,6 @@ const STATES = {
   loading: { route: routedWith(held), settle: waited(LIVE_WAIT), erased: untouched },
   failed: { route: routedWith(failed), settle: done, erased: untouched },
 } satisfies Readonly<Record<string, StateCheck>>;
-
-/** @hime5 plover.harness.ui-oracle.place */
-type Place = Readonly<{ origin: URL; base: BasePath }>;
-
-const urlOf = (site: URL, cell: Cell): string => {
-  const url = new URL(pipe(cell.path, Str.slice("/".length)), site);
-  url.searchParams.set("lang", cell.lang);
-  return url.href;
-};
-
-const opened = (
-  context: BrowserContext,
-): Effect.Effect<Readonly<{ page: Page; errors: string[] }>> =>
-  Effect.promise(() => context.newPage()).pipe(
-    Effect.map((page) => {
-      const errors: string[] = [];
-      page.on("pageerror", (error) => {
-        errors.push(error.message);
-      });
-      return { page, errors };
-    }),
-  );
 
 const seenIn = (
   context: BrowserContext,
@@ -350,27 +293,6 @@ const cellsOf =
       variantsOf({ app, staticPages }),
     );
 
-/** @hime5 plover.harness.ui-oracle.run */
-type Run = Place & Readonly<{ scenario: Scenario }>;
-
-const contextFor = (
-  browser: Browser,
-  { scenario }: Run,
-  scheme: Scheme,
-): Effect.Effect<BrowserContext> =>
-  Effect.gen(function* context() {
-    const made = yield* Effect.promise(() =>
-      browser.newContext({
-        colorScheme: scheme,
-        viewport: NARROWEST,
-        timezoneId: scenario.timeZone,
-      }),
-    );
-    yield* Effect.promise(() => made.clock.install({ time: scenario.instant }));
-    yield* Effect.promise(() => made.clock.resume());
-    return made;
-  });
-
 const schemeFindings =
   (browser: Browser, run: Run) =>
   ([scheme, cells]: readonly [Scheme, readonly Cell[]]): Effect.Effect<readonly Diagnostic[]> =>
@@ -387,7 +309,11 @@ const schemeFindings =
 export const uiFindings = (
   browser: Browser,
   origin: URL,
-  context: Readonly<{ graph: AppGraphOf; scenario: Scenario; staticPages: ReadonlySet<string> }>,
+  context: Readonly<{
+    graph: AppGraphOf;
+    scenario: Run["scenario"];
+    staticPages: ReadonlySet<string>;
+  }>,
 ): Effect.Effect<readonly Diagnostic[]> =>
   Effect.gen(function* ui() {
     const cellsIn = cellsOf(context.staticPages, context.scenario.seed);
@@ -396,18 +322,25 @@ export const uiFindings = (
       cells,
       Arr.groupBy(({ scheme }) => scheme),
     );
+    const run = { origin, scenario: context.scenario, base: context.graph.base };
     const findings = yield* Effect.forEach(
       pipe(
         ["light", "dark"] as const,
         Arr.filter((scheme) => scheme in bySchemes),
       ),
-      (scheme) =>
-        schemeFindings(browser, {
-          origin,
-          scenario: context.scenario,
-          base: context.graph.base,
-        })([scheme, bySchemes[scheme] ?? []]),
+      (scheme) => schemeFindings(browser, run)([scheme, bySchemes[scheme] ?? []]),
       { concurrency: 1 },
     );
-    return Arr.flatten(findings);
+    const commands = yield* Effect.forEach(
+      pipe(
+        context.graph.apps,
+        Arr.map(
+          (app) =>
+            [app, visitedPages(routesOf(app), context.scenario.seed)(app.prerendered)] as const,
+        ),
+      ),
+      commandFindings(browser, run, context.graph.services),
+      { concurrency: 1 },
+    );
+    return [...Arr.flatten(findings), ...Arr.flatten(commands)];
   }).pipe(Random.withSeed(context.scenario.seed));

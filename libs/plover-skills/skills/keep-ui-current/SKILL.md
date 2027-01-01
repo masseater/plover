@@ -36,14 +36,17 @@ A command names the queries it changes, and may patch the screen before the serv
 export class AddTodo extends commandService<AddTodo>()({
   access: ownerAccess(),
   impact: "reversible",
-  args: { listId: Schema.String, title: Schema.String },
+  args: { listId: lineSchema({ max: 40 }), title: lineSchema({ max: 120 }) },
   success: Todo,
   invalidates: ({ listId }) => [ListTodos.entry({ listId })],
   optimistic: ({ listId, title }) => [
     ListTodos.patch({ listId }, (todos) => [...todos, Todo.draft({ title })]),
   ],
+  notice: { success: () => messages.text("added") },
 }) {}
 ```
+
+`optimistic` is required. Write `false` for a command whose result the browser cannot know, such as one that runs a model. When the command fails, the patch is rolled back and the failure is told with its trace id.
 
 `invalidates` takes three kinds of target.
 

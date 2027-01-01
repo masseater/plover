@@ -44,6 +44,7 @@ Every app with pages has `src/oracle.test.ts` next to its `app.ts`. `verifyPlove
 
 - Every service that is not public refuses a visitor with 401 or 403 as a problem, every command refuses another site with 403, broken JSON answers 400, no generated input answers 500, and a command sent again with its `Idempotency-Key` gets the same answer and 422 with other arguments.
 - Every route, in each locale and `x-pseudo`, in light and dark, while ready, loading and failed, on a 320px screen, hydrates, shows no `aria-busy` once its data has loaded or failed, throws no browser error, breaks no CSP, does not scroll sideways, keeps what is typed into each text field, passes axe-core `wcag22aa`, has a title, a description and one `h1`, and shows only catalog text in `x-pseudo`. A route with parameters is checked on the one prerendered page that the oracle's build renders for the seed, and a static page only in its default locale. HTML that another tool writes into `dist/client` is not a screen of the app, so the oracle does not open it.
+- Every `CommandForm` that a route shows when it opens marks an empty required field invalid without sending, tells a failure once with its trace id, puts the screen back to what it showed before, and shows the success notice its command declares. A form behind a dialog, and a command that a button runs, are not tried. Test those in the app.
 
 ```ts
 import { fileURLToPath } from "node:url";

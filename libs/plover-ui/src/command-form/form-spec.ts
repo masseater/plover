@@ -2,7 +2,7 @@ import type { LocalizedText } from "@r_masseater/plover-model/i18n";
 import { Option, Predicate, Record as Rec, Schema, pipe } from "effect";
 import { Validation } from "effect/ui";
 
-import type { AutofillToken } from "#/forms/field.ts";
+import type { AutofillToken } from "#/forms/index.ts";
 
 import type { Argument } from "./argument.ts";
 

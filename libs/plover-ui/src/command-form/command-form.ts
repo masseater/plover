@@ -6,17 +6,20 @@ import { Command } from "effect/ui";
 import type { Router, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import type { AutofillToken } from "#/forms/field.ts";
+import type { AutofillToken } from "#/forms/index.ts";
 import { formToolAttributes } from "#/webmcp/index.ts";
 
 import { ArgumentForm } from "./argument-form.ts";
 import { ON, argumentOf } from "./argument.ts";
 import type { Drawn } from "./form-spec.ts";
 
+/** @hime5 plover.command-form.missing */
 type Missing = null | undefined;
 
+/** @hime5 plover.command-form.fillable */
 type Fillable = string | number | boolean;
 
+/** @hime5 plover.command-form.free */
 type Free = boolean | Brand.Brand<string>;
 
 type Chosen<Value> = [Value] extends [Free]

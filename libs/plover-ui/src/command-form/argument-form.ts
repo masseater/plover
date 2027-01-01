@@ -114,6 +114,7 @@ export const ArgumentForm = Html.component({
       view: (form) =>
         Stack(form.root(html.form), { gap: "md" })
           .attr("data-busy", flagged(busy))
+          .attr("data-command", spec.key)
           .attrs(spec.marks)
           .children(
             ...fields,
