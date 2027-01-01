@@ -34,12 +34,14 @@ export default defineConfig({
       "remotes/index": "../plover-render/src/remotes/index.ts",
       "implementations/index": "../plover-worker/src/implementations/index.ts",
       "replay/index": "../plover-act/src/replay/index.ts",
+      "site-config/index": "../plover-ui/src/site-config/index.ts",
     },
     deps: {
       neverBundle: [
         "#/remotes/index.ts",
         "#/implementations/index.ts",
         "#/replay/index.ts",
+        "#/site-config/index.ts",
         "cloudflare:workers",
         "@cloudflare/workers-types",
       ],

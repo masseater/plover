@@ -6,6 +6,47 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## The values of the whole app moved into `plover()`
+
+`plover()` in `vite.config.ts` takes `name`, `theme` and `visibility`, and `pages()` no longer takes `site`, `theme` and `visibility`. `"private"` is now `"owner"`. `browserSampleRate` is now `sampling.browser`. The types of the values are written to `node_modules/.plover/`, so the app needs a `prepare` script.
+
+Old form:
+
+```ts no-check
+export default defineConfig({ plugins: [plover({ browserSampleRate: 0.5 })] });
+
+export const app = pages(AppRoute, {
+  pages: { ... },
+  notFound,
+  i18n: messages,
+  site: { name: "my-app" },
+  theme,
+  visibility: "private",
+});
+```
+
+New form:
+
+```ts no-check
+import { theme } from "./src/theme.ts";
+
+export default defineConfig({
+  plugins: [plover({ name: "my-app", theme, visibility: "owner", sampling: { browser: 0.5 } })],
+});
+
+export const app = pages(AppRoute, { pages: { ... }, notFound, i18n: messages });
+```
+
+1. Move the values, and drop `as const satisfies Visibility` from a public `visibility`.
+2. Files that `vite.config.ts` imports run in Node.js. Import `src/theme.ts` and the modules of its values by relative path.
+3. Add this to the `scripts` of the app's `package.json` and run `vp install`: `"prepare": "vp test list --filesOnly"`.
+4. Run `vp build` and commit `src/generated/`. Acts are played again once, because the theme is now part of their digest, so this build needs Google Chrome.
+5. An app on `pathSiteConfig` passes `name`, `indexed` and `routes` to it, drops `card.name`, and writes `published: true` in `pages()` in place of `pathSitePages(...)`. `pathSiteTheme` is the default theme, and `pathSiteThemeWith` moved to `@r_masseater/cloudflare-site/path-site-config`.
+
+An app without pages keeps `plover()` as it is.
+
+Find it: search for `site:`, `visibility`, `browserSampleRate` and `pathSitePages`.
+
 ## Parts write shortcuts with `+` and take only UTC dates
 
 `TokenInput` of `@r_masseater/plover/ui` takes `submitKey` instead of `submitOn`, and writes the shortcut with `+`. `DateRangePicker` no longer takes `required`, which had no effect. `DateTimeField`, `Calendar`, `RangeCalendar`, `DateRangePicker` and `EventTimeline` take a `DateTime.Utc` and refuse a `DateTime.Zoned`. The calendars show and return days at midnight UTC.

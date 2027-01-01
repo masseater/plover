@@ -1,11 +1,10 @@
-import { PathSiteStage, pathSitePages } from "@r_masseater/cloudflare-site/path-site-pages";
+import { PathSiteStage } from "@r_masseater/cloudflare-site/path-site-pages";
 import { browserSources } from "@r_masseater/injection-bisect";
 import { layout, page, pages, verbatim } from "@r_masseater/plover";
 
-import { AppRoute, BASE_PATH, TITLE, messages } from "#/config/index.ts";
+import { AppRoute, TITLE, messages } from "#/config/index.ts";
 import { InspectPage } from "#/inspect/index.ts";
 import { NotFoundPage } from "#/not-found/index.ts";
-import { theme } from "#/theme.ts";
 import { WhyPage } from "#/why/index.ts";
 
 /**
@@ -30,8 +29,7 @@ export const app = pages(AppRoute, {
     head: () => ({ title: messages.text("notFound"), description: messages.text("description") }),
     view: NotFoundPage,
   },
-  ...pathSitePages({ basePath: BASE_PATH, name: TITLE, indexed: true, routes: ["/", "/why"] }),
-  theme,
+  published: true,
   csp: browserSources(),
   prerender: [AppRoute.print(AppRoute.Inspect()), AppRoute.print(AppRoute.Why())],
 });

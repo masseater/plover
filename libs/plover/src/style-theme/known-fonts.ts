@@ -1,15 +1,6 @@
 import { knownFaces } from "@r_masseater/plover-theme/theme-fonts";
 import type { KnownFace } from "@r_masseater/plover-theme/theme-fonts";
-import {
-  Array as Arr,
-  Effect,
-  FileSystem,
-  Option,
-  Path,
-  String as Str,
-  Function as Fn,
-  pipe,
-} from "effect";
+import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
 import type { HashSet, PlatformError } from "effect";
 
 import { BuildError } from "#/build-error/index.ts";
@@ -23,6 +14,8 @@ import { UNNAMED_SHEET, sheetNameOf, sheetOf } from "./known-sheet.ts";
 import type { KnownFile } from "./known-sheet.ts";
 import { subsetsOf } from "./known-subsets.ts";
 import { charactersOf, textsInHtml, textsInScript } from "./known-text.ts";
+
+type Declared = Parameters<typeof appTheme>[1];
 
 /** @hime5 plover.known-fonts.failure */
 type Failure = BuildError | PlatformError.PlatformError;
@@ -124,8 +117,9 @@ const facesWritten = (
 /** @internal */
 export const unnamedSheets = (
   root: string,
+  declared: Declared,
 ): Effect.Effect<readonly string[], BuildError, Path.Path> =>
-  appTheme(root, Fn.constVoid).pipe(
+  appTheme(root, declared).pipe(
     Effect.map((theme) =>
       pipe(
         [UNNAMED_SHEET],
@@ -135,8 +129,11 @@ export const unnamedSheets = (
   );
 
 /** @internal */
-export const knownFontsWritten = (output: FontOutput): Effect.Effect<void, Failure, Files> =>
-  appTheme(output.root, Fn.constVoid).pipe(
+export const knownFontsWritten = (
+  output: FontOutput,
+  declared: Declared,
+): Effect.Effect<void, Failure, Files> =>
+  appTheme(output.root, declared).pipe(
     Effect.map(knownFaces),
     Effect.flatMap((faces) => {
       if (Arr.isReadonlyArrayNonEmpty(faces)) {

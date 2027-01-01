@@ -10,6 +10,9 @@ import { Miniflare } from "miniflare";
 import type { MiniflareOptions } from "miniflare";
 import { createBuilder } from "vite-plus";
 
+import { SITE_NAME } from "./site-name.ts";
+import { theme } from "./theme.ts";
+
 type AppWorker = NonNullable<MiniflareOptions["workers"]>[number];
 
 /** @hime5 plover-todo.vitest-setup.root */
@@ -40,7 +43,14 @@ const builtWith = ({
       mode: "production",
       logLevel: "silent",
       base,
-      plugins: [plover({ browserSampleRate })],
+      plugins: [
+        plover({
+          name: SITE_NAME,
+          theme,
+          visibility: "owner",
+          sampling: { browser: browserSampleRate },
+        }),
+      ],
     }),
   ).pipe(
     Effect.flatMap((builder) => Effect.promise(() => builder.buildApp())),

@@ -2,7 +2,8 @@ import { Schema } from "effect";
 import { Route } from "effect/ui";
 import { expectTypeOf, test } from "vite-plus/test";
 
-import type { Public, WithLedger } from "./app.ts";
+import type { WithLedger } from "./app.ts";
+import type { Public } from "./site.ts";
 
 /** @hime5 plover.model.ledger.test.served */
 const Served = Route.union({
@@ -72,7 +73,7 @@ test("widened route paths cannot be checked, so they are refused", () => {
   expectTypeOf<WithLedger<ServedRoutes, Widened>>().not.toEqualTypeOf<unknown>();
 });
 
-test("a private app has no ledger to keep", () => {
-  expectTypeOf<WithLedger<ServedRoutes, "private">>().toEqualTypeOf<unknown>();
+test("an owner-only app has no ledger to keep", () => {
+  expectTypeOf<WithLedger<ServedRoutes, "owner">>().toEqualTypeOf<unknown>();
   expectTypeOf<All>().toExtend<Public>();
 });

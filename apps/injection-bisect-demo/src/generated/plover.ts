@@ -1,5 +1,6 @@
+/// <reference path="../../node_modules/.plover/site-config.d.ts" />
+
 import type { app } from "#/app.ts";
-import type { theme } from "#/theme.ts";
 
 import type { server } from "@r_masseater/plover/worker";
 
@@ -10,7 +11,6 @@ declare module "@r_masseater/plover/register" {
   interface Register {
     readonly remote: never;
     readonly server: never;
-    readonly theme: typeof theme;
   }
 }
 

@@ -7,11 +7,22 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
 import { nodeServices } from "#/node-services.ts";
+import { defineTheme, palettesFromSeed } from "#/theme.ts";
 
 import { actStock } from "./act-stock.ts";
 
 /** @hime5 plover.acts.test.root */
 const ROOT = fileURLToPath(new URL("./broken-acts", import.meta.url));
+
+/** @hime5 plover.acts.test.hue */
+const HUE = 260;
+
+/** @hime5 plover.acts.test.theme */
+const THEME = defineTheme({
+  colorScheme: "light dark",
+  ...palettesFromSeed({ primaryHue: HUE }),
+  fonts: { body: "noto-sans-jp", display: "noto-sans-jp" },
+});
 
 /** @hime5 plover.acts.test.timeout */
 const TIMEOUT = 300_000;
@@ -82,7 +93,11 @@ const lastPlaceOf = (baked: readonly Baked[], ...acts: readonly string[]): strin
 
 /** @hime5 plover.split-build.acts-test.reasons */
 const reasons = Effect.gen(function* baked() {
-  const { stock } = yield* actStock(ROOT, `${ROOT}/src/broken.act.ts`);
+  const { stock } = yield* actStock({
+    root: ROOT,
+    file: `${ROOT}/src/broken.act.ts`,
+    declared: Option.some({ name: "broken-acts", theme: THEME, visibility: "owner" }),
+  });
   const browser = yield* openedBrowser;
   const batch = yield* bake({ browser, stock, mark: "test" });
   return {

@@ -3,6 +3,7 @@ import { Effect, MutableHashMap, Option, String as Str, pipe } from "effect";
 import type { Result } from "effect";
 import type { Plugin } from "vite-plus";
 
+import type { Declared } from "#/declare-site/index.ts";
 import { run } from "#/run-build/index.ts";
 
 import { shippedOf } from "./act-shipped.ts";
@@ -34,13 +35,13 @@ type Known = MutableHashMap.MutableHashMap<string, Promise<Result.Result<Shipped
 /** @hime5 plover.acts.load */
 type Load = (loading: Loading, file: string, part: keyof Shipped) => Promise<string>;
 
-const loader = (): Load => {
+const loader = (declared: Declared): Load => {
   const known: Known = MutableHashMap.empty();
   const made = (root: string, file: string): Promise<Result.Result<Shipped, string>> =>
     pipe(
       MutableHashMap.get(known, file),
       Option.getOrElse(() => {
-        const shipped = shippedOf(root, file, sheetIdOf(file));
+        const shipped = shippedOf({ root, file, declared }, sheetIdOf(file));
         MutableHashMap.set(known, file, shipped);
         return shipped;
       }),
@@ -58,8 +59,8 @@ const loader = (): Load => {
 };
 
 /** @internal */
-export const acts = (): readonly Plugin[] => {
-  const load = loader();
+export const acts = (declared: Declared): readonly Plugin[] => {
+  const load = loader(declared);
   return [
     {
       name: "plover:acts",

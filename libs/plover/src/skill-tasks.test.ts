@@ -28,6 +28,7 @@ import {
   RENAMED_EXPORT,
   START_PLOVER_APP_REFERENCE,
   WITHOUT_ICON,
+  WITHOUT_VALUES,
 } from "./skill-tasks.test.fixture.ts";
 import type { Mistake } from "./skill-tasks.test.fixture.ts";
 
@@ -51,6 +52,7 @@ const PUBLISHED_CODE = "/@r_masseater/plover/dist/";
 const WITHOUT_OWN_CODE: readonly string[] = [
   "implementations/index.mjs",
   "remotes/index.mjs",
+  "site-config/index.mjs",
   "worker.mjs",
 ];
 
@@ -62,6 +64,9 @@ const PARTS_OF_EVERY_PAGE: readonly string[] = ["DirectionProvider.js", "Toaster
 
 /** @hime5 plover.test.skill-tasks.late-chunk */
 const LATE_CHUNK = "overlays-";
+
+/** @hime5 plover.test.skill-tasks.declared-values */
+const DECLARED_VALUES: readonly string[] = ["hello-plover", "https://example.com"];
 
 type Services = Layer.Success<typeof nodeServices>;
 
@@ -274,6 +279,59 @@ layer(nodeServices)("skill task: start-plover-app", (it) => {
         );
 
         expect(message).toContain('"app" is not exported');
+      }),
+    TIMEOUT,
+  );
+});
+
+const textIn = Effect.fn(function* textIn(directory: string, extension: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const files = yield* fileSystem.readDirectory(directory, { recursive: true });
+  const read = pipe(files, Arr.filter(Str.endsWith(extension)));
+  const texts = yield* Effect.forEach(
+    read,
+    (file) => fileSystem.readFileString(path.join(directory, file)),
+    { concurrency: 1 },
+  );
+  return Arr.join(texts, "\n");
+});
+
+const lacksValues = (text: string): boolean =>
+  pipe(
+    DECLARED_VALUES,
+    Arr.some((value) => !Str.includes(value)(text)),
+  );
+
+layer(nodeServices)("the values an app gives plover() in vite.config.ts", (it) => {
+  it.effect(
+    "are the same in the Worker, the browser, the prerendered page and the types",
+    () =>
+      Effect.gen(function* everywhere() {
+        const path = yield* Path.Path;
+        const root = yield* written(mistaken(START_PLOVER_APP_REFERENCE, PUBLIC_PAGE));
+        yield* built(root);
+        const worker = yield* textIn(path.join(root, "dist", "ssr"), ".js");
+        const browser = yield* textIn(path.join(root, "dist", "client"), ".js");
+        const page = yield* textIn(path.join(root, "dist", "client"), ".html");
+        const types = yield* textIn(path.join(root, "node_modules", ".plover"), ".d.ts");
+
+        const lacking = pipe({ worker, browser, page, types }, Rec.filter(lacksValues));
+
+        expect(Rec.keys(lacking)).toStrictEqual([]);
+      }),
+    TIMEOUT,
+  );
+
+  it.effect(
+    "fail the build when an app with pages leaves them out",
+    () =>
+      Effect.gen(function* leftOut() {
+        const message = yield* messageOf(
+          gradeFiles(mistaken(START_PLOVER_APP_REFERENCE, WITHOUT_VALUES)),
+        );
+
+        expect(message).toContain("[plover/site-config/missing]");
       }),
     TIMEOUT,
   );

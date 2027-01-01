@@ -1,6 +1,8 @@
 import type { BuiltInTone, Theme } from "@r_masseater/plover-theme/define-theme";
 import type { Context, Layer } from "effect";
 
+import type { SiteConfig } from "./site.ts";
+
 /**
  * @hime5 plover.register.registration
  * @stability experimental
@@ -8,7 +10,7 @@ import type { Context, Layer } from "effect";
 export interface Registration {
   readonly remote: Context.Key<unknown, unknown>;
   readonly server: Layer.Any;
-  readonly theme: Theme;
+  readonly config: SiteConfig;
 }
 
 /** @stability experimental */
@@ -48,22 +50,24 @@ export type ServerIn = Layer.Services<ServerLayer>;
  */
 export type Needs = Exclude<ServerIn | Remote, Exclude<ServerOut, ServerIn>>;
 
+/** @hime5 plover.register.registered-theme */
+type RegisteredTheme = Registered<"config">["theme"];
+
+/**
+ * @hime5 plover.register.registered-visibility
+ * @stability experimental
+ */
+export type RegisteredVisibility = Registered<"config">["visibility"];
+
 /**
  * @hime5 plover.register.registered-tone
  * @stability experimental
  */
 export type RegisteredTone =
-  Registered<"theme"> extends Theme<infer Tones> ? BuiltInTone | Tones : BuiltInTone;
+  RegisteredTheme extends Theme<infer Tones> ? BuiltInTone | Tones : BuiltInTone;
 
 /**
  * @hime5 plover.register.registered-series
  * @stability experimental
  */
-export type RegisteredSeries =
-  Registered<"theme"> extends Theme<string, infer Series> ? Series : never;
-
-/**
- * @hime5 plover.register.app-theme
- * @stability experimental
- */
-export type AppTheme = [Registered<"theme">] extends [never] ? Theme : Registered<"theme">;
+export type RegisteredSeries = RegisteredTheme extends Theme<string, infer Series> ? Series : never;

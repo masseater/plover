@@ -41,7 +41,7 @@ test("the generated types file groups imports as packages, then # aliases, then 
     );
   }).pipe(Effect.runPromise));
 
-test("an app registers the type of its theme so the parts take only its tones and series", () =>
+test("an app registers the values of plover() so the parts take only its tones and series", () =>
   Effect.gen(function* themed() {
     const code = yield* typesModule({
       services: [],
@@ -51,6 +51,5 @@ test("an app registers the type of its theme so the parts take only its tones an
       app: true,
     });
 
-    expect(code).toContain('import type { theme } from "#/theme.ts";');
-    expect(code).toContain("    readonly theme: typeof theme;");
+    expect(code).toContain('/// <reference path="../../node_modules/.plover/site-config.d.ts" />');
   }).pipe(Effect.runPromise));

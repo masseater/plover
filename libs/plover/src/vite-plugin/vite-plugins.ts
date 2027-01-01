@@ -1,56 +1,44 @@
-import cloudflare from "@alchemy.run/cloudflare-runtime/vite";
-import type { CloudflareVitePluginOptions } from "@alchemy.run/cloudflare-runtime/vite";
 import { Array as Arr, Config, Effect, Predicate, pipe } from "effect";
 import type { Plugin, PluginOption, UserConfig } from "vite-plus";
 
 import { publishedMaps } from "#/check-output/index.ts";
-import { toolingCompatibility } from "#/compatibility.ts";
+import { TEST_MODE, declaredIn, siteConfigPlugin } from "#/declare-site/index.ts";
+import type { SiteOptions } from "#/declare-site/index.ts";
 import { actPlugins } from "#/ship-acts/index.ts";
 import { themeSheet } from "#/style-theme/index.ts";
 
 import { gates } from "./gates.ts";
 import { clientGuard, keys, plover, splitPages } from "./plugin.ts";
-import { rootNamed } from "./worker-name.ts";
+import { workerPlugins } from "./worker-plugins.ts";
+import type { CloudflareOptions } from "./worker-plugins.ts";
 
-/** @hime5 plover.vite-plugins.plover-options */
-export interface PloverOptions {
-  readonly cloudflare?: CloudflareVitePluginOptions;
-  readonly browserSampleRate?: number;
+/** @hime5 plover.vite-plugins.sampling */
+interface Sampling {
+  readonly browser: number;
 }
 
+/** @hime5 plover.vite-plugins.build-options */
+interface BuildOptions extends CloudflareOptions {
+  readonly sampling?: Sampling;
+}
+
+/**
+ * @hime5 plover.vite-plugins.plover-options
+ * @stability experimental
+ */
+export type PloverOptions = BuildOptions & SiteOptions;
+
 /** @hime5 plover.vite-plugins.all-sampled */
-const ALL_SAMPLED = 1;
+const ALL_SAMPLED: Sampling = { browser: 1 };
 
 /** @hime5 plover.vite-plugins.alchemy-injected */
 const ALCHEMY_INJECTED = "ALCHEMY_CLOUDFLARE_VITE_INJECTED";
-
-/** @hime5 plover.vite-plugins.worker-paths */
-const WORKER_PATHS = ["/*", "!/@*", "!/src/*", "!/node_modules/*", "!/*.*"];
 
 /** @hime5 plover.vite-plugins.injected */
 const injected = Config.String(ALCHEMY_INJECTED).pipe(
   Config.map((value) => value === "1"),
   Config.withDefault(false),
 );
-
-const workerPlugins = (options: PloverOptions, alchemy: boolean): PluginOption[] => {
-  if (alchemy) {
-    return [];
-  }
-  const named = rootNamed({ bindings: [], assets: { runWorkerFirst: WORKER_PATHS } });
-  return [
-    named.plugin,
-    cloudflare({
-      compatibilityDate: toolingCompatibility.date,
-      compatibilityFlags: [...toolingCompatibility.flags],
-      worker: named.worker,
-      ...options.cloudflare,
-    }),
-  ];
-};
-
-/** @hime5 plover.vite-plugins.test-mode */
-const TEST_MODE = "test";
 
 const isPlugin = (option: unknown): option is Plugin =>
   Predicate.hasProperty(option, "name") && !Arr.isArray(option);
@@ -92,20 +80,28 @@ const publishedPackage = (): Plugin => ({
   config: (): UserConfig => ({ test: { server: { deps: { inline: [PACKAGE_NAME] } } } }),
 });
 
+/** @stability experimental */
 export const plugin = (options: PloverOptions = {}): Promise<Plugin[]> =>
   Effect.runPromise(
     Effect.gen(function* load() {
       const alchemy = yield* injected;
+      const { sampling = ALL_SAMPLED } = options;
+      const declared = declaredIn(options);
       const found = yield* flattened([
-        themeSheet(),
-        actPlugins(),
-        plover(options.browserSampleRate ?? ALL_SAMPLED),
+        themeSheet(declared),
+        actPlugins(declared),
+        plover(sampling.browser, declared),
         publishedMaps(),
         clientGuard(),
         ...gates(),
         ...splitPages(),
         ...workerPlugins(options, alchemy),
       ]);
-      return [keys(), publishedPackage(), ...pipe(found, Arr.map(outsideTests))];
+      return [
+        keys(),
+        publishedPackage(),
+        siteConfigPlugin(declared),
+        ...pipe(found, Arr.map(outsideTests)),
+      ];
     }),
   );

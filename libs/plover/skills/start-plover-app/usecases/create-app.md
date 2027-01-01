@@ -14,6 +14,9 @@ This takes an app from an empty directory to a built Worker. Compare each file w
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "prepare": "vp test list --filesOnly"
+  },
   "imports": { "#/*": "./src/*" }
 }
 ```
@@ -33,8 +36,14 @@ plover takes `effect`, the Alchemy packages and `vite-plus` as peers, because th
 import { plover } from "@r_masseater/plover/vite";
 import { defineConfig } from "vite-plus";
 
-export default defineConfig({ plugins: [plover()] });
+import { theme } from "./src/theme.ts";
+
+export default defineConfig({
+  plugins: [plover({ name: "<name>", theme, visibility: "owner" })],
+});
 ```
+
+`plover()` takes what holds for the whole app: its name, its theme and who may open it.
 
 The app writes no `index.html`. plover generates the page.
 
@@ -58,7 +67,7 @@ Create `src/<name>.server.ts` that implements each declaration with `toLayer`, a
 
 ## Create app.ts
 
-`src/app.ts` names a page component for every route and what only the app can decide: the site, the 404 page and whether the app is public.
+`src/app.ts` names a page component for every route and the 404 page.
 
 ```ts no-check
 import { page, pages, verbatim } from "@r_masseater/plover";
@@ -67,15 +76,12 @@ import { Main, NotFoundHeading } from "@r_masseater/plover/ui";
 import { HomePage } from "#/home-page.ts";
 import { messages } from "#/messages.ts";
 import { AppRoute } from "#/routes.ts";
-import { theme } from "#/theme.ts";
-
-const SITE = { name: "<name>" } as const;
 
 /** @stability experimental */
 export const app = pages(AppRoute, {
   pages: {
     Home: page(HomePage, {
-      head: () => ({ title: verbatim(SITE.name), description: messages.text("homeDescription") }),
+      head: () => ({ title: verbatim("<name>"), description: messages.text("homeDescription") }),
     }),
   },
   notFound: {
@@ -86,9 +92,6 @@ export const app = pages(AppRoute, {
     view: (html) => Main(html).children(NotFoundHeading(html)),
   },
   i18n: messages,
-  theme,
-  site: SITE,
-  visibility: "private",
 });
 ```
 
@@ -98,7 +101,7 @@ Write the catalog as `src/messages.ts` with `defineMessages({ locales: ["ja"], d
 
 Draw the icon as `src/icon.svg`. plover makes the favicon, the touch icon and the manifest icons from it.
 
-Write the theme as `src/theme.ts` with `export const theme = defineTheme({ colorScheme: "light", light: { background, foreground, card, popover, primary, ... } })` from `@r_masseater/plover/theme`, colors made with `oklch(l, c, h)`, and pass it to `pages()` as `theme`. Draw every screen with the parts of `@r_masseater/plover/ui`; the app has no style sheet.
+Write the theme as `src/theme.ts` with `export const theme = defineTheme({ colorScheme: "light", light: { background, foreground, card, popover, primary, ... } })` from `@r_masseater/plover/theme`, colors made with `oklch(l, c, h)`, and pass it to `plover()` in `vite.config.ts`. Draw every screen with the parts of `@r_masseater/plover/ui`; the app has no style sheet.
 
 ## Create the server entry when it is needed
 
@@ -117,6 +120,7 @@ Without it, plover generates the Worker on its own.
 ## Build and check
 
 ```sh
+vp install
 vp build
 vp check
 ```

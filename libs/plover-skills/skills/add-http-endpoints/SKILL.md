@@ -124,7 +124,7 @@ Server code that calls another service provides `safeHttpClient({ timeout, maxBy
 
 ## Retire a route
 
-A public app lists in `visibility.routes` every route path it has published, written as `as const satisfies Visibility`. The type check fails when the app serves a path that the list leaves out, and when the list holds a path the app no longer serves until `visibility.redirects` maps it to where it moved or `visibility.gone` lists it. The Worker answers a redirect with 308 and a gone path with a 410 problem. The catch-all `/*` is not listed.
+A public app lists in `visibility.routes` every route path it has published, in the `plover()` call of `vite.config.ts`. The type check fails when the app serves a path that the list leaves out, and when the list holds a path the app no longer serves until `visibility.redirects` maps it to where it moved or `visibility.gone` lists it. The Worker answers a redirect with 308 and a gone path with a 410 problem. The catch-all `/*` is not listed.
 
 Pass each answer of a route that callers must stop using through `retiring({ deprecatedAt, sunsetAt, link })`, which adds the `Deprecation` and `Sunset` headers and a link to what replaces it.
 

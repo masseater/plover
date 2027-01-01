@@ -1,8 +1,8 @@
-import { Array as Arr, Effect, FileSystem, Path, String as Str, pipe } from "effect";
-import type { PlatformError, Schema } from "effect";
-import { format } from "oxfmt";
+import { Array as Arr, Effect, Path, String as Str, pipe } from "effect";
+import type { FileSystem, PlatformError, Schema } from "effect";
 
-import { BuildError } from "#/build-error/index.ts";
+import type { BuildError } from "#/build-error/index.ts";
+import { formatted, writeChanged } from "#/write-files/index.ts";
 
 import { typesModule } from "./codegen.ts";
 import type { LayerExport, ResolvedService } from "./codegen.ts";
@@ -22,29 +22,6 @@ export const layersOf = (files: readonly ServerFile[]): readonly LayerExport[] =
       ),
     ),
   );
-
-/** @internal */
-export const formatted = (file: string, code: string): Effect.Effect<string, BuildError> =>
-  Effect.tryPromise({
-    try: () => format(file, code),
-    catch: (cause) =>
-      BuildError.make({ message: `plover could not format ${file}: ${String(cause)}` }),
-  }).pipe(Effect.map((result) => result.code));
-
-/** @internal */
-export const writeChanged = (
-  file: string,
-  text: string,
-): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* write() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const current = yield* fs.readFileString(file).pipe(Effect.orElseSucceed(() => ""));
-    if (current !== text) {
-      yield* fs.makeDirectory(path.dirname(file), { recursive: true });
-      yield* fs.writeFileString(file, text);
-    }
-  });
 
 const specifier =
   (path: Path.Path, directory: string) =>

@@ -7,6 +7,9 @@
   "imports": {
     "#/*": "./src/*"
   },
+  "scripts": {
+    "prepare": "vp test list --filesOnly"
+  },
   "dependencies": {
     "@r_masseater/injection-bisect": "catalog:",
     "@r_masseater/plover": "workspace:*",

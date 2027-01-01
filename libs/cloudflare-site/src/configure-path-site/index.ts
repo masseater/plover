@@ -5,6 +5,11 @@ import type { PluginOption, UserConfig } from "vite-plus";
 import { portfolio } from "#/describe-portfolio/index.ts";
 import { alchemyTasks, deployCheckedBy, servesPage } from "#/run-owner-site/index.ts";
 
+import { pathSiteTheme } from "./path-site-theme.ts";
+
+/** @stability experimental */
+export { pathSiteTheme, pathSiteThemeWith } from "./path-site-theme.ts";
+
 type SiteOgImage = Parameters<typeof siteOgImage>[0];
 
 /** @hime5 cloudflare-site.path-site-config.og-title */
@@ -18,15 +23,30 @@ const PAPER_CARD = {
   ornament: "rule",
 } as const;
 
+type PathSiteTheme = NonNullable<NonNullable<Parameters<typeof plover>[0]>["theme"]>;
+
 /** @hime5 cloudflare-site.path-site-config.config */
 type PathSiteConfig = Readonly<{
-  basePath: string;
-  card: Pick<SiteOgImage, "name" | "description" | "face"> &
+  basePath: `/${string}`;
+  name: string;
+  indexed: boolean;
+  routes: readonly `/${string}`[];
+  theme?: PathSiteTheme;
+  card: Pick<SiteOgImage, "description" | "face"> &
     Partial<Pick<SiteOgImage, "paper" | "ink" | "subtle" | "ornament">>;
   plugins?: readonly PluginOption[];
 }>;
 
-export const pathSiteConfig = ({ basePath, card, plugins = [] }: PathSiteConfig): UserConfig => ({
+/** @stability experimental */
+export const pathSiteConfig = ({
+  basePath,
+  name,
+  indexed,
+  routes,
+  theme = pathSiteTheme(),
+  card,
+  plugins = [],
+}: PathSiteConfig): UserConfig => ({
   base: `${basePath}/`,
   run: {
     tasks: {
@@ -39,8 +59,17 @@ export const pathSiteConfig = ({ basePath, card, plugins = [] }: PathSiteConfig)
   },
   test: { include: ["src/**/*.test.ts"] },
   plugins: [
-    plover(),
+    plover({
+      name,
+      theme,
+      visibility: { origin: portfolio().url, image: `${basePath}/og.png`, indexed, routes },
+    }),
     ...plugins,
-    siteOgImage({ ...PAPER_CARD, ...card, host: `${new URL(portfolio().url).host}${basePath}` }),
+    siteOgImage({
+      ...PAPER_CARD,
+      ...card,
+      name,
+      host: `${new URL(portfolio().url).host}${basePath}`,
+    }),
   ],
 });

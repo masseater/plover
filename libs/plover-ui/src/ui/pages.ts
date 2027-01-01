@@ -4,11 +4,14 @@ import type {
   Login,
   LoginPage,
   PageRoutes,
+  RegisteredVisibility,
   Visibility,
   WithLedger,
   WithNotFound,
 } from "@r_masseater/plover-model/app-definition";
 import { Option, pipe } from "effect";
+
+import { siteConfig } from "#/site-config/index.ts";
 
 import { chunkOf, contentOf, everyPageOf, headOf, missingOf, prefetchOf } from "./root.ts";
 import { shellOf } from "./shell.ts";
@@ -33,12 +36,14 @@ const loginOf = <Routes extends PageRoutes>(
   );
 
 /** @stability experimental */
-export const pages = <Routes extends PageRoutes, const Shown extends Visibility>(
+export const pages = <Routes extends PageRoutes, Shown extends Visibility = RegisteredVisibility>(
   routes: Routes & WithNotFound<Routes>,
-  definition: Definition<Routes> & Readonly<{ visibility: Shown }> & WithLedger<Routes, Shown>,
+  definition: Definition<Routes> & WithLedger<Routes, Shown>,
 ): App<Routes["Type"]> => {
   const declared: Definition<Routes> = definition;
-  const { shell, pages: map, notFound, site, theme, visibility, login, ...served } = declared;
+  const { shell, pages: map, notFound, login, ...served } = declared;
+  const { name, theme, visibility } = siteConfig;
+  const site = { name };
   const parts = { pages: map, notFound };
   const page = headOf<Routes["Type"]>(parts);
   const chunk = chunkOf(map);

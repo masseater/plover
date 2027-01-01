@@ -18,10 +18,10 @@ import type { PlatformError } from "effect";
 import { SOURCE } from "#/app-files/index.ts";
 import type { BuildError } from "#/build-error/index.ts";
 import type { Files } from "#/build-files/index.ts";
-import { formatted, writeChanged } from "#/write-modules/index.ts";
+import { formatted, writeChanged } from "#/write-files/index.ts";
 
 /** @hime5 plover.act-files.format */
-const FORMAT = "1";
+const FORMAT = "2";
 
 /** @hime5 plover.act-files.directory */
 const DIRECTORY = "src/generated/acts";
@@ -101,30 +101,39 @@ export const placeOf =
 /** @internal */
 export const cssOf = ({ css }: Pick<KeptActs, "css">): string => Arr.join(css, LINE);
 
-const digestOf = (
-  root: string,
-  files: readonly string[],
-  sheet: string,
-): Effect.Effect<string, PlatformError.PlatformError, Files> =>
+/** @hime5 plover.act-files.digested */
+interface Digested {
+  readonly root: string;
+  readonly theme: string;
+  readonly files: readonly string[];
+  readonly sheet: string;
+}
+
+const digestOf = ({
+  root,
+  theme,
+  files,
+  sheet,
+}: Digested): Effect.Effect<string, PlatformError.PlatformError, Files> =>
   Effect.gen(function* digest() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const read = (file: string): Effect.Effect<string, PlatformError.PlatformError> =>
       fs.readFile(path.resolve(root, file)).pipe(Effect.flatMap(sha256Of));
     const hashes = yield* Effect.forEach(files, read, { concurrency: "unbounded" });
-    const text = Arr.join([FORMAT, ...files, ...hashes, sheet], LINE);
+    const text = Arr.join([FORMAT, theme, ...files, ...hashes, sheet], LINE);
     return yield* sha256Of(text);
   });
 
 /** @internal */
 export const keptActs = (
-  root: string,
+  { root, theme }: Pick<Digested, "root" | "theme">,
   place: string,
 ): Effect.Effect<Option.Option<KeptActs>, never, Files> =>
   Effect.gen(function* kept() {
     const fs = yield* FileSystem.FileSystem;
     const found = yield* fs.readFileString(place).pipe(Effect.flatMap(decodeActs));
-    const digest = yield* digestOf(root, found.files, cssOf(found));
+    const digest = yield* digestOf({ root, theme, files: found.files, sheet: cssOf(found) });
     return pipe(
       found,
       Option.liftPredicate(() => digest === found.digest),
@@ -137,6 +146,7 @@ export const keptActs = (
  */
 export interface Fresh {
   readonly root: string;
+  readonly theme: string;
   readonly place: string;
   readonly files: readonly string[];
   readonly images: ReadonlyMap<string, string>;
@@ -191,6 +201,7 @@ const relativeImages = (
 /** @internal */
 export const keepActs = ({
   root,
+  theme,
   place,
   files,
   images,
@@ -205,7 +216,7 @@ export const keepActs = ({
     const relative = (file: string): string => path.relative(root, file);
     const sheet = yield* formatted(SHEET_NAME, sheetIn(baked));
     const own = Arr.sort(pipe(files, Arr.map(relative)), Str.Order);
-    const digest = yield* digestOf(root, own, sheet);
+    const digest = yield* digestOf({ root, theme, files: own, sheet });
     const acts = actsIn(baked);
     const kept = {
       digest,
