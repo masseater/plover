@@ -1,6 +1,6 @@
 ---
 name: assert-telemetry-in-tests
-description: Use when a Vitest test must prove which OpenTelemetry spans, logs or metrics code really exports, with the vitest-otlp plugin of @r_masseater/workers-otel. Covers adding the otlp() plugin, exporting from Effect's Otlp layers or a child process without configuring an endpoint, waiting for telemetry with waitForSpans, waitForLogs and waitForMetrics, clearing it between tests, checking a Cloudflare Worker's spans under Miniflare through a tail worker, checking attribute names against the OpenTelemetry semantic conventions with Weaver, and reading files an OpenTelemetry Collector wrote. Not for adding spans to the code under test.
+description: Use when a Vitest test must prove which OpenTelemetry spans, logs or metrics code really exports, with the vitest-otlp plugin of @r_masseater/workers-otel. Covers adding the otlp() plugin, exporting from Effect's Otlp layers or a child process without configuring an endpoint, waiting for telemetry with waitForSpans, waitForLogs and waitForMetrics, clearing it between tests, checking a Cloudflare Worker's spans in a local workerd through a tail worker, checking attribute names against the OpenTelemetry semantic conventions with Weaver, and reading files an OpenTelemetry Collector wrote. Not for adding spans to the code under test.
 ---
 
 # assert-telemetry-in-tests
@@ -106,5 +106,5 @@ The test is right when it passes against the instrumented code and fails when th
 
 ## References
 
-- When the code under test is a Cloudflare Worker, read [Workers under Miniflare](references/workers-under-miniflare.md) to receive its spans and logs through a tail worker.
+- When the code under test is a Cloudflare Worker, read [Workers under test](references/workers-under-test.md) to receive its spans and logs through a tail worker.
 - When attribute and span names must follow the OpenTelemetry semantic conventions, read [semantic conventions](references/semantic-conventions.md).

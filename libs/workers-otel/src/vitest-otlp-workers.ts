@@ -15,17 +15,17 @@ class TailWorkerBuildFailed extends taggedError<
   { readonly brand: unique symbol }
 >()("TailWorkerBuildFailed", { message: Schema.String }) {}
 
+/** @hime5 workers-otel.vitest-otlp-workers.text-binding */
+type TextBinding = Effect.Effect<{ name: string; text: string }>;
+
 /** @hime5 workers-otel.vitest-otlp-workers.tail-worker */
 interface TailWorker {
-  config: {
-    name: string;
-    compatibilityDate: string;
-    manifest: {
-      mainModule: string;
-      modules: Record<string, { type: "esm"; contents: string }>;
-    };
-    env: Record<string, { type: "text"; value: string }>;
-  };
+  name: string;
+  compatibilityDate: string;
+  compatibilityFlags: string[];
+  modules: { name: string; type: "ESModule"; content: string }[];
+  bindings: TextBinding[];
+  workerd: { env: Record<string, string> };
 }
 
 /** @hime5 workers-otel.vitest-otlp-workers.tail-worker-options */
@@ -91,24 +91,23 @@ const bundle: Effect.Effect<string, TailWorkerBuildFailed> = Effect.tryPromise({
   Effect.withSpan("vitest-otlp.tail-worker.bundle"),
 );
 
+const textBinding = (name: string, text: string): TextBinding => Effect.succeed({ name, text });
+
 export const tailWorker = ({
   name = DEFAULT_NAME,
   compatibilityDate = COMPATIBILITY_DATE,
   serviceName = DEFAULT_SERVICE_NAME,
 }: TailWorkerOptions = {}): Effect.Effect<TailWorker, TailWorkerBuildFailed | ReceiverNotRunning> =>
   Effect.all([bundle, currentReceiver], { concurrency: 1 }).pipe(
-    Effect.map(([contents, receiver]) => ({
-      config: {
-        name,
-        compatibilityDate,
-        manifest: {
-          mainModule: "tail-to-otlp.mjs",
-          modules: { "tail-to-otlp.mjs": { type: "esm", contents } },
-        },
-        env: {
-          OTEL_EXPORTER_OTLP_ENDPOINT: { type: "text", value: receiver.address.httpEndpoint },
-          OTEL_SERVICE_NAME: { type: "text", value: serviceName },
-        },
-      },
+    Effect.map(([content, receiver]) => ({
+      name,
+      compatibilityDate,
+      compatibilityFlags: [],
+      modules: [{ name: "tail-to-otlp.mjs", type: "ESModule", content }],
+      bindings: [
+        textBinding("OTEL_EXPORTER_OTLP_ENDPOINT", receiver.address.httpEndpoint),
+        textBinding("OTEL_SERVICE_NAME", serviceName),
+      ],
+      workerd: { env: tailRuntimeEnv() },
     })),
   );

@@ -1,12 +1,9 @@
+import { KvNamespace } from "@alchemy.run/cloudflare-runtime/core/bindings";
 import { receivedLogs, waitForLogs, waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
-import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import { Array, Effect, Option, Predicate, String, pipe } from "effect";
 import type { Cause } from "effect";
-import { Miniflare } from "miniflare";
 import { build } from "vite-plus";
 import { expect, test } from "vite-plus/test";
-
-import { COMPATIBILITY_DATE } from "#/config/index.ts";
 
 type ReceivedLogRecord = Effect.Success<ReturnType<typeof waitForLogs>>[number];
 type ReceivedSpan = Effect.Success<ReturnType<typeof waitForSpans>>[number];
@@ -188,41 +185,28 @@ const bundle = Effect.promise(() =>
   Effect.flatMap(Effect.fromOption),
 );
 
-/** @hime5 workers-otel.test.workers-tracing.with-miniflare */
-const withMiniflare = Effect.acquireRelease(
-  Effect.all([bundle, tailWorker({ serviceName: "app" })], { concurrency: 1 }).pipe(
-    Effect.map(
-      ([script, tail]) =>
-        new Miniflare({
-          unsafeRuntimeEnv: tailRuntimeEnv(),
-          workers: [
-            {
-              config: {
-                name: "app",
-                compatibilityDate: COMPATIBILITY_DATE,
-                manifest: {
-                  mainModule: "worker.mjs",
-                  modules: {
-                    "worker.mjs": { type: "esm", contents: FIXTURE_HANDLER },
-                    "fixture.mjs": { type: "esm", contents: script },
-                  },
-                },
-                env: { CACHE: { type: "kv", id: "CACHE" } },
-                experimental: { streamingTailConsumers: [{ worker: tail.config.name }] },
-              },
-            },
-            tail,
-          ],
-        }),
-    ),
+/** @hime5 workers-otel.test.workers-tracing.started */
+const started = bundle.pipe(
+  Effect.flatMap((content) =>
+    workersUnderTest.startedApp({
+      name: "app",
+      modules: [
+        { name: "worker.mjs", type: "ESModule", content: FIXTURE_HANDLER },
+        { name: "fixture.mjs", type: "ESModule", content },
+      ],
+      bindings: [KvNamespace.local({ binding: "CACHE" })],
+    }),
   ),
-  (miniflare) => Effect.promise(() => miniflare.dispose()),
 );
 
-const statusOf = (miniflare: Miniflare, path: string): Effect.Effect<number> =>
-  Effect.promise(() =>
-    miniflare.dispatchFetch(`http://localhost${path}`, { redirect: "manual" }),
-  ).pipe(Effect.map((response) => response.status));
+/** @hime5 workers-otel.test.workers-tracing.app */
+type App = Readonly<Effect.Success<typeof started>>;
+
+const statusOf = ({ client }: App, path: string): Effect.Effect<number> =>
+  client.get(path).pipe(
+    Effect.map(({ status }) => status),
+    Effect.orDie,
+  );
 
 const failureLogs = (traceId: string): Effect.Effect<readonly ReceivedLogRecord[], WaitError> =>
   receivedLogs.pipe(
@@ -236,9 +220,10 @@ const failureLogs = (traceId: string): Effect.Effect<readonly ReceivedLogRecord[
     ),
   );
 
-const get = (miniflare: Miniflare, path: string): Effect.Effect<string> =>
-  Effect.promise(() => miniflare.dispatchFetch(`http://localhost${path}`)).pipe(
-    Effect.flatMap((response) => Effect.promise(() => response.text())),
+const get = ({ client }: App, path: string): Effect.Effect<string> =>
+  client.get(path).pipe(
+    Effect.flatMap(({ text }) => text),
+    Effect.orDie,
   );
 
 /** @hime5 workers-otel.test.workers-tracing.wait-error */
@@ -274,8 +259,8 @@ const requestTree = (key: string): Effect.Effect<RequestTree, WaitError> =>
     return { root, put, kv, log };
   });
 
-const laterRequest = (miniflare: Miniflare, key: string): ReturnType<typeof waitForLogs> =>
-  get(miniflare, `/${key}`).pipe(
+const laterRequest = (app: App, key: string): ReturnType<typeof waitForLogs> =>
+  get(app, `/${key}`).pipe(
     Effect.andThen(
       waitForLogs({
         where: (record) =>
@@ -286,25 +271,25 @@ const laterRequest = (miniflare: Miniflare, key: string): ReturnType<typeof wait
 
 test("Effect spans nest under their own request and wrap the platform's spans", () =>
   Effect.gen(function* effectSpans() {
-    const miniflare = yield* withMiniflare;
-    yield* Effect.all([get(miniflare, "/first"), get(miniflare, "/second")], { concurrency: 2 });
+    const app = yield* started;
+    yield* Effect.all([get(app, "/first"), get(app, "/second")], { concurrency: 2 });
     const trees = yield* Effect.forEach(["first", "second"], requestTree, { concurrency: 1 });
 
     expect(trees).toMatchObject([
-      { root: { attributes: { "url.full": "http://localhost/first" } } },
-      { root: { attributes: { "url.full": "http://localhost/second" } } },
+      { root: { attributes: { "url.full": `${app.origin}/first` } } },
+      { root: { attributes: { "url.full": `${app.origin}/second` } } },
     ]);
 
     for (const { root, put, kv, log } of trees) {
       expect(kv.traceId).toBe(root.traceId);
       expect(log).toMatchObject([{ spanId: put.spanId, traceId: root.traceId }]);
     }
-  }).pipe(Effect.scoped, Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
 
 test("a span continued from its own live span by id nests under it", () =>
   Effect.gen(function* continuedSpan() {
-    const miniflare = yield* withMiniflare;
-    yield* get(miniflare, "/continued");
+    const app = yield* started;
+    yield* get(app, "/continued");
     const page = yield* oneSpan((span) => span.name === "continued.page");
     const fetched = yield* oneSpan((span) => span.name === "continued.fetch");
     const kv = yield* oneSpan(
@@ -315,12 +300,12 @@ test("a span continued from its own live span by id nests under it", () =>
       fetched: { parentSpanId: page.spanId, traceId: page.traceId },
       kv: { traceId: page.traceId },
     });
-  }).pipe(Effect.scoped, Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
 
 test("a wide event carries the trace id of the Workers trace it belongs to", () =>
   Effect.gen(function* wideEventTrace() {
-    const miniflare = yield* withMiniflare;
-    yield* get(miniflare, "/sampled");
+    const app = yield* started;
+    yield* get(app, "/sampled");
     const read = yield* oneSpan((span) => span.name === "sample.read");
     const wide = yield* waitForLogs({
       where: (record) =>
@@ -335,12 +320,12 @@ test("a wide event carries the trace id of the Workers trace it belongs to", () 
     );
 
     expect(carriesTrace).toBe(true);
-  }).pipe(Effect.scoped, Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
 
 test("a failed Effect marks its span as an error", () =>
   Effect.gen(function* failedSpan() {
-    const miniflare = yield* withMiniflare;
-    yield* get(miniflare, "/fail");
+    const app = yield* started;
+    yield* get(app, "/fail");
     const spans = yield* waitForSpans({ where: (span) => span.name === "greeting.fail" });
 
     expect(spans).toMatchObject([
@@ -349,38 +334,38 @@ test("a failed Effect marks its span as an error", () =>
         attributes: { "effect.exit": "failure" },
       },
     ]);
-  }).pipe(Effect.scoped, Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
 
 test("a thrown redirect is the 307 answer, not a failure", () =>
   Effect.gen(function* redirected() {
-    const miniflare = yield* withMiniflare;
-    const status = yield* statusOf(miniflare, "/gated");
+    const app = yield* started;
+    const status = yield* statusOf(app, "/gated");
     const check = yield* oneSpan((span) => span.name === "gate.check");
-    yield* laterRequest(miniflare, "after-gate");
+    yield* laterRequest(app, "after-gate");
     const logged = yield* failureLogs(check.traceId);
 
     expect(status).toBe(TEMPORARY_REDIRECT);
     expect(check.status).toStrictEqual({});
     expect(logged).toStrictEqual([]);
-  }).pipe(Effect.scoped, Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
 
 test("a failed notFound is the 404 answer, not a failure", () =>
   Effect.gen(function* missing() {
-    const miniflare = yield* withMiniflare;
-    const status = yield* statusOf(miniflare, "/missing");
+    const app = yield* started;
+    const status = yield* statusOf(app, "/missing");
     const find = yield* oneSpan((span) => span.name === "entry.find");
-    yield* laterRequest(miniflare, "after-missing");
+    yield* laterRequest(app, "after-missing");
     const logged = yield* failureLogs(find.traceId);
 
     expect(status).toBe(NOT_FOUND);
     expect(find.status).toStrictEqual({});
     expect(logged).toStrictEqual([]);
-  }).pipe(Effect.scoped, Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
 
 test("a thrown error is still a failure and is logged", () =>
   Effect.gen(function* broken() {
-    const miniflare = yield* withMiniflare;
-    yield* statusOf(miniflare, "/broken");
+    const app = yield* started;
+    yield* statusOf(app, "/broken");
     const failed = yield* oneSpan((span) => span.name === "entry.break");
     yield* waitForLogs({
       where: (record) =>
@@ -393,4 +378,4 @@ test("a thrown error is still a failure and is logged", () =>
       status: { code: "STATUS_CODE_ERROR" },
       attributes: { "effect.exit": "failure" },
     });
-  }).pipe(Effect.scoped, Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));

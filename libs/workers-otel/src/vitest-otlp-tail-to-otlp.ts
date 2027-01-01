@@ -46,7 +46,7 @@ const exportInvocation = (
 /** @hime5 workers-otel.vitest-otlp-tail-to-otlp.runtime */
 const runtime = ManagedRuntime.make(FetchHttpClient.layer);
 
-const tailStream = (onset: TailEvent, env: Env): ((event: TailEvent) => Promise<unknown>) => {
+const tailStream = (onset: TailEvent, env: Env): ((event: TailEvent) => Promise<void>) => {
   const events: TailEvent[] = [onset];
   const exportAll = Effect.suspend(() =>
     exportInvocation(env.OTEL_EXPORTER_OTLP_ENDPOINT, invocationOf(env.OTEL_SERVICE_NAME)(events)),
@@ -54,7 +54,7 @@ const tailStream = (onset: TailEvent, env: Env): ((event: TailEvent) => Promise<
   return (event) => {
     events.push(event);
     return runtime.runPromise(
-      Effect.when(exportAll, Effect.succeed(event.event.type === "outcome")),
+      Effect.when(exportAll, Effect.succeed(event.event.type === "outcome")).pipe(Effect.asVoid),
     );
   };
 };

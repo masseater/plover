@@ -1,5 +1,4 @@
 import { clearTelemetry, waitForLogs, waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
-import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import {
   Array as Arr,
   Duration,
@@ -10,14 +9,13 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import type { Cause, Scope } from "effect";
-import { Miniflare } from "miniflare";
-import type { RequestInit, Response } from "miniflare";
+import type { Cause, Layer } from "effect";
+import { Headers, HttpBody } from "effect/http";
+import type { HttpClientError } from "effect/http/HttpClientError";
+import type { HttpClientResponse } from "effect/http/HttpClientResponse";
 import { build } from "vite-plus";
 import type { Plugin } from "vite-plus";
 import { describe, expect, test } from "vite-plus/test";
-
-import { COMPATIBILITY_DATE } from "#/config/index.ts";
 
 import {
   BROWSER_EXPORT,
@@ -101,47 +99,29 @@ const bundled = (source: string): Effect.Effect<string, Cause.NoSuchElementError
     }),
   ).pipe(Effect.map(firstChunk), Effect.flatMap(Effect.fromOption));
 
+const startedWith = (content: string): ReturnType<typeof workersUnderTest.startedApp> =>
+  workersUnderTest.startedApp({
+    name: SOLUTION_SERVICE,
+    modules: [
+      { name: "worker.mjs", type: "ESModule", content: HANDLER },
+      { name: "solution.mjs", type: "ESModule", content },
+    ],
+  });
+
+const workerOf = Effect.fn(function* workerOf(source: string) {
+  const script = yield* bundled(source);
+  yield* clearTelemetry;
+  return yield* startedWith(script);
+});
+
 /** @hime5 workers-otel.test.skill-tasks-workers.grade-error */
-type GradeError = Effect.Error<ReturnType<typeof tailWorker>> | Cause.NoSuchElementError;
+type GradeError = Effect.Error<ReturnType<typeof workerOf>> | HttpClientError;
 
-const workerOf = (source: string): Effect.Effect<Miniflare, GradeError, Scope.Scope> =>
-  Effect.acquireRelease(
-    Effect.all([bundled(source), tailWorker({ serviceName: SOLUTION_SERVICE }), clearTelemetry], {
-      concurrency: 1,
-    }).pipe(
-      Effect.map(
-        ([script, tail]) =>
-          new Miniflare({
-            unsafeRuntimeEnv: tailRuntimeEnv(),
-            workers: [
-              {
-                config: {
-                  name: SOLUTION_SERVICE,
-                  compatibilityDate: COMPATIBILITY_DATE,
-                  manifest: {
-                    mainModule: "worker.mjs",
-                    modules: {
-                      "worker.mjs": { type: "esm", contents: HANDLER },
-                      "solution.mjs": { type: "esm", contents: script },
-                    },
-                  },
-                  experimental: { streamingTailConsumers: [{ worker: tail.config.name }] },
-                },
-              },
-              tail,
-            ],
-          }),
-      ),
-    ),
-    (miniflare) => Effect.promise(() => miniflare.dispose()),
-  );
+/** @hime5 workers-otel.test.skill-tasks-workers.runtime */
+type Runtime = Layer.Success<typeof workersUnderTest.localRuntime>;
 
-const fetched = (
-  miniflare: Miniflare,
-  path: string,
-  init: RequestInit = {},
-): Effect.Effect<Response> =>
-  Effect.promise(() => miniflare.dispatchFetch(`http://localhost${path}`, init));
+/** @hime5 workers-otel.test.skill-tasks-workers.graded */
+type Graded<Grade> = Effect.Effect<Grade, GradeError, Runtime>;
 
 const spanNamed = (
   name: string,
@@ -158,10 +138,10 @@ interface NotesGrade {
   readonly nestedLoad: boolean;
 }
 
-const gradeNotes = (source: string): Effect.Effect<NotesGrade, GradeError> =>
+const gradeNotes = (source: string): Graded<NotesGrade> =>
   Effect.gen(function* notes() {
-    const miniflare = yield* workerOf(source);
-    yield* fetched(miniflare, "/notes/7");
+    const { client } = yield* workerOf(source);
+    yield* client.get("/notes/7");
     const route = yield* spanNamed(
       "GET /notes/:id",
       (span) => span.attributes["http.route"] === "/notes/:id",
@@ -186,7 +166,7 @@ describe("skill task: trace-workers-requests-route", () => {
         runPromise: { routeSpan: false, nestedLoad: false },
         unnamed: { routeSpan: false, nestedLoad: false },
       });
-    }).pipe(Effect.runPromise));
+    }).pipe(Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
 });
 
 /** @hime5 workers-otel.test.skill-tasks-workers.gateway */
@@ -205,11 +185,11 @@ interface SummaryGrade {
   readonly traceInGateway: boolean;
 }
 
-const gradeSummary = (source: string): Effect.Effect<SummaryGrade, GradeError> =>
+const gradeSummary = (source: string): Graded<SummaryGrade> =>
   Effect.gen(function* summary() {
-    const miniflare = yield* workerOf(source);
-    const response = yield* fetched(miniflare, "/summarize");
-    const received = yield* Effect.promise(() => response.json());
+    const { client } = yield* workerOf(source);
+    const response = yield* client.get("/summarize");
+    const received = yield* response.json;
     const gateway = decodeGateway(received);
     const chat = yield* spanNamed(
       `chat ${NOTE_MODEL}`,
@@ -241,7 +221,7 @@ describe("skill task: trace-workers-requests-workers-ai", () => {
         correct: { callerInGateway: true, traceInGateway: true },
         ignoresOptions: { callerInGateway: false, traceInGateway: false },
       });
-    }).pipe(Effect.runPromise));
+    }).pipe(Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
 });
 
 /** @hime5 workers-otel.test.skill-tasks-workers.video-grade */
@@ -252,22 +232,26 @@ interface VideoGrade {
   readonly legacyKept: boolean;
 }
 
-const cspOf = (response: Response): string => response.headers.get("content-security-policy") ?? "";
+const headerOf = (name: string, { headers }: HttpClientResponse): string =>
+  Option.getOrElse(Headers.get(headers, name), () => "");
 
-const gradeVideo = (source: string): Effect.Effect<VideoGrade, GradeError> =>
+const cspOf = (response: HttpClientResponse): string =>
+  headerOf("content-security-policy", response);
+
+const gradeVideo = (source: string): Graded<VideoGrade> =>
   Effect.gen(function* video() {
-    const miniflare = yield* workerOf(source);
-    const watch = yield* fetched(miniflare, "/watch");
-    const api = yield* fetched(miniflare, "/api/videos");
-    const legacy = yield* fetched(miniflare, "/legacy");
+    const { client } = yield* workerOf(source);
+    const watch = yield* client.get("/watch");
+    const api = yield* client.get("/api/videos");
+    const legacy = yield* client.get("/legacy");
     return {
       embedAllowed:
         pipe(cspOf(watch), Str.includes("https://www.youtube-nocookie.com")) &&
-        !watch.headers.has("cross-origin-embedder-policy"),
+        !Headers.has(watch.headers, "cross-origin-embedder-policy"),
       thumbnailsAllowed: pipe(cspOf(watch), Str.includes("https://i.ytimg.com")),
       apiSecured:
-        api.headers.get("x-content-type-options") === "nosniff" &&
-        api.headers.get("cross-origin-resource-policy") === "same-origin",
+        headerOf("x-content-type-options", api) === "nosniff" &&
+        headerOf("cross-origin-resource-policy", api) === "same-origin",
       legacyKept: cspOf(legacy) === "default-src 'self'",
     };
   }).pipe(Effect.scoped);
@@ -299,7 +283,7 @@ describe("skill task: secure-site-headers", () => {
           legacyKept: true,
         },
       });
-    }).pipe(Effect.runPromise));
+    }).pipe(Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
 });
 
 /** @hime5 workers-otel.test.skill-tasks-workers.browser-grade */
@@ -314,13 +298,12 @@ const isBrowserSpanLog = (body: unknown): boolean =>
   pipe(body, Str.includes("documentLoad")) &&
   pipe(body, Str.includes(BROWSER_SERVICE));
 
-const gradeBrowser = (source: string): Effect.Effect<BrowserGrade, GradeError> =>
+const gradeBrowser = (source: string): Graded<BrowserGrade> =>
   Effect.gen(function* browser() {
-    const miniflare = yield* workerOf(source);
-    const response = yield* fetched(miniflare, "/otlp/v1/traces", {
-      method: "POST",
-      headers: { "content-type": "application/json", origin: "http://localhost" },
-      body: BROWSER_EXPORT,
+    const { client, origin } = yield* workerOf(source);
+    const response = yield* client.post("/otlp/v1/traces", {
+      headers: { origin },
+      body: HttpBody.text(BROWSER_EXPORT, "application/json"),
     });
     const logged = yield* waitForLogs({
       where: (record) => isBrowserSpanLog(record.body),
@@ -344,5 +327,5 @@ describe("skill task: receive-browser-telemetry", () => {
         correct: { status: ACCEPTED, logged: true },
         workerService: { status: ACCEPTED, logged: false },
       });
-    }).pipe(Effect.runPromise));
+    }).pipe(Effect.provide(workersUnderTest.localRuntime), Effect.runPromise));
 });

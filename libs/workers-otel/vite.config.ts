@@ -10,11 +10,6 @@ export default withOtelEnv(
     msch: {
       oracles: true,
       publish: { installSize: "0 B" },
-      devDependencies: {
-        "Workers のスパンは Miniflare で Worker を動かしてテストする": {
-          dependencies: ["miniflare"],
-        },
-      },
     },
     run: {
       tasks: {
@@ -47,7 +42,11 @@ export default withOtelEnv(
         {
           extends: true,
           plugins: [otlp(), lapse()],
-          test: { name: "node", include: ["src/**/*.test.ts"] },
+          test: {
+            name: "node",
+            include: ["src/**/*.test.ts"],
+            setupFiles: ["./src/vitest.setup.ts"],
+          },
         },
       ],
     },
