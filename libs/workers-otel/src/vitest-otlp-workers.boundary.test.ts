@@ -1,10 +1,8 @@
+import { KvNamespace } from "@alchemy.run/cloudflare-runtime/core/bindings";
+import { localRuntime, servedWorker } from "@r_masseater/kelvorin/worker";
 import { Array, Effect } from "effect";
-import { Miniflare } from "miniflare";
 import { expect, test } from "vite-plus/test";
 
-import { COMPATIBILITY_DATE } from "#/config/index.ts";
-
-import { tailRuntimeEnv, tailWorker } from "./vitest-otlp-workers.ts";
 import { waitForLogs, waitForSpans } from "./vitest-otlp.ts";
 
 /** @hime5 workers-otel.test.vitest-otlp-workers.app */
@@ -16,44 +14,23 @@ const APP = `export default {
   },
 };`;
 
-/** @hime5 workers-otel.test.vitest-otlp-workers.with-miniflare */
-const withMiniflare = Effect.acquireRelease(
-  tailWorker({ serviceName: "app" }).pipe(
-    Effect.map(
-      (tail) =>
-        new Miniflare({
-          unsafeRuntimeEnv: tailRuntimeEnv(),
-          workers: [
-            {
-              config: {
-                name: "app",
-                compatibilityDate: COMPATIBILITY_DATE,
-                manifest: {
-                  mainModule: "app.mjs",
-                  modules: { "app.mjs": { type: "esm", contents: APP } },
-                },
-                env: { CACHE: { type: "kv", id: "CACHE" } },
-                experimental: { streamingTailConsumers: [{ worker: tail.config.name }] },
-              },
-            },
-            tail,
-          ],
-        }),
-    ),
-  ),
-  (miniflare) => Effect.promise(() => miniflare.dispose()),
-);
-
 /** @hime5 workers-otel.test.vitest-otlp-workers.fetch-app */
 const fetchApp = Effect.gen(function* fetchApp() {
-  const miniflare = yield* withMiniflare;
-  const response = yield* Effect.promise(() => miniflare.dispatchFetch("http://localhost/"));
-  return yield* Effect.promise(() => response.text());
+  const { client, url } = yield* servedWorker({
+    name: "app",
+    tracedAs: "app",
+    compatibility: { date: "2026-12-01", flags: [] },
+    modules: [{ name: "app.mjs", type: "ESModule", content: APP }],
+    bindings: [KvNamespace.local({ binding: "CACHE" })],
+  });
+  const response = yield* client.get("/");
+  const text = yield* response.text;
+  return { text, origin: url.origin };
 });
 
 test("a Worker's automatic spans and logs reach the receiver through a streaming tail worker", () =>
   Effect.gen(function* workerSpans() {
-    const text = yield* fetchApp;
+    const { text, origin } = yield* fetchApp;
 
     expect(text).toBe("ok");
 
@@ -62,7 +39,7 @@ test("a Worker's automatic spans and logs reach the receiver through a streaming
 
     expect(server).toMatchObject({
       kind: "SPAN_KIND_SERVER",
-      attributes: { "http.request.method": "GET", "url.full": "http://localhost/" },
+      attributes: { "http.request.method": "GET", "url.full": `${origin}/` },
       resource: { "service.name": "app" },
     });
 
@@ -80,4 +57,4 @@ test("a Worker's automatic spans and logs reach the receiver through a streaming
     const logs = yield* waitForLogs({ where: (record) => record.body === "cached greeting" });
 
     expect(logs).toMatchObject([{ severityText: "log", traceId: server.traceId }]);
-  }).pipe(Effect.scoped, Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));

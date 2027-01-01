@@ -139,7 +139,7 @@ Headers set by each handler miss the router's 404 and every route that dies, and
 
 ## Completion
 
-Request one page, one API route and one missing path of the running site (Miniflare or `wrangler dev`) and read the response headers. The page has the CSP with every origin it loads, COEP only when it has no frames, and every response has `X-Content-Type-Options: nosniff`. Then open the page in a browser with the console open: a CSP or COEP error names the directive and the origin to add to `sources`.
+Request one page, one API route and one missing path of the running site (a local workerd or the deployed one) and read the response headers. The page has the CSP with every origin it loads, COEP only when it has no frames, and every response has `X-Content-Type-Options: nosniff`. Then open the page in a browser with the console open: a CSP or COEP error names the directive and the origin to add to `sources`.
 
 ## References
 

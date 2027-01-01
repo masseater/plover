@@ -1,4 +1,3 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Effect, Schema } from "effect";
 import type { Page } from "playwright-core";
 import { expect, test } from "vite-plus/test";
@@ -8,7 +7,7 @@ import { messages } from "./messages.ts";
 /** @hime5 plover-todo.orders.test.total */
 const TOTAL = String(messages.text("total"));
 
-const { built, withMiniflare, withBrowser } = ploverTodo;
+const { built, withApp, withBrowser, localRuntime } = ploverTodo;
 
 const promised = <Value>(run: () => Promise<Value>): Effect.Effect<Value> => Effect.promise(run);
 
@@ -37,8 +36,7 @@ const read = (page: Page): Effect.Effect<typeof Shown.Type, Schema.SchemaError> 
 /** @hime5 plover-todo.orders.test.opened */
 const opened = Effect.gen(function* running() {
   yield* built;
-  const miniflare = yield* withMiniflare;
-  const url = yield* promised(() => miniflare.ready);
+  const { url } = yield* withApp;
   const browser = yield* withBrowser;
   const page = yield* promised(() => browser.newPage());
   yield* promised(() => page.goto(new URL("/orders", url).href, { waitUntil: "networkidle" }));
@@ -86,7 +84,7 @@ test("a list keeps its order and filters in the URL, so opening the URL again sh
       lead: "Eraser 44",
     });
     expect(reloaded).toStrictEqual(before);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 test("clearing the filters shows every row, and the back button brings the filters back", () =>
   Effect.gen(function* returned() {
@@ -100,7 +98,7 @@ test("clearing the filters shows every row, and the back button brings the filte
     const least = yield* promised(() => page.getByRole("spinbutton").inputValue());
 
     expect([search, least]).toStrictEqual(["", "1000"]);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 test("a list loads the rest when asked and hides the columns a person turns off", () =>
   Effect.gen(function* grown() {
@@ -117,4 +115,4 @@ test("a list loads the rest when asked and hides the columns a person turns off"
     const { heads } = yield* read(page);
 
     expect(heads).toStrictEqual(["Item", TOTAL]);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));

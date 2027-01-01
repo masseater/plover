@@ -1,10 +1,9 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Effect, Schema } from "effect";
 import { expect, test } from "vite-plus/test";
 
 import { messages } from "./messages.ts";
 
-const { built, withMiniflare, withBrowser } = ploverTodo;
+const { built, withApp, withBrowser, localRuntime } = ploverTodo;
 
 const promised = <Value>(run: () => Promise<Value>): Effect.Effect<Value> => Effect.promise(run);
 
@@ -57,8 +56,7 @@ const CLS_BUDGET = 0.1;
 test("a page shows its frame before a slow query ends, and the same response brings the answer", () =>
   Effect.gen(function* streamed() {
     yield* built;
-    const miniflare = yield* withMiniflare;
-    const url = yield* promised(() => miniflare.ready);
+    const { url } = yield* withApp;
     const browser = yield* withBrowser;
     const page = yield* promised(() => browser.newPage());
     yield* promised(() => page.addInitScript(RECORDER));
@@ -80,4 +78,4 @@ test("a page shows its frame before a slow query ends, and the same response bri
       asked: [],
       text: `${messages.text("slow")} 1`,
     });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));

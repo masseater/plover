@@ -1,9 +1,10 @@
+import { R2Bucket } from "@alchemy.run/cloudflare-runtime/core/bindings";
+import { open } from "@alchemy.run/cloudflare-runtime/core/platform-proxy/PlatformProxy";
+import type { R2Bucket as Bucket, R2Objects } from "@cloudflare/workers-types";
+import { tailRuntimeEnv } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import { Array as Arr, Effect, Option, Stream, pipe } from "effect";
-import type { Miniflare } from "miniflare";
 
 import { openBinding } from "#/open-binding.ts";
-
-export type Bucket = Awaited<ReturnType<Miniflare["getR2Bucket"]>>;
 
 /** @hime5 kelvorin.r2.handle */
 export type R2 = Readonly<{
@@ -15,22 +16,26 @@ export type R2 = Readonly<{
 /** @hime5 kelvorin.r2.binding */
 const BINDING = "BUCKET";
 
-/** @hime5 kelvorin.r2.worker-name */
-const WORKER_NAME = "r2";
+/** @hime5 kelvorin.fake-r2.r2.bucket-bindings */
+const bucketBindings = [R2Bucket.local({ binding: BINDING })];
+
+/** @hime5 kelvorin.r2.opened-bucket */
+const openedBucket = open<typeof bucketBindings, Readonly<Record<typeof BINDING, Bucket>>>({
+  bindings: bucketBindings,
+  workerd: { env: tailRuntimeEnv() },
+}).pipe(Effect.map(({ env }) => env[BINDING]));
 
 /** @hime5 kelvorin.r2.delete-limit */
 const DELETE_LIMIT = 1000;
 
-type Page = Awaited<ReturnType<Bucket["list"]>>;
-
-const pageAfter = (page: Page): Option.Option<Readonly<{ cursor?: string }>> => {
+const pageAfter = (page: R2Objects): Option.Option<Readonly<{ cursor?: string }>> => {
   if (page.truncated) {
     return Option.some({ cursor: page.cursor });
   }
   return Option.none();
 };
 
-const namesIn = ({ objects }: Page): readonly string[] =>
+const namesIn = ({ objects }: R2Objects): readonly string[] =>
   pipe(
     objects,
     Arr.map(({ key }) => key),
@@ -50,11 +55,7 @@ const emptied = (bucket: Bucket): Effect.Effect<void> =>
   );
 
 export const makeR2 = (): R2 => {
-  const bucket = openBinding({
-    name: WORKER_NAME,
-    env: { [BINDING]: { type: "r2", name: BINDING } },
-    ready: (miniflare) => Effect.promise(() => miniflare.getR2Bucket(BINDING)),
-  });
+  const bucket = openBinding(openedBucket);
   return {
     bucket,
     objectCount: bucket.pipe(Effect.map(keysOf), Effect.flatMap(Stream.runCount)),

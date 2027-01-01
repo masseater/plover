@@ -1,11 +1,10 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Effect, Record as Rec, Schema, pipe } from "effect";
 import type { BrowserContextOptions, Page } from "playwright-core";
 import { expect, test } from "vite-plus/test";
 
 import { CHAPTERS } from "./chapters.ts";
 
-const { built, withMiniflare, withBrowser } = ploverTodo;
+const { built, withApp, withBrowser, localRuntime } = ploverTodo;
 
 /** @hime5 plover-todo.story.test.screen */
 const SCREEN = { width: 1280, height: 800 };
@@ -59,13 +58,12 @@ const onStory = <Value, Failure>(
 ): Promise<Value> =>
   Effect.gen(function* story() {
     yield* built;
-    const miniflare = yield* withMiniflare;
-    const url = yield* promised(() => miniflare.ready);
+    const { url } = yield* withApp;
     const browser = yield* withBrowser;
     const page = yield* promised(() => browser.newPage({ viewport: SCREEN, ...options }));
     yield* promised(() => page.goto(new URL("/story", url).href, { waitUntil: "networkidle" }));
     return yield* watch(page);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise);
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise);
 
 test("the bar names the chapter in view, a cue waits for its moment, and a cover act plays only during its own", () =>
   expect(

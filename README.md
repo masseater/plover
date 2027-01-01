@@ -80,7 +80,7 @@ Each package has its own README on npm.
 - [@r_masseater/plover](https://www.npmjs.com/package/@r_masseater/plover) is the framework.
 - [@r_masseater/dorvelin](https://www.npmjs.com/package/@r_masseater/dorvelin) adds controls, features and AI operation to the Effect UI kit, for apps with or without Plover.
 - [@r_masseater/tarnivel](https://www.npmjs.com/package/@r_masseater/tarnivel) connects Effect code to a [D1](https://developers.cloudflare.com/d1/) database through Drizzle, with atomic writes and `LIKE` searches that match a term literally.
-- [@r_masseater/kelvorin](https://www.npmjs.com/package/@r_masseater/kelvorin) gives Vitest tests a real D1 database and [R2](https://developers.cloudflare.com/r2/) bucket from [Miniflare](https://developers.cloudflare.com/workers/testing/miniflare/), and checks that a bundled Worker starts.
+- [@r_masseater/kelvorin](https://www.npmjs.com/package/@r_masseater/kelvorin) gives Vitest tests a real D1 database and [R2](https://developers.cloudflare.com/r2/) bucket on the local Workers runtime, runs a built Worker, and checks that a bundled Worker starts.
 - [@r_masseater/workers-otel](https://www.npmjs.com/package/@r_masseater/workers-otel) puts the spans and logs of Effect code into Workers traces, and receives and asserts [OpenTelemetry](https://opentelemetry.io) data in Vitest tests.
 - [@r_masseater/workers-tracing](https://www.npmjs.com/package/@r_masseater/workers-tracing) checks after a deploy that the spans a Worker should record reached Cloudflare.
 - [@r_masseater/og-card](https://www.npmjs.com/package/@r_masseater/og-card) draws the link preview image of a site at build time.

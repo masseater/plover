@@ -1,4 +1,5 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { SendEmail } from "@alchemy.run/cloudflare-runtime/core/bindings";
+import { servedWorker } from "@r_masseater/kelvorin/worker";
 import {
   Effect,
   FileSystem,
@@ -9,9 +10,7 @@ import {
   Record as Rec,
   Array as Arr,
 } from "effect";
-import type { Scope, PlatformError, Path } from "effect";
-import { Log, Miniflare } from "miniflare";
-import type { LogLevel } from "miniflare";
+import type { Scope, PlatformError } from "effect";
 import type { Browser, Page } from "playwright-core";
 import { chromium } from "playwright-core";
 import { expect, test } from "vite-plus/test";
@@ -21,9 +20,7 @@ import { app } from "./app.ts";
 /** @hime5 plover-todo.login.test.sign-in */
 const SIGN_IN = Option.getOrThrow(Option.fromUndefinedOr(app.login)).path;
 
-const { built, appWorker, migrated, running } = ploverTodo;
-
-type AppWorker = Effect.Success<typeof ploverTodo.appWorker>;
+const { built, appWorker, localRuntime, migrations } = ploverTodo;
 
 /** @hime5 plover-todo.login.test.host */
 const HOST = "plover-todo.test";
@@ -67,7 +64,7 @@ const pageWithPasskeys = (browser: Browser): Effect.Effect<Page> =>
 /** @hime5 plover-todo.login.test.mailbox */
 interface Mailbox {
   readonly sent: Effect.Effect<string>;
-  readonly log: Log;
+  readonly heard: (output: string) => void;
 }
 
 /** @hime5 plover-todo.login.test.signed */
@@ -146,19 +143,6 @@ const signedOutWithPasskey = (page: Page, url: URL): Effect.Effect<string> =>
     return page.url();
   });
 
-class MailLog extends Log {
-  readonly #heard: (message: string) => void;
-
-  public constructor(heard: (message: string) => void) {
-    super();
-    this.#heard = heard;
-  }
-
-  public override logWithLevel(_level: LogLevel, message: string): void {
-    this.#heard(message);
-  }
-}
-
 /** @hime5 plover-todo.login.test.text-file */
 const TEXT_FILE = /Text: (?<file>\S+)/u;
 
@@ -172,63 +156,27 @@ const fileIn = (chunk: string): Option.Option<string> =>
 /** @hime5 plover-todo.login.test.opened-mailbox */
 const openedMailbox: Effect.Effect<Mailbox> = Effect.map(Queue.unbounded<string>(), (files) => ({
   sent: Queue.take(files),
-  log: new MailLog((message) => {
-    Option.map(fileIn(message), (file) => Queue.offerUnsafe(files, file));
-  }),
+  heard: (output): void => {
+    Option.map(fileIn(output), (file) => Queue.offerUnsafe(files, file));
+  },
 }));
 
-const started =
-  (mail: Mailbox) =>
-  (worker: AppWorker): Miniflare =>
-    new Miniflare({
-      workers: [
-        {
-          config: {
-            ...worker.config,
-            env: {
-              PLOVER_LOGIN_DB: { type: "d1", id: "login" },
-              PLOVER_STATE: { type: "d1", id: "state" },
-              PLOVER_LOGIN_MAIL: { type: "send-email" },
-              PLOVER_LOGIN_SECRET: {
-                type: "text",
-                value: "plover-todo-login-secret-for-tests-only",
-              },
-              PLOVER_LOGIN_EMAILS: { type: "text", value: PERSON },
-              PLOVER_LOGIN_FROM: { type: "text", value: "login@example.com" },
-            },
-          },
-        },
-      ],
-      log: mail.log,
-    });
-
-/** @hime5 plover-todo.login.test.login-database */
-const LOGIN_DATABASE = {
-  name: "PLOVER_LOGIN_DB",
-  worker: "app",
-  migration: ["login", "0001_login.sql"],
-};
-
-/** @hime5 plover-todo.login.test.state-database */
-const STATE_DATABASE = {
-  name: "PLOVER_STATE",
-  worker: "app",
-  migration: ["state", "0001_state", "migration.sql"],
-};
-
 /** @hime5 plover-todo.login.test.with-login */
-const withLogin: Effect.Effect<
-  Signed,
-  PlatformError.PlatformError,
-  Scope.Scope | FileSystem.FileSystem | Path.Path
-> = Effect.gen(function* login() {
+const withLogin = Effect.gen(function* login() {
   const mail = yield* openedMailbox;
-  const start = started(mail);
-  const miniflare = yield* running(appWorker.pipe(Effect.map(start)));
-  const ready = yield* Effect.promise(() => miniflare.ready);
-  yield* migrated(miniflare, LOGIN_DATABASE);
-  yield* migrated(miniflare, STATE_DATABASE);
-  return { mail, url: new URL(`http://${HOST}:${ready.port}/`) };
+  const worker = yield* appWorker;
+  const { url } = yield* servedWorker({
+    ...worker,
+    bindings: [SendEmail.local({ binding: "PLOVER_LOGIN_MAIL" })],
+    databases: { PLOVER_LOGIN_DB: migrations.login, PLOVER_STATE: migrations.state },
+    vars: {
+      PLOVER_LOGIN_SECRET: "plover-todo-login-secret-for-tests-only",
+      PLOVER_LOGIN_EMAILS: PERSON,
+      PLOVER_LOGIN_FROM: "login@example.com",
+    },
+    logging: { verbose: true, onOutput: mail.heard },
+  });
+  return { mail, url: new URL(`http://${HOST}:${url.port}/`) };
 });
 
 test("a private app sends people to its sign-in page and signs them in by email link and passkey", () =>
@@ -246,7 +194,7 @@ test("a private app sends people to its sign-in page and signs them in by email 
       signedOut: new URL(`${SIGN_IN}?next=%2Faccount`, signed.url).href,
       byPasskey: new URL("/account", signed.url).href,
     });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 const pressedTwice = (page: Page, action: string): Effect.Effect<void> =>
   Effect.promise(() => page.dblclick(`[data-plover-login="${action}"] button`));
@@ -295,4 +243,4 @@ test("a person who clicks twice is sent one link and adds one passkey", () =>
     yield* said(page, "The passkey was added.");
 
     expect(MutableRef.get(posts)).toStrictEqual([SENDS_LINK, KEEPS_PASSKEY]);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));

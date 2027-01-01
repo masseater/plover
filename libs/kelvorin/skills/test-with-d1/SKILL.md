@@ -9,15 +9,15 @@ description: >
 
 # test-with-d1
 
-This skill exists to let an AI test code that reads and writes D1 or R2 against the real thing from Miniflare, with the migrations of the app applied, so that tests pass the binding to the code under test and mock nothing.
+This skill exists to let an AI test code that reads and writes D1 or R2 against the real thing in workerd, with the migrations of the app applied, so that tests pass the binding to the code under test and mock nothing.
 
 ## Setup
 
 ```sh
-vp add -D @r_masseater/kelvorin miniflare
+vp add -D @r_masseater/kelvorin @alchemy.run/cloudflare-runtime @distilled.cloud/cloudflare @effect/platform-node-shared
 ```
 
-Miniflare is a peer. `migrations` is the URL of the folder that holds one folder per Drizzle migration, each with a `migration.sql`, and the migrations run in the order of their folder names.
+The last three are peers. `migrations` is the URL of the folder that holds one folder per Drizzle migration, each with a `migration.sql`, and the migrations run in the order of their paths.
 
 ## Core patterns
 
@@ -58,8 +58,8 @@ A table that is not listed keeps its rows from one test to the next, so a test p
 
 ### HIGH: Pointing migrations at the wrong folder
 
-`migrations` is the folder of the migrations, written as a URL relative to the file that calls `makeD1`, not the path of one `migration.sql`. A folder that does not exist, or that holds folders without a `migration.sql`, fails before the first test with a file error. An empty folder passes that step and fails at the first query with a missing table.
+`migrations` is the folder of the migrations, written as a URL relative to the file that calls `makeD1`, not the path of one `migration.sql`. A folder that does not exist, or that holds no `.sql` file, fails before the first test.
 
 ### MEDIUM: Making or closing the database inside a test
 
-Make it at module level and never close it from a test. The Miniflare instance lives as long as the test worker, and Miniflare stops workerd when the worker exits.
+Make it at module level and never close it from a test. It closes after the last test of the file. One made inside a test is never closed and leaves workerd running, and one made in a module that several test files import is closed after the first of them when the project turns `isolate` off.

@@ -1,6 +1,5 @@
 import { fileURLToPath } from "node:url";
 
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { palettesFromSeed } from "@r_masseater/plover/theme";
 import { Array as Arr, Effect, FileSystem, Schema, Struct, pipe } from "effect";
 import type { Browser, Page } from "playwright-core";
@@ -8,7 +7,7 @@ import { expect, test } from "vite-plus/test";
 
 import { messages } from "./messages.ts";
 
-const { built, withMiniflare, withBrowser } = ploverTodo;
+const { built, withApp, withBrowser, localRuntime } = ploverTodo;
 
 /** @hime5 plover-todo.parts.test.offered */
 const OFFERED = `
@@ -86,8 +85,7 @@ const acted = (
 /** @hime5 plover-todo.parts.test.opened */
 const opened = Effect.gen(function* running() {
   yield* built;
-  const miniflare = yield* withMiniflare;
-  const url = yield* promised(() => miniflare.ready);
+  const { url } = yield* withApp;
   const browser = yield* withBrowser;
   return { browser, url };
 });
@@ -109,7 +107,7 @@ test("every part plover adds and a list of a query pass WCAG 2.2 AA with the the
     );
 
     expect(found).toStrictEqual([[], [], [], []]);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 const clearedByPerson = (page: Page): Effect.Effect<typeof Acted.Type, Schema.SchemaError> =>
   Effect.gen(function* clears() {
@@ -139,7 +137,7 @@ test("a layer covers the moving layer before it, so its button takes the click",
     const onTop = yield* promised(() => page.evaluate(ON_TOP));
 
     expect(onTop).toStrictEqual([true]);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 /** @hime5 plover-todo.parts.test.changes */
 const CHANGES = [
@@ -162,7 +160,7 @@ test("an agent operates the parts of a plover page next to the tools of the serv
     );
     expect(changed).toMatchObject({ ok: true });
     expect(refused.steps).toMatchObject([{ outcome: "needs-person", reason: "Clear everything?" }]);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 /** @hime5 plover-todo.parts.test.narrow */
 const NARROW = { width: 390, height: 844 };
@@ -203,4 +201,4 @@ test("on a phone the page is as wide as the screen, the top bar holds every link
       ],
       keyLabels: ["Service key"],
     });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));

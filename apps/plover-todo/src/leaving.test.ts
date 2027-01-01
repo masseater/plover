@@ -1,4 +1,3 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { liveMarker } from "@r_masseater/plover/harness";
 import { Array as Arr, Effect } from "effect";
 import type { Page } from "playwright-core";
@@ -8,7 +7,7 @@ import { TodoRoute } from "#/routes/index.ts";
 
 import { app } from "./app.ts";
 
-const { built, withMiniflare, withBrowser } = ploverTodo;
+const { built, withApp, withBrowser, localRuntime } = ploverTodo;
 
 /** @hime5 plover-todo.leaving.test.visits */
 const VISITS = 10;
@@ -39,8 +38,7 @@ const leave = (page: Page): Effect.Effect<void> =>
 /** @hime5 plover-todo.leaving.test.opened */
 const opened = Effect.gen(function* opened() {
   yield* built;
-  const miniflare = yield* withMiniflare;
-  const url = yield* Effect.promise(() => miniflare.ready);
+  const { url } = yield* withApp;
   const browser = yield* withBrowser;
   const page = yield* Effect.promise(() => browser.newPage());
   const errors: string[] = [];
@@ -61,7 +59,7 @@ test("a page left for one page and at once for another reports no error", () =>
     );
 
     expect(errors).toStrictEqual([]);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 /** @hime5 plover-todo.leaving.test.outside */
 const OUTSIDE = "/outside";
@@ -80,4 +78,4 @@ test("a page left for a page of the same site that is not in the app reports no 
     yield* Effect.promise(() => page.evaluate("new Promise(requestAnimationFrame)"));
 
     expect(errors).toStrictEqual([]);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));

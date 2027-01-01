@@ -16,14 +16,14 @@ Alchemy bundles the file in `main` with its own tree shaking and minification. A
 ## Setup
 
 ```sh
-vp add -D @r_masseater/kelvorin @alchemy.run/cloudflare miniflare
+vp add -D @r_masseater/kelvorin @alchemy.run/cloudflare-runtime @distilled.cloud/cloudflare @effect/platform-node-shared @alchemy.run/cloudflare
 ```
 
 ## Core patterns
 
 ### One startup test per entry
 
-Put `<entry>.startup.test.ts` next to the entry. `workerStarts` takes the URL of the entry, makes the bundle that Alchemy would deploy, starts it in Miniflare, and rejects with the error of the runtime when it does not start.
+Put `<entry>.startup.test.ts` next to the entry. `workerStarts` takes the URL of the entry, makes the bundle that Alchemy would deploy, starts it in workerd, and rejects with the error of the runtime when it does not start.
 
 ```ts
 import { workerStarts } from "@r_masseater/kelvorin/startup";

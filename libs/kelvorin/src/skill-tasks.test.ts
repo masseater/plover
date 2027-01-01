@@ -1,9 +1,8 @@
 import { pathToFileURL } from "node:url";
 
-import { layer as nodeFileSystem } from "@effect/platform-node-shared/NodeFileSystem";
-import { layer as nodePath } from "@effect/platform-node-shared/NodePath";
+import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import { Config, Effect, Layer, Option, Predicate, Schema } from "effect";
+import { Config, Effect, Option, Predicate, Schema } from "effect";
 import { expect } from "vite-plus/test";
 
 import { makeD1 } from "#/fake-d1/index.ts";
@@ -54,9 +53,8 @@ const failedWith =
   (cause: unknown): GradeError =>
     failed(`${message}: ${String(cause)}`);
 
-const gradeMaker = (maker: Maker): Effect.Effect<void, GradeError> =>
+const graded = (d1: ReturnType<Maker>): Effect.Effect<void, GradeError> =>
   Effect.gen(function* gradeD1() {
-    const d1 = maker(MIGRATIONS);
     const database = yield* d1.database;
     yield* Effect.tryPromise({
       try: () => database.prepare(INSERT_NOTE).run(),
@@ -76,8 +74,8 @@ const gradeMaker = (maker: Maker): Effect.Effect<void, GradeError> =>
     );
   });
 
-const messageOf = (graded: Effect.Effect<void, GradeError>): Effect.Effect<string> =>
-  graded.pipe(
+const messageOf = (d1: ReturnType<Maker>): Effect.Effect<string> =>
+  graded(d1).pipe(
     Effect.as("the wrong solution passed"),
     Effect.catchTag("GradeError", ({ message }) => Effect.succeed(message)),
   );
@@ -99,49 +97,49 @@ const loaded = (file: string): Effect.Effect<Maker, GradeError> =>
   );
 
 /** @hime5 kelvorin.test.skill-tasks.candidate */
-const candidate = Config.option(Config.String(CANDIDATE_VARIABLE)).pipe(
-  Effect.orElseSucceed(() => Option.none<string>()),
+const candidate = await Config.option(Config.String(CANDIDATE_VARIABLE)).pipe(
+  Effect.flatMap(
+    Option.match({
+      onNone: () => Effect.succeed(makerOf(REFERENCE)),
+      onSome: loaded,
+    }),
+  ),
+  Effect.map((maker) => maker(MIGRATIONS)),
+  Effect.runPromise,
 );
 
-layer(Layer.mergeAll(nodeFileSystem, nodePath), { excludeTestServices: true })(
-  "skill task: test-with-d1",
-  (it) => {
-    it.effect("accepts makeD1 with the notes table", () => gradeMaker(makerOf(REFERENCE)), TIMEOUT);
+/** @hime5 kelvorin.test.skill-tasks.unlisted */
+const unlisted = makerOf(UNLISTED_TABLE)(MIGRATIONS);
 
-    it.effect(
-      `grades the module in ${CANDIDATE_VARIABLE}`,
-      () =>
-        candidate.pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () => Effect.void,
-              onSome: (file) => loaded(file).pipe(Effect.flatMap(gradeMaker)),
-            }),
-          ),
-        ),
-      TIMEOUT,
-    );
+/** @hime5 kelvorin.test.skill-tasks.misnamed */
+const misnamed = makerOf(MISNAMED_TABLE)(MIGRATIONS);
 
-    it.effect(
-      "rejects a solution that lists no table",
-      () =>
-        Effect.gen(function* unlistedTable() {
-          const message = yield* messageOf(gradeMaker(makerOf(UNLISTED_TABLE)));
+layer(nodeServices, { excludeTestServices: true })("skill task: test-with-d1", (it) => {
+  it.effect(
+    `accepts makeD1 with the notes table, or the module in ${CANDIDATE_VARIABLE}`,
+    () => graded(candidate),
+    TIMEOUT,
+  );
 
-          expect(message).toBe("expected no rows after the reset, got 1");
-        }),
-      TIMEOUT,
-    );
+  it.effect(
+    "rejects a solution that lists no table",
+    () =>
+      Effect.gen(function* unlistedTable() {
+        const message = yield* messageOf(unlisted);
 
-    it.effect(
-      "rejects a solution that lists a table the migration does not create",
-      () =>
-        Effect.gen(function* misnamedTable() {
-          const message = yield* messageOf(gradeMaker(makerOf(MISNAMED_TABLE)));
+        expect(message).toBe("expected no rows after the reset, got 1");
+      }),
+    TIMEOUT,
+  );
 
-          expect(message).toContain("the reset failed");
-        }),
-      TIMEOUT,
-    );
-  },
-);
+  it.effect(
+    "rejects a solution that lists a table the migration does not create",
+    () =>
+      Effect.gen(function* misnamedTable() {
+        const message = yield* messageOf(misnamed);
+
+        expect(message).toContain("the reset failed");
+      }),
+    TIMEOUT,
+  );
+});
