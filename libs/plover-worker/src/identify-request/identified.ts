@@ -9,7 +9,7 @@ import type { Principal } from "@r_masseater/plover-model/access";
 import { Effect, Option, pipe } from "effect";
 import { HttpServerRequest } from "effect/http";
 
-import type { SignedInPerson } from "#/serve-login/index.ts";
+import type { SignedInPerson } from "#/login-contract/index.ts";
 import { CLIENT_IP } from "#/worker-env/index.ts";
 
 import { ACCESS_HEADER, accessSettings, accessVerified, remoteKeys } from "./access-check.ts";

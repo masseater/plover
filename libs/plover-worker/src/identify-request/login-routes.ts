@@ -2,9 +2,9 @@ import { authPath } from "@r_masseater/plover-model/framework-paths";
 import { Effect, Layer, Option, pipe } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
+import type { LoginServer } from "#/login-contract/index.ts";
 import { base } from "#/remotes/index.ts";
 import { loginServer } from "#/serve-login/index.ts";
-import type { LoginServer } from "#/serve-login/index.ts";
 
 import { NO_LOGIN_BINDINGS } from "./private-gate.ts";
 

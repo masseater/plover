@@ -12,21 +12,32 @@ const UNDECIDED = `${APP} [plover/login/undecided] plover signs people in, but p
 /** @hime5 plover.decided.opted-out */
 const OPTED_OUT = `${APP} [plover/login/opted-out] pages() names a sign-in page, but the plover() of vite.config.ts opts out of login. Remove one of the two.`;
 
+/** @hime5 plover.decided.choice */
+interface Choice {
+  readonly signsIn: boolean;
+  readonly isOut: boolean;
+}
+
+/** @internal */
+export const decisionOn = ({ signsIn, isOut }: Choice): Effect.Effect<void, BuildError> => {
+  if (signsIn !== isOut) {
+    return Effect.void;
+  }
+  if (isOut) {
+    return BuildError.make({ message: OPTED_OUT });
+  }
+  return BuildError.make({ message: UNDECIDED });
+};
+
 /** @internal */
 export const featuresDecided = (
   { apps }: Pick<AppGraphOf, "apps">,
   optOut: OptOut,
-): Effect.Effect<void, BuildError> => {
-  const signsIn = pipe(
-    apps,
-    Arr.some((app) => Predicate.isNotUndefined(app.login)),
-  );
-  const isOut = Predicate.isNotUndefined(optOut.login);
-  if (signsIn && isOut) {
-    return BuildError.make({ message: OPTED_OUT });
-  }
-  if (!signsIn && !isOut) {
-    return BuildError.make({ message: UNDECIDED });
-  }
-  return Effect.void;
-};
+): Effect.Effect<void, BuildError> =>
+  decisionOn({
+    signsIn: pipe(
+      apps,
+      Arr.some((app) => Predicate.isNotUndefined(app.login)),
+    ),
+    isOut: Predicate.isNotUndefined(optOut.login),
+  });

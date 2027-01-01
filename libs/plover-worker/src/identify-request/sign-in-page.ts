@@ -5,9 +5,9 @@ import type { Scope } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import type { HttpServerError } from "effect/http";
 
+import type { SignedInPerson } from "#/login-contract/index.ts";
 import { base } from "#/remotes/index.ts";
 import { loginServer } from "#/serve-login/index.ts";
-import type { SignedInPerson } from "#/serve-login/index.ts";
 
 /**
  * @hime5 plover.sign-in-page.fetch

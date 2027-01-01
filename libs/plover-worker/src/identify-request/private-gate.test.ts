@@ -3,7 +3,7 @@ import { SignJWT, errors, exportJWK, generateKeyPair } from "jose";
 import type { JWTVerifyGetKey } from "jose";
 import { expect, test } from "vite-plus/test";
 
-import type { SignedInPerson } from "#/serve-login/index.ts";
+import type { SignedInPerson } from "#/login-contract/index.ts";
 
 import type { AccessSettings } from "./access-check.ts";
 import { principalOf } from "./identified.ts";
