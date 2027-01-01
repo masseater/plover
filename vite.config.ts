@@ -3,9 +3,6 @@ import { defineConfig } from "@r_masseater/msch";
 export default defineConfig({
   msch: {
     usage: { endpoint: "https://telemetry.masseater.dev" },
-    comments: {
-      allow: [{ files: ["**/*.test.ts"], text: "@vitest-environment happy-dom" }],
-    },
   },
   fallow: { production: true },
   run: { cache: { remote: { url: "https://task-cache.masseater.dev/projects" } } },

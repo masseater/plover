@@ -4,6 +4,7 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   run: { tasks: { test: { command: "vp test run", cache: lockedCache() } } },
   test: {
+    environment: "happy-dom",
     isolate: false,
     include: ["src/**/*.test.ts"],
   },
