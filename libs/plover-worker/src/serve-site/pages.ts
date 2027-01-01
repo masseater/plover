@@ -21,6 +21,12 @@ const MISSING = 404;
 /** @hime5 plover.pages.ok */
 const OK = 200;
 
+/** @hime5 plover.pages.first-bytes */
+const FIRST_BYTES = "100 millis";
+
+/** @hime5 plover.pages.last-bytes */
+const LAST_BYTES = "10 seconds";
+
 const statusOf =
   (missing: App["missing"]) =>
   (route: Readonly<{ _tag: string }>, { model }: HtmlServer.Rendered<ShellModel>): number => {
@@ -43,6 +49,8 @@ const pageOf = (
   const served = layerHttp(app.root, {
     routes: app.routes,
     base,
+    budget: FIRST_BYTES,
+    deadline: LAST_BYTES,
     document: documentOf(app),
     status: statusOf(app.missing),
   });

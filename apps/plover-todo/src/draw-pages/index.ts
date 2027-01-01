@@ -4,5 +4,6 @@ export { BrokenPage } from "./broken-page.ts";
 export { FailuresPage } from "./failures-page.ts";
 export { OrdersPage } from "./orders-page.ts";
 export { SignInPage } from "./sign-in-page.ts";
+export { SlowPage } from "./slow-page.ts";
 export { TicksPage } from "./ticks-page.ts";
 export { TodosPage } from "./todos-page.ts";

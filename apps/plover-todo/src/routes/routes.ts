@@ -11,6 +11,7 @@ export const TodoRoute = Route.union({
   About: Route.make("/about"),
   Broken: Route.make("/broken"),
   Failures: Route.make("/failures"),
+  Slow: Route.make("/slow"),
   Ticks: Route.make("/ticks"),
   Orders: Route.make("/orders", { search: ORDER_SEARCH }),
   Parts: Route.make("/parts"),
