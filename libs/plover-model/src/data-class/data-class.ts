@@ -112,22 +112,25 @@ const childrenOf = (ast: SchemaAST.AST): readonly SchemaAST.AST[] => [
   ...encodedFormsOf(ast),
 ];
 
-const nodesIn =
+const nodesAfter =
   (seen: ReadonlySet<SchemaAST.AST>) =>
   (ast: SchemaAST.AST): readonly SchemaAST.AST[] => {
     if (seen.has(ast)) {
       return [];
     }
     const next = new Set([...seen, ast]);
-    return [ast, ...pipe(childrenOf(ast), Arr.flatMap(nodesIn(next)))];
+    return [ast, ...pipe(childrenOf(ast), Arr.flatMap(nodesAfter(next)))];
   };
 
 /** @hime5 plover.data-class.none-seen */
 const NONE_SEEN: ReadonlySet<SchemaAST.AST> = new Set();
 
+/** @internal */
+export const nodesIn: (ast: SchemaAST.AST) => readonly SchemaAST.AST[] = nodesAfter(NONE_SEEN);
+
 const classesIn = (ast: SchemaAST.AST): readonly DataClass[] =>
   pipe(
-    nodesIn(NONE_SEEN)(ast),
+    nodesIn(ast),
     Arr.flatMap((node) => Option.toArray(classOf(node))),
     Arr.dedupe,
   );
@@ -154,7 +157,7 @@ const decodes =
     );
 
 const hiddenCount = (ast: SchemaAST.AST): number =>
-  pipe(SchemaAST.toType(ast), nodesIn(NONE_SEEN), Arr.countBy(isHidden));
+  pipe(SchemaAST.toType(ast), nodesIn, Arr.countBy(isHidden));
 
 const losesHidden = (ast: SchemaAST.AST, encoded: SchemaAST.AST): boolean =>
   hiddenCount(encoded) < hiddenCount(ast);
@@ -170,7 +173,7 @@ const isHiddenWhole = (ast: SchemaAST.AST): boolean =>
 /** @internal */
 export const unredactable = (schema: Schema.Top): boolean =>
   pipe(
-    nodesIn(NONE_SEEN)(Schema.toCodecJson(schema).ast),
+    nodesIn(Schema.toCodecJson(schema).ast),
     Arr.some((node) => isHiddenWhole(node) && !decodes(REDACTED)(node)),
   );
 

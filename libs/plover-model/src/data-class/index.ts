@@ -5,6 +5,7 @@ export {
   dataClassesOf,
   encodeRedacted,
   holdsSecret,
+  nodesIn,
   piiStringSchema,
   redactBySchema,
   redactFailure,

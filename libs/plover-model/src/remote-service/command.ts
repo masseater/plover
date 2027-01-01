@@ -1,10 +1,10 @@
-import { Duration, Predicate } from "effect";
-import type { Schema } from "effect";
+import { Duration, Option, Predicate, Schema, pipe } from "effect";
 import { Command as EffectCommand } from "effect/ui";
 import type { Component } from "effect/ui";
 
 import { guarded } from "#/access/index.ts";
 import type { AccessPolicy } from "#/access/index.ts";
+import { unboundedIn } from "#/bounded-text/index.ts";
 import { LONGEST_COMMAND, timeoutOf } from "#/limits/index.ts";
 import type { Limits, StreamLimits } from "#/limits/index.ts";
 
@@ -44,6 +44,24 @@ interface Lasting {
   readonly stream?: boolean | undefined;
 }
 
+const unboundedArgument = (service: unknown): Option.Option<string> =>
+  pipe(
+    Option.liftPredicate(service, Predicate.hasProperty("args")),
+    Option.map(({ args }) => args),
+    Option.filter(Schema.isSchema),
+    Option.flatMap(unboundedIn),
+  );
+
+const withBoundedText = (key: unknown, service: unknown): unknown =>
+  Option.match(unboundedArgument(service), {
+    onNone: () => service,
+    onSome: (name) => {
+      throw new TypeError(
+        `${String(key)} takes a text of any length in its argument ${name}. Declare it as lineSchema({ max }) for one line or linesSchema({ max }) for several, so the form, the browser and the Worker refuse the same texts.`,
+      );
+    },
+  });
+
 const finishing =
   <Options extends Lasting>(made: (key: unknown, options: Options) => unknown) =>
   (key: unknown, options: Options): unknown => {
@@ -58,7 +76,7 @@ const finishing =
         `${String(key)} is a command with a timeout over 30 seconds. Cloudflare stops a Worker 30 seconds after the browser leaves, so the command could end halfway. Start a workflow or send a queue message in the command, and let a query show how far it is.`,
       );
     }
-    return service;
+    return withBoundedText(key, service);
   };
 
 /** @stability experimental */
