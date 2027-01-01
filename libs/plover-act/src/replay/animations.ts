@@ -60,11 +60,11 @@ const within = ({ effect, playbackRate }: Animation, time: number): number => {
   return Math.min(time, Number(effect.getComputedTiming().endTime));
 };
 
+const isMoving = ({ pending, playState }: Animation): boolean =>
+  !pending && playState !== "paused" && playState !== "idle";
+
 const isKept = ({ at, rate }: Mark, animation: Animation): boolean =>
-  !animation.pending &&
-  animation.playState !== "paused" &&
-  at === timeOf(animation) &&
-  rate === animation.playbackRate;
+  isMoving(animation) && at === timeOf(animation) && rate === animation.playbackRate;
 
 const stepOf = (
   last: MutableRef.MutableRef<number>,

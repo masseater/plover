@@ -342,6 +342,29 @@ export const lengthened = act({
 
 /**
  * @stability experimental
+ * @hime5 plover.split-build.broken-acts.src.broken-act.revived
+ */
+export const revived = act({
+  ...TIMING,
+  view: boxed("calm"),
+  play: (root, progress) => {
+    const [box = root] = root.children;
+    const glide = box.animate({ translate: ["0", "30vw"] }, { duration: 1000, fill: "both" });
+    const drawn = (): void => {
+      const part = progress();
+      if (part > BRIEF.from && part < BRIEF.to) {
+        glide.cancel();
+      } else if (glide.playState === "idle") {
+        glide.startTime = document.timeline.currentTime;
+      }
+      requestAnimationFrame(drawn);
+    };
+    drawn();
+  },
+});
+
+/**
+ * @stability experimental
  * @hime5 plover.split-build.broken-acts.src.broken-act.blanked
  */
 export const blanked = act({
