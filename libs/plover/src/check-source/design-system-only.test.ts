@@ -148,7 +148,7 @@ const widgetFile = (
     yield* fs.makeDirectory(path.join(root, "src"), { recursive: true });
     yield* fs.writeFileString(path.join(root, "package.json"), manifest);
     yield* fs.writeFileString(path.join(root, "src", "mount.ts"), "");
-    return yield* paintsItself(path.join(root, "src", "mount.ts"));
+    return paintsItself(path.join(root, "src", "mount.ts"));
   }).pipe(Effect.scoped);
 
 test("only a workspace that declares itself a widget may import its own style sheet", () =>

@@ -249,7 +249,7 @@ plover knows which queries each page watches and calls them when the pointer res
 
 ## Verify
 
-Run `vp build`, then `vp check`. The build must pass and `generated/plover.ts` must list the new service and layer. For a change that touches the call itself, run the app's end-to-end test. It proves that the server code is absent from the browser bundle and that the call works.
+Run `vp check` first and fix everything it reports about the sources. Then run `vp build`, which adds the new service to the generated types, and `vp check` once more. The build must pass and `generated/plover.ts` must list the new service and layer. For a change that touches the call itself, run the app's end-to-end test. It proves that the server code is absent from the browser bundle and that the call works.
 
 For every message the build can print, [errors](references/errors.md) gives the cause and the fix.
 

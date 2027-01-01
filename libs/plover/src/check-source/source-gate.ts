@@ -1,4 +1,3 @@
-import type { FileSystem, Path } from "effect";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 import type { Environment, Plugin } from "vite-plus";
 import type { ESTree } from "vite/rolldown/utils";
@@ -31,15 +30,26 @@ export interface Gate extends Scope {
   readonly name: string;
   readonly contract: string;
   readonly findings: (program: ESTree.Program, code: string) => readonly Finding[];
-  readonly allowed?: (
-    file: string,
-  ) => Effect.Effect<ReadonlySet<string>, never, FileSystem.FileSystem | Path.Path>;
+  readonly allowed?: (file: string) => ReadonlySet<string>;
 }
 
-const kept = (findings: readonly Finding[], exempt: ReadonlySet<string>): readonly Finding[] =>
+/** @internal */
+export const keptFindings = (
+  gate: Gate,
+  file: string,
+  findings: readonly Finding[],
+): readonly Finding[] =>
   pipe(
-    findings,
-    Arr.filter(({ invariantId }) => !exempt.has(invariantId)),
+    Option.fromUndefinedOr(gate.allowed),
+    Option.map((allowedIn) => allowedIn(file)),
+    Option.match({
+      onNone: () => findings,
+      onSome: (allowed) =>
+        pipe(
+          findings,
+          Arr.filter(({ invariantId }) => !allowed.has(invariantId)),
+        ),
+    }),
   );
 
 /** @hime5 plover.source-gate.first-line */
@@ -80,15 +90,11 @@ export const findingsIn = (
 
 const keptIn =
   (file: string, code: string) =>
-  (gate: Gate): Effect.Effect<readonly Diagnostic[], never, FileSystem.FileSystem | Path.Path> => {
-    const allowed = Option.match(Option.fromUndefinedOr(gate.allowed), {
-      onNone: () => Effect.succeed<ReadonlySet<string>>(new Set()),
-      onSome: (of) => of(file),
-    });
-    return Effect.all([findingsIn(gate, file, code), allowed], { concurrency: 1 }).pipe(
-      Effect.map(([findings, exempt]) => diagnosticsOf(gate)(file, code, kept(findings, exempt))),
+  (gate: Gate): Effect.Effect<readonly Diagnostic[]> =>
+    findingsIn(gate, file, code).pipe(
+      Effect.map((findings) => keptFindings(gate, file, findings)),
+      Effect.map((findings) => diagnosticsOf(gate)(file, code, findings)),
     );
-  };
 
 /** @hime5 plover.source-gate.dev-mode */
 const DEV_MODE = "dev";

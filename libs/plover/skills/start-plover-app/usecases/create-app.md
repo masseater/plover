@@ -132,6 +132,8 @@ vp build
 vp check
 ```
 
+The first build writes the types that `vp check` reads. From then on, run `vp check` before each build.
+
 The build produces two results.
 
 - `dist/ssr/index.js` is the Worker. `dist/client/` holds the browser assets and has no HTML, because the Worker renders every page into the generated template.

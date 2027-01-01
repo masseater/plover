@@ -1,7 +1,8 @@
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { usesAsyncResult } from "./shown-only.ts";
+import { shownGate } from "./shown-only.ts";
+import { findingsIn } from "./source-gate.ts";
 
 /** @hime5 plover.shown-only.test.file */
 const FILE = "/app/src/pages/todos/ui/todos-page.ts";
@@ -10,7 +11,9 @@ const used = (codes: readonly string[]): Effect.Effect<readonly boolean[]> =>
   Effect.all(
     pipe(
       codes,
-      Arr.map((code) => usesAsyncResult(FILE, code)),
+      Arr.map((code) =>
+        findingsIn(shownGate, FILE, code).pipe(Effect.map(Arr.isReadonlyArrayNonEmpty)),
+      ),
     ),
     { concurrency: "unbounded" },
   );
