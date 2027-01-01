@@ -1,4 +1,3 @@
-import type { OtelTracer } from "@effect/opentelemetry/OtelTracer";
 import { probePath } from "@r_masseater/plover-model/framework-paths";
 import { Boolean as Bool, Effect, Layer, Option, pipe } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
@@ -44,7 +43,7 @@ const probeLayer: Layer.Layer<never> = Layer.effectDiscard(
 /** @internal */
 export const launchedWith =
   (options: BrowserOptions) =>
-  <Failure>(app: Layer.Layer<never, Failure, OtelTracer>): Effect.Effect<never, Failure> =>
+  <Failure>(app: Layer.Layer<never, Failure>): Effect.Effect<never, Failure> =>
     Effect.suspend(() => {
       trustOwnScripts();
       const chosen = Bool.match(isProbePage(), { onTrue: () => probeLayer, onFalse: () => app });

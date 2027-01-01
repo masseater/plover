@@ -1,7 +1,6 @@
-import type { Attributes } from "@opentelemetry/api";
-import type { LogRecordProcessor } from "@opentelemetry/sdk-logs";
-import type { SpanProcessor } from "@opentelemetry/sdk-trace";
-import { Function, Option, Record as Rec, Schema, pipe } from "effect";
+import { Option, Schema, pipe } from "effect";
+
+import type { Attributes } from "./log-record.ts";
 
 /** @hime5 plover.environment.connection */
 const Connection = Schema.Struct({
@@ -37,52 +36,20 @@ const deviceMemoryOf = (): Option.Option<number> =>
     Option.flatMap((nav) => decodeNumber(nav.deviceMemory)),
   );
 
-const isPresent = (value: unknown): value is string | number | boolean =>
-  typeof value === "string" || typeof value === "number" || typeof value === "boolean";
-
 /** @internal */
 export const environmentAttributes = (): Attributes => {
   const connection = connectionOf();
-  return pipe(
-    {
-      "browser.connection.effective_type": connection.effectiveType,
-      "browser.connection.rtt": connection.rtt,
-      "browser.connection.downlink": connection.downlink,
-      "browser.connection.save_data": connection.saveData,
-      "browser.device_memory": Option.getOrNull(deviceMemoryOf()),
-      "browser.hardware_concurrency": navigator.hardwareConcurrency,
-      "browser.screen.width": screen.width,
-      "browser.screen.height": screen.height,
-      "browser.viewport.width": globalThis.innerWidth,
-      "browser.viewport.height": globalThis.innerHeight,
-    },
-    Rec.filter(isPresent),
-  );
-};
-
-const settled = (): Promise<void> => Promise.resolve();
-
-/**
- * @hime5 plover.environment.environment-logs
- * @internal
- */
-export const environmentLogs: LogRecordProcessor = {
-  onEmit: (record): void => {
-    record.setAttributes(environmentAttributes());
-  },
-  forceFlush: settled,
-  shutdown: settled,
-};
-
-/**
- * @hime5 plover.environment.environment-spans
- * @internal
- */
-export const environmentSpans: SpanProcessor = {
-  onStart: (span): void => {
-    span.setAttributes(environmentAttributes());
-  },
-  onEnd: Function.constVoid,
-  forceFlush: settled,
-  shutdown: settled,
+  return {
+    "browser.document.url.full": location.href,
+    "browser.connection.effective_type": connection.effectiveType,
+    "browser.connection.rtt": connection.rtt,
+    "browser.connection.downlink": connection.downlink,
+    "browser.connection.save_data": connection.saveData,
+    "browser.device_memory": Option.getOrUndefined(deviceMemoryOf()),
+    "browser.hardware_concurrency": navigator.hardwareConcurrency,
+    "browser.screen.width": screen.width,
+    "browser.screen.height": screen.height,
+    "browser.viewport.width": globalThis.innerWidth,
+    "browser.viewport.height": globalThis.innerHeight,
+  };
 };

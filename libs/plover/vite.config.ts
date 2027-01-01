@@ -11,17 +11,10 @@ export default defineConfig({
       ignoreDependencies: ["@r_masseater/dorvelin", "@r_masseater/tarnivel"],
     },
     dependencies: {
-      "Browsers are auto-instrumented only by the official OpenTelemetry Browser SDK": {
-        use: ["instrumentation"],
-      },
       "alchemy bundles Workers without Vite, so workerStarts runs each bundle in Miniflare to catch a Worker that throws while loading before it is deployed":
         { dependencies: ["miniflare"] },
     },
     devDependencies: {
-      "The optional peers of the browser SDK are installed here to build and test the package itself":
-        {
-          use: ["instrumentation"],
-        },
       "Tests run each built Worker in Miniflare before it is deployed, so the package installs it to test itself":
         { dependencies: ["miniflare"] },
     },

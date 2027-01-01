@@ -1,88 +1,83 @@
-import { logs } from "@opentelemetry/api";
-import type { Attributes, LoggerProvider } from "@opentelemetry/api";
-import type { Instrumentation, InstrumentationDeps } from "@opentelemetry/browser-sdk";
-import { Option, pipe } from "effect";
+import { MutableRef } from "effect";
 
-/** @hime5 plover.page-lifecycle.scope */
-const SCOPE = "plover/page-lifecycle";
+import type { Instrument, Instrumented } from "./instrument.ts";
 
-/** @hime5 plover.page-lifecycle.emit */
-type Emit = (eventName: string, attributes: Attributes) => void;
+/** @hime5 plover.page-lifecycle.none */
+const NONE = 0;
 
-const emitterOf =
-  (deps: InstrumentationDeps): Emit =>
-  (eventName, attributes): void => {
-    pipe(
-      Option.fromNullishOr(deps.loggerProvider),
-      Option.getOrElse((): LoggerProvider => logs.getLoggerProvider()),
-    )
-      .getLogger(SCOPE)
-      .emit({ eventName, attributes });
-  };
+/** @hime5 plover.page-lifecycle.visible-time */
+interface VisibleTime {
+  readonly hidden: (now: number) => void;
+  readonly shown: (now: number) => void;
+  readonly total: (now: number) => number;
+}
 
-const listen = (emit: Emit, signal: AbortSignal): void => {
-  let visibleSince = performance.now();
-  let visibleTotal = 0;
-  document.addEventListener(
-    "visibilitychange",
-    () => {
-      const now = performance.now();
-      if (document.visibilityState === "hidden") {
-        visibleTotal += now - visibleSince;
-      } else {
-        visibleSince = now;
-      }
-      emit("browser.page.visibility", {
-        "browser.page.visibility_state": document.visibilityState,
-        "browser.page.elapsed": now,
-      });
+const visibleTime = (): VisibleTime => {
+  const since = MutableRef.make(performance.now());
+  const before = MutableRef.make(NONE);
+  return {
+    hidden: (now): void => {
+      MutableRef.update(before, (total) => total + now - MutableRef.get(since));
     },
-    { signal },
-  );
-  globalThis.addEventListener(
-    "pageshow",
-    (event) => {
-      if (event.persisted) {
-        visibleSince = performance.now();
-        emit("browser.page.restored", { "browser.page.elapsed": visibleSince });
-      }
+    shown: (now): void => {
+      MutableRef.set(since, now);
     },
-    { signal },
-  );
-  globalThis.addEventListener(
-    "pagehide",
-    (event) => {
-      const now = performance.now();
-      let visible = visibleTotal;
+    total: (now): number => {
       if (document.visibilityState === "visible") {
-        visible += now - visibleSince;
+        return MutableRef.get(before) + now - MutableRef.get(since);
       }
-      emit("browser.page.hide", {
-        "browser.page.persisted": event.persisted,
-        "browser.page.elapsed": now,
-        "browser.page.visible_duration": visible,
-      });
+      return MutableRef.get(before);
     },
-    { signal },
-  );
+  };
 };
 
-/** @internal */
-export const pageLifecycle = (): Instrumentation => {
-  const state = { controller: new AbortController(), enabled: false };
-  return {
-    instrumentationName: SCOPE,
-    enable: (deps = {}): void => {
-      if (!state.enabled) {
-        state.controller = new AbortController();
-        listen(emitterOf(deps), state.controller.signal);
-        state.enabled = true;
-      }
-    },
-    disable: (): void => {
-      state.controller.abort();
-      state.enabled = false;
-    },
-    isEnabled: (): boolean => state.enabled,
+const visibilityChanged =
+  ({ emit }: Instrumented, visible: VisibleTime) =>
+  (): void => {
+    const now = performance.now();
+    if (document.visibilityState === "hidden") {
+      visible.hidden(now);
+    } else {
+      visible.shown(now);
+    }
+    emit({
+      eventName: "browser.page.visibility",
+      attributes: {
+        "browser.page.visibility_state": document.visibilityState,
+        "browser.page.elapsed": now,
+      },
+    });
   };
+
+const pageShown =
+  ({ emit }: Instrumented, visible: VisibleTime) =>
+  ({ persisted }: PageTransitionEvent): void => {
+    if (persisted) {
+      const now = performance.now();
+      visible.shown(now);
+      emit({ eventName: "browser.page.restored", attributes: { "browser.page.elapsed": now } });
+    }
+  };
+
+const pageHidden =
+  ({ emit }: Instrumented, visible: VisibleTime) =>
+  ({ persisted }: PageTransitionEvent): void => {
+    const now = performance.now();
+    emit({
+      eventName: "browser.page.hide",
+      attributes: {
+        "browser.page.persisted": persisted,
+        "browser.page.elapsed": now,
+        "browser.page.visible_duration": visible.total(now),
+      },
+    });
+  };
+
+/** @internal */
+export const pageLifecycle: Instrument = (page) => {
+  const { signal } = page;
+  const visible = visibleTime();
+  document.addEventListener("visibilitychange", visibilityChanged(page, visible), { signal });
+  globalThis.addEventListener("pageshow", pageShown(page, visible), { signal });
+  globalThis.addEventListener("pagehide", pageHidden(page, visible), { signal });
 };

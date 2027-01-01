@@ -18,7 +18,6 @@ catalog:
   "@capsizecss/core": 4.1.4
   "@capsizecss/metrics": 4.5.0
   "@cloudflare/workers-types": 5.20261225.1
-  "@effect/opentelemetry": 4.2.2
   "@effect/platform-node": 4.2.2
   "@effect/platform-node-shared": 4.2.2
   "@effect/sql-d1": 4.2.2
@@ -50,15 +49,6 @@ catalog:
   "@fontsource/zen-kaku-gothic-new": 6.0.1
   "@fontsource/zen-maru-gothic": 6.0.1
   "@jridgewell/trace-mapping": 0.3.31
-  "@opentelemetry/api": 1.10.0
-  "@opentelemetry/browser-instrumentation": 0.15.0
-  "@opentelemetry/browser-sdk": 0.11.0
-  "@opentelemetry/core": 3.2.0
-  "@opentelemetry/exporter-logs-otlp-http": 0.303.0
-  "@opentelemetry/exporter-trace-otlp-http": 0.303.0
-  "@opentelemetry/otlp-transformer": 0.303.0
-  "@opentelemetry/sdk-logs": 3.2.0
-  "@opentelemetry/sdk-trace": 3.2.0
   "@paper-design/shaders": 0.0.84
   "@r_masseater/glossary": 0.2.3
   "@r_masseater/injection-bisect": 0.19.10
@@ -92,6 +82,7 @@ catalog:
   string-width: 9.0.0
   subset-font: 2.10.0
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  web-vitals: 6.2.3
   yakuhanjp: 5.0.0
 catalogs:
   stack:
