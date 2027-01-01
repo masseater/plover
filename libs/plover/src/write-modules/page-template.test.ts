@@ -22,7 +22,7 @@ const MANIFEST = {
     imports: ["virtual:plover/client"],
   },
   "src/late.ts": { file: "assets/late.js", css: ["assets/late.css"] },
-  "_shared.js": { file: "assets/shared.js" },
+  "_shared.js": { file: "assets/shared.js", imports: ["virtual:plover/client"] },
   "_field.js": { file: "assets/field.js", css: ["assets/field.css"] },
 };
 

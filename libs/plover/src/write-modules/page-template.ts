@@ -132,19 +132,6 @@ const entryOf = (manifest: Manifest): Effect.Effect<Chunk, BuildError> =>
 const filesOf = (files: readonly string[] | undefined): readonly string[] =>
   Option.getOrElse(Option.fromUndefinedOr(files), (): readonly string[] => []);
 
-const importedFiles = (manifest: Manifest, chunk: Chunk): readonly string[] =>
-  pipe(
-    filesOf(chunk.imports),
-    Arr.flatMap((key) =>
-      pipe(
-        Rec.get(manifest, key),
-        Option.map((found) => [found.file, ...importedFiles(manifest, found)]),
-        Option.getOrElse((): readonly string[] => []),
-      ),
-    ),
-    Arr.dedupe,
-  );
-
 const urlOf =
   (base: string) =>
   (file: string): string =>
@@ -167,6 +154,12 @@ const reachedFrom =
     }
     return Arr.fromIterable(found);
   };
+
+const loadedWith = (manifest: Manifest, chunk: Chunk): readonly string[] =>
+  pipe(
+    reachedFrom(manifest, () => false)(chunk),
+    Arr.map(({ file }) => file),
+  );
 
 const pageNameOf = (key: string): Option.Option<string> =>
   Option.liftPredicate(key, Str.includes(PAGE_ID)).pipe(
@@ -196,8 +189,8 @@ const pageTagsOf =
     const url = urlOf(base);
     const styles = pipe(sheetsOf(here), Arr.difference(sheetsOf(everywhere)), Arr.map(url));
     const modules = pipe(
-      [page.file, ...importedFiles(manifest, page)],
-      Arr.difference([entry.file, ...importedFiles(manifest, entry)]),
+      loadedWith(manifest, page),
+      Arr.difference(loadedWith(manifest, entry)),
       Arr.map(url),
     );
     return Effect.all([stylesheet(styles), modulePreload(modules)], { concurrency: 1 }).pipe(
@@ -214,7 +207,7 @@ const templateOf = (
   return pageTemplate({
     scripts: [url(entry.file)],
     styles: pipe([...sheetsOf(reached), ...sheets], Arr.map(url)),
-    preloads: pipe(importedFiles(manifest, entry), Arr.map(url)),
+    preloads: pipe(loadedWith(manifest, entry), Arr.difference([entry.file]), Arr.map(url)),
   });
 };
 
