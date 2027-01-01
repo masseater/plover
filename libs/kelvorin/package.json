@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/kelvorin",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "Real Cloudflare D1 and R2, built Workers and the startup of bundled Workers on the local Workers runtime, for tests.",
   "keywords": [
     "alchemy",
