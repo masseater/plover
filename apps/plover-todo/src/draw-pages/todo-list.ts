@@ -1,13 +1,5 @@
 import { shownList } from "@r_masseater/plover";
-import type { verbatim } from "@r_masseater/plover";
-import {
-  Button,
-  CommandForm,
-  ConfirmDialog,
-  Field,
-  Input,
-  UndoNotice,
-} from "@r_masseater/plover/ui";
+import { Button, CommandForm, ConfirmDialog, UndoNotice } from "@r_masseater/plover/ui";
 import { Array as Arr, Option, pipe } from "effect";
 import type { AsyncResult } from "effect/reactivity";
 import type { Router, View } from "effect/ui";
@@ -16,8 +8,6 @@ import type { Html } from "effect/ui/html";
 import { messages } from "#/messages.ts";
 import { AddTodo, ClearTodos, TodoMessage } from "#/todo/index.ts";
 
-type LocalizedText = ReturnType<typeof verbatim>;
-
 export type Message = typeof TodoMessage.Type;
 
 /**
@@ -25,41 +15,19 @@ export type Message = typeof TodoMessage.Type;
  * @stability experimental
  */
 export type Editing = Readonly<{
-  draft: string;
-  invalid: boolean;
   removing: Option.Option<string>;
   clearing: boolean;
 }>;
 
-const errorOf = (invalid: boolean): Option.Option<LocalizedText> =>
-  Option.liftPredicate(messages.text("titleRequired"), () => invalid);
-
 /** @stability experimental */
 export const AddForm = (
   html: Html.H<Message>,
-  editing: Editing,
 ): View.Content<Message, Router.Router | Router.Retry> =>
   CommandForm(html, {
     command: AddTodo,
+    fields: { title: { label: messages.text("title") } },
     submit: messages.text("addTodo"),
-    dirty: editing.draft !== "",
-    key: "todo.title",
-    onSubmit: ({ title }) => TodoMessage.SubmittedTitle({ title: title ?? "" }),
-    children: [
-      Field(html, {
-        label: messages.text("title"),
-        description: Option.none(),
-        error: errorOf(editing.invalid),
-        control: (control) =>
-          Input(html, {
-            label: control,
-            autocomplete: "off",
-            name: "title",
-            value: editing.draft,
-            onUpdate: (title) => TodoMessage.EditedTitle({ title }),
-          }),
-      }),
-    ],
+    onSubmit: ({ title }) => TodoMessage.SubmittedTitle({ title }),
   });
 
 const itemOf = (html: Html.H<Message>, todo: string): View.Content<Message> =>

@@ -6,6 +6,58 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## Forms, notices and optimistic updates come from the command
+
+A command must declare `notice` and `optimistic`, and every text in its `args` must have a longest length. `CommandForm` draws its inputs from the arguments of the command and no longer takes `dirty` and `children`. Plover shows the end of every command as a toast, rolls a failed one back, and keeps the page when a command fails in a way it did not declare.
+
+Old form:
+
+```ts no-check
+export class AddTodo extends commandService<AddTodo>()({
+  access: ownerAccess(),
+  impact: "reversible",
+  args: { title: Schema.String },
+  success: TodoMessage,
+  invalidates: () => [ListTodos],
+}) {}
+
+CommandForm(html, {
+  command: AddTodo,
+  submit: messages.text("add"),
+  dirty: model.draft !== "",
+  onSubmit: ({ fields }) => TodoMessage.SubmittedTitle({ title: fields["title"] ?? "" }),
+  children: [Field(html, { label: messages.text("title"), error: model.error, control })],
+});
+```
+
+New form:
+
+```ts no-check
+export class AddTodo extends commandService<AddTodo>()({
+  access: ownerAccess(),
+  impact: "reversible",
+  args: { title: lineSchema({ max: 120 }) },
+  success: TodoMessage,
+  invalidates: () => [ListTodos],
+  optimistic: ({ title }) => [ListTodos.patch({}, (todos) => [...todos, title])],
+  notice: { success: () => messages.text("added") },
+}) {}
+
+CommandForm(html, {
+  command: AddTodo,
+  fields: { title: { label: messages.text("title") } },
+  submit: messages.text("add"),
+  onSubmit: ({ title }) => TodoMessage.SubmittedTitle({ title }),
+});
+```
+
+1. Give each text argument `lineSchema({ max })` or `linesSchema({ max })`. Pick `max` above the longest value already stored, because a longer one can no longer be sent.
+2. Write `optimistic: false` where there was no `optimistic`, and `notice: { success: "none" }` only where the screen itself shows the result.
+3. A command with `error` also writes `notice.failure`. Delete the toasts, banners and error texts that the app showed for the end of a command, or the person is told twice.
+4. Delete the draft, the error and the dirty state of each form from its model. Pass the arguments without a field through `given`.
+
+Find them: `commandService<`, `CommandForm(`, `Toaster` and `onFailure` in `src/`.
+
 ## An app without plover's login says so
 
 An app whose `pages()` has no `login` fails the build with `[plover/login/undecided]` until `plover()` opts out of login with a reason of at least 8 characters. The Worker then no longer carries the login code. An app on `pathSiteConfig` changes nothing.

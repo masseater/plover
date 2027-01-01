@@ -1,5 +1,6 @@
-import { ownerAccess, commandService } from "@r_masseater/plover";
-import { Schema } from "effect";
+import { commandService, lineSchema, ownerAccess } from "@r_masseater/plover";
+
+import { messages } from "#/messages.ts";
 
 import { ListTodos } from "./list-todos.ts";
 import { TodoMessage } from "./todo-message.ts";
@@ -8,7 +9,9 @@ import { TodoMessage } from "./todo-message.ts";
 export class AddTodo extends commandService<AddTodo>()({
   access: ownerAccess(),
   impact: "reversible",
-  args: { title: Schema.String },
+  args: { title: lineSchema({ max: 120 }) },
   success: TodoMessage,
   invalidates: () => [ListTodos],
+  optimistic: ({ title }) => [ListTodos.patch({}, (todos) => [...todos, title])],
+  notice: { success: () => messages.text("added") },
 }) {}

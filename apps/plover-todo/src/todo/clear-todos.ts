@@ -10,4 +10,6 @@ export class ClearTodos extends commandService<ClearTodos>()({
   args: { confirmation: confirmationSchema() },
   success: TodoMessage,
   invalidates: () => [ListTodos],
+  optimistic: () => [ListTodos.patch({}, () => [])],
+  notice: { success: "none" },
 }) {}

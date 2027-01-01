@@ -1,18 +1,26 @@
-import { classified, commandService, piiStringSchema, publicAccess } from "@r_masseater/plover";
+import {
+  classified,
+  commandService,
+  lineSchema,
+  linesSchema,
+  publicAccess,
+} from "@r_masseater/plover";
 import { Effect, Redacted, Schema, Stream } from "effect";
 
-import { InspectEventSchema, UnreadableSchema } from "#/inspection/index.ts";
+import { InspectEventSchema, MAX_CHARS, UnreadableSchema } from "#/inspection/index.ts";
 
 /** @stability experimental */
 export class RunInspection extends commandService<RunInspection>()({
   impact: "reversible",
   invalidates: () => [],
+  optimistic: false,
+  notice: { success: "none" },
   access: publicAccess(),
   args: {
-    text: piiStringSchema(),
-    apiKey: Schema.String.pipe(Schema.Redacted, classified("secret")),
-    model: Schema.String,
-    format: Schema.String,
+    text: linesSchema({ max: MAX_CHARS, allowBlank: true }).pipe(classified("pii")),
+    apiKey: lineSchema({ max: 500, allowBlank: true }).pipe(Schema.Redacted, classified("secret")),
+    model: lineSchema({ max: 200 }),
+    format: lineSchema({ max: 200, allowBlank: true }),
     unreadable: Schema.Array(UnreadableSchema),
   },
   success: InspectEventSchema,

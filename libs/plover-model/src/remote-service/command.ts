@@ -1,10 +1,12 @@
-import { Duration, Predicate } from "effect";
-import type { Schema } from "effect";
+import { Array as Arr, Duration, Option, Predicate, Schema, pipe } from "effect";
 import { Command as EffectCommand } from "effect/ui";
 import type { Component } from "effect/ui";
 
 import { guarded } from "#/access/index.ts";
 import type { AccessPolicy } from "#/access/index.ts";
+import { unboundedIn } from "#/bounded-text/index.ts";
+import { withNotice } from "#/command-notices/index.ts";
+import type { Notice, StreamNotice } from "#/command-notices/index.ts";
 import { LONGEST_COMMAND, timeoutOf } from "#/limits/index.ts";
 import type { Limits, StreamLimits } from "#/limits/index.ts";
 
@@ -27,12 +29,21 @@ export type Invalidates<
 > = NonNullable<EffectCommand.Service.Options<In, Success, Error, Group>["invalidates"]>;
 
 /** @internal */
+export type Optimistic<
+  In extends EffectCommand.ArgsInput,
+  Success extends Schema.Top,
+  Error extends Schema.Top,
+  Group extends EffectCommand.GroupField<In>,
+> = NonNullable<EffectCommand.Service.Options<In, Success, Error, Group>["optimistic"]>;
+
+/** @internal */
 export type GuardedOptions<
   In extends EffectCommand.ArgsInput,
   Success extends Schema.Top,
   Error extends Schema.Top,
   Group extends EffectCommand.GroupField<In>,
-> = EffectCommand.Service.Options<In, Success, Error, Group> & {
+> = Omit<EffectCommand.Service.Options<In, Success, Error, Group>, "optimistic"> & {
+  readonly optimistic: false | Optimistic<In, Success, Error, Group>;
   readonly access: AccessPolicy;
   readonly limits?: Limits | undefined;
   readonly invalidates: Invalidates<In, Success, Error, Group>;
@@ -40,15 +51,43 @@ export type GuardedOptions<
 
 /** @hime5 plover.command.lasting */
 interface Lasting {
+  readonly notice: Parameters<typeof withNotice>[2];
+  readonly optimistic: unknown;
   readonly limits?: Limits | undefined;
   readonly stream?: boolean | undefined;
 }
 
+const unboundedArgument = (service: unknown): Option.Option<string> =>
+  pipe(
+    Option.liftPredicate(service, Predicate.hasProperty("args")),
+    Option.map(({ args }) => args),
+    Option.filter(Schema.isSchema),
+    Option.flatMap(unboundedIn),
+  );
+
+const withBoundedText = (key: unknown, service: unknown): unknown =>
+  Option.match(unboundedArgument(service), {
+    onNone: () => service,
+    onSome: (name) => {
+      throw new TypeError(
+        `${String(key)} takes a text of any length in its argument ${name}. Declare it as lineSchema({ max }) for one line or linesSchema({ max }) for several, so the form, the browser and the Worker refuse the same texts.`,
+      );
+    },
+  });
+
+function withoutRefusal<Options>(options: Lasting & Options): Options;
+function withoutRefusal(options: Lasting): unknown {
+  if (options.optimistic === false) {
+    return { ...options, optimistic: Arr.empty };
+  }
+  return options;
+}
+
 const finishing =
-  <Options extends Lasting>(made: (key: unknown, options: Options) => unknown) =>
-  (key: unknown, options: Options): unknown => {
-    const service = made(key, options);
-    const { limits, stream } = options;
+  <Options>(made: (key: unknown, options: Options) => unknown) =>
+  (key: unknown, options: Lasting & Options): unknown => {
+    const { limits, notice, stream } = options;
+    const service = made(key, withoutRefusal(options));
     const isTooLong =
       stream !== true &&
       Predicate.isNotUndefined(limits) &&
@@ -58,7 +97,7 @@ const finishing =
         `${String(key)} is a command with a timeout over 30 seconds. Cloudflare stops a Worker 30 seconds after the browser leaves, so the command could end halfway. Start a workflow or send a queue message in the command, and let a query show how far it is.`,
       );
     }
-    return service;
+    return withBoundedText(key, withNotice(String(key), service, notice));
   };
 
 /** @stability experimental */
@@ -71,6 +110,7 @@ export function commandService<Self>(): {
   >(
     options: GuardedOptions<In, Success, Error, Group> & {
       readonly impact: "reversible";
+      readonly notice: Notice<EffectCommand.ArgsOf<In>, Success["Type"], Error["Type"]>;
       readonly stream?: false | undefined;
     },
   ): EffectCommand.Service<Self, string, EffectCommand.ArgsOf<In>, Success, false, Error, Group>;
@@ -83,6 +123,7 @@ export function commandService<Self>(): {
     options: GuardedOptions<In, Success, Error, Group> & {
       readonly impact: "destructive";
       readonly args: In;
+      readonly notice: Notice<EffectCommand.ArgsOf<In>, Success["Type"], Error["Type"]>;
       readonly stream?: false | undefined;
     },
   ): EffectCommand.Service<Self, string, EffectCommand.ArgsOf<In>, Success, false, Error, Group>;
@@ -94,6 +135,7 @@ export function commandService<Self>(): {
   >(
     options: GuardedOptions<In, Success, Error, Group> & {
       readonly impact: "reversible";
+      readonly notice: StreamNotice<EffectCommand.ArgsOf<In>, Error["Type"]>;
       readonly stream: true;
       readonly limits?: StreamLimits | undefined;
       readonly writes?: undefined;
@@ -102,5 +144,5 @@ export function commandService<Self>(): {
 };
 export function commandService<Self>(): (...given: readonly never[]) => unknown {
   const make = EffectCommand.Service<Self>();
-  return finishing(guarded(keyed("commandService", make)));
+  return keyed("commandService", finishing(guarded(make)));
 }

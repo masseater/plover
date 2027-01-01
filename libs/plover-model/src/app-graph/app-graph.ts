@@ -34,6 +34,7 @@ export const ServiceNode = Schema.Struct({
   shape: Schema.Literals(["effect", "infinite", "silent", "stream"]),
   access: Schema.String,
   impact: Schema.optionalKey(Schema.String),
+  notice: Schema.optionalKey(Schema.Literals(["told", "silent"])),
   args: Schema.optionalKey(JsonSchema),
   success: Schema.optionalKey(JsonSchema),
   dataClasses: Schema.Array(Schema.String),
@@ -191,6 +192,18 @@ const shapeIn = (service: Readonly<{ key: string }>): typeof ServiceNode.Type.sh
   return "effect";
 };
 
+const noticeIn = (options: unknown): Option.Option<"told" | "silent"> =>
+  pipe(
+    propertyOf(options, "notice"),
+    Option.flatMap((notice) => propertyOf(notice, "success")),
+    Option.map((success) => {
+      if (success === "none") {
+        return "silent";
+      }
+      return "told";
+    }),
+  );
+
 const serviceNodeOf = (service: Readonly<{ key: string }>): typeof ServiceNode.Type => {
   const guard = guardOf(service);
   const args = schemaIn(service, "args");
@@ -205,6 +218,7 @@ const serviceNodeOf = (service: Readonly<{ key: string }>): typeof ServiceNode.T
     shape: shapeIn(service),
     access: Option.match(guard, { onNone: () => "unguarded", onSome: ({ access }) => access.name }),
     ...optional("impact", impact),
+    ...optional("notice", guard.pipe(Option.flatMap(noticeIn))),
     ...optional("args", args.pipe(Option.map(jsonOf))),
     ...optional("success", success.pipe(Option.map(jsonOf))),
     dataClasses: classesOf([...Option.toArray(args), ...Option.toArray(success)]),

@@ -53,25 +53,40 @@ Every service runs under limits that `limits` can change: `timeout` (10 seconds,
 A command takes `args`, says whether its change can be undone with `impact`, and lists the queries it invalidates in `invalidates`, and the type check fails without it. A command that changes nothing a query reads says so with `invalidates: () => []`. When it finishes, plover records who called it, its arguments with personal and secret fields redacted, its trace id and its outcome as a `plover.audit` log, and in the audit table of a D1 app. The outcome is `succeeded`, `failed`, `died`, `interrupted` for one that was stopped before it finished, or `refused` for a call that `access` or the rate limit turned away. A command with a stream is recorded when its stream ends. A refused call is recorded once a minute for each client address and command, at most 60 a minute in one isolate, without its arguments. When the audit table cannot be written, the command keeps its result, and an error log names the trace whose `plover.audit` line holds the entry. A `"destructive"` command, such as one that deletes, takes a `confirmation: confirmationSchema()` argument, whose value only `ConfirmDialog` and `UndoNotice` give.
 
 ```ts no-check
-import { commandService, confirmationSchema, ownerAccess } from "@r_masseater/plover";
-import { Schema } from "effect";
+import { commandService, confirmationSchema, lineSchema, ownerAccess } from "@r_masseater/plover";
 
 export class AddTodo extends commandService<AddTodo>()({
   access: ownerAccess(),
   impact: "reversible",
-  args: { title: Schema.String },
+  args: { title: lineSchema({ max: 120 }) },
   success: TodoMessage,
   invalidates: () => [ListTodos],
+  optimistic: ({ title }) => [ListTodos.patch({}, (todos) => [...todos, title])],
+  notice: { success: () => messages.text("added") },
 }) {}
 
 export class RemoveTodo extends commandService<RemoveTodo>()({
   access: ownerAccess(),
   impact: "destructive",
-  args: { title: Schema.String, confirmation: confirmationSchema() },
+  args: { title: lineSchema({ max: 120 }), confirmation: confirmationSchema() },
   success: TodoMessage,
   invalidates: () => [ListTodos],
+  optimistic: false,
+  notice: { success: () => messages.text("removed") },
 }) {}
 ```
+
+Every text in the `args` of a command has a longest length, and a declaration without one throws when its module loads. `lineSchema({ max })` is one line and `linesSchema({ max })` several. Both refuse a blank text unless `allowBlank: true`. Any other string schema needs `Schema.isMaxLength`. The form, the browser and the Worker all check with this one schema, so write no validation of your own.
+
+`notice` and `optimistic` are required, so a command never ends in silence by accident.
+
+| Key              | Value                                                                                                       |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| `notice.success` | `(args, done) => text`, shown once the command is done, or `"none"` when the screen itself shows the result |
+| `notice.failure` | `(failure, args) => text` for a failure declared in `error`. Required with `error`, and refused without it  |
+| `optimistic`     | The patches the screen shows before the answer, or `false` to wait for it                                   |
+
+Plover shows both as toasts. A failure stays until the person closes it and carries the trace id, its optimistic patches are rolled back, and the page goes on. A failure outside `error` is told in plover's own words. Write no toast, no banner and no message for the end of a command.
 
 The class name is the key. plover writes it in at build time, so the declaration has no key string. The key is the last part of the call's URL, `<base>_api/AddTodo`, and the name of the Worker's span. Two queries or commands with one class name fail the build.
 
@@ -153,10 +168,15 @@ export class TitleTaken extends Schema.TaggedError<TitleTaken>()("TitleTaken", {
 export class AddTodo extends commandService<AddTodo>()({
   access: ownerAccess(),
   impact: "reversible",
-  args: { title: Schema.String },
+  args: { title: lineSchema({ max: 120 }) },
   success: TodoMessage,
   error: TitleTaken,
   invalidates: () => [ListTodos],
+  optimistic: false,
+  notice: {
+    success: () => messages.text("added"),
+    failure: ({ title }) => messages.text("titleTaken", { title: verbatim(title) }),
+  },
 }) {}
 ```
 

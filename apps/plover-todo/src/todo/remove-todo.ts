@@ -1,5 +1,7 @@
-import { ownerAccess, commandService, confirmationSchema } from "@r_masseater/plover";
-import { Schema } from "effect";
+import { commandService, confirmationSchema, lineSchema, ownerAccess } from "@r_masseater/plover";
+import { Array as Arr, pipe } from "effect";
+
+import { messages } from "#/messages.ts";
 
 import { ListTodos } from "./list-todos.ts";
 import { TodoMessage } from "./todo-message.ts";
@@ -8,7 +10,16 @@ import { TodoMessage } from "./todo-message.ts";
 export class RemoveTodo extends commandService<RemoveTodo>()({
   access: ownerAccess(),
   impact: "destructive",
-  args: { title: Schema.String, confirmation: confirmationSchema() },
+  args: { title: lineSchema({ max: 120 }), confirmation: confirmationSchema() },
   success: TodoMessage,
   invalidates: () => [ListTodos],
+  optimistic: ({ title }) => [
+    ListTodos.patch({}, (todos) =>
+      pipe(
+        todos,
+        Arr.filter((todo) => todo !== title),
+      ),
+    ),
+  ],
+  notice: { success: () => messages.text("removed") },
 }) {}

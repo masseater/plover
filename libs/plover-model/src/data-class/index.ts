@@ -1,10 +1,12 @@
 export {
   PiiString,
   SecretString,
+  annotationsOf,
   classified,
   dataClassesOf,
   encodeRedacted,
   holdsSecret,
+  nodesIn,
   piiStringSchema,
   redactBySchema,
   redactFailure,
