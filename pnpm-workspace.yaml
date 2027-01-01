@@ -17,7 +17,7 @@ catalog:
   "@bufbuild/protobuf": 2.17.0
   "@capsizecss/core": 4.1.4
   "@capsizecss/metrics": 4.5.0
-  "@cloudflare/workers-types": 5.20261225.1
+  "@cloudflare/workers-types": 5.20261227.1
   "@effect/platform-node": 4.2.2
   "@effect/platform-node-shared": 4.2.2
   "@effect/sql-d1": 4.2.2
