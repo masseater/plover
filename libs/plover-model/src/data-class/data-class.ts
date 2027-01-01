@@ -48,7 +48,8 @@ export const SecretString = Schema.String.pipe(classified("secret"));
 /** @stability experimental */
 export const secretStringSchema = (): typeof SecretString => SecretString;
 
-const annotationsOf = (
+/** @internal */
+export const annotationsOf = (
   ast: SchemaAST.AST,
 ): readonly (Schema.Annotations.Annotations | undefined)[] => [
   ...pipe(

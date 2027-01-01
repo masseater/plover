@@ -1,4 +1,5 @@
 import type { outcomeOf } from "@r_masseater/injection-bisect";
+import { linesSchema } from "@r_masseater/plover";
 import { Schema } from "effect";
 
 /** @internal */
@@ -24,11 +25,17 @@ const PROBE = {
 /** @hime5 injection-bisect-demo.event.probe-schema */
 const ProbeSchema = Schema.Struct(PROBE);
 
+/** @hime5 injection-bisect-demo.event.longest-name */
+const LONGEST_NAME = 70_000;
+
 /**
  * @hime5 injection-bisect-demo.event.unreadable-schema
  * @stability experimental
  */
-export const UnreadableSchema = Schema.Struct({ name: Schema.String, reason: Schema.String });
+export const UnreadableSchema = Schema.Struct({
+  name: linesSchema({ max: LONGEST_NAME, allowBlank: true }),
+  reason: linesSchema({ max: LONGEST_NAME, allowBlank: true }),
+});
 
 /** @stability experimental */
 export type Unreadable = typeof UnreadableSchema.Type;

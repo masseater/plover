@@ -9,6 +9,8 @@ import { readInWorker } from "#/open-file/read-in-worker.ts";
 export class OpenFile extends commandService<OpenFile>()({
   impact: "reversible",
   invalidates: () => [],
+  optimistic: false,
+  notice: { success: "none" },
   access: publicAccess(),
   args: { file: Schema.instanceOf(File) },
   success: Opened,

@@ -3,6 +3,7 @@ import { expect, expectTypeOf, test } from "vite-plus/test";
 
 import { ownerAccess } from "#/access/index.ts";
 import { lineSchema, linesSchema } from "#/bounded-text/index.ts";
+import { verbatim } from "#/i18n/index.ts";
 
 import { commandService } from "./command.ts";
 import type { DestructiveArgs } from "./command.ts";
@@ -26,6 +27,8 @@ test("a command states whether it can be undone, and a destructive one takes a c
     make({
       impact: "destructive",
       invalidates: () => [],
+      optimistic: false,
+      notice: { success: "none" },
       access: ownerAccess(),
       args: { ...fields, confirmation: Confirmation },
     }),
@@ -35,6 +38,9 @@ test("a command states whether it can be undone, and a destructive one takes a c
 /** @hime5 plover.command.test.named */
 type Named = (key: string, options: Readonly<Record<string, unknown>>) => unknown;
 
+/** @hime5 plover.command.test.settled */
+const settled = { impact: "reversible", optimistic: false, notice: { success: "none" } };
+
 const isNamed = (made: unknown): made is Named => typeof made === "function";
 
 const declared = (options: Readonly<Record<string, unknown>>) => (): unknown => {
@@ -43,7 +49,7 @@ const declared = (options: Readonly<Record<string, unknown>>) => (): unknown => 
 };
 
 test("a command that could outlast the 30 seconds a Worker gets after the browser leaves is not declared, a stream is", () => {
-  const shared = { impact: "reversible", invalidates: Arr.empty, access: ownerAccess() };
+  const shared = { ...settled, invalidates: Arr.empty, access: ownerAccess() };
   const minutes = { limits: { timeout: "2 minutes" } };
 
   expect(declared({ ...shared, ...minutes })).toThrow("a timeout over 30 seconds");
@@ -52,22 +58,23 @@ test("a command that could outlast the 30 seconds a Worker gets after the browse
 });
 
 test("a command refuses a text argument without a maximum length, however deep it is", () => {
-  const shared = { impact: "reversible", invalidates: Arr.empty, access: ownerAccess() };
+  const shared = { ...settled, invalidates: Arr.empty, access: ownerAccess() };
   const taking = (args: Schema.Struct.Fields): (() => unknown) => declared({ ...shared, args });
   const line = lineSchema({ max: 120 });
+  const note = linesSchema({ max: 2000 });
 
   expect(taking({ title: Schema.String })).toThrow(
     "Lasting takes a text of any length in its argument title",
   );
   expect(taking({ title: line, tags: Schema.Array(Schema.String) })).toThrow("argument tags");
-  expect(taking({ note: Schema.optionalKey(Schema.NullOr(Schema.String)) })).toThrow(
+  expect(taking({ note: Schema.String.pipe(Schema.NullOr, Schema.optionalKey) })).toThrow(
     "argument note",
   );
   expect(taking({ key: Schema.String.pipe(Schema.Redacted) })).toThrow("argument key");
   expect(
     taking({
       title: line,
-      note: Schema.optionalKey(linesSchema({ max: 2000 })),
+      note: note.pipe(Schema.optionalKey),
       key: line.pipe(Schema.Redacted),
       tags: Schema.Array(line),
       mode: Schema.Literals(["a", "b"]),
@@ -76,4 +83,42 @@ test("a command refuses a text argument without a maximum length, however deep i
       confirmation: Confirmation,
     }),
   ).not.toThrow();
+});
+
+test("a command says what it tells the person and how the screen changes before the answer", () => {
+  const title = { args: { title: lineSchema({ max: 120 }) } };
+  const base = {
+    ...title,
+    impact: "reversible",
+    invalidates: () => [],
+    access: ownerAccess(),
+  } as const;
+  const declare = (): readonly unknown[] => [
+    make({
+      ...base,
+      success: Schema.Finite,
+      optimistic: false,
+      notice: {
+        success: (args, done) => {
+          expectTypeOf(args).toEqualTypeOf<Readonly<{ title: string }>>();
+          expectTypeOf(done).toEqualTypeOf<number>();
+
+          return verbatim(args.title);
+        },
+      },
+    }),
+    make({
+      ...base,
+      error: Schema.Literal("full"),
+      optimistic: false,
+      // @ts-expect-error a declared error needs its words
+      notice: { success: "none" },
+    }),
+    // @ts-expect-error no notice
+    make({ ...base, optimistic: false }),
+    // @ts-expect-error no optimistic
+    make({ ...base, notice: { success: "none" } }),
+  ];
+
+  expect(declare).toThrow("commandService has no key");
 });

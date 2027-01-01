@@ -7,6 +7,8 @@ import { Fragile } from "./fragile.ts";
 export class Collapse extends commandService<Collapse>()({
   access: ownerAccess(),
   impact: "reversible",
+  optimistic: false,
+  notice: { success: "none" },
   args: {},
   success: FailureMessage,
   invalidates: () => [Fragile],

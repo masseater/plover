@@ -1,7 +1,7 @@
 import { formatNumber, settled } from "@r_masseater/plover";
 import { subscribe } from "@r_masseater/plover/atom";
 import { Button, Heading, Link, Main } from "@r_masseater/plover/ui";
-import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Schema, pipe } from "effect";
 import { Html } from "effect/ui/html";
 
 import { BumpCount, INITIAL_COUNT, doubled } from "#/count/index.ts";
@@ -23,8 +23,6 @@ export const TodosPage = Html.component({
   model: Schema.Struct({
     added: Schema.Array(Schema.String),
     doubled: Schema.Finite,
-    draft: Schema.String,
-    invalid: Schema.Boolean,
     removing: Schema.Option(Schema.String),
     clearing: Schema.Boolean,
   }),
@@ -34,8 +32,6 @@ export const TodosPage = Html.component({
   init: () => ({
     added: [],
     doubled: INITIAL_COUNT,
-    draft: "",
-    invalid: false,
     removing: Option.none(),
     clearing: false,
   }),
@@ -52,13 +48,7 @@ export const TodosPage = Html.component({
   update: {
     ClickedAdd: (step) => step.run(AddTodo.make({ title: "second" })),
     AddedTodo: (step, { title }) => step.evolve({ added: (added) => [...added, title] }),
-    EditedTitle: (step, { title }) => step.evolve({ draft: title }),
-    SubmittedTitle: (step, { title }) =>
-      Option.match(Option.liftPredicate(title, Str.isNonEmpty), {
-        onNone: () => step.evolve({ invalid: true }),
-        onSome: (filled) =>
-          step.evolve({ draft: "", invalid: false }).run(AddTodo.make({ title: filled })),
-      }),
+    SubmittedTitle: (step, { title }) => step.run(AddTodo.make({ title })),
     ClickedRemove: (step, { title }) => step.evolve({ removing: Option.some(title) }),
     ConfirmedRemove: (step, { confirmation }) =>
       Option.match(step.model.removing, {
@@ -82,7 +72,7 @@ export const TodosPage = Html.component({
     return Main(html).children(
       Heading(html, { level: 1 }).children(messages.text("todos")),
       ...TodoList(html, html.queries.todos, model),
-      AddForm(html, model),
+      AddForm(html),
       html.p.attr("id", "added").attr("translate", "no").children(added),
       html.p.attr("id", "doubled").children(formatNumber(model.doubled)),
       Button(html, { onPress: TodoMessage.ClickedRefresh() })

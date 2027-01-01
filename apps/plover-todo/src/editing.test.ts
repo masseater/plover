@@ -306,3 +306,83 @@ test("a page whose query fails shows the trace id that its request carried to th
 
     expect(outcome).toStrictEqual({ shaped: true, carried: true });
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+
+/** @hime5 plover-todo.editing.test.toast */
+const TOAST = "[data-slot=toast-root]";
+
+/** @hime5 plover-todo.editing.test.field-error */
+const FIELD_ERROR = '[data-slot="field-error"]';
+
+/** @hime5 plover-todo.editing.test.longest */
+const LONGEST = 120;
+
+const toastsOf = (page: Page): Effect.Effect<readonly string[]> =>
+  promised(() => page.locator("[data-slot=toast-title]").allTextContents());
+
+const sendTitle = (page: Page, title: string): Effect.Effect<void> =>
+  promised(() => page.fill(TITLE, title)).pipe(Effect.andThen(promised(() => page.click(SUBMIT))));
+
+/** @hime5 plover-todo.editing.test.told */
+const told = Effect.gen(function* notices() {
+  const page = yield* openPage("/");
+  const title = page.locator(TITLE);
+  yield* sendTitle(page, Str.repeat(LONGEST + 1)("a"));
+  yield* promised(() => page.locator(`${TITLE}[aria-invalid="true"]`).waitFor());
+  const refused = yield* promised(() => page.locator(FIELD_ERROR).textContent());
+  const untold = yield* toastsOf(page);
+  yield* promised(() =>
+    page.route(
+      ADD_CALL,
+      failing((header) => header.length),
+    ),
+  );
+  yield* sendTitle(page, "lost");
+  yield* promised(() => page.locator(TOAST).waitFor());
+  const failed = yield* toastsOf(page);
+  const reference = yield* promised(() =>
+    page.locator("[data-slot=toast-description]").innerText(),
+  );
+  const rolledBack = yield* itemsOf(page);
+  const kept = yield* promised(() => title.inputValue());
+  yield* promised(() => page.locator("[data-slot=toast-close]").click());
+  yield* promised(() => page.unroute(ADD_CALL));
+  yield* promised(() => page.click(SUBMIT));
+  yield* promised(() =>
+    page
+      .locator(TOAST)
+      .filter({ hasText: messages.text("added") })
+      .waitFor(),
+  );
+  return {
+    refused,
+    untold,
+    failed,
+    referred: TRACE_ID_IN.test(reference),
+    rolledBack,
+    kept,
+    emptied: yield* promised(() => title.inputValue()),
+    items: yield* itemsOf(page),
+    added: yield* toastsOf(page),
+  };
+});
+
+/** @hime5 plover-todo.editing.test.trace-id-in */
+const TRACE_ID_IN = /[0-9a-f]{32}$/u;
+
+test("a form refuses what its command refuses, and each run of the command tells the person once how it ended", () =>
+  Effect.gen(function* run() {
+    yield* built;
+    const outcome = yield* told;
+
+    expect(outcome).toStrictEqual({
+      refused: "Use at most 120 characters. You have entered 121.",
+      untold: [],
+      failed: ["This could not be finished"],
+      referred: true,
+      rolledBack: ["first"],
+      kept: "lost",
+      emptied: "",
+      items: ["first", "lost"],
+      added: ["Todo added"],
+    });
+  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));

@@ -18,6 +18,8 @@ export {
   signedInAccess,
 } from "@r_masseater/plover-model/access";
 /** @stability experimental */
+export { lineSchema, linesSchema } from "@r_masseater/plover-model/bounded-text";
+/** @stability experimental */
 export { commandService } from "@r_masseater/plover-model/remote-service";
 /** @stability experimental */
 export { versionConflictSchema, expectVersion } from "@r_masseater/plover-model/remote-service";

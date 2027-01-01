@@ -1,6 +1,7 @@
 export {
   PiiString,
   SecretString,
+  annotationsOf,
   classified,
   dataClassesOf,
   encodeRedacted,

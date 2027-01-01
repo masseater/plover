@@ -1,119 +1,159 @@
 import { guardOf } from "@r_masseater/plover-model/access";
-import { defineMessages } from "@r_masseater/plover-model/i18n";
 import type { LocalizedText } from "@r_masseater/plover-model/i18n";
-import { Effect, Option, Schema, Stream, pipe } from "effect";
-import { Command, Router, Subscription, UiSchema } from "effect/ui";
-import type { View } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Option, Predicate, Record as Rec, Schema, pipe } from "effect";
+import type { Brand } from "effect";
+import { Command } from "effect/ui";
+import type { Router, View } from "effect/ui";
+import type { Html } from "effect/ui/html";
 
-import { ConfirmDialog } from "#/ask-first/index.ts";
-import { Button, Form } from "#/draw-parts/index.ts";
-import { Cluster, Stack } from "#/layout/index.ts";
-import { flagged } from "#/mark-element/index.ts";
+import type { AutofillToken } from "#/forms/field.ts";
 import { formToolAttributes } from "#/webmcp/index.ts";
 
-/**
- * @hime5 plover.design-system.command-form.leave-messages
- * @internal
- */
-export const leaveMessages = defineMessages({
-  locales: ["en", "ja"],
-  defaultLocale: "en",
-  messages: {
-    title: { en: "Leave without saving?", ja: "保存せずに移動しますか？" },
-    description: {
-      en: "What you entered on this page will be lost.",
-      ja: "このページで入力した内容は失われます。",
-    },
-    leave: { en: "Leave", ja: "移動する" },
-  },
-});
+import { ArgumentForm } from "./argument-form.ts";
+import { ON, argumentOf } from "./argument.ts";
+import type { Drawn } from "./form-spec.ts";
 
-/** @hime5 plover.design-system.command-form.leave-message */
-const LeaveMessage = UiSchema.TaggedEnum({
-  Leaving: { attempt: Router.Attempt },
-  Stayed: {},
-  Left: {},
-  Arrived: {},
-});
+type Missing = null | undefined;
 
-/** @hime5 plover.design-system.command-form.leave-key */
-const LEAVE_KEY = "plover/leave-guard";
+type Fillable = string | number | boolean;
 
-/** @hime5 plover.design-system.command-form.arrival-key */
-const ARRIVAL_KEY = "plover/leave-guard/arrival";
+type Free = boolean | Brand.Brand<string>;
 
-const arrivals = (): Stream.Stream<typeof LeaveMessage.Type, never, Router.Router> =>
-  pipe(
-    Router.Router,
-    Effect.map(({ changes }) => changes),
-    Stream.unwrap,
-    Stream.map(() => LeaveMessage.Arrived()),
-  );
-
-/** @internal */
-export const LeaveGuard = Html.component({
-  name: "PloverLeaveGuard",
-  props: Schema.Struct({ dirty: Schema.Boolean }),
-  model: Schema.Struct({ leaving: Schema.optional(Router.Attempt), released: Schema.Boolean }),
-  message: LeaveMessage,
-}).make({
-  init: () => ({ released: false }),
-  update: {
-    Leaving: (step, { attempt }) => step.set({ leaving: attempt, released: false }),
-    Stayed: () => ({ released: false }),
-    Arrived: (step) => step.evolve({ released: false }),
-    Left: (step) =>
-      Option.match(Option.fromUndefinedOr(step.model.leaving), {
-        onNone: () => step.model,
-        onSome: (attempt) =>
-          step.set({ released: true }).run(Router.Retry.make({ attempt }).pipe(Command.asNoop)),
-      }),
-  },
-  subscriptions: ({ props, model }) => [
-    Subscription.make(ARRIVAL_KEY, arrivals()),
-    props.dirty &&
-      !model.released &&
-      Router.blocked(LEAVE_KEY, (attempt) => LeaveMessage.Leaving({ attempt })),
-  ],
-  view: (html, model) =>
-    ConfirmDialog(html, {
-      open: Option.isSome(Option.fromUndefinedOr(model.leaving)),
-      title: leaveMessages.text("title"),
-      description: leaveMessages.text("description"),
-      confirm: leaveMessages.text("leave"),
-      onConfirm: () => LeaveMessage.Left(),
-      onCancel: LeaveMessage.Stayed(),
-    }),
-});
+type Chosen<Value> = [Value] extends [Free]
+  ? unknown
+  : [string] extends [Value]
+    ? unknown
+    : [number] extends [Value]
+      ? unknown
+      : { readonly choices: Readonly<Record<Value & (string | number), LocalizedText>> };
 
 /** @stability experimental */
-export const CommandForm = <Msg, Args, Group extends string>(
+export type ArgumentOptions<Value> = Chosen<Value> & {
+  readonly label: LocalizedText;
+  readonly description?: LocalizedText;
+  readonly placeholder?: LocalizedText;
+  readonly autocomplete?: AutofillToken;
+  readonly initial?: Value;
+};
+
+/** @stability experimental */
+export type ArgumentFields<Args> = {
+  readonly [
+    Name in keyof Args as Exclude<Args[Name], Missing> extends Fillable
+      ? Exclude<Name, "confirmation">
+      : never
+  ]?: ArgumentOptions<Exclude<Args[Name], Missing>>;
+};
+
+type Rest<Args, Fields> = Omit<Args, keyof Fields | "confirmation">;
+
+type Given<Args, Fields> =
+  Partial<Rest<Args, Fields>> extends Rest<Args, Fields>
+    ? { readonly given?: Rest<Args, Fields> }
+    : { readonly given: Rest<Args, Fields> };
+
+/** @stability experimental */
+export type FilledArgs<Args> = "confirmation" extends keyof Args
+  ? Omit<Args, "confirmation">
+  : Args;
+
+/** @hime5 plover.command-form.written */
+interface Written {
+  readonly label: LocalizedText;
+  readonly description?: LocalizedText;
+  readonly placeholder?: LocalizedText;
+  readonly autocomplete?: AutofillToken;
+  readonly initial?: Fillable;
+  readonly choices?: Readonly<Record<string, LocalizedText>>;
+}
+
+const initialOf = (initial: Fillable | undefined): string => {
+  if (initial === true) {
+    return ON;
+  }
+  if (initial === false) {
+    return "";
+  }
+  return String(initial ?? "");
+};
+
+const schemasOf = (command: unknown): Readonly<Record<string, unknown>> => {
+  if (
+    Predicate.hasProperty(command, "args") &&
+    Predicate.hasProperty(command.args, "fields") &&
+    Predicate.isObject(command.args.fields)
+  ) {
+    return { ...command.args.fields };
+  }
+  return {};
+};
+
+const drawnOf =
+  (command: string, schemas: Readonly<Record<string, unknown>>) =>
+  (written: Written, name: string): Drawn => {
+    const argument = pipe(
+      Rec.get(schemas, name),
+      Option.filter(Schema.isSchema),
+      Option.flatMap(argumentOf),
+    );
+    if (Option.isNone(argument)) {
+      throw new TypeError(
+        `CommandForm has no input for the argument ${name} of ${command}. Pass its value through given.`,
+      );
+    }
+    return {
+      argument: argument.value,
+      label: written.label,
+      description: Option.fromUndefinedOr(written.description),
+      placeholder: Option.fromUndefinedOr(written.placeholder),
+      autocomplete: written.autocomplete ?? "off",
+      initial: initialOf(written.initial),
+      choices: written.choices ?? {},
+    };
+  };
+
+/** @stability experimental */
+export function CommandForm<
+  Msg,
+  Args,
+  Group extends string,
+  const Fields extends ArgumentFields<Args>,
+>(
+  html: Html.H<Msg>,
+  options: Given<Args, Fields> &
+    Readonly<{
+      command: Command.Definition<Args, unknown, boolean, unknown, Group>;
+      fields: Fields & Readonly<Record<Exclude<keyof Fields, keyof ArgumentFields<Args>>, never>>;
+      submit: LocalizedText;
+      key?: string;
+      onSubmit: (args: FilledArgs<Args>) => Msg;
+    }>,
+): View.Content<Msg, Router.Router | Router.Retry>;
+export function CommandForm<Msg>(
   html: Html.H<Msg>,
   options: Readonly<{
-    command: Command.Definition<Args, unknown, boolean, unknown, Group>;
+    command: Command.Definition.Any;
+    fields: Readonly<Record<string, Written>>;
+    given?: Readonly<Record<string, unknown>>;
     submit: LocalizedText;
-    dirty: boolean;
     key?: string;
-    onSubmit: (fields: Readonly<Record<string, string>>) => Msg;
-    children: View.Children<Msg, never>;
+    onSubmit: (args: Readonly<Record<string, unknown>>) => Msg;
   }>,
-): View.Content<Msg, Router.Router | Router.Retry> => {
-  const busy = html.isRunning(options.command);
-  return Form(html, {
+): View.Content<Msg, Router.Router | Router.Retry> {
+  const { command, fields, given, submit, onSubmit } = options;
+  const key = Command.nameOf(command);
+  const draw = drawnOf(key, schemasOf(command));
+  return ArgumentForm(html, {
     key: options.key,
-    onEmit: ({ fields }) =>
-      Option.getOrUndefined(Option.liftPredicate(options.onSubmit(fields), () => !busy)),
-    view: (form) =>
-      Stack(form.root(html.form), { gap: "md" })
-        .attr("data-busy", flagged(busy))
-        .attrs(formToolAttributes(options.command, guardOf(options.command)))
-        .children(
-          ...options.children,
-          Cluster(html.div, { justify: "end" }).children(
-            Button(html, { props: { type: "submit", disabled: busy } }).children(options.submit),
-          ),
-          LeaveGuard(html, { props: { dirty: options.dirty } }),
-        ),
+    props: {
+      busy: html.isRunning(command),
+      spec: {
+        key,
+        fields: pipe(fields, Rec.map(draw)),
+        submit,
+        marks: formToolAttributes(command, guardOf(command)),
+      },
+    },
+    onEmit: ({ values }) => onSubmit({ ...given, ...values }),
   });
-};
+}

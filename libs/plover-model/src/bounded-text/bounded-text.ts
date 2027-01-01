@@ -1,6 +1,6 @@
-import { Array as Arr, Option, Predicate, Schema, SchemaAST, pipe } from "effect";
+import { Array as Arr, Option, Order, Predicate, Schema, SchemaAST, pipe } from "effect";
 
-import { nodesIn } from "#/data-class/index.ts";
+import { annotationsOf, nodesIn } from "#/data-class/index.ts";
 
 /**
  * @hime5 plover.bounded-text.text-bounds
@@ -29,9 +29,12 @@ export const lineSchema = ({ max, allowBlank = false }: TextBounds): typeof Sche
   return line.check(Schema.isPattern(FILLED_LINE));
 };
 
+/** @hime5 plover.bounded-text.lines-key */
+const LINES_KEY = "plover/lines";
+
 /** @stability experimental */
 export const linesSchema = ({ max, allowBlank = false }: TextBounds): typeof Schema.String => {
-  const lines = Schema.String.check(Schema.isMaxLength(max));
+  const lines = Schema.String.annotate({ [LINES_KEY]: true }).check(Schema.isMaxLength(max));
   if (allowBlank) {
     return lines;
   }
@@ -39,19 +42,45 @@ export const linesSchema = ({ max, allowBlank = false }: TextBounds): typeof Sch
 };
 
 const filtersIn = (check: SchemaAST.Check<never>): readonly SchemaAST.Check<never>[] => {
-  if (check._tag === "FilterGroup") {
+  if (Predicate.isTagged(check, "FilterGroup")) {
     return pipe(check.checks, Arr.flatMap(filtersIn));
   }
   return [check];
 };
 
-const hasMaxLength = (check: SchemaAST.Check<never>): boolean =>
-  Predicate.hasProperty(check.annotations, "arbitraryConstraint") &&
-  Predicate.hasProperty(check.annotations.arbitraryConstraint, "maxLength");
+/** @hime5 plover.bounded-text.bounded */
+const Bounded = Schema.Struct({
+  arbitraryConstraint: Schema.Struct({ maxLength: Schema.Finite }),
+});
+
+const maxLengthIn = (check: SchemaAST.Check<never>): Option.Option<number> =>
+  pipe(
+    Schema.decodeUnknownOption(Bounded)(check.annotations),
+    Option.map(({ arbitraryConstraint }) => arbitraryConstraint.maxLength),
+  );
+
+/** @internal */
+export const maxLengthOf = (ast: SchemaAST.AST): Option.Option<number> =>
+  pipe(
+    ast.checks ?? [],
+    Arr.flatMap(filtersIn),
+    Arr.map(maxLengthIn),
+    Arr.getSomes,
+    Arr.match({
+      onEmpty: () => Option.none(),
+      onNonEmpty: (all) => Option.some(Arr.min(all, Order.Number)),
+    }),
+  );
+
+/** @internal */
+export const isLines = (ast: SchemaAST.AST): boolean =>
+  pipe(
+    annotationsOf(ast),
+    Arr.some((annotations = {}) => annotations[LINES_KEY] === true),
+  );
 
 const isUnbounded = (ast: SchemaAST.AST): boolean =>
-  (SchemaAST.isString(ast) || SchemaAST.isTemplateLiteral(ast)) &&
-  !pipe(ast.checks ?? [], Arr.flatMap(filtersIn), Arr.some(hasMaxLength));
+  (SchemaAST.isString(ast) || SchemaAST.isTemplateLiteral(ast)) && Option.isNone(maxLengthOf(ast));
 
 /** @internal */
 export const unboundedIn = (schema: Schema.Top): Option.Option<string> => {

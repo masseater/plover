@@ -9,7 +9,6 @@ import { UiSchema } from "effect/ui";
 export const TodoMessage = UiSchema.TaggedEnum({
   ClickedAdd: {},
   AddedTodo: { title: Schema.String },
-  EditedTitle: { title: Schema.String },
   SubmittedTitle: { title: Schema.String },
   ClickedRemove: { title: Schema.String },
   ConfirmedRemove: { confirmation: confirmationSchema() },

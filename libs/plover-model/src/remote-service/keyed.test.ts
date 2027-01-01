@@ -25,6 +25,8 @@ test("a command made outside a class declaration says the same", () => {
   expect(() =>
     make({
       impact: "reversible",
+      optimistic: false,
+      notice: { success: "none" },
       invalidates: () => [],
       access: publicAccess(),
       success: Schema.String,

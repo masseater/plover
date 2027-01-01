@@ -16,7 +16,7 @@ import { BrowserHost, BrowserRouter, Html, HtmlScheduler } from "effect/ui/html"
 import { HtmlLocator } from "effect/ui/html/testing";
 import { expect, test } from "vite-plus/test";
 
-import { LeaveGuard } from "./command-form.ts";
+import { LeaveGuard } from "./leave-guard.ts";
 import { UndoNotice, undoEvents } from "./undo.ts";
 
 /** @hime5 plover.design-system.command-form.test.guarded-route */

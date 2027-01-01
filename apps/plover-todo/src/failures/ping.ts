@@ -6,6 +6,8 @@ import { FailureMessage } from "./failure-message.ts";
 export class Ping extends commandService<Ping>()({
   access: ownerAccess(),
   impact: "reversible",
+  optimistic: false,
+  notice: { success: "none" },
   invalidates: () => [],
   args: {},
   success: FailureMessage,
