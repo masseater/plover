@@ -1,2 +1,1 @@
-/** @hime5 cloudflare-site.demotions.namespace-title */
-export const DEMOTIONS_TITLE = "governor-demotions";
+export { DEMOTIONS_TITLE } from "./name-demotions.ts";

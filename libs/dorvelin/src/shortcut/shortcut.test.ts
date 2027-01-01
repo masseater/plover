@@ -2,7 +2,7 @@ import { layer } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 import { expect } from "vite-plus/test";
 
-import { shortcutAttribute, shortcutText } from "./index.ts";
+import { shortcutAttribute, shortcutText } from "./shortcut.ts";
 
 /** @hime5 dorvelin.shortcut.test.rows */
 const ROWS = [
