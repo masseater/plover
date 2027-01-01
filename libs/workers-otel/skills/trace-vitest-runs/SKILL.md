@@ -1,16 +1,18 @@
 ---
 name: trace-vitest-runs
-description: Use when Vitest's own spans (test files, imports and each test with its duration) must reach an OpenTelemetry backend whenever an OTLP endpoint is configured, for example to see slow tests of CI runs in Honeycomb, Grafana or Jaeger, with the lapse Vite plugin of @r_masseater/workers-otel. Covers adding lapse() to vite.config.ts, letting a cached Vite Task test task see the OTEL_* variables with withOtelEnv, and the variables that turn it on. Not for asserting on the telemetry of the code under test.
+description: Use when spans of a Vitest run (the run, each test file and each test with its duration) must reach an OpenTelemetry backend whenever an OTLP endpoint is configured, for example to see slow tests of CI runs in Honeycomb, Grafana or Jaeger, with the lapse Vite plugin of @r_masseater/workers-otel. Covers adding lapse() to vite.config.ts, letting a cached Vite Task test task see the OTEL_* variables with withOtelEnv, and the variables that turn it on. Not for asserting on the telemetry of the code under test.
 ---
 
 # trace-vitest-runs
 
-`lapse()` turns on Vitest's experimental OpenTelemetry support when `OTEL_EXPORTER_OTLP_ENDPOINT` is set while the config loads, with a Node SDK whose service name is `vitest` and whose traces go over OTLP/HTTP. Without the variable it adds nothing, so local runs stay as they are.
+`lapse()` adds a Vitest reporter that sends one trace for each run over OTLP/HTTP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set: `vitest.test_run`, below it a `vitest.module` for each test file, and below that a `vitest.test` for each test that ran. The service name is `vitest`. Without the variable the reporter does nothing, so local runs stay as they are.
+
+A `vitest.module` span carries how long the file took to set its environment up, load and run its tests as `vitest.module.*_ms` attributes, and failed tests and files end with an error status. When `TRACEPARENT` is set, the run joins that trace.
 
 ## Setup
 
 ```sh
-vp add -D @r_masseater/workers-otel effect @opentelemetry/sdk-node @opentelemetry/exporter-trace-otlp-http
+vp add -D @r_masseater/workers-otel effect
 ```
 
 Add the plugin, and wrap the whole config with `withOtelEnv` after the `test` task is declared:
@@ -41,7 +43,7 @@ env:
   OTEL_EXPORTER_OTLP_HEADERS: authorization=Bearer ${{ secrets.OTLP_TOKEN }}
 ```
 
-The SDK reads every other `OTEL_*` variable as usual, such as `OTEL_RESOURCE_ATTRIBUTES` for the branch or the commit.
+The exporter is the one of Effect, which also reads `OTEL_RESOURCE_ATTRIBUTES` (for the branch or the commit), `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and `OTEL_EXPORTER_OTLP_COMPRESSION`.
 
 ### Cover every workspace
 
@@ -57,9 +59,9 @@ In a monorepo, apply both in every `vite.config.ts` that declares a `test` task;
 
 `withOtelEnv` returns a config without `run.tasks.test`, and a `test` task with `cache: false`, unchanged. Declare the `test` task with its command inside the wrapped config. An uncached task sees every variable already.
 
-### MEDIUM: setting the endpoint after the config loaded
+### MEDIUM: setting the endpoint from a test
 
-`lapse()` reads `OTEL_EXPORTER_OTLP_ENDPOINT` once, when Vite loads the config. A variable set from inside a test file or a setup file comes too late. Set it in the environment of the command.
+The reporter reads `OTEL_EXPORTER_OTLP_ENDPOINT` in the main process when the run starts. A variable set from inside a test file or a setup file comes too late. Set it in the environment of the command.
 
 ## Completion
 

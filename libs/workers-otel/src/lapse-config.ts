@@ -1,20 +1,7 @@
-import { fileURLToPath } from "node:url";
-
 import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
-
-/** @hime5 workers-otel.lapse-config.sdk */
-const SDK = fileURLToPath(import.meta.resolve("@r_masseater/workers-otel/lapse/sdk"));
 
 /** @hime5 workers-otel.lapse-config.otel-env */
 const OTEL_ENV: string[] = ["OTEL_*"];
-
-export const configOf = (endpoint: Option.Option<string>): Readonly<Record<string, unknown>> =>
-  Option.match(endpoint, {
-    onNone: () => ({}),
-    onSome: () => ({
-      test: { experimental: { openTelemetry: { enabled: true, sdkPath: SDK } } },
-    }),
-  });
 
 /** @hime5 workers-otel.lapse-config.fields */
 type Fields = Readonly<Record<string, unknown>>;

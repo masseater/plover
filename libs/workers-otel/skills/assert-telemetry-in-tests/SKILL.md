@@ -1,6 +1,6 @@
 ---
 name: assert-telemetry-in-tests
-description: Use when a Vitest test must prove which OpenTelemetry spans, logs or metrics code really exports, with the vitest-otlp plugin of @r_masseater/workers-otel. Covers adding the otlp() plugin, exporting from the OpenTelemetry Node SDK, Effect's Otlp layers or a child process without configuring an endpoint, waiting for telemetry with waitForSpans, waitForLogs and waitForMetrics, clearing it between tests, checking a Cloudflare Worker's spans under Miniflare through a tail worker, checking attribute names against the OpenTelemetry semantic conventions with Weaver, and reading files an OpenTelemetry Collector wrote. Not for adding spans to the code under test.
+description: Use when a Vitest test must prove which OpenTelemetry spans, logs or metrics code really exports, with the vitest-otlp plugin of @r_masseater/workers-otel. Covers adding the otlp() plugin, exporting from Effect's Otlp layers or a child process without configuring an endpoint, waiting for telemetry with waitForSpans, waitForLogs and waitForMetrics, clearing it between tests, checking a Cloudflare Worker's spans under Miniflare through a tail worker, checking attribute names against the OpenTelemetry semantic conventions with Weaver, and reading files an OpenTelemetry Collector wrote. Not for adding spans to the code under test.
 ---
 
 # assert-telemetry-in-tests
@@ -62,13 +62,11 @@ test("placing an order exports its span and a log inside it", () =>
 
 `waitForSpans`, `waitForLogs` and `waitForMetrics` poll the receiver every 20 ms for up to 5 seconds until `count` items (default 1) match `where`, and return every match. Pass `timeout` or `interval` as a `Duration` to change that. When too few arrive they fail with `TelemetryNotReceived`, whose message says how many matched out of how many arrived. Put every property the test cares about into `where`, so a missing attribute fails the wait instead of passing it.
 
-Disposing the runtime (or calling `shutdown()` on a `NodeSDK`) flushes what the exporter still holds; without it the test waits for the next batch.
+Disposing the runtime flushes what the exporter still holds; without it the test waits for the next batch.
 
 The items are plain objects: `ReceivedSpan` has `traceId`, `spanId`, `parentSpanId`, `name`, `kind`, `attributes`, `events`, `links`, `status` (`{ code: "STATUS_CODE_ERROR", message }` for an error, `{}` when unset), `resource` and `scope`; ids are hex strings and `attributes` and `resource` are flat records. `ReceivedLogRecord` has `body`, `severityText`, `attributes`, `traceId` and `spanId`; `ReceivedMetric` has `name`, `type` (such as `sum`) and `dataPoints`.
 
-### Export from the OpenTelemetry Node SDK or a child process
-
-`new NodeSDK({ serviceName })` with no exporter options sends all three signals to the receiver. Call `await sdk.shutdown()` before waiting, and in a test file that starts more than one SDK, also call `disable()` on `trace`, `metrics`, `logs`, `propagation` and `context` of `@opentelemetry/api` so the next SDK can register.
+### Export from a child process
 
 A child process started with the test's environment (for example `extendEnv: true` of `ChildProcess.make` in `effect/process`) inherits the receiver. Tell the runs apart by `OTEL_SERVICE_NAME` and filter on `span.resource["service.name"]`. gzip-compressed exports and OTLP/gRPC are read too; for gRPC set `OTEL_EXPORTER_OTLP_PROTOCOL=grpc` and `OTEL_EXPORTER_OTLP_ENDPOINT` to `grpcEndpoint` of `yield* receiverAddress`.
 

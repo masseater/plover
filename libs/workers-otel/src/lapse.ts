@@ -1,14 +1,19 @@
-import { Config, Effect } from "effect";
+import { Array as Arr } from "effect";
 import type { Plugin } from "vite-plus";
 
-import { configOf } from "#/lapse-config.ts";
+import { tracingReporter } from "#/lapse-reporter.ts";
 
 export { withOtelEnv } from "#/lapse-config.ts";
 
-/** @hime5 workers-otel.lapse.endpoint */
-const endpoint = Config.option(Config.String("OTEL_EXPORTER_OTLP_ENDPOINT"));
+/** @hime5 workers-otel.lapse.reporter */
+const reporter = tracingReporter();
 
 export const lapse = (): Plugin => ({
   name: "lapse",
-  config: () => Effect.runPromise(endpoint.pipe(Effect.map(configOf), Effect.orDie)),
+  configureVitest: ({ vitest }): void => {
+    const { reporters } = vitest.config;
+    if (!Arr.contains(reporters, reporter)) {
+      reporters.push(reporter);
+    }
+  },
 });

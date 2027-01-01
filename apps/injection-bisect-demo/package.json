@@ -24,7 +24,6 @@
     "@effect/tsgo": "catalog:stack",
     "@effect/vitest": "catalog:",
     "@fontsource-variable/roboto-flex": "catalog:",
-    "@opentelemetry/api": "catalog:",
     "@r_masseater/cloudflare-site": "workspace:*",
     "alchemy": "catalog:stack",
     "typescript": "catalog:stack",

@@ -4,7 +4,7 @@ import { Effect, ManagedRuntime } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { receiverAddress, waitForSpans } from "./vitest-otlp.ts";
+import { waitForSpans } from "./vitest-otlp.ts";
 
 type WaitError = Effect.Error<ReturnType<typeof waitForSpans>>;
 type ReceivedSpan = Effect.Success<ReturnType<typeof waitForSpans>>[number];
@@ -16,12 +16,18 @@ afterAll(() => services.dispose());
 
 /** @hime5 workers-otel.test.vitest-otlp-subprocess.child-script */
 const CHILD_SCRIPT = `
-  const { trace } = require("@opentelemetry/api");
-  const { NodeSDK } = require("@opentelemetry/sdk-node");
-  const sdk = new NodeSDK();
-  sdk.start();
-  trace.getTracer("child").startSpan("child work").end();
-  sdk.shutdown();
+  import { Effect, Layer } from "effect";
+  import { FetchHttpClient } from "effect/http";
+  import { Otlp, OtlpSerialization } from "effect/observability";
+  const telemetry = Otlp.layerFromConfig().pipe(
+    Layer.provide(OtlpSerialization.layerProtobuf),
+    Layer.provide(FetchHttpClient.layer),
+  );
+  await Effect.void.pipe(
+    Effect.withSpan("child work", { attributes: { note: "x".repeat(4096) } }),
+    Effect.provide(telemetry),
+    Effect.runPromise,
+  );
 `;
 
 const runChild = (
@@ -35,7 +41,7 @@ const runChild = (
   ChildProcessSpawner.ChildProcessSpawner.pipe(
     Effect.flatMap((spawner) =>
       spawner.exitCode(
-        ChildProcess.make(process.execPath, ["-e", CHILD_SCRIPT], {
+        ChildProcess.make(process.execPath, ["--input-type=module", "-e", CHILD_SCRIPT], {
           cwd: import.meta.dirname,
           env: { ...env, OTEL_SERVICE_NAME: serviceName },
           extendEnv: true,
@@ -55,32 +61,10 @@ test("a child process inherits the receiver through the environment", () =>
     expect(spans).toMatchObject([{ name: "child work" }]);
   }).pipe(services.runPromise));
 
-test("OTLP/gRPC reaches the receiver too", () =>
-  Effect.gen(function* grpc() {
-    const { grpcEndpoint } = yield* receiverAddress;
-    yield* runChild("child-grpc", {
-      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc",
-      OTEL_EXPORTER_OTLP_ENDPOINT: grpcEndpoint,
-    });
-    const spans = yield* fromService("child-grpc");
+test("gzip-compressed exports are read over HTTP", () =>
+  Effect.gen(function* gzip() {
+    yield* runChild("gzip-http", { OTEL_EXPORTER_OTLP_COMPRESSION: "gzip" });
+    const spans = yield* fromService("gzip-http");
 
     expect(spans).toMatchObject([{ name: "child work" }]);
-  }).pipe(services.runPromise));
-
-test("gzip-compressed exports are read over both transports", () =>
-  Effect.gen(function* gzip() {
-    const { grpcEndpoint } = yield* receiverAddress;
-    yield* runChild("gzip-http", { OTEL_EXPORTER_OTLP_COMPRESSION: "gzip" });
-    yield* runChild("gzip-grpc", {
-      OTEL_EXPORTER_OTLP_COMPRESSION: "gzip",
-      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc",
-      OTEL_EXPORTER_OTLP_ENDPOINT: grpcEndpoint,
-    });
-    const httpSpans = yield* fromService("gzip-http");
-
-    expect(httpSpans).toMatchObject([{ name: "child work" }]);
-
-    const grpcSpans = yield* fromService("gzip-grpc");
-
-    expect(grpcSpans).toMatchObject([{ name: "child work" }]);
   }).pipe(services.runPromise));

@@ -130,12 +130,10 @@ interface LapseGrade {
 
 const sendsSpans = (config: UserConfig): Effect.Effect<boolean> =>
   Effect.promise(() => resolveConfig({ ...config, configFile: false }, "serve")).pipe(
-    Effect.map((resolved) =>
+    Effect.map(({ plugins }) =>
       pipe(
-        Option.fromNullishOr(resolved.test),
-        Option.flatMap(({ experimental }) => Option.fromNullishOr(experimental)),
-        Option.flatMap(({ openTelemetry }) => Option.fromNullishOr(openTelemetry)),
-        Option.exists(({ enabled }) => enabled),
+        plugins,
+        Arr.some(({ name }) => name === "lapse"),
       ),
     ),
   );

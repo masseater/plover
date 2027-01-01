@@ -1,22 +1,15 @@
-import { context, logs, metrics, propagation, trace } from "@opentelemetry/api";
-import { NodeSDK } from "@opentelemetry/sdk-node";
 import { clearTelemetry, receivedSpans, waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
-import { Duration, Effect } from "effect";
+import { Duration, Effect, Layer, ManagedRuntime } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { Otlp, OtlpSerialization } from "effect/observability";
 import { TestClock } from "effect/testing";
 import { expect, test } from "vite-plus/test";
 
-const shutDownAndUnregister = (sdk: NodeSDK): Effect.Effect<void> =>
-  Effect.promise(() => sdk.shutdown()).pipe(
-    Effect.andThen(
-      Effect.sync(() => {
-        trace.disable();
-        metrics.disable();
-        logs.disable();
-        propagation.disable();
-        context.disable();
-      }),
-    ),
-  );
+/** @hime5 workers-otel.test.vitest-otlp-wait.telemetry */
+const telemetry = Otlp.layerFromConfig({ resource: { serviceName: "waiting" } }).pipe(
+  Layer.provide(OtlpSerialization.layerJson),
+  Layer.provide(FetchHttpClient.layer),
+);
 
 /** @hime5 workers-otel.test.vitest-otlp-wait.short-wait-millis */
 const SHORT_WAIT_MILLIS = 50;
@@ -44,10 +37,10 @@ test("waiting keeps real time while the test clock stands still", () =>
 
 test("clearing drops what was received so far", () =>
   Effect.gen(function* clearing() {
-    const sdk = new NodeSDK();
-    sdk.start();
-    trace.getTracer("wait").startSpan("before clear").end();
-    yield* shutDownAndUnregister(sdk);
+    const runtime = ManagedRuntime.make(telemetry);
+    const context = yield* runtime.contextEffect;
+    yield* Effect.void.pipe(Effect.withSpan("before clear"), Effect.provideContext(context));
+    yield* runtime.disposeEffect;
     yield* waitForSpans();
 
     yield* clearTelemetry;
