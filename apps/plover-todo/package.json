@@ -31,7 +31,6 @@
     "alchemy": "catalog:stack",
     "axe-core": "catalog:",
     "cloudflare-logs": "workspace:*",
-    "miniflare": "catalog:",
     "playwright-core": "catalog:",
     "production-probe": "workspace:*",
     "typescript": "catalog:stack",

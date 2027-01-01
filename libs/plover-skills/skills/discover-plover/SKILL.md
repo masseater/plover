@@ -82,7 +82,7 @@ What plover itself provides:
 - Sign-in with email links and passkeys, and a guard on every request to a private app that also accepts Cloudflare Access.
 - Atoms from `effect/reactivity` with one registry and one `Reactivity` shared with the query cache.
 - Automatic tracing of the browser and the Worker, linked into one trace.
-- An end-to-end test of the sample app on Miniflare and Chrome.
+- An end-to-end test of the sample app on workerd and Chrome.
 - A seeded oracle, `verifyPloverApp`, run by every app with pages, with a seeded clock, time zone, `Random` and a faulty HTTP client for unit tests, from `@r_masseater/plover/harness`.
 - An app graph in `dist/plover-graph.json` and build failures as JSON lines.
 - A theme tuner built from the app by `buildThemeTuner` of `@r_masseater/plover/harness`, where a person moves controls and watches the app's parts and pages repaint in light and dark, and a page of every part of the design system from `@r_masseater/plover/specimen`.
@@ -118,7 +118,7 @@ TanStack Start with `createServerFn` has the same idea for React: server functio
 
 - The API is marked experimental and can change in any version. Every app moves with each change, and the upgrade skill lists how.
 - The package is `@r_masseater/plover` on npm, and its sample app is `plover-todo` in the masseater/plover repository.
-- The sample app has an end-to-end test that builds it, runs the Worker in Miniflare, drives it with Chrome and checks the traces.
+- The sample app has an end-to-end test that builds it, runs the Worker in workerd, drives it with Chrome and checks the traces.
 
 ## Explaining it to a person
 

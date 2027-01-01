@@ -10,7 +10,7 @@ description: >
 
 This skill exists to let the owner of a plover app pick its colors, corner radius, density, heading weight and fonts while watching the app repaint, and to let an AI write what they picked into `src/theme.ts` without guessing.
 
-`buildThemeTuner` from `@r_masseater/plover/harness` builds the app, serves it in Miniflare, takes its pages without their scripts, and writes a tuner to `dist/theme-tuner/`. The tuner starts from the app's current theme. It shows the parts of the design system, the app's own pages and a list of the tone colors, in light, dark or both side by side, and repaints them as the owner moves a control.
+`buildThemeTuner` from `@r_masseater/plover/harness` builds the app, serves it in workerd, takes its pages without their scripts, and writes a tuner to `dist/theme-tuner/`. The tuner starts from the app's current theme. It shows the parts of the design system, the app's own pages and a list of the tone colors, in light, dark or both side by side, and repaints them as the owner moves a control.
 
 ## Build the tuner
 

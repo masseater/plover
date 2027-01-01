@@ -6,6 +6,38 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## Tests run the Worker in cloudflare-runtime, without Miniflare
+
+`verifyPloverApp` and `buildThemeTuner` start the built Worker with `@alchemy.run/cloudflare-runtime`, so plover has no `miniflare` peer. The `worker` and `prepare` options of `verifyPloverApp` take the values of `@r_masseater/kelvorin/worker`.
+
+Old form:
+
+```ts no-check
+await verifyPloverApp({
+  root,
+  app,
+  worker: { env: { DB: { type: "d1", id: "db" } } },
+  prepare: (miniflare) => migrated(miniflare),
+});
+```
+
+New form:
+
+```ts no-check
+await verifyPloverApp({
+  root,
+  app,
+  worker: { databases: { DB: migrationsFolder } },
+  prepare: () => openedDatabase("DB").pipe(Effect.flatMap(filled), Effect.orDie),
+});
+```
+
+1. Delete `miniflare` from `package.json` and the workspace catalog, and its entry from `msch.dependencies` or `msch.devDependencies` in `vite.config.ts`.
+2. Replace a Miniflare that a test starts with `servedWorker` of `@r_masseater/kelvorin/worker`.
+3. Start the Worker with `tracedAs: "<service name>"` in place of a tail from `tailWorker`.
+
+Find them: search for `miniflare`, and for `worker:` and `prepare:` next to `verifyPloverApp`.
+
 ## The app no longer installs OpenTelemetry
 
 plover records the telemetry of the page with Effect, so it has no `@opentelemetry/*` or `@effect/opentelemetry` peers. The names and attributes of the signals are the same. The scope name of the browser logs is now `plover`.
@@ -413,7 +445,7 @@ import { drizzleD1Layer } from "@r_masseater/tarnivel";
 import { containingPattern } from "@r_masseater/tarnivel/like";
 ```
 
-1. Add `@r_masseater/tarnivel` with `@effect/sql-d1` where code connects to D1 or searches with `LIKE`, and `@r_masseater/kelvorin` with `miniflare` to the dev dependencies where tests use D1, R2 or `workerStarts`. A startup test also needs `@alchemy.run/cloudflare`.
+1. Add `@r_masseater/tarnivel` with `@effect/sql-d1` where code connects to D1 or searches with `LIKE`, and `@r_masseater/kelvorin` to the dev dependencies where tests use D1, R2 or `workerStarts`. A startup test also needs `@alchemy.run/cloudflare`.
 2. Remove `@r_masseater/like-pattern` and `@r_masseater/d1-test`, and replace their names under `permissions` in `pnpm-workspace.yaml`.
 
 Find the old form with `grep -rnE "drizzleD1Layer|withDrizzleD1|worker-startup|d1-test|like-pattern"`.

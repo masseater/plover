@@ -103,6 +103,7 @@
     "@paper-design/shaders": "catalog:",
     "@r_masseater/dorvelin": "workspace:*",
     "@r_masseater/glossary": "catalog:",
+    "@r_masseater/kelvorin": "workspace:*",
     "@r_masseater/node-repo": "catalog:",
     "@r_masseater/quinvaro": "catalog:",
     "@r_masseater/tarnivel": "workspace:*",
@@ -165,7 +166,6 @@
     "drizzle-orm": "catalog:stack",
     "effect": "catalog:stack",
     "fast-check": "catalog:",
-    "miniflare": "catalog:",
     "playwright-core": "catalog:",
     "typescript": "catalog:stack",
     "vite": "catalog:",
@@ -201,7 +201,6 @@
     "alchemy": "^2.0.0-beta.88",
     "drizzle-orm": ">=1.0.0-rc.6",
     "effect": "^4.2.2",
-    "miniflare": "^5.20261210.1",
     "playwright-core": "^1.66.0",
     "vite": ">=8.4.0",
     "vite-plus": "^1.11.1",
@@ -275,9 +274,6 @@
       "optional": true
     },
     "drizzle-orm": {
-      "optional": true
-    },
-    "miniflare": {
       "optional": true
     },
     "playwright-core": {

@@ -184,7 +184,7 @@ Turning a redirect or a not-found answer into `Effect.fail(new Error(...))` make
 
 ## Completion
 
-The task is done when a deployed request shows, in one trace, the route span (`GET /notes/:id`), the app's Effect spans nested under it, the binding spans nested under the Effect span that called them, and the app's logs attached to those spans. Check it before deploying with Miniflare and the OTLP receiver of `vitest-otlp`, described in <skill:@r_masseater/workers-otel#assert-telemetry-in-tests>. After a deploy, the `workers-traces` command of the separate `@r_masseater/workers-tracing` package reads the spans back from Cloudflare.
+The task is done when a deployed request shows, in one trace, the route span (`GET /notes/:id`), the app's Effect spans nested under it, the binding spans nested under the Effect span that called them, and the app's logs attached to those spans. Check it before deploying with workerd and the OTLP receiver of `vitest-otlp`, described in <skill:@r_masseater/workers-otel#assert-telemetry-in-tests>. After a deploy, the `workers-traces` command of the separate `@r_masseater/workers-tracing` package reads the spans back from Cloudflare.
 
 If the Effect spans are missing, look for a program run outside `run`. If the route span is missing, look for a handler that runs the program without a span named after the route. If nothing of the app shows, look at the stack's providers and the Worker's own `observability`.
 

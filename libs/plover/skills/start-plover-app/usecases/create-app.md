@@ -28,7 +28,7 @@ vp add @r_masseater/plover effect alchemy @alchemy.run/cloudflare @effect/platfo
 vp add -D vite-plus typescript @cloudflare/workers-types @types/node
 ```
 
-plover takes `effect`, the Alchemy packages and `vite-plus` as peers, because the types of the app and of plover must come from one copy of them. Every other package comes with plover. An app that stores data in D1 also adds `drizzle-orm`, and the tests of the testing skill need `miniflare` and `playwright-core`.
+plover takes `effect`, the Alchemy packages and `vite-plus` as peers, because the types of the app and of plover must come from one copy of them. Every other package comes with plover. An app that stores data in D1 also adds `drizzle-orm`, and the tests of the testing skill need `@r_masseater/kelvorin` and `playwright-core`.
 
 ## Create vite.config.ts
 

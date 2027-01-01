@@ -3,10 +3,8 @@ import { apiPath } from "@r_masseater/plover-model/framework-paths";
 import type { Path } from "@r_masseater/plover-model/framework-paths";
 import { GET_URL_LIMIT, queryBodyOf } from "@r_masseater/plover-model/remote-service";
 import { Effect, Option } from "effect";
-import type { Miniflare, RequestInit } from "miniflare";
-
-/** @internal */
-export type Fetcher = Pick<Miniflare, "dispatchFetch">;
+import { HttpClientRequest } from "effect/http";
+import type { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
 
 /** @internal */
 export type Service = AppGraphOf["services"][number];
@@ -42,18 +40,9 @@ export type Ask = (service: Service, call: Call) => Effect.Effect<Answer>;
  * @internal
  */
 export interface Target {
-  readonly miniflare: Fetcher;
+  readonly client: HttpClient.HttpClient;
   readonly origin: URL;
   readonly base: Path;
-}
-
-/**
- * @hime5 plover.harness.service-calls.sent
- * @internal
- */
-export interface Sent {
-  readonly url: URL;
-  readonly init: RequestInit;
 }
 
 /**
@@ -65,6 +54,13 @@ export const PROBLEM_TYPE = "application/problem+json";
 /** @hime5 plover.harness.service-calls.json-type */
 const JSON_TYPE = "application/json";
 
+/** @hime5 plover.harness.service-calls.posted */
+interface Posted {
+  readonly type: string;
+  readonly headers?: Call["headers"];
+  readonly body: string;
+}
+
 /** @internal */
 export const isQuery = (service: Service): boolean => service.method === "GET";
 
@@ -75,40 +71,60 @@ export const urlAt = (origin: URL, path: string, host: string): URL => {
   return url;
 };
 
-const posted = (url: URL, headers: Readonly<Record<string, string>>, body: string): Sent => ({
-  url,
-  init: { method: "POST", headers: { "content-type": JSON_TYPE, ...headers }, body },
-});
+/** @internal */
+export const posted = (
+  url: URL,
+  { type, headers = {}, body }: Posted,
+): HttpClientRequest.HttpClientRequest =>
+  HttpClientRequest.post(url).pipe(
+    HttpClientRequest.bodyText(body, type),
+    HttpClientRequest.setHeaders(headers),
+  );
 
 const queried = (
   url: URL,
-  headers: Readonly<Record<string, string>>,
-  args: string,
-): Effect.Effect<Sent> => {
+  { args, headers = {} }: Call,
+): Effect.Effect<HttpClientRequest.HttpClientRequest> => {
   const asked = new URL(url);
   asked.searchParams.set("args", args);
   if (asked.href.length > GET_URL_LIMIT) {
-    return queryBodyOf(args, Option.none()).pipe(Effect.map((body) => posted(url, headers, body)));
+    return queryBodyOf(args, Option.none()).pipe(
+      Effect.map((body) => posted(url, { type: JSON_TYPE, headers, body })),
+    );
   }
-  return Effect.succeed({ url: asked, init: { headers } });
+  return Effect.succeed(HttpClientRequest.get(asked, { headers }));
 };
 
-const sentOf = (target: Target, service: Service, call: Call): Effect.Effect<Sent> => {
+const sentOf = (
+  target: Target,
+  service: Service,
+  call: Call,
+): Effect.Effect<HttpClientRequest.HttpClientRequest> => {
   const url = urlAt(target.origin, `${apiPath(target.base)}${service.key}`, call.host);
-  const headers = { host: call.host, ...call.headers };
   if (isQuery(service)) {
-    return queried(url, headers, call.args);
+    return queried(url, call);
   }
-  return Effect.succeed(posted(url, headers, call.args));
+  return Effect.succeed(posted(url, { type: JSON_TYPE, headers: call.headers, body: call.args }));
 };
+
+/** @internal */
+export const answerOf = (
+  answer: HttpClientResponse.HttpClientResponse,
+): Effect.Effect<Answer, HttpClientError.HttpClientError> =>
+  answer.text.pipe(
+    Effect.map((body) => ({
+      status: answer.status,
+      type: answer.headers["content-type"] ?? "",
+      body,
+    })),
+  );
 
 /** @internal */
 export const calledBy =
   (target: Target): Ask =>
   (service, call) =>
     Effect.gen(function* called() {
-      const { url, init } = yield* sentOf(target, service, call);
-      const answer = yield* Effect.promise(() => target.miniflare.dispatchFetch(url, init));
-      const body = yield* Effect.promise(() => answer.text());
-      return { status: answer.status, type: answer.headers.get("content-type") ?? "", body };
-    });
+      const request = yield* sentOf(target, service, call);
+      const answer = yield* target.client.execute(request);
+      return yield* answerOf(answer);
+    }).pipe(Effect.orDie);

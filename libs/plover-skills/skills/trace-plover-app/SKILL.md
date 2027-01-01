@@ -93,7 +93,7 @@ Read one request from the click in the browser to D1 with `trace-timeline`: disp
 
 ## Check that nothing was lost
 
-The end-to-end test of the sample app is the guard. It builds the sample app, runs it in Miniflare, clicks in Chrome, and asserts each of these.
+The end-to-end test of the sample app is the guard. It builds the sample app, runs it in workerd, clicks in Chrome, and asserts each of these.
 
 - The Worker records the page request, its root `fetch` span and the query span in one trace.
 - A command's request and its handler are in one trace, the request has `http.route` `/_api/<key>`, and the handler span is named after the key.
