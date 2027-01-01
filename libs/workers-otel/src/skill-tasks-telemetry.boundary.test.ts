@@ -130,7 +130,12 @@ interface LapseGrade {
 
 const sendsSpans = (config: UserConfig): Effect.Effect<boolean> =>
   Effect.promise(() => resolveConfig({ ...config, configFile: false }, "serve")).pipe(
-    Effect.map(({ plugins }) => Arr.some(plugins, ({ name }) => name === "lapse")),
+    Effect.map(({ plugins }) =>
+      pipe(
+        plugins,
+        Arr.some(({ name }) => name === "lapse"),
+      ),
+    ),
   );
 
 const testTaskOf = (config: UserConfig): Option.Option<unknown> =>
