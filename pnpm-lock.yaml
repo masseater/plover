@@ -255,7 +255,13 @@ catalogs:
     '@fontsource-variable/roboto-flex':
       specifier: 6.0.1
       version: 6.0.1
+    '@fontsource/barlow-condensed':
+      specifier: 6.0.1
+      version: 6.0.1
     '@fontsource/biz-udpgothic':
+      specifier: 6.0.1
+      version: 6.0.1
+    '@fontsource/cantarell':
       specifier: 6.0.1
       version: 6.0.1
     '@fontsource/dela-gothic-one':
@@ -420,6 +426,9 @@ catalogs:
     vite:
       specifier: npm:@voidzero-dev/vite-plus-core@8.4.5000
       version: 8.4.5000
+    yakuhanjp:
+      specifier: 5.0.0
+      version: 5.0.0
   stack:
     '@alchemy.run/cloudflare':
       specifier: 2.0.0-beta.88
@@ -967,7 +976,13 @@ importers:
       '@fontsource-variable/roboto-flex':
         specifier: 'catalog:'
         version: 6.0.1
+      '@fontsource/barlow-condensed':
+        specifier: 'catalog:'
+        version: 6.0.1
       '@fontsource/biz-udpgothic':
+        specifier: 'catalog:'
+        version: 6.0.1
+      '@fontsource/cantarell':
         specifier: 'catalog:'
         version: 6.0.1
       '@fontsource/dela-gothic-one':
@@ -1048,6 +1063,9 @@ importers:
       vite-plus:
         specifier: catalog:stack
         version: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
+      yakuhanjp:
+        specifier: 'catalog:'
+        version: 5.0.0
 
   libs/plover-act:
     devDependencies:
@@ -2122,8 +2140,14 @@ packages:
   '@fontsource-variable/roboto-flex@6.0.1':
     resolution: {integrity: sha512-LgKwt7di8CbFr2IOp6gONHQVwJy1rWAVieNi+vxTUr+D1Syer62taze7q3OSiFfPCNXJOzrtvWJxNZwle8TMeA==}
 
+  '@fontsource/barlow-condensed@6.0.1':
+    resolution: {integrity: sha512-2eKw+wCV5bSfDEVaI2PRiNUD9Lyw3JaJgaINs9/wZ6QsEBUMx8If1WvwVH8SbFKqjVYEuuGNRnJiTsNQDeLAoA==}
+
   '@fontsource/biz-udpgothic@6.0.1':
     resolution: {integrity: sha512-nkDmBcYH7LieZvfySjavpGSwATx1O0p6wrwM6k0Jz8HODOlxKziVgkJhacnm1vhPTfw6Pr5FxdcHw9trH2JteA==}
+
+  '@fontsource/cantarell@6.0.1':
+    resolution: {integrity: sha512-D9c8t6fRx/EsQYo6L+FuR6IidHb8N1wna6OcLDDl9ziq4hFGws7X/f2ucf9R9hS2qxPhkK0jWSOIgscSLW64QQ==}
 
   '@fontsource/dela-gothic-one@6.0.1':
     resolution: {integrity: sha512-Fgap1Rv8BnA3q72QF6Fy31hkVycvHC8Sh73jT19ODdH+G9nS5maCwwQWgkvqdSvoB+dkjU4vBeeyW5GVzCmNdQ==}
@@ -8278,6 +8302,9 @@ packages:
     resolution: {integrity: sha512-0pfFzegeDWJHJIAmTLRP2DwHjdF5s7jo9tuztdQxAhINCdvS+3nGINqPd00AphqJR/0LhANUS6/+7SCb98YOfA==}
     engines: {node: '>=10'}
 
+  yakuhanjp@5.0.0:
+    resolution: {integrity: sha512-/NWNHXsh+f193DqKblozdeLzX50P4nq4MXZbXcZxEmFccsq+Pl7f3jWynekAXwr5/j80DDeeSNqzoa887jg5QQ==}
+
   yaml@2.9.1:
     resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
     engines: {node: '>= 14.6'}
@@ -8877,7 +8904,11 @@ snapshots:
 
   '@fontsource-variable/roboto-flex@6.0.1': {}
 
+  '@fontsource/barlow-condensed@6.0.1': {}
+
   '@fontsource/biz-udpgothic@6.0.1': {}
+
+  '@fontsource/cantarell@6.0.1': {}
 
   '@fontsource/dela-gothic-one@6.0.1': {}
 
@@ -15067,6 +15098,8 @@ snapshots:
   xtend@4.0.2: {}
 
   y18n@5.0.8: {}
+
+  yakuhanjp@5.0.0: {}
 
   yaml@2.9.1: {}
 

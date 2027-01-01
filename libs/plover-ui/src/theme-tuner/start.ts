@@ -2,6 +2,7 @@ import type { FrameServices } from "@r_masseater/plover-model/app-definition";
 import type { ShownLocale } from "@r_masseater/plover-model/i18n";
 import { setBrowserLocale } from "@r_masseater/plover-model/i18n";
 import { Effect, Layer, Option, Schema, String as Str, pipe } from "effect";
+import { Router } from "effect/ui";
 import { BrowserHost } from "effect/ui/html";
 
 import { frameServices } from "#/app-frame/index.ts";
@@ -28,6 +29,9 @@ const launched = <Failure>(
   mounted: Layer.Layer<never, Failure, FrameServices>,
 ): Effect.Effect<never, Failure> => mounted.pipe(Layer.provide(frameServices), Layer.launch);
 
+/** @hime5 plover.theme-tuner.stays-on-page */
+const staysOnPage = Router.PatchSearch.toLayer(() => Effect.succeed("blocked"));
+
 const setupText = (): string =>
   pipe(
     Option.fromNullOr(document.querySelector(`#${SETUP_ID}`)),
@@ -42,7 +46,10 @@ const tunerIn = (container: Element): Effect.Effect<void, Schema.SchemaError> =>
 
 const mountedIn = (container: Element, page: string): Effect.Effect<void, Schema.SchemaError> => {
   if (page === "specimen") {
-    return launched(BrowserHost.mount(SpecimenPage, {}, container));
+    return BrowserHost.mount(SpecimenPage, {}, container).pipe(
+      Layer.provide(staysOnPage),
+      launched,
+    );
   }
   if (page === "swatches") {
     return launched(BrowserHost.mount(SwatchesPage, {}, container));

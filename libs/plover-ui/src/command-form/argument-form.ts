@@ -1,23 +1,19 @@
 import { CommandNotices } from "@r_masseater/plover-model/command-notices";
-import {
-  Array as Arr,
-  Effect,
-  Option,
-  Predicate,
-  Record as Rec,
-  Schema,
-  Stream,
-  pipe,
-} from "effect";
+import { Effect, Option, Predicate, Record as Rec, Schema, Stream } from "effect";
 import { Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import {
+  FormSpecSchema,
+  argumentFields,
+  changedIn,
+  validated,
+  valuesOf,
+} from "#/argument-fields/index.ts";
 import { Button, Form } from "#/draw-parts/index.ts";
 import { Cluster, Stack } from "#/layout/index.ts";
 import { flagged } from "#/mark-element/index.ts";
 
-import { ArgumentField } from "./argument-field.ts";
-import { FormSpecSchema, changedIn, errorIn, textsOf, validated, valuesOf } from "./form-spec.ts";
 import { LeaveGuard } from "./leave-guard.ts";
 
 /** @hime5 plover.command-form.texts */
@@ -89,26 +85,12 @@ export const ArgumentForm = Html.component({
   ],
   view: (html, { edits, submitted, sent }) => {
     const { spec, busy } = html.props;
-    const checked = validated(spec, edits, submitted);
     const isDirty = !sent && !Rec.isEmptyReadonlyRecord(changedIn(spec, edits));
-    const fields = pipe(
-      Rec.toEntries(textsOf(spec, edits)),
-      Arr.flatMap(([name, text]) =>
-        pipe(
-          Rec.get(spec.fields, name),
-          Option.map((drawn) =>
-            ArgumentField(html, {
-              name,
-              drawn,
-              text,
-              error: errorIn(checked, name),
-              onUpdate: (typed) => FormMessage.Edited({ name, text: typed }),
-            }),
-          ),
-          Option.toArray,
-        ),
-      ),
-    );
+    const fields = argumentFields(html, spec, {
+      edits,
+      submitted,
+      onEdit: (name, text) => FormMessage.Edited({ name, text }),
+    });
     return Form(html, {
       onEmit: ({ fields: texts }) => FormMessage.Submitted({ texts }),
       view: (form) =>

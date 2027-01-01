@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { palettesFromSeed } from "@r_masseater/plover/theme";
-import { Effect, FileSystem, Schema, Struct, pipe } from "effect";
+import { Array as Arr, Effect, FileSystem, Schema, Struct, pipe } from "effect";
 import type { Browser, Page } from "playwright-core";
 import { expect, test } from "vite-plus/test";
 
@@ -48,16 +48,25 @@ const Steps = pipe(Schema.Array(Step), Schema.fromJsonString);
 
 const promised = <Value>(run: () => Promise<Value>): Effect.Effect<Value> => Effect.promise(run);
 
+/** @hime5 plover-todo.parts.test.pages */
+const PAGES = { parts: "/parts", orders: "/orders" } as const;
+
 const openPage = (
   browser: Browser,
   url: URL,
-  colorScheme: keyof ReturnType<typeof palettesFromSeed>,
+  {
+    colorScheme,
+    shown = "parts",
+  }: Readonly<{
+    colorScheme: keyof ReturnType<typeof palettesFromSeed>;
+    shown?: keyof typeof PAGES;
+  }>,
 ): Effect.Effect<Page> =>
   Effect.gen(function* opened() {
     const page = yield* promised(() => browser.newPage({ colorScheme }));
     yield* promised(() => page.addInitScript(OFFERED));
-    yield* promised(() => page.goto(new URL("/parts", url).href, { waitUntil: "networkidle" }));
-    const heading = page.getByRole("heading", { name: String(messages.text("parts")) });
+    yield* promised(() => page.goto(new URL(PAGES[shown], url).href, { waitUntil: "networkidle" }));
+    const heading = page.getByRole("heading", { name: String(messages.text(shown)) });
     yield* promised(() => heading.waitFor());
     return page;
   });
@@ -83,22 +92,23 @@ const opened = Effect.gen(function* running() {
   return { browser, url };
 });
 
-test("every part plover adds passes WCAG 2.2 AA with the theme of the app, in light and in dark", () =>
+test("every part plover adds and a list of a query pass WCAG 2.2 AA with the theme of the app, in light and in dark", () =>
   Effect.gen(function* checked() {
     const { browser, url } = yield* opened;
     const axe = yield* AXE;
+    const schemes = Struct.keys(palettesFromSeed({ primaryHue: 0 }));
     const found = yield* Effect.forEach(
-      Struct.keys(palettesFromSeed({ primaryHue: 0 })),
-      (scheme) =>
+      Arr.cartesian(schemes, Struct.keys(PAGES)),
+      ([colorScheme, shown]) =>
         Effect.gen(function* inScheme() {
-          const page = yield* openPage(browser, url, scheme);
+          const page = yield* openPage(browser, url, { colorScheme, shown });
           yield* promised(() => page.evaluate(axe));
           return yield* promised(() => page.evaluate(VIOLATIONS));
         }),
       { concurrency: 1 },
     );
 
-    expect(found).toStrictEqual([[], []]);
+    expect(found).toStrictEqual([[], [], [], []]);
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
 
 const clearedByPerson = (page: Page): Effect.Effect<typeof Acted.Type, Schema.SchemaError> =>
@@ -124,7 +134,7 @@ const ON_TOP = `
 test("a layer covers the moving layer before it, so its button takes the click", () =>
   Effect.gen(function* covered() {
     const { browser, url } = yield* opened;
-    const page = yield* openPage(browser, url, "light");
+    const page = yield* openPage(browser, url, { colorScheme: "light" });
     yield* promised(() => page.locator("#clear").scrollIntoViewIfNeeded());
     const onTop = yield* promised(() => page.evaluate(ON_TOP));
 
@@ -142,7 +152,7 @@ const CHANGES = [
 test("an agent operates the parts of a plover page next to the tools of the server, and a person answers what destroys", () =>
   Effect.gen(function* operated() {
     const { browser, url } = yield* opened;
-    const page = yield* openPage(browser, url, "light");
+    const page = yield* openPage(browser, url, { colorScheme: "light" });
     const tools = yield* promised(() => page.evaluate("[...offered.keys()]"));
     const changed = yield* acted(page, CHANGES);
     const refused = yield* clearedByPerson(page);
@@ -176,7 +186,7 @@ const LAID_OUT = `
 test("on a phone the page is as wide as the screen, the top bar holds every link and the key field shows its label", () =>
   Effect.gen(function* fits() {
     const { browser, url } = yield* opened;
-    const page = yield* openPage(browser, url, "light");
+    const page = yield* openPage(browser, url, { colorScheme: "light" });
     yield* promised(() => page.setViewportSize(NARROW));
     const laidOut = yield* promised(() => page.evaluate(LAID_OUT));
 

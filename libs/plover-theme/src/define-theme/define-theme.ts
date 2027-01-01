@@ -125,16 +125,25 @@ export type FontName =
   | "dotgothic16"
   | "ibm-plex-mono"
   | "jetbrains-mono"
-  | "roboto-flex";
+  | "roboto-flex"
+  | "yakuhanjps"
+  | "cantarell"
+  | "barlow-condensed";
+
+/**
+ * @hime5 plover.theme.font-choice
+ * @stability experimental
+ */
+export type FontChoice = FontName | readonly [FontName, ...FontName[]];
 
 /**
  * @hime5 plover.theme.fonts
  * @stability experimental
  */
 export interface Fonts {
-  readonly body: FontName;
-  readonly display: FontName;
-  readonly mono: FontName;
+  readonly body: FontChoice;
+  readonly display: FontChoice;
+  readonly mono: FontChoice;
 }
 
 /** @stability experimental */

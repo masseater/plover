@@ -6,6 +6,7 @@ export type {
   ColorScheme,
   Density,
   HeadingWeight,
+  FontChoice,
   FontName,
   Fonts,
   Mode,

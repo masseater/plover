@@ -8,7 +8,8 @@ import type { FieldControl } from "#/forms/index.ts";
 import { Field, Input, NativeSelect, SelectOption, TextArea } from "#/forms/index.ts";
 
 import { ON } from "./argument.ts";
-import type { Drawn } from "./form-spec.ts";
+import { errorIn, textsOf, validated } from "./form-spec.ts";
+import type { Drawn, FormSpec } from "./form-spec.ts";
 
 interface Shown<Msg> {
   readonly name: string;
@@ -40,9 +41,12 @@ const choiceControl = <Msg>(
       return SelectOption(html, { value, selected: value === text }).children(shown);
     }),
   );
+  const unchosen = SelectOption(html, { value: "", selected: text === "" }).children(
+    ...Option.toArray(drawn.placeholder),
+  );
   return NativeSelect(html, { label, name })
     .on("change", ({ value }) => onUpdate(value))
-    .children(SelectOption(html, { value: "", selected: text === "" }), ...offered);
+    .children(unchosen, ...offered);
 };
 
 const textControl = <Msg>(
@@ -65,8 +69,7 @@ const textControl = <Msg>(
   return Input(html, { ...shared, ...hint, autocomplete });
 };
 
-/** @internal */
-export const ArgumentField = <Msg>(html: Html.H<Msg>, shown: Shown<Msg>): View.Content<Msg> => {
+const ArgumentField = <Msg>(html: Html.H<Msg>, shown: Shown<Msg>): View.Content<Msg> => {
   const { name, drawn, text, error, onUpdate } = shown;
   if (drawn.argument.kind === "switch") {
     return Checkbox(html, {
@@ -89,4 +92,34 @@ export const ArgumentField = <Msg>(html: Html.H<Msg>, shown: Shown<Msg>): View.C
       return textControl(html, shown, control);
     },
   });
+};
+
+/** @internal */
+export const argumentFields = <Msg>(
+  html: Html.H<Msg>,
+  spec: FormSpec,
+  filled: Readonly<{
+    edits: Readonly<Record<string, string>>;
+    submitted: boolean;
+    onEdit: (name: string, text: string) => Msg;
+  }>,
+): readonly View.Content<Msg>[] => {
+  const { edits, submitted, onEdit } = filled;
+  const checked = validated(spec, edits, submitted);
+  const texts = textsOf(spec, edits);
+  return pipe(
+    Rec.toEntries(spec.fields),
+    Arr.map(([name, drawn]) =>
+      ArgumentField(html, {
+        name,
+        drawn,
+        text: pipe(
+          Rec.get(texts, name),
+          Option.getOrElse(() => drawn.initial),
+        ),
+        error: errorIn(checked, name),
+        onUpdate: (text) => onEdit(name, text),
+      }),
+    ),
+  );
 };

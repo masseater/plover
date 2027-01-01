@@ -150,6 +150,28 @@ export const cursorOf = (service: unknown): Option.Option<Schema.Codec<unknown, 
   });
 };
 
+/** @hime5 plover.remote.item-keys */
+const itemKeys = new WeakMap<object, (item: unknown) => string>();
+
+/** @internal */
+export const rememberItemKey = <Made>(made: Made, key: (item: unknown) => string): Made => {
+  if (Predicate.isObject(made) || Predicate.isFunction(made)) {
+    itemKeys.set(made, key);
+  }
+  return made;
+};
+
+/** @internal */
+export const itemKeyOf = (service: unknown): Option.Option<(item: unknown) => string> => {
+  if (!Predicate.isObject(service) && !Predicate.isFunction(service)) {
+    return Option.none();
+  }
+  return Option.match(Option.fromNullishOr(itemKeys.get(service)), {
+    onNone: () => itemKeyOf(Object.getPrototypeOf(service)),
+    onSome: Option.some,
+  });
+};
+
 /** @internal */
 export type Method = Extract<HttpMethod.HttpMethod, "GET" | "POST">;
 

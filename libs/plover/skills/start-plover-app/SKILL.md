@@ -178,6 +178,8 @@ A view draws only with the parts of `@r_masseater/plover/ui`.
 | Dates    | `Calendar` with `CalendarMonths`, `DateRangePicker`, `DateTimeField` |
 | Moving   | `Resizable`, `Carousel`, `Stepper`, `Pagination`                     |
 | Showing  | `EventTimeline`, `Waterfall`, `ColorPicker`, `ImageCropper`          |
+| Lists    | `QueryList`, `Table`, `EmptyState`                                   |
+| Notes    | `Callout`, `Markdown`                                                |
 | Fields   | `Field`, `Input`, `HiddenInput`, `TextArea`, `NativeSelect`          |
 | Forms    | `CommandForm`, `FilterForm`, `ConfirmDialog`, `UndoNotice`           |
 | Sidebar  | `SidebarFrame`, `SidebarPanel`, `SidebarItem` and the others         |
@@ -215,12 +217,63 @@ A view draws only with the parts of `@r_masseater/plover/ui`.
   ```
 
 - `FilterForm(html, { onSubmit, children })` only filters what the page shows, such as a search box.
+- `DateTimeField` takes a date with a time.
 - A command declares its `impact`: `"reversible"`, or `"destructive"` with a `confirmation: confirmationSchema()` argument. Only `ConfirmDialog`, through `onConfirm`, and `UndoNotice`, through `Committed` after five seconds without Undo, give the value it needs.
+
+### Lists of rows
+
+- `QueryList` draws an infinite query as a table that a person sorts, filters, narrows to some columns and loads further. The order and the filters are the `search` of the route, so a reload, the back button and a shared link show the same rows.
+- The route and the query share one record of schemas. `sortBy(columns, initial)` is the field `sort`, and `readSort(sort)` gives the server `{ column, descending }`.
+
+  ```ts no-check
+  export const ORDER_SEARCH = {
+    item: Schema.optionalKey(Schema.String),
+    state: Schema.optionalKey(Schema.Literals(["waiting", "shipped"])),
+    sort: sortBy(["placed", "total"], "-placed"),
+  };
+
+  Orders: Route.make("/orders", { search: ORDER_SEARCH });
+  ListOrders: infiniteQueryService<ListOrders>()({ args: ORDER_SEARCH, ... });
+  Orders: page(OrdersPage, { props: (route) => ({ route }), head });
+  ```
+
+- The page holds the query with `args: ({ props }) => props.route.search`, answers `onMore` with `step.loadMore("orders")`, and draws the list.
+
+  ```ts no-check
+  QueryList(html, {
+    query: ListOrders,
+    result: html.queries.orders,
+    routes: AppRoute,
+    route: html.props.route,
+    label: text("orders"),
+    empty: text("noOrders"),
+    columns: {
+      item: { label: text("item"), cell: (_cell, { item }) => verbatim(item) },
+      placed: { label: text("placed"), cell: (_cell, { placed }) => formatDateTime(placed) },
+      total: {
+        label: text("total"),
+        numeric: true,
+        cell: (_cell, { total }) => formatNumber(total),
+      },
+    },
+    filters: { item: { label: text("item") } },
+    onMore: OrdersMessage.AskedMore(),
+  });
+  ```
+
+  - The first column names the row and is always shown. Every column that `sortBy` names needs an entry in `columns`.
+  - An entry of `filters` is the same as in `fields` of `CommandForm`, without `initial`. A search field that is `true` or `false` cannot be a filter; write it as a union of literals.
+
+### Text that people write
+
+- `Markdown(html, { source, level })` draws Markdown. Its headings start at `level`. HTML in the source shows as text, an address that runs code is dropped, a link to another site gets `rel="ugc nofollow noreferrer"`, and a picture of another site shows its words. Plover has no other way to turn a string into HTML, and the build fails on `innerHTML`.
+- `Callout(html, { kind, title, children })` sets a remark apart inside a page. `kind` is `"note"`, `"success"`, `"warning"` or `"danger"`. It is not announced, so show the result of an action with the notice of the command.
 
 ### Theme
 
 - `src/theme.ts` sets the colors in OKLCH for `light`, `dark` or both, the extra `tones` of parts, the `series` colors of charts, the radius, the density, the fonts and the heading weight.
 - A font other than `system` is drawn from two packages that the app installs as dev dependencies. The build stops and prints the `vp add -D` command when one is missing. The app configures nothing else.
+- A font can be a list, as in `body: ["yakuhanjps", "noto-sans-jp"]`. The browser takes each character from the first font that has it, so a font of brackets or of Latin letters comes before the Japanese one.
 - The build writes one font file per face and weight with only the characters that it finds in the prerendered pages and in the strings of the app's own scripts, messages included. A character that arrives later, such as one from D1 or an input, loads one small slice of the same face.
 - `tone` and `series` take only the names that the theme registers. A color of plover's own palette is written through `tones` from `@r_masseater/plover/ui`, as `tones().primary`.
 - The build fails on a text, control or series color below the WCAG 2.2 AA contrast against the page and the card.

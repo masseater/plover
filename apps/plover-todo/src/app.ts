@@ -7,6 +7,7 @@ import {
   AccountPage,
   BrokenPage,
   FailuresPage,
+  OrdersPage,
   SignInPage,
   TicksPage,
   TodosPage,
@@ -41,6 +42,10 @@ export const app = pages(TodoRoute, {
     }),
     Ticks: page(TicksPage, {
       head: () => ({ title: text("ticks"), description: text("ticksDescription") }),
+    }),
+    Orders: page(OrdersPage, {
+      props: (route) => ({ route }),
+      head: () => ({ title: text("orders"), description: text("ordersDescription") }),
     }),
     Parts: page(PartsPage, {
       head: () => ({ title: text("parts"), description: text("partsDescription") }),

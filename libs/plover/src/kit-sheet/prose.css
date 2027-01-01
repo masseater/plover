@@ -104,6 +104,7 @@
 [data-slot="prose"] {
   :where(th),
   :where(td) {
+    text-align: start;
     padding-block: var(--ds-space-xs);
     padding-inline: var(--ds-space-sm);
     border: 1px solid var(--ds-border);
@@ -146,4 +147,17 @@
   :where(p) {
     margin-block: 0;
   }
+}
+
+[data-slot="prose"] :where(li[data-task]) {
+  list-style: none;
+  margin-inline-start: -1.5rem;
+}
+
+[data-slot="prose"] :where(li[data-task]) > input {
+  margin-inline-end: var(--ds-space-xs);
+}
+
+[data-slot="prose"] :where(li[data-task]) > p {
+  display: inline;
 }

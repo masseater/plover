@@ -9,7 +9,7 @@ import {
 import type {
   Mode,
   PairedToken,
-  FontName,
+  FontChoice,
   SemanticPalette,
   Theme,
   TonePair,
@@ -22,6 +22,7 @@ import {
   radii,
   themeVariables,
 } from "@r_masseater/plover-theme/theme-css";
+import { namesIn } from "@r_masseater/plover-theme/theme-fonts";
 import { Array as Arr, Option, Predicate, Schema, Struct, pipe } from "effect";
 
 /**
@@ -93,7 +94,7 @@ export const Setup = Schema.Struct({
 export type TunerSetup = typeof Setup.Type;
 
 /** @hime5 plover.theme-tuner.system-font */
-const SYSTEM_FONT: FontName = "system";
+const SYSTEM_FONT: FontChoice = "system";
 
 /** @hime5 plover.theme-tuner.fallback-hue */
 const FALLBACK_HUE = 260;
@@ -117,6 +118,9 @@ export const seededPalettes = (
   palettesFromSeed({ primaryHue: spec.primaryHue, neutralHue: spec.neutralHue });
 
 /** @internal */
+export const fontLabel = (choice: FontChoice): string => pipe(namesIn(choice), Arr.join(", "));
+
+/** @internal */
 export const specOf = (theme: Theme): TunedSpec => {
   const hues = huesOf(theme);
   const seeded = seededPalettes({ primaryHue: hues.primary, neutralHue: hues.neutral });
@@ -126,8 +130,8 @@ export const specOf = (theme: Theme): TunedSpec => {
     radius: theme.radius,
     density: theme.density,
     headingWeight: theme.headingWeight,
-    body: theme.fonts.body,
-    display: theme.fonts.display,
+    body: fontLabel(theme.fonts.body),
+    display: fontLabel(theme.fonts.display),
     light: theme.light ?? seeded.light,
     dark: theme.dark ?? seeded.dark,
   };
@@ -137,15 +141,15 @@ export const specOf = (theme: Theme): TunedSpec => {
 export const defaultSpec = (): TunedSpec => specOf(defaultTheme());
 
 /** @internal */
-export const fontsOffered = (theme: Theme): readonly FontName[] => {
-  const named: readonly FontName[] = [theme.fonts.body, theme.fonts.display, SYSTEM_FONT];
-  return Arr.dedupe(named);
+export const fontsOffered = (theme: Theme): readonly string[] => {
+  const named: readonly FontChoice[] = [theme.fonts.body, theme.fonts.display, SYSTEM_FONT];
+  return pipe(named, Arr.map(fontLabel), Arr.dedupe);
 };
 
-const fontNamed = (theme: Theme, wanted: string, fallback: FontName): FontName =>
+const fontNamed = (theme: Theme, wanted: string, fallback: FontChoice): FontChoice =>
   pipe(
-    fontsOffered(theme),
-    Arr.findFirst((name) => name === wanted),
+    [theme.fonts.body, theme.fonts.display, SYSTEM_FONT],
+    Arr.findFirst((choice) => fontLabel(choice) === wanted),
     Option.getOrElse(() => fallback),
   );
 

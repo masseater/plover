@@ -36,6 +36,18 @@ export const messages = defineMessages({
       en: "A stream that dies after its first numbers.",
       ja: "最初の数個を出したあとに止まるストリーム。",
     },
+    orders: { en: "Orders", ja: "注文" },
+    ordersDescription: {
+      en: "A list that sorts, filters and loads more.",
+      ja: "並べ替え、絞り込み、続きの読み込みができる一覧。",
+    },
+    noOrders: { en: "No order matches.", ja: "当てはまる注文はありません。" },
+    item: { en: "Item", ja: "品物" },
+    state: { en: "State", ja: "状態" },
+    total: { en: "Total", ja: "合計" },
+    waiting: { en: "Waiting", ja: "発送待ち" },
+    shipped: { en: "Shipped", ja: "発送済み" },
+    least: { en: "Total of at least", ja: "合計の下限" },
     parts: { en: "Parts", ja: "部品" },
     partsDescription: {
       en: "Every part that plover adds to the kit.",

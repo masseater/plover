@@ -39,7 +39,7 @@ The pick arrives as a comment, as a document in `picks` (read it with `db_list` 
 | `radius`            | `radius` of `defineTheme`                                                                                                                                                                                                                 |
 | `density`           | `density` of `defineTheme`                                                                                                                                                                                                                |
 | `headingWeight`     | `headingWeight` of `defineTheme`                                                                                                                                                                                                          |
-| `fonts`             | `body` and `display` of `fonts`; `system` means the system font stack                                                                                                                                                                     |
+| `fonts`             | `body` and `display` of `fonts`; `system` means the system font stack, and names joined by commas mean a list                                                                                                                             |
 | `colorsBesidesSeed` | Every color that differs from the palettes the seed makes, whether the app had it before or the owner changed it: `mode`, `name`, the OKLCH `color` and, for a tone, its `side`. A `color` of `null` means that the tone has no such side |
 
 ## Write it into theme.ts

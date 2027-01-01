@@ -4,6 +4,7 @@ import { Validation } from "effect/ui";
 
 import type { AutofillToken } from "#/forms/index.ts";
 
+import { ON, argumentOf } from "./argument.ts";
 import type { Argument } from "./argument.ts";
 
 /**
@@ -39,6 +40,54 @@ const isFormSpec = (value: unknown): value is FormSpec =>
  * @internal
  */
 export const FormSpecSchema = Schema.declare(isFormSpec);
+
+/**
+ * @hime5 plover.command-form.written
+ * @internal
+ */
+export interface Written {
+  readonly label: LocalizedText;
+  readonly description?: LocalizedText;
+  readonly placeholder?: LocalizedText;
+  readonly autocomplete?: AutofillToken;
+  readonly initial?: string | number | boolean;
+  readonly choices?: Readonly<Record<string, LocalizedText>>;
+}
+
+const initialOf = (initial: Written["initial"]): string => {
+  if (initial === true) {
+    return ON;
+  }
+  if (initial === false) {
+    return "";
+  }
+  return String(initial ?? "");
+};
+
+/** @internal */
+export const drawnOf =
+  (form: string, schemas: Readonly<Record<string, unknown>>) =>
+  (written: Written, name: string): Drawn => {
+    const argument = pipe(
+      Rec.get(schemas, name),
+      Option.filter(Schema.isSchema),
+      Option.flatMap(argumentOf),
+    );
+    if (Option.isNone(argument)) {
+      throw new TypeError(
+        `The ${form} has no input for ${name}. A form draws text, numbers, choices and switches. Pass any other value from the page.`,
+      );
+    }
+    return {
+      argument: argument.value,
+      label: written.label,
+      description: Option.fromUndefinedOr(written.description),
+      placeholder: Option.fromUndefinedOr(written.placeholder),
+      autocomplete: written.autocomplete ?? "off",
+      initial: initialOf(written.initial),
+      choices: written.choices ?? {},
+    };
+  };
 
 /** @hime5 plover.command-form.edits */
 type Edits = Readonly<Record<string, string>>;

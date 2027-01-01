@@ -14,16 +14,18 @@ import type { Fragile as service2 } from "#/failures/fragile.ts";
 import type { Linger as service3 } from "#/failures/linger.ts";
 import type { Ping as service4 } from "#/failures/ping.ts";
 import type { Ticks as service5 } from "#/failures/ticks.ts";
+import type { ListOrders as service6 } from "#/orders/list-orders.ts";
+import type { ListOrdersLive as server6 } from "#/orders/orders.server.ts";
 import type { TodoRoute as routes } from "#/routes/index.ts";
-import type { AddTodo as service6 } from "#/todo/add-todo.ts";
-import type { ClearTodos as service7 } from "#/todo/clear-todos.ts";
-import type { ListTodos as service8 } from "#/todo/list-todos.ts";
-import type { RemoveTodo as service9 } from "#/todo/remove-todo.ts";
+import type { AddTodo as service7 } from "#/todo/add-todo.ts";
+import type { ClearTodos as service8 } from "#/todo/clear-todos.ts";
+import type { ListTodos as service9 } from "#/todo/list-todos.ts";
+import type { RemoveTodo as service10 } from "#/todo/remove-todo.ts";
 import type {
-  ListTodosLive as server6,
-  AddTodoLive as server7,
-  RemoveTodoLive as server8,
-  ClearTodosLive as server9,
+  ListTodosLive as server7,
+  AddTodoLive as server8,
+  RemoveTodoLive as server9,
+  ClearTodosLive as server10,
 } from "#/todo/todos.server.ts";
 
 import type { app } from "#/app.ts";
@@ -43,7 +45,8 @@ declare module "@r_masseater/plover/register" {
       | typeof service6
       | typeof service7
       | typeof service8
-      | typeof service9;
+      | typeof service9
+      | typeof service10;
     readonly server:
       | typeof server0
       | typeof server1
@@ -54,7 +57,8 @@ declare module "@r_masseater/plover/register" {
       | typeof server6
       | typeof server7
       | typeof server8
-      | typeof server9;
+      | typeof server9
+      | typeof server10;
     readonly routes: typeof routes;
   }
 }
