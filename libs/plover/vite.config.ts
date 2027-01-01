@@ -6,10 +6,6 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   msch: {
     publish: { installSize: "230 MB" },
-    fallow: {
-      dynamicallyLoaded: ["src/kit-sheet/**", "src/ship-acts/broken-acts/**"],
-      ignoreDependencies: ["@r_masseater/dorvelin", "@r_masseater/tarnivel"],
-    },
     dependencies: {
       "alchemy bundles Workers without Vite, so workerStarts runs each bundle in Miniflare to catch a Worker that throws while loading before it is deployed":
         { dependencies: ["miniflare"] },
@@ -22,6 +18,7 @@ export default defineConfig({
   pack: await library({
     directory: import.meta.dirname,
     unbundle: true,
+    copy: [{ from: "src/kit-sheet", to: "dist" }],
     outputOptions: { entryFileNames: ({ name }) => `${Str.replace("src/", "")(name)}.mjs` },
     entry: {
       "remotes/index": "../plover-render/src/remotes/index.ts",

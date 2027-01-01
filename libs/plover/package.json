@@ -19,8 +19,7 @@
     "LICENSE",
     "dist",
     "skills",
-    "migrations",
-    "src/kit-sheet"
+    "migrations"
   ],
   "type": "module",
   "sideEffects": [

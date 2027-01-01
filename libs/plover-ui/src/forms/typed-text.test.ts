@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { verbatim } from "@r_masseater/plover-model/i18n";
 import { Array as Arr, Effect, Schema, pipe } from "effect";
 import { BrowserHost, Html } from "effect/ui/html";
