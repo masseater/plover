@@ -18,34 +18,25 @@ const buildTelemetry: Layer.Layer<OtlpExporter.Flusher> = Otlp.layerFromConfig({
 /** @hime5 plover.run-build.build-services */
 const buildServices = Layer.mergeAll(nodeServices, FetchHttpClient.layer);
 
-/** @internal */
-export const run = <Success, Failure>(
-  effect: Effect.Effect<
-    Success,
-    Failure,
-    FileSystem.FileSystem | Path.Path | HttpClient.HttpClient
-  >,
-): Promise<Success> => Effect.runPromise(effect.pipe(Effect.provide(buildServices)));
+type BuildEffect<Success, Failure> = Effect.Effect<
+  Success,
+  Failure,
+  FileSystem.FileSystem | Path.Path | HttpClient.HttpClient
+>;
 
 /** @internal */
-export const runForked = <Success, Failure>(
-  effect: Effect.Effect<
-    Success,
-    Failure,
-    FileSystem.FileSystem | Path.Path | HttpClient.HttpClient
-  >,
-): void => {
+export const run = <Success, Failure>(effect: BuildEffect<Success, Failure>): Promise<Success> =>
+  Effect.runPromise(effect.pipe(Effect.provide(buildServices)));
+
+/** @internal */
+export const runForked = <Success, Failure>(effect: BuildEffect<Success, Failure>): void => {
   Effect.runFork(effect.pipe(Effect.provide(buildServices)));
 };
 
 /** @internal */
 export const runTraced = <Success, Failure>(
   name: string,
-  effect: Effect.Effect<
-    Success,
-    Failure,
-    FileSystem.FileSystem | Path.Path | HttpClient.HttpClient
-  >,
+  effect: BuildEffect<Success, Failure>,
 ): Promise<Success> =>
   Effect.runPromise(
     effect.pipe(Effect.withSpan(name), Effect.provide([buildServices, buildTelemetry])),

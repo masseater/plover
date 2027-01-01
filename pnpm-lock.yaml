@@ -334,8 +334,8 @@ catalogs:
       specifier: 0.1.2
       version: 0.1.2
     '@r_masseater/msch':
-      specifier: 0.217.0
-      version: 0.217.0
+      specifier: 0.218.0
+      version: 0.218.0
     '@r_masseater/node-repo':
       specifier: 0.21.3
       version: 0.21.3
@@ -482,7 +482,7 @@ importers:
         version: 0.81.1
       '@r_masseater/msch':
         specifier: 'catalog:'
-        version: 0.217.0(5170dc385899be0e19340c30af5735fe)
+        version: 0.218.0(5170dc385899be0e19340c30af5735fe)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -3807,8 +3807,8 @@ packages:
       srvx:
         optional: true
 
-  '@r_masseater/msch@0.217.0':
-    resolution: {integrity: sha512-byWZr0thMDb5yd9jW1IkUZcQ2lu0+ryKK4oj/YAorXyx3Y2JUWbKcRy4t1vPHk276+NWdKNe93JGg/scyNeydw==}
+  '@r_masseater/msch@0.218.0':
+    resolution: {integrity: sha512-shcWRMsln+YYrdhl67RLTIvhIMYK24sYAc8GtqEEC42j5MlVp9FJC2+Jtw5Wvgt1tKqnDW8Wg9PWYW9f5n2HxA==}
     engines: {node: '>=26.13.1'}
     hasBin: true
     peerDependencies:
@@ -10432,7 +10432,7 @@ snapshots:
       '@r_masseater/node-repo': 0.21.3(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@r_masseater/quinvaro@0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.31))(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(string-width@9.0.0)
       srvx: 1.0.11
 
-  '@r_masseater/msch@0.217.0(5170dc385899be0e19340c30af5735fe)':
+  '@r_masseater/msch@0.218.0(5170dc385899be0e19340c30af5735fe)':
     dependencies:
       '@commitlint/config-conventional': 21.3.0
       '@effect/platform-node-shared': 4.2.2(effect@4.2.2(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
