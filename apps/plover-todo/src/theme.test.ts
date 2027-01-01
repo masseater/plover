@@ -1,4 +1,3 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import type { palettesFromSeed } from "@r_masseater/plover/theme";
 import { Effect, String as Str } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
@@ -10,7 +9,7 @@ import { theme } from "./theme.ts";
 
 type Mode = keyof ReturnType<typeof palettesFromSeed>;
 
-const { appRoot, built, withMiniflare, withBrowser } = ploverTodo;
+const { appRoot, built, withApp, withBrowser, localRuntime } = ploverTodo;
 
 /** @hime5 plover-todo.theme.test.painted */
 type Painted = Readonly<{
@@ -54,8 +53,7 @@ const paintedIn = (browser: Browser, url: URL, colorScheme: Mode): Effect.Effect
 test("the page is painted only with the parts and the theme plover generates, in light and in dark", () =>
   Effect.gen(function* painted() {
     yield* built;
-    const miniflare = yield* withMiniflare;
-    const url = yield* Effect.promise(() => miniflare.ready);
+    const { url } = yield* withApp;
     const browser = yield* withBrowser;
     const light = yield* paintedIn(browser, url, "light");
     const dark = yield* paintedIn(browser, url, "dark");
@@ -74,7 +72,7 @@ test("the page is painted only with the parts and the theme plover generates, in
       parts: light.parts > NOTHING,
       buttons: light.buttons.length > NOTHING && !light.buttons.includes(""),
     }).toStrictEqual({ parts: true, buttons: true });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 /** @hime5 plover-todo.theme.test.linked-sheet */
 const LINKED_SHEET = "/@id/__x00__virtual:plover/theme.css";

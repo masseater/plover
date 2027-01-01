@@ -174,7 +174,7 @@ Without it the Workers keep whatever observability they declare themselves, usua
 
 ### MEDIUM: bundling a Worker without the `workerd` condition
 
-A custom build (for example a test that bundles a Worker for Miniflare) that resolves only `node` or `browser` gets the plain runner, and the Worker silently records no Effect spans. Put `workerd` first in `resolve.conditions`.
+A custom build (for example a test that bundles a Worker for a local workerd) that resolves only `node` or `browser` gets the plain runner, and the Worker silently records no Effect spans. Put `workerd` first in `resolve.conditions`.
 
 Source: the `exports` of [package.json](../../package.json).
 

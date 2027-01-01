@@ -5,4 +5,4 @@ The app keeps notes in D1, and its Drizzle migration is in `migrations/`. Write 
 
 ## Starting files
 
-A project with `@r_masseater/kelvorin` and `miniflare` installed, and a `migrations/0000_notes/migration.sql` that creates the `notes` table with a `body` column. The check supplies the folder.
+A project with `@r_masseater/kelvorin` installed, and a `migrations/0000_notes/migration.sql` that creates the `notes` table with a `body` column. The check supplies the folder.

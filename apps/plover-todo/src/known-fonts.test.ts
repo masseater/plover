@@ -1,11 +1,10 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import type { Page } from "playwright-core";
 import { expect, test } from "vite-plus/test";
 
 import { theme } from "./theme.ts";
 
-const { built, withMiniflare, withBrowser } = ploverTodo;
+const { built, withApp, withBrowser, localRuntime } = ploverTodo;
 
 /** @hime5 plover-todo.known-fonts.test.paths */
 const PATHS = ["/", "/about", "/parts"] as const;
@@ -67,8 +66,7 @@ const added = (page: Page): Effect.Effect<string | null> =>
 /** @hime5 plover-todo.known-fonts.test.opened */
 const opened = Effect.gen(function* running() {
   yield* built;
-  const miniflare = yield* withMiniflare;
-  const url = yield* promised(() => miniflare.ready);
+  const { url } = yield* withApp;
   const browser = yield* withBrowser;
   return { browser, url };
 });
@@ -103,7 +101,7 @@ test("a page loads only the fonts made of the characters known at build time", (
         Arr.map(() => ({ loaded: true, unknown: [], once: true })),
       ),
     );
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 test("a character the build did not know loads one slice and is drawn in the same face", () =>
   Effect.gen(function* unknown() {
@@ -121,4 +119,4 @@ test("a character the build did not know loads one slice and is drawn in the sam
       drawn: ["Noto Sans JP true"],
       slices: 1,
     });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));

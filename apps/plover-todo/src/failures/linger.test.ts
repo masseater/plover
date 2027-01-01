@@ -1,13 +1,14 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { D1, Service } from "@alchemy.run/cloudflare-runtime/core/bindings";
+import { servedWorker } from "@r_masseater/kelvorin/worker";
 import { compatibility } from "@r_masseater/plover/stack";
 import { Effect } from "effect";
 import type { Scope } from "effect";
-import { Miniflare } from "miniflare";
+import { HttpBody } from "effect/http";
 import { expect, test } from "vite-plus/test";
 
 import { Linger } from "./linger.ts";
 
-const { appWorker, built, migrated, running } = ploverTodo;
+const { appWorker, built, localRuntime, migrations } = ploverTodo;
 
 /** @hime5 plover-todo.linger.test.cut-off */
 const CUT_OFF = 599;
@@ -25,44 +26,25 @@ const FRONT = `export default {
   },
 };`;
 
-type AppWorker = Effect.Success<typeof appWorker>;
-
-const isolateOf = (app: AppWorker, name: string): AppWorker => ({
-  config: {
-    ...app.config,
-    name,
-    env: { ...app.config.env, PLOVER_STATE: { type: "d1", id: "state" } },
-  },
-});
-
-const behindFront = (app: AppWorker): Miniflare =>
-  new Miniflare({
-    workers: [
-      {
-        config: {
-          name: "front",
-          compatibilityDate: compatibility().date,
-          manifest: {
-            mainModule: "front.js",
-            modules: { "front.js": { type: "esm", contents: FRONT } },
-          },
-          env: {
-            here: { type: "worker", worker: "here" },
-            there: { type: "worker", worker: "there" },
-          },
-        },
-      },
-      isolateOf(app, "here"),
-      isolateOf(app, "there"),
+/** @hime5 plover-todo.linger.test.behind-front */
+const behindFront = Effect.gen(function* behindFront() {
+  const app = yield* appWorker;
+  yield* servedWorker({ ...app, name: "here", databases: { PLOVER_STATE: migrations.state } });
+  yield* servedWorker({
+    ...app,
+    name: "there",
+    bindings: [...app.bindings, D1.local({ binding: "PLOVER_STATE" })],
+  });
+  return yield* servedWorker({
+    name: "front",
+    compatibility: { date: compatibility().date, flags: [] },
+    modules: [{ name: "front.js", type: "ESModule", content: FRONT }],
+    bindings: [
+      Service.local({ binding: "here", scriptName: "here" }),
+      Service.local({ binding: "there", scriptName: "there" }),
     ],
   });
-
-/** @hime5 plover-todo.linger.test.state-database */
-const STATE_DATABASE = {
-  name: "PLOVER_STATE",
-  worker: "here",
-  migration: ["state", "0001_state", "migration.sql"],
-};
+});
 
 /** @hime5 plover-todo.linger.test.answer */
 type Answer = Readonly<{ status: number; body: string }>;
@@ -77,41 +59,23 @@ type Caller = (call: Call) => Effect.Effect<Answer>;
 const NEVER = 0;
 
 const calling =
-  (miniflare: Miniflare) =>
-  (url: URL): Caller =>
+  ({ client }: Effect.Success<typeof behindFront>): Caller =>
   ({ key, millis, cut = NEVER, isolate = "here" }) =>
-    Effect.promise(() =>
-      miniflare.dispatchFetch(new URL(`/_api/${Linger.key}`, url), {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "idempotency-key": key,
-          "x-cut": `${cut}`,
-          "x-isolate": isolate,
-        },
-        body: `{"millis":${millis}}`,
-      }),
-    ).pipe(
-      Effect.flatMap((response) =>
-        Effect.promise(() => response.text()).pipe(
-          Effect.map((body) => ({ status: response.status, body })),
-        ),
-      ),
-    );
+    Effect.gen(function* call() {
+      const answer = yield* client.post(`/_api/${Linger.key}`, {
+        headers: { "idempotency-key": key, "x-cut": `${cut}`, "x-isolate": isolate },
+        body: HttpBody.text(`{"millis":${millis}}`, "application/json"),
+      });
+      return { status: answer.status, body: yield* answer.text };
+    }).pipe(Effect.orDie);
 
 /** @hime5 plover-todo.linger.test.served */
-const served = Effect.gen(function* rig() {
-  yield* built;
-  const miniflare = yield* running(appWorker.pipe(Effect.map(behindFront)));
-  const url = yield* Effect.promise(() => miniflare.ready);
-  yield* migrated(miniflare, STATE_DATABASE);
-  return calling(miniflare)(url);
-});
+const served = built.pipe(Effect.andThen(behindFront), Effect.map(calling));
 
 const lingering = (
   walk: (linger: Caller) => Effect.Effect<void, never, Scope.Scope>,
 ): Promise<void> =>
-  served.pipe(Effect.flatMap(walk), Effect.scoped, Effect.provide(nodeServices), Effect.runPromise);
+  served.pipe(Effect.flatMap(walk), Effect.scoped, Effect.provide(localRuntime), Effect.runPromise);
 
 /** @hime5 plover-todo.linger.test.linger-millis */
 const LINGER_MILLIS = 1000;

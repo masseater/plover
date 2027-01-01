@@ -1,16 +1,13 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Path, pipe, Array as Arr, String as Str } from "effect";
 import type { PlatformError } from "effect";
-import type { Miniflare, RequestInit } from "miniflare";
+import { HttpBody, HttpClientRequest } from "effect/http";
 import { expect, test } from "vite-plus/test";
 
 import { app } from "./app.ts";
 
-const { appRoot, built, withMiniflare } = ploverTodo;
+const { appRoot, built, withApp, localRuntime } = ploverTodo;
 
-type Answer = Awaited<ReturnType<Miniflare["dispatchFetch"]>>;
-
-const textOf = (answer: Answer): Effect.Effect<string> => Effect.promise(() => answer.text());
+type Served = Effect.Success<typeof withApp>;
 
 /** @hime5 plover-todo.site.test.icons */
 const ICONS = ["favicon.ico", "icon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
@@ -29,29 +26,26 @@ const iconFiles = Effect.gen(function* icons() {
 });
 
 const asked = (
-  miniflare: Miniflare,
+  { client }: Served,
   path: string,
   accept: string,
-): Effect.Effect<Readonly<{ status: number; type: string | null; body: string }>> =>
+): Effect.Effect<Readonly<{ status: number; type: string | undefined; body: string }>> =>
   Effect.gen(function* ask() {
-    const url = yield* Effect.promise(() => miniflare.ready);
-    const answer = yield* Effect.promise(() =>
-      miniflare.dispatchFetch(new URL(path, url), { headers: { accept } }),
-    );
-    const body = yield* textOf(answer);
-    return { status: answer.status, type: answer.headers.get("content-type"), body };
-  });
+    const answer = yield* client.get(path, { headers: { accept } });
+    const body = yield* answer.text;
+    return { status: answer.status, type: answer.headers["content-type"], body };
+  }).pipe(Effect.orDie);
 
 const siteAnswers = (
-  miniflare: Miniflare,
+  served: Served,
 ): Effect.Effect<
   Readonly<{
     icons: readonly boolean[];
-    problem: Readonly<{ status: number; type: string | null }>;
+    problem: Readonly<{ status: number; type: string | undefined }>;
     broken: Readonly<{ status: number; page: boolean }>;
     health: number;
     robots: string;
-    manifest: string | null;
+    manifest: string | undefined;
     head: readonly boolean[];
   }>,
   PlatformError.PlatformError,
@@ -59,12 +53,12 @@ const siteAnswers = (
 > =>
   Effect.gen(function* site() {
     const icons = yield* iconFiles;
-    const problem = yield* asked(miniflare, "/nope", "application/json");
-    const broken = yield* asked(miniflare, "/broken", "text/html");
-    const health = yield* asked(miniflare, "/_health", "application/json");
-    const robots = yield* asked(miniflare, "/robots.txt", "text/plain");
-    const manifest = yield* asked(miniflare, "/manifest.webmanifest", "*/*");
-    const about = yield* asked(miniflare, "/about", "text/html");
+    const problem = yield* asked(served, "/nope", "application/json");
+    const broken = yield* asked(served, "/broken", "text/html");
+    const health = yield* asked(served, "/_health", "application/json");
+    const robots = yield* asked(served, "/robots.txt", "text/plain");
+    const manifest = yield* asked(served, "/manifest.webmanifest", "*/*");
+    const about = yield* asked(served, "/about", "text/html");
     const head = pipe(
       [
         `<title data-eui>About | ${app.site.name}</title>`,
@@ -90,16 +84,16 @@ const siteAnswers = (
   });
 
 const operationsAnswers = (
-  miniflare: Miniflare,
+  served: Served,
 ): Effect.Effect<
   Readonly<{
     ready: Readonly<{ status: number; ready: boolean }>;
-    subprocessors: Readonly<{ status: number; type: string | null }>;
+    subprocessors: Readonly<{ status: number; type: string | undefined }>;
   }>
 > =>
   Effect.gen(function* operations() {
-    const ready = yield* asked(miniflare, "/_ready", "application/json");
-    const subprocessors = yield* asked(miniflare, "/_subprocessors.json", "application/json");
+    const ready = yield* asked(served, "/_ready", "application/json");
+    const subprocessors = yield* asked(served, "/_subprocessors.json", "application/json");
     return {
       ready: { status: ready.status, ready: pipe(ready.body, Str.includes('"status":"ready"')) },
       subprocessors: { status: subprocessors.status, type: subprocessors.type },
@@ -107,13 +101,13 @@ const operationsAnswers = (
   });
 
 /** @hime5 plover-todo.site.test.burst-targets */
-const BURST_TARGETS: readonly Readonly<{ path: string; init?: RequestInit }>[] = [
-  { path: "/" },
-  { path: "/api/todos" },
-  { path: "/robots.txt" },
-  { path: "/assets/missing-burst.js" },
-  { path: "/nope" },
-  { path: "/_otlp/v1/logs", init: { method: "POST", body: "{}" } },
+const BURST_TARGETS: readonly HttpClientRequest.HttpClientRequest[] = [
+  HttpClientRequest.get("/"),
+  HttpClientRequest.get("/api/todos"),
+  HttpClientRequest.get("/robots.txt"),
+  HttpClientRequest.get("/assets/missing-burst.js"),
+  HttpClientRequest.get("/nope"),
+  HttpClientRequest.post("/_otlp/v1/logs", { body: HttpBody.text("{}") }),
 ];
 
 /** @hime5 plover-todo.site.test.burst-rounds */
@@ -122,19 +116,16 @@ const BURST_ROUNDS = 14;
 /** @hime5 plover-todo.site.test.server-errors-from */
 const SERVER_ERRORS_FROM = 500;
 
-const burstStatuses = (miniflare: Miniflare): Effect.Effect<readonly number[]> =>
-  Effect.gen(function* burst() {
-    const url = yield* Effect.promise(() => miniflare.ready);
-    return yield* Effect.forEach(
-      Arr.flatten(Arr.replicate(BURST_TARGETS, BURST_ROUNDS)),
-      ({ path, init }) =>
-        Effect.promise(() => miniflare.dispatchFetch(new URL(path, url), init)).pipe(
-          Effect.tap((answer) => textOf(answer)),
-          Effect.map((answer) => answer.status),
-        ),
-      { concurrency: "unbounded" },
-    );
-  });
+const burstStatuses = ({ client }: Served): Effect.Effect<readonly number[]> =>
+  Effect.forEach(
+    Arr.flatten(Arr.replicate(BURST_TARGETS, BURST_ROUNDS)),
+    (request) =>
+      client.execute(request).pipe(
+        Effect.tap(({ text }) => text),
+        Effect.map(({ status }) => status),
+      ),
+    { concurrency: "unbounded" },
+  ).pipe(Effect.orDie);
 
 /** @hime5 plover-todo.site.test.not-found */
 const NOT_FOUND = 404;
@@ -148,9 +139,9 @@ const OK = 200;
 test("plover serves what every app needs without app code: icons, a 404 and an error page, problem details, health, readiness, subprocessors, robots and a manifest", () =>
   Effect.gen(function* site() {
     yield* built;
-    const miniflare = yield* withMiniflare;
-    const answers = yield* siteAnswers(miniflare);
-    const operations = yield* operationsAnswers(miniflare);
+    const served = yield* withApp;
+    const answers = yield* siteAnswers(served);
+    const operations = yield* operationsAnswers(served);
 
     expect({ ...answers, ...operations }).toStrictEqual({
       icons: [true, true, true, true, true],
@@ -163,13 +154,13 @@ test("plover serves what every app needs without app code: icons, a 404 and an e
       ready: { status: OK, ready: true },
       subprocessors: { status: OK, type: "application/json" },
     });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 test("a Worker that has just started answers many requests that arrive together without hanging", () =>
   Effect.gen(function* together() {
     yield* built;
-    const miniflare = yield* withMiniflare;
-    const statuses = yield* burstStatuses(miniflare);
+    const served = yield* withApp;
+    const statuses = yield* burstStatuses(served);
 
     expect(
       pipe(
@@ -177,4 +168,4 @@ test("a Worker that has just started answers many requests that arrive together 
         Arr.filter((status) => status >= SERVER_ERRORS_FROM),
       ),
     ).toStrictEqual([]);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));

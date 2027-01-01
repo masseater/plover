@@ -1,5 +1,5 @@
 import type { TailStream } from "@cloudflare/workers-types/index.ts";
-import { Array, Match, Option, Predicate, Record, Schema, pipe } from "effect";
+import { Array, DateTime, Match, Option, Predicate, Record, Schema, pipe } from "effect";
 
 import { SeverityNumber, Span_SpanKind, Status_StatusCode } from "#/otlp-proto/index.ts";
 
@@ -62,7 +62,8 @@ const SPAN_STATUSES: Readonly<Record<TailStream.SpanStatusCode, Status_StatusCod
   error: Status_StatusCode.ERROR,
 };
 
-const nanos = (date: Date): bigint => BigInt(date.getTime()) * NANOS_PER_MILLI;
+const nanos = (at: Date | string): bigint =>
+  BigInt(DateTime.toEpochMillis(DateTime.makeUnsafe(at))) * NANOS_PER_MILLI;
 
 const statusOf = (
   outcome: TailStream.EventOutcome,

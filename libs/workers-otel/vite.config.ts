@@ -10,11 +10,6 @@ export default withOtelEnv(
     msch: {
       oracles: true,
       publish: { installSize: "0 B" },
-      devDependencies: {
-        "Workers のスパンは Miniflare で Worker を動かしてテストする": {
-          dependencies: ["miniflare"],
-        },
-      },
     },
     run: {
       tasks: {

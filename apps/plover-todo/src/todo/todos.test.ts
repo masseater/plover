@@ -1,4 +1,3 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { serverPageHeaders } from "@r_masseater/workers-otel/security-headers";
 import { clearTelemetry, waitForLogs, waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
 import type { receivedSpans } from "@r_masseater/workers-otel/vitest-otlp";
@@ -16,7 +15,8 @@ import {
   Path,
 } from "effect";
 import type { Cause, Scope, PlatformError } from "effect";
-import type { Miniflare } from "miniflare";
+import { HttpBody } from "effect/http";
+import type { HttpClientError, HttpClientResponse } from "effect/http";
 import type { Page, Browser } from "playwright-core";
 import { expect, test } from "vite-plus/test";
 
@@ -24,7 +24,7 @@ import { TodoStore } from "./todo-store.ts";
 
 type ReceivedSpan = Effect.Success<typeof receivedSpans>[number];
 
-const { appRoot, built, withMiniflare, withTracedMiniflare, withBrowser } = ploverTodo;
+const { appRoot, built, withApp, withTracedApp, withBrowser, localRuntime } = ploverTodo;
 
 /** @hime5 plover-todo.todos.test.command */
 const COMMAND = {
@@ -230,12 +230,12 @@ const serverCodeIn = Effect.gen(function* bundles() {
   };
 });
 
-type Answer = Awaited<ReturnType<Miniflare["dispatchFetch"]>>;
+type Served = Effect.Success<typeof withApp>;
 
-const fetched = (miniflare: Miniflare, url: URL): Effect.Effect<Answer> =>
-  Effect.promise(() => miniflare.dispatchFetch(url));
-
-const textOf = (answer: Answer): Effect.Effect<string> => Effect.promise(() => answer.text());
+const fetched = (
+  { client }: Served,
+  path: string,
+): Effect.Effect<HttpClientResponse.HttpClientResponse> => client.get(path).pipe(Effect.orDie);
 
 /** @hime5 plover-todo.todos.test.prerendered-file */
 const prerenderedFile = Effect.gen(function* prerendered() {
@@ -251,42 +251,39 @@ const PRERENDERED = "plover-todo prerendered at build time";
 const RENDERED = '<ul id="todos"><li><span translate="no">first</span>';
 
 const workerAnswers = (
-  miniflare: Miniflare,
+  served: Served,
 ): Effect.Effect<
   Readonly<{
     rendered: boolean;
     missing: number;
     missingPage: boolean;
     api: unknown;
-    policy: string | null;
-    prerendered: Readonly<{ file: boolean; served: boolean; policy: string | null }>;
+    policy: string | undefined;
+    prerendered: Readonly<{ file: boolean; served: boolean; policy: string | undefined }>;
   }>,
-  PlatformError.PlatformError,
+  HttpClientError.HttpClientError | PlatformError.PlatformError,
   FileSystem.FileSystem | Path.Path
 > =>
   Effect.gen(function* answers() {
-    const url = yield* Effect.promise(() => miniflare.ready);
-    const answer = yield* fetched(miniflare, url);
-    const page = yield* textOf(answer);
-    const missing = yield* fetched(miniflare, new URL("/nope", url));
-    const missingPage = yield* textOf(missing);
-    const api = yield* fetched(miniflare, new URL("/api/todos", url)).pipe(
-      Effect.flatMap((response) => Effect.promise(() => response.json())),
-    );
-    const about = yield* fetched(miniflare, new URL("/about", url));
-    const aboutPage = yield* textOf(about);
+    const answer = yield* fetched(served, "/");
+    const page = yield* answer.text;
+    const missing = yield* fetched(served, "/nope");
+    const missingPage = yield* missing.text;
+    const api = yield* fetched(served, "/api/todos").pipe(Effect.flatMap(({ json }) => json));
+    const about = yield* fetched(served, "/about");
+    const aboutPage = yield* about.text;
     const file = yield* prerenderedFile;
     return {
       prerendered: {
         file,
         served: pipe(aboutPage, Str.includes(PRERENDERED)),
-        policy: about.headers.get("content-security-policy"),
+        policy: about.headers["content-security-policy"],
       },
       rendered: pipe(page, Str.includes(RENDERED)),
       missing: missing.status,
       missingPage: pipe(missingPage, Str.includes('id="missing">Not found</h1>')),
       api,
-      policy: answer.headers.get("content-security-policy"),
+      policy: answer.headers["content-security-policy"],
     };
   });
 
@@ -445,9 +442,9 @@ test("a query, a command and an HTTP route written next to the app run in the Wo
   Effect.gen(function* fullStack() {
     yield* built;
     const serverCode = yield* serverCodeIn;
-    const miniflare = yield* withMiniflare;
-    const url = yield* Effect.promise(() => miniflare.ready);
-    const answers = yield* workerAnswers(miniflare);
+    const served = yield* withApp;
+    const { url } = served;
+    const answers = yield* workerAnswers(served);
     const browser = yield* browserClicks(url);
 
     expect({ serverCode, answers, browser, violations: policyViolations() }).toStrictEqual({
@@ -463,13 +460,12 @@ test("a query, a command and an HTTP route written next to the app run in the Wo
       browser: { todos: ["first", "second"], doubled: ["4"] },
       violations: [],
     });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 test("the framework traces a page load and a click from the browser through the Worker without app code", () =>
   Effect.gen(function* traced() {
     yield* built.pipe(Effect.andThen(clearTelemetry));
-    const miniflare = yield* withTracedMiniflare;
-    const url = yield* Effect.promise(() => miniflare.ready);
+    const { url } = yield* withTracedApp;
     yield* clickedAndLeft(url);
     const { render, rest, browser } = yield* Effect.all(
       { render: pageRender, rest: restCall, browser: browserTelemetry },
@@ -513,13 +509,12 @@ test("the framework traces a page load and a click from the browser through the 
       dwell: true,
     });
     expect(rest.request.attributes[TRACE_CONTEXT]).toContain(browser.command["traceId"]);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 test("a metric the app records in a command reaches Workers Logs next to plover's own command metric", () =>
   Effect.gen(function* appMeasured() {
     yield* built;
-    const miniflare = yield* withTracedMiniflare;
-    const url = yield* Effect.promise(() => miniflare.ready);
+    const { url } = yield* withTracedApp;
     yield* clickedAndLeft(url);
     const metrics = yield* appMetrics;
 
@@ -531,7 +526,7 @@ test("a metric the app records in a command reaches Workers Logs next to plover'
         attributes: { "plover.outcome": "succeeded" },
       },
     });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 /** @hime5 plover-todo.todos.test.adds */
 const ADDS = 2;
@@ -542,14 +537,16 @@ const ONE_ADDED = 1;
 /** @hime5 plover-todo.todos.test.none-added */
 const NONE_ADDED = 0;
 
-const addedOverRest = (miniflare: Miniflare, url: URL): Effect.Effect<void> =>
-  Effect.promise(() =>
-    miniflare.dispatchFetch(new URL("/_api/AddTodo", url), {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: '{"title":"over rest"}',
-    }),
-  ).pipe(Effect.flatMap(textOf), Effect.asVoid);
+const addedOverRest = ({ client }: Served): Effect.Effect<void> =>
+  client
+    .post("/_api/AddTodo", {
+      body: HttpBody.text('{"title":"over rest"}', "application/json"),
+    })
+    .pipe(
+      Effect.flatMap(({ text }) => text),
+      Effect.asVoid,
+      Effect.orDie,
+    );
 
 const isAdded = (annotations: Annotations): boolean =>
   annotations["metricName"] === "todo.added" &&
@@ -573,15 +570,14 @@ const addedValues = waitForLogs({
 test("each request sends only the metric updates it made itself", () =>
   Effect.gen(function* perRequest() {
     yield* built;
-    const miniflare = yield* withTracedMiniflare;
-    const url = yield* Effect.promise(() => miniflare.ready);
+    const served = yield* withTracedApp;
     yield* clearTelemetry;
-    yield* addedOverRest(miniflare, url);
-    yield* addedOverRest(miniflare, url);
+    yield* addedOverRest(served);
+    yield* addedOverRest(served);
     const values = yield* addedValues;
 
     expect(values).toStrictEqual(Arr.replicate(ONE_ADDED, ADDS));
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 /** @hime5 plover-todo.todos.test.audited */
 const audited = Effect.gen(function* auditTrailOf() {
@@ -599,10 +595,9 @@ const audited = Effect.gen(function* auditTrailOf() {
 test("plover writes an audit log entry for each command without app code and holds notices outside production", () =>
   Effect.gen(function* auditTrail() {
     yield* built;
-    const miniflare = yield* withTracedMiniflare;
-    const url = yield* Effect.promise(() => miniflare.ready);
+    const served = yield* withTracedApp;
     yield* clearTelemetry;
-    yield* addedOverRest(miniflare, url);
+    yield* addedOverRest(served);
     const entry = yield* audited;
 
     expect(entry).toStrictEqual({
@@ -612,19 +607,16 @@ test("plover writes an audit log entry for each command without app code and hol
       traced: true,
       notice: { kind: "transactional", subject: "Todo added" },
     });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 /** @hime5 plover-todo.todos.test.blocked */
 const BLOCKED = "csp-violation";
 
-const reported = (miniflare: Miniflare, url: URL, body: string): Effect.Effect<number> =>
-  Effect.promise(() =>
-    miniflare.dispatchFetch(new URL("/_reports", url), {
-      method: "POST",
-      headers: { "content-type": "application/reports+json" },
-      body,
-    }),
-  ).pipe(Effect.map(({ status }) => status));
+const reported = ({ client }: Served, body: string): Effect.Effect<number> =>
+  client.post("/_reports", { body: HttpBody.text(body, "application/reports+json") }).pipe(
+    Effect.map(({ status }) => status),
+    Effect.orDie,
+  );
 
 const violationOf = (directive: string): Effect.Effect<Annotations, WaitError> =>
   workerLog("browser.report", ({ type, body }) =>
@@ -637,17 +629,15 @@ const violationOf = (directive: string): Effect.Effect<Annotations, WaitError> =
 test("every report of a browser is logged, both the list that Chrome sends and the single report that Safari sends", () =>
   Effect.gen(function* reportsKept() {
     yield* built;
-    const miniflare = yield* withTracedMiniflare;
-    const url = yield* Effect.promise(() => miniflare.ready);
+    const served = yield* withTracedApp;
+    const { url } = served;
     yield* clearTelemetry;
     const listed = yield* reported(
-      miniflare,
-      url,
+      served,
       `[{"type":"${BLOCKED}","url":"${url.href}","body":{"effectiveDirective":"img-src"}}]`,
     );
     const alone = yield* reported(
-      miniflare,
-      url,
+      served,
       `{"type":"${BLOCKED}","url":"${url.href}","body":{"effectiveDirective":"font-src"}}`,
     );
     const logged = yield* Effect.all([violationOf("img-src"), violationOf("font-src")], {
@@ -659,7 +649,7 @@ test("every report of a browser is logged, both the list that Chrome sends and t
       { url: url.href, body: { effectiveDirective: "img-src" } },
       { url: url.href, body: { effectiveDirective: "font-src" } },
     ]);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 test("plover traces its own build: the prerender of each page and the size of each output file", () =>
   Effect.gen(function* measuredBuild() {
@@ -677,22 +667,20 @@ test("plover traces its own build: the prerender of each page and the size of ea
 test("invalidating a Reactivity key from a command makes the page's queries fetch again", () =>
   Effect.gen(function* invalidated() {
     yield* built;
-    const miniflare = yield* withMiniflare;
-    const url = yield* Effect.promise(() => miniflare.ready);
+    const { url } = yield* withApp;
     const { before, after } = yield* browserRefresh(url);
 
     expect(after).toBeGreaterThan(before);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 test("a command answers the queries it invalidates in its own response, so the page sends no second request", () =>
   Effect.gen(function* singleFlight() {
     yield* built;
-    const miniflare = yield* withMiniflare;
-    const url = yield* Effect.promise(() => miniflare.ready);
+    const { url } = yield* withApp;
     const added = yield* browserAdd(url);
 
     expect(added).toStrictEqual({ calls: 0, todos: ["first", "second"] });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 /** @hime5 plover-todo.todos.test.web-vitals-vitals */
 const Vitals = Schema.Struct({ lcp: Schema.Finite, cls: Schema.Finite, inp: Schema.Finite });
@@ -743,8 +731,7 @@ const NOTHING = 0;
 test("a plover page loads and answers a click within the Web Vitals budget", () =>
   Effect.gen(function* vitals() {
     yield* built;
-    const miniflare = yield* withMiniflare;
-    const url = yield* Effect.promise(() => miniflare.ready);
+    const { url } = yield* withApp;
     const { lcp, cls, inp } = yield* measuredVitals(url);
 
     expect({
@@ -752,7 +739,7 @@ test("a plover page loads and answers a click within the Web Vitals budget", () 
       cls: cls <= CLS_BUDGET,
       inp: inp <= INP_BUDGET,
     }).toStrictEqual({ lcp: true, cls: true, inp: true });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
 /** @hime5 plover-todo.todos.test.script-sinks */
 const SCRIPT_SINKS = `(() => {
@@ -778,12 +765,11 @@ const SCRIPT_SINKS = `(() => {
 test("a page starts workers from its own origin but refuses scripts from elsewhere and HTML strings", () =>
   Effect.gen(function* sinks() {
     yield* built;
-    const miniflare = yield* withMiniflare;
-    const url = yield* Effect.promise(() => miniflare.ready);
+    const { url } = yield* withApp;
     const browser = yield* withBrowser;
     const page = yield* Effect.promise(() => browser.newPage());
     yield* Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }));
     const answered = yield* Effect.promise((): Promise<unknown> => page.evaluate(SCRIPT_SINKS));
 
     expect(answered).toStrictEqual({ worker: true, foreign: false, html: false });
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));

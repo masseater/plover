@@ -1,11 +1,10 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { Array as Arr, Effect, Number as Num, Schema, Struct, pipe } from "effect";
 import type { BrowserContextOptions, Page } from "playwright-core";
 import { expect, test } from "vite-plus/test";
 
 import { climb } from "./stage.act.ts";
 
-const { built, withMiniflare, withBrowser } = ploverTodo;
+const { built, withApp, withBrowser, localRuntime } = ploverTodo;
 
 /** @hime5 plover-todo.stage.test.screen */
 const SCREEN = { width: 1280, height: 800 };
@@ -57,13 +56,12 @@ const onStage = <Value, Failure>(
 ): Promise<Value> =>
   Effect.gen(function* stage() {
     yield* built;
-    const miniflare = yield* withMiniflare;
-    const url = yield* promised(() => miniflare.ready);
+    const { url } = yield* withApp;
     const browser = yield* withBrowser;
     const page = yield* promised(() => browser.newPage({ viewport: SCREEN, ...options }));
     yield* promised(() => page.goto(new URL("/stage", url).href, { waitUntil: "networkidle" }));
     return yield* watch(page);
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise);
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise);
 
 test("a scrolled act follows the scroll and keeps its last frame, words that change included", () =>
   expect(

@@ -1,7 +1,8 @@
-import { layer as nodeServices } from "@effect/platform-node/NodeServices";
+import { SecretsStore } from "@alchemy.run/cloudflare-runtime/core/bindings";
+import { open as openBindings } from "@alchemy.run/cloudflare-runtime/core/platform-proxy/PlatformProxy";
+import { servedWorker } from "@r_masseater/kelvorin/worker";
 import { isProbeSource } from "@r_masseater/plover/sourcemaps";
 import { clearTelemetry, receivedLogs } from "@r_masseater/workers-otel/vitest-otlp";
-import { tailRuntimeEnv, tailWorker } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import { localIssues } from "cloudflare-logs/issues";
 import {
   Array as Arr,
@@ -19,7 +20,6 @@ import {
   pipe,
 } from "effect";
 import type { PlatformError, Scope } from "effect";
-import { Miniflare } from "miniflare";
 import {
   probeSteps,
   answered,
@@ -44,7 +44,7 @@ type LocalWorker = Parameters<typeof localIssues>[0];
 
 type RawEvent = Parameters<typeof localIssues>[2][number];
 
-const { appRoot, appWorker, builtWith } = ploverTodo;
+const { appRoot, appWorker, builtWith, localRuntime, probeSecret } = ploverTodo;
 
 type Step = ReturnType<typeof leave>;
 
@@ -173,80 +173,38 @@ const localWorkerOf = (
     };
   });
 
-const assetsFor = (
-  variant: Variant,
-): Effect.Effect<string, PlatformError.PlatformError, FileSystem.FileSystem> =>
-  Effect.gen(function* assets() {
-    const client = `${appRoot}/dist/client`;
-    if (variant.base === "/") {
-      return client;
-    }
-    const fs = yield* FileSystem.FileSystem;
-    const served = `${appRoot}/dist/served`;
-    yield* fs.remove(served, { recursive: true, force: true });
-    yield* fs.makeDirectory(`${served}${variant.base}`, { recursive: true });
-    yield* fs.copy(client, `${served}${variant.base}`);
-    return served;
+/** @hime5 plover-todo.failures-test.admin-bindings */
+const adminBindings = [SecretsStore.admin({ binding: "SECRETS", storeId: probeSecret.storeId })];
+
+/** @hime5 plover-todo.failures.test.admin */
+type Admin = Readonly<{
+  SECRETS: Readonly<{ put: (name: string, value: string) => Promise<unknown> }>;
+}>;
+
+/** @hime5 plover-todo.failures.test.with-probe-secret */
+const withProbeSecret = openBindings<typeof adminBindings, Admin>({
+  bindings: adminBindings,
+}).pipe(
+  Effect.flatMap(({ env }) =>
+    Effect.promise(() => env.SECRETS.put(probeSecret.secretName, PROBE_VALUE)),
+  ),
+  Effect.scoped,
+);
+
+const started = Effect.fn(function* started(variant: Variant) {
+  const app = yield* appWorker;
+  yield* withProbeSecret;
+  const { url } = yield* servedWorker({
+    ...app,
+    assets: { ...app.assets, basePath: variant.base },
+    tracedAs: SERVICE,
   });
-
-type AppWorker = Effect.Success<typeof ploverTodo.appWorker>;
-
-type Tail = Effect.Success<ReturnType<typeof tailWorker>>;
-
-const miniflareOf =
-  (tail: Tail, assets: string) =>
-  (app: AppWorker): Miniflare =>
-    new Miniflare({
-      workers: [
-        {
-          config: {
-            ...app.config,
-            assets: { directory: assets, hasUserWorker: true },
-            experimental: { streamingTailConsumers: [{ worker: tail.config.name }] },
-          },
-        },
-        tail,
-      ],
-      unsafeRuntimeEnv: tailRuntimeEnv(),
-    });
-
-const withProbeSecret = (miniflare: Miniflare): Effect.Effect<void> =>
-  Effect.promise(() => miniflare.ready).pipe(
-    Effect.andThen(
-      Effect.promise(() => miniflare.getSecretsStoreSecretAPI("PLOVER_PROBE_SECRET", "app")),
-    ),
-    Effect.flatMap((admin) => Effect.promise(() => Promise.resolve(admin().create(PROBE_VALUE)))),
-    Effect.asVoid,
+  const modules = pipe(
+    app.modules,
+    Arr.map(({ name }) => name),
   );
-
-const modulesOf = (app: AppWorker): readonly string[] =>
-  pipe(
-    Option.fromUndefinedOr(app.config.manifest),
-    Option.map(({ modules }) => Rec.keys(modules)),
-    Option.getOrElse((): readonly string[] => []),
-  );
-
-/** @hime5 plover-todo.failures.test.start-error */
-type StartError = Effect.Error<ReturnType<typeof tailWorker>> | PlatformError.PlatformError;
-
-const started = (
-  variant: Variant,
-): Effect.Effect<
-  Readonly<{ miniflare: Miniflare; modules: readonly string[] }>,
-  StartError,
-  FileSystem.FileSystem | Path.Path | Scope.Scope
-> =>
-  Effect.gen(function* start() {
-    const tail = yield* tailWorker({ serviceName: SERVICE });
-    const assets = yield* assetsFor(variant);
-    const app = yield* appWorker;
-    const miniflare = yield* Effect.acquireRelease(
-      Effect.sync(() => miniflareOf(tail, assets)(app)),
-      (running) => Effect.promise(() => running.dispose()),
-    );
-    yield* withProbeSecret(miniflare);
-    return { miniflare, modules: modulesOf(app) };
-  });
+  return { origin: url, modules };
+});
 
 /** @hime5 plover-todo.failures.test.http-defect */
 const HTTP_DEFECT = 500;
@@ -371,18 +329,21 @@ const reportOf = (
 
 /** @hime5 plover-todo.failures.test.run-error */
 type RunError =
-  | StartError
+  | Effect.Error<ReturnType<typeof started>>
   | Effect.Error<typeof receivedLogs>
   | Effect.Error<typeof clearTelemetry>;
 
 const runAll = (
   variant: Variant,
   expected: (run: Run) => boolean,
-): Effect.Effect<Run, RunError, FileSystem.FileSystem | Path.Path | Scope.Scope> =>
+): Effect.Effect<
+  Run,
+  RunError,
+  Effect.Services<ReturnType<typeof started>> | FileSystem.FileSystem | Path.Path
+> =>
   Effect.gen(function* run() {
     yield* builtWith(variant);
-    const { miniflare, modules } = yield* started(variant);
-    const origin = yield* Effect.promise(() => miniflare.ready);
+    const { origin, modules } = yield* started(variant);
     yield* clearTelemetry;
     yield* failedIn((path) => new URL(`${variant.base}${path}`, origin).href);
     const latest = receivedLogs.pipe(
@@ -687,5 +648,5 @@ test.each(VARIANTS)(
       expect(observedOf(run, variant)).toStrictEqual(EXPECTED_OBSERVED);
 
       expect(issuesOf(run)).toStrictEqual(expected);
-    }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise),
+    }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise),
 );
