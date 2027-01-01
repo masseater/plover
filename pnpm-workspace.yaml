@@ -17,7 +17,7 @@ catalog:
   "@bufbuild/protobuf": 2.17.0
   "@capsizecss/core": 4.1.4
   "@capsizecss/metrics": 4.5.0
-  "@cloudflare/workers-types": 5.20261223.1
+  "@cloudflare/workers-types": 5.20261225.1
   "@effect/opentelemetry": 4.2.2
   "@effect/platform-node": 4.2.2
   "@effect/platform-node-shared": 4.2.2
@@ -34,19 +34,19 @@ catalog:
   "@expo-google-fonts/shippori-mincho-b1": 0.4.1
   "@expo-google-fonts/zen-kaku-gothic-new": 0.4.2
   "@expo-google-fonts/zen-maru-gothic": 0.4.2
-  "@fontsource-variable/noto-sans-jp": 6.0.0
+  "@fontsource-variable/noto-sans-jp": 6.0.1
   "@fontsource-variable/roboto-flex": 6.0.1
-  "@fontsource/biz-udpgothic": 6.0.0
-  "@fontsource/dela-gothic-one": 6.0.0
-  "@fontsource/dotgothic16": 6.0.0
+  "@fontsource/biz-udpgothic": 6.0.1
+  "@fontsource/dela-gothic-one": 6.0.1
+  "@fontsource/dotgothic16": 6.0.1
   "@fontsource/ibm-plex-mono": 6.0.1
   "@fontsource/jetbrains-mono": 6.0.1
-  "@fontsource/m-plus-rounded-1c": 6.0.0
-  "@fontsource/noto-sans-jp": 6.0.0
-  "@fontsource/noto-serif-jp": 6.0.0
-  "@fontsource/shippori-mincho-b1": 6.0.0
-  "@fontsource/zen-kaku-gothic-new": 6.0.0
-  "@fontsource/zen-maru-gothic": 6.0.0
+  "@fontsource/m-plus-rounded-1c": 6.0.1
+  "@fontsource/noto-sans-jp": 6.0.1
+  "@fontsource/noto-serif-jp": 6.0.1
+  "@fontsource/shippori-mincho-b1": 6.0.1
+  "@fontsource/zen-kaku-gothic-new": 6.0.1
+  "@fontsource/zen-maru-gothic": 6.0.1
   "@jridgewell/trace-mapping": 0.3.31
   "@opentelemetry/api": 1.10.0
   "@opentelemetry/browser-instrumentation": 0.15.0
@@ -67,7 +67,7 @@ catalog:
   "@r_masseater/quinvaro": 0.5.5
   "@resvg/resvg-js": 2.6.2
   "@rolldown/pluginutils": 1.1.2
-  "@sentry/browser": 11.29.0
+  "@sentry/browser": 11.30.0
   "@tanstack/oracles": 0.0.11
   "@types/node": 26.6.12
   "@types/subset-font": 2.3.0
@@ -86,7 +86,7 @@ catalog:
   parse5: 8.1.1
   playwright-core: 1.66.1
   publint: 0.3.25
-  satori: 0.67.1
+  satori: 0.67.2
   srvx: 1.0.11
   string-width: 9.0.0
   subset-font: 2.10.0
@@ -107,7 +107,7 @@ catalogs:
     typescript: 7.1.2
     vite-plus: 1.12.0
 overrides:
-  workerd: 1.20261223.1 # exit: npm:@alchemy.run/cloudflare-runtime requires workerd@>=1.20261208.1
+  workerd: 1.20261225.1 # exit: npm:@alchemy.run/cloudflare-runtime requires workerd@>=1.20261208.1
   vite@*: "catalog:" # exit: unused
   "capnp-es>typescript": "-" # exit: npm:capnp-es drops typescript || npm:capnp-es allows typescript@>=7
   glob@>=9.2.0 <15.0.14: ^15.0.14 # exit: unused
