@@ -6,10 +6,6 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   msch: {
     publish: { installSize: "230 MB" },
-    fallow: {
-      dynamicallyLoaded: ["src/kit-sheet/**", "src/ship-acts/broken-acts/**"],
-      ignoreDependencies: ["@r_masseater/dorvelin", "@r_masseater/tarnivel"],
-    },
     dependencies: {
       "Browsers are auto-instrumented only by the official OpenTelemetry Browser SDK": {
         use: ["instrumentation"],
@@ -18,10 +14,6 @@ export default defineConfig({
         { dependencies: ["miniflare"] },
     },
     devDependencies: {
-      "The optional peers of the browser SDK are installed here to build and test the package itself":
-        {
-          use: ["instrumentation"],
-        },
       "Tests run each built Worker in Miniflare before it is deployed, so the package installs it to test itself":
         { dependencies: ["miniflare"] },
     },
@@ -29,6 +21,7 @@ export default defineConfig({
   pack: await library({
     directory: import.meta.dirname,
     unbundle: true,
+    copy: [{ from: "src/kit-sheet", to: "dist" }],
     outputOptions: { entryFileNames: ({ name }) => `${Str.replace("src/", "")(name)}.mjs` },
     entry: {
       "remotes/index": "../plover-render/src/remotes/index.ts",

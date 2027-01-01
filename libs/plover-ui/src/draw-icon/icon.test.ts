@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { Array as Arr, Effect, Function, Record as Rec, Schema, pipe } from "effect";
 import { BrowserHost, Html } from "effect/ui/html";
 import { icons } from "lucide";

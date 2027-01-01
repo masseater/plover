@@ -1,4 +1,4 @@
-import "./broken.css";
+import "./broken.test.css";
 import { verbatim } from "@r_masseater/plover-model/i18n";
 import { Effect } from "effect";
 import type { View } from "effect/ui";
