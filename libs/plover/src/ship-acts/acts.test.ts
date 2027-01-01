@@ -3,16 +3,20 @@ import { fileURLToPath } from "node:url";
 import { openedBrowser } from "@r_masseater/plover-act/open-browser";
 import { bake } from "@r_masseater/plover-act/studio";
 import type { Baked } from "@r_masseater/plover-act/studio";
-import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
 import { nodeServices } from "#/node-services.ts";
 import { defineTheme, palettesFromSeed } from "#/theme.ts";
 
 import { actStock } from "./act-stock.ts";
+import * as brokenActs from "./broken.test.worklet.ts";
 
 /** @hime5 plover.acts.test.root */
-const ROOT = fileURLToPath(new URL("./broken-acts", import.meta.url));
+const ROOT = fileURLToPath(new URL("./", import.meta.url));
+
+/** @hime5 plover.acts.test.broken-act */
+const BROKEN_ACT = fileURLToPath(new URL("./broken.test.worklet.ts", import.meta.url));
 
 /** @hime5 plover.acts.test.hue */
 const HUE = 260;
@@ -95,13 +99,18 @@ const lastPlaceOf = (baked: readonly Baked[], ...acts: readonly string[]): strin
 const reasons = Effect.gen(function* baked() {
   const { stock } = yield* actStock({
     root: ROOT,
-    file: `${ROOT}/src/broken.act.ts`,
+    file: BROKEN_ACT,
     declared: Option.some({ name: "broken-acts", theme: THEME, visibility: "owner" }),
   });
   const browser = yield* openedBrowser;
   const batch = yield* bake({ browser, stock, mark: "test" });
+  const names = pipe(
+    batch.baked,
+    Arr.map(({ name }) => name),
+  );
+  const unread = Arr.difference(Rec.keys({ ...brokenActs }), [...names, ...batch.strangers]);
   return {
-    problems: [...pipe(batch.baked, Arr.flatMap(problemLines)), ...batch.strangers],
+    problems: [...pipe(batch.baked, Arr.flatMap(problemLines)), ...batch.strangers, ...unread],
     framed: framedColors(batch.baked),
     lines: linesDrawn(batch.baked),
     moved: movedActs(batch.baked),

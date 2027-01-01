@@ -11,15 +11,6 @@ export default defineConfig({
       "ビルドした Worker を Miniflare で動かしてテストする": {
         dependencies: ["miniflare"],
       },
-      "ハイドレーションと RPC を実ブラウザで確かめる": {
-        dependencies: ["playwright-core"],
-      },
-      "届いた失敗のログを worker-logs と同じ集計にかけ、元のソースの行に戻ると確かめる": {
-        dependencies: ["cloudflare-logs"],
-      },
-      "デプロイのビルドと、ソースマップのためのビルドし直しが同じ assets を出すと確かめる": {
-        dependencies: ["@alchemy.run/cloudflare", "alchemy"],
-      },
     },
   },
   plugins: [plover({ name: SITE_NAME, theme, visibility: "owner" }), otlp()],

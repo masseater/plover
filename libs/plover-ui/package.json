@@ -26,6 +26,7 @@
   },
   "peerDependencies": {
     "@paper-design/shaders": "^0.0.84",
+    "@r_masseater/dorvelin": "workspace:*",
     "effect": "^4.2.1",
     "lucide": "^1.93.0"
   },
