@@ -1,4 +1,5 @@
 import { Loopback } from "@alchemy.run/cloudflare-runtime/core/globals/Loopback";
+import { DEFAULT_COMPATIBILITY_DATE } from "@alchemy.run/cloudflare-runtime/core/internal/constants";
 import { Service } from "@alchemy.run/cloudflare-runtime/core/Plugin";
 import type { PluginConfig } from "@alchemy.run/cloudflare-runtime/core/Plugin";
 import { PluginContext } from "@alchemy.run/cloudflare-runtime/core/PluginContext";
@@ -10,9 +11,6 @@ export const ASKED_HEADER = "x-asked-under-test";
 
 /** @hime5 kelvorin.edge.url-header */
 const URL_HEADER = "x-url-under-test";
-
-/** @hime5 kelvorin.edge.compatibility-date */
-const COMPATIBILITY_DATE = "2026-12-01";
 
 /** @hime5 kelvorin.edge.next */
 const NEXT = "NEXT";
@@ -63,7 +61,7 @@ type WorkerSource = Readonly<{
 }>;
 
 const workerOf = (source: string): WorkerSource => ({
-  compatibilityDate: COMPATIBILITY_DATE,
+  compatibilityDate: DEFAULT_COMPATIBILITY_DATE,
   modules: [{ name: "index.js", esModule: source }],
 });
 

@@ -59,7 +59,7 @@ test("the built Worker answers", () =>
     const { client } = yield* servedWorker({
       name: "notes",
       modules: yield* modulesIn("dist/ssr", "index.js"),
-      compatibility: { date: "2026-12-01", flags: ["nodejs_compat"] },
+      compatibility: { date: "2026-11-17", flags: ["nodejs_compat"] },
       databases: { DB: "migrations/d1" },
       assets: { directory: "dist/client" },
     });

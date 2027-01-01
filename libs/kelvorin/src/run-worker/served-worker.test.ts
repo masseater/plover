@@ -38,7 +38,7 @@ const served = Effect.gen(function* written() {
   return yield* servedWorker({
     name: "built",
     modules: yield* modulesIn(path.join(directory, "worker"), "index.js"),
-    compatibility: { date: "2026-12-01", flags: [] },
+    compatibility: { date: "2026-11-17", flags: [] },
     databases: { DB: path.join(directory, "migrations") },
     assets: {
       directory: path.join(directory, "client"),

@@ -19,7 +19,7 @@ const fetchApp = Effect.gen(function* fetchApp() {
   const { client, url } = yield* servedWorker({
     name: "app",
     tracedAs: "app",
-    compatibility: { date: "2026-12-01", flags: [] },
+    compatibility: { date: "2026-11-17", flags: [] },
     modules: [{ name: "app.mjs", type: "ESModule", content: APP }],
     bindings: [KvNamespace.local({ binding: "CACHE" })],
   });
