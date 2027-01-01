@@ -243,6 +243,8 @@ A view draws only with the parts of `@r_masseater/plover/ui`.
 
 The message names the place and the fix. These are the ones to write for from the start.
 
+Run `vp check` before `vp build`. Where the lint plugin of plover is on, it reports every finding in the text, parts, DOM writes, logging, clock and random values, flags and `AsyncResult` of all files at once, with the line and the fix. The build runs the same checks and stops on them even when a comment or a config silences the lint.
+
 | Area             | The build fails on                                                                                                                              |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Files            | A missing `src/icon.svg`                                                                                                                        |

@@ -1,7 +1,10 @@
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 import type { ESTree } from "vite/rolldown/utils";
 
-import { checks } from "./gate-scope.ts";
+import { designGate } from "./design-system-only.ts";
+import { lintsIn } from "./lint-workspace.ts";
+import type { Workspace } from "./lint-workspace.ts";
+import { keptFindings } from "./source-gate.ts";
 import type { Gate } from "./source-gate.ts";
 import { appGates } from "./source-gates.ts";
 
@@ -22,7 +25,6 @@ export interface Place {
  * @internal
  */
 export interface RuleContext {
-  readonly cwd: string;
   readonly filename: string;
   readonly sourceCode: {
     readonly text: string;
@@ -51,16 +53,20 @@ export interface LintRule {
 const ruleName = (gate: Gate): string => Str.slice(PREFIX.length)(gate.name);
 
 const reportAll = (gate: Gate, context: RuleContext, program: ESTree.Program): void => {
-  for (const { at, problem, fix } of gate.findings(program, context.sourceCode.text)) {
-    context.report({ message: `${problem} ${fix}`, loc: context.sourceCode.getLocFromIndex(at) });
+  const findings = gate.findings(program, context.sourceCode.text);
+  for (const { invariantId, at, problem, fix } of keptFindings(gate, context.filename, findings)) {
+    context.report({
+      message: `[${invariantId}] ${problem} ${fix}`,
+      loc: context.sourceCode.getLocFromIndex(at),
+    });
   }
 };
 
-const ruleOf = (gate: Gate): LintRule => ({
+const ruleOf = (gate: Gate, lints: ReturnType<typeof lintsIn>): LintRule => ({
   meta: { type: "problem", docs: { description: gate.contract } },
   create: (context) => ({
     Program: (program): void => {
-      if (checks(gate, context.cwd, context.filename)) {
+      if (lints(gate, context.filename)) {
         reportAll(gate, context, program);
       }
     },
@@ -68,18 +74,20 @@ const ruleOf = (gate: Gate): LintRule => ({
 });
 
 /** @hime5 plover.lint-rules.gates */
-const GATES = appGates();
+const GATES = [...appGates(), designGate];
 
-/**
- * @hime5 plover.lint-rules.lint-rules
- * @internal
- */
-export const lintRules: Readonly<Record<string, LintRule>> = Rec.fromEntries(
-  pipe(
-    GATES,
-    Arr.map((gate): [string, LintRule] => [ruleName(gate), ruleOf(gate)]),
-  ),
-);
+/** @internal */
+export const lintRulesIn = (
+  workspaces: readonly Workspace[],
+): Readonly<Record<string, LintRule>> => {
+  const lints = lintsIn(workspaces);
+  return Rec.fromEntries(
+    pipe(
+      GATES,
+      Arr.map((gate): [string, LintRule] => [ruleName(gate), ruleOf(gate, lints)]),
+    ),
+  );
+};
 
 /**
  * @hime5 plover.lint-rules.lint-severities

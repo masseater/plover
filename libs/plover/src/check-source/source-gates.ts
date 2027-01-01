@@ -6,6 +6,7 @@ import { expiredFlagGate } from "./expired-flags.ts";
 import { i18nGate } from "./i18n-only.ts";
 import { rawConsoleGate } from "./raw-console.ts";
 import { semanticGate } from "./semantic-ui.ts";
+import { shownGate } from "./shown-only.ts";
 import { sourceChecks } from "./source-gate.ts";
 import type { Gate } from "./source-gate.ts";
 
@@ -17,6 +18,7 @@ export const appGates = (): readonly Gate[] => [
   rawConsoleGate,
   determinismGate,
   expiredFlagGate(),
+  shownGate,
 ];
 
 /** @internal */

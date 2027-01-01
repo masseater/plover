@@ -117,11 +117,6 @@ export const checksWithin =
     gated(plover)(scope, root, id) && !matcher(excludedBy(scope))(id) && TYPESCRIPT_FILE(id);
 
 /** @internal */
-export const checks: (scope: Scope, root: string, id: string) => boolean = checksWithin([
-  PLOVER_PACKAGE,
-]);
-
-/** @internal */
 export const scriptFilter = (): { include: string[]; exclude: string[] } => ({
   include: TYPESCRIPT,
   exclude: OUTSIDE_APP,

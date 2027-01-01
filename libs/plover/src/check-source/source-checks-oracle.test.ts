@@ -121,6 +121,9 @@ const TIMEOUT = 600_000;
 const AUTHORITY =
   "Decision by masseater (GitHub masseater), 2026-12-21: the approved plover API definition, page 検査の契約: oxlint and the build run one implementation of each check and report the same findings, silencing lint never changes the build, and the build collects every finding before it stops (masseater/masseater.dev#2589).";
 
+/** @hime5 plover.source-checks-oracle.manifest */
+const MANIFEST = '{ "dependencies": { "@r_masseater/plover": "*" } }';
+
 /** @hime5 plover.source-checks-oracle.lint-plugin */
 const LINT_PLUGIN = new URL("../oxlint-plugin.ts", import.meta.url);
 
@@ -255,6 +258,8 @@ const appWritten = (
     const path = yield* Path.Path;
     const root = yield* fs.makeTempDirectoryScoped();
     yield* fs.makeDirectory(path.join(root, "src"));
+    yield* fs.writeFileString(path.join(root, "package.json"), MANIFEST);
+    yield* fs.writeFileString(path.join(root, "src", "app.ts"), "");
     yield* Effect.forEach(
       plan.files,
       (source, index) => fs.writeFileString(path.join(root, fileName(index)), textOf(source)),

@@ -1,7 +1,5 @@
-import { findPackageJSON } from "node:module";
-
-import type { Path } from "effect";
-import { Array as Arr, Effect, FileSystem, Option, Predicate, Schema, pipe } from "effect";
+import type { FileSystem, Path } from "effect";
+import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
 import type { Plugin } from "vite-plus";
 import { Visitor } from "vite/rolldown/utils";
 import type { ESTree } from "vite/rolldown/utils";
@@ -10,6 +8,7 @@ import { BuildError } from "#/build-error/index.ts";
 import { keyName } from "#/parse-source/index.ts";
 import { run } from "#/run-build/index.ts";
 
+import { manifestOf } from "./package-manifest.ts";
 import { sourceGate } from "./source-gate.ts";
 import type { Finding, Gate } from "./source-gate.ts";
 import {
@@ -300,40 +299,18 @@ export const designFindings = (program: ESTree.Program): readonly Finding[] => {
 const PloverField = Schema.Struct({ widget: Schema.optional(Schema.Boolean) });
 
 /** @hime5 plover.design-system-only.widget-manifest */
-const WidgetManifest = Schema.fromJsonString(
-  Schema.Struct({ plover: Schema.optional(PloverField) }),
-);
+const WidgetManifest = Schema.Struct({ plover: Schema.optional(PloverField) });
 
-const decodeWidget = Schema.decodeUnknownEffect(WidgetManifest);
-
-const packageOf = (file: string): Effect.Effect<Option.Option<string>> =>
-  Effect.try({ try: () => findPackageJSON(file, file), catch: Option.none }).pipe(
-    Effect.map(Option.fromUndefinedOr),
-    Effect.orElseSucceed(Option.none),
-  );
+const decodeWidget = Schema.decodeUnknownOption(WidgetManifest);
 
 /** @internal */
-export const paintsItself = (
-  file: string,
-): Effect.Effect<boolean, never, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* declared() {
-    const fs = yield* FileSystem.FileSystem;
-    const manifest = yield* packageOf(file);
-    return yield* Option.match(manifest, {
-      onNone: () => Effect.succeed(false),
-      onSome: (found) =>
-        fs.readFileString(found).pipe(
-          Effect.flatMap(decodeWidget),
-          Effect.map(({ plover }) =>
-            pipe(
-              Option.fromUndefinedOr(plover),
-              Option.exists(({ widget }) => widget === true),
-            ),
-          ),
-          Effect.orElseSucceed(() => false),
-        ),
-    });
-  });
+export const paintsItself = (file: string): boolean =>
+  pipe(
+    manifestOf(file),
+    Option.flatMap(({ manifest }) => decodeWidget(manifest)),
+    Option.flatMap(({ plover }) => Option.fromUndefinedOr(plover)),
+    Option.exists(({ widget }) => widget === true),
+  );
 
 /**
  * @hime5 plover.design-system-only.design-gate
@@ -345,12 +322,7 @@ export const designGate: Gate = {
     "Pages use only the generated design system of @r_masseater/plover/ui: no effect/ui/kit import, raw HTML element, .class() or hand-written stylesheet.",
   reach: "workspace",
   findings: designFindings,
-  allowed: (file) =>
-    paintsItself(file).pipe(
-      Effect.map(
-        (widget): ReadonlySet<string> => new Set(Arr.filter([STYLE_SHEET, DOM_LOOK], () => widget)),
-      ),
-    ),
+  allowed: (file) => new Set(Arr.filter([STYLE_SHEET, DOM_LOOK], () => paintsItself(file))),
 };
 
 /** @internal */

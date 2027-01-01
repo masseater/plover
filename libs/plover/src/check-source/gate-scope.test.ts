@@ -1,7 +1,7 @@
 import { Array as Arr, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { checks } from "./gate-scope.ts";
+import { checksWithin } from "./gate-scope.ts";
 import type { Scope } from "./gate-scope.ts";
 
 /** @hime5 plover.gate-scope.test.names */
@@ -18,7 +18,7 @@ const NAMES: readonly string[] = [
 const checked = (scope: Scope): readonly string[] =>
   pipe(
     NAMES,
-    Arr.filter((name) => checks(scope, "/app", `/app/src/${name}`)),
+    Arr.filter((name) => checksWithin([])(scope, "/app", `/app/src/${name}`)),
   );
 
 test("a rule for browser code reads neither server files nor tests, in .ts and in .tsx", () => {
