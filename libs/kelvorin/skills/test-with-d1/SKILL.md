@@ -14,7 +14,7 @@ This skill exists to let an AI test code that reads and writes D1 or R2 against 
 ## Setup
 
 ```sh
-vp add -D @r_masseater/kelvorin @alchemy.run/cloudflare-runtime @distilled.cloud/cloudflare @effect/platform-node-shared
+vp add -D @r_masseater/kelvorin @alchemy.run/cloudflare-runtime @distilled.cloud/cloudflare @effect/platform-node @effect/platform-node-shared
 ```
 
 The last three are peers. `migrations` is the URL of the folder that holds one folder per Drizzle migration, each with a `migration.sql`, and the migrations run in the order of their paths.

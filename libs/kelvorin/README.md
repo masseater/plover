@@ -3,7 +3,7 @@
 Test Cloudflare Workers against the real runtime in Vitest: a D1 database with the migrations of the app applied, an R2 bucket, a built Worker that answers requests, and a check that a Worker starts when it is bundled the way [Alchemy](https://alchemy.run) deploys it. All of them run in workerd through [`@alchemy.run/cloudflare-runtime`](https://www.npmjs.com/package/@alchemy.run/cloudflare-runtime), so nothing mocks `cloudflare:workers`.
 
 ```sh
-vp add -D @r_masseater/kelvorin @alchemy.run/cloudflare-runtime @distilled.cloud/cloudflare @effect/platform-node-shared
+vp add -D @r_masseater/kelvorin @alchemy.run/cloudflare-runtime @distilled.cloud/cloudflare @effect/platform-node @effect/platform-node-shared
 ```
 
 ## Core Concepts
