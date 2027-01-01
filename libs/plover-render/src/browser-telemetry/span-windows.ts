@@ -15,7 +15,6 @@ export interface SpanWindow {
   readonly span: AnySpan;
 }
 
-/** @hime5 plover.span-windows.loaded */
 type Loaded = Pick<PerformanceResourceTiming, "name" | "fetchStart" | "responseEnd">;
 
 /**

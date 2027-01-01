@@ -114,7 +114,7 @@ When a change adds a new kind of signal, add its assertion to the same test.
 
 ### HIGH: Adding a tracer or the OpenTelemetry SDK to the app
 
-plover already starts both. A second one duplicates every span and splits the trace.
+plover already records and sends the telemetry of the page and the Worker. A second tracer duplicates every span and splits the trace.
 
 ### HIGH: Deploying without `tracedStackProps()`
 

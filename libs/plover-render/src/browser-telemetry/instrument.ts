@@ -15,7 +15,7 @@ export interface Instrumented {
   readonly windows: SpanWindows;
   readonly isExport: (url: string) => boolean;
   readonly isTracedByEffect: (url: string) => boolean;
-  readonly fetch: typeof globalThis.fetch;
+  readonly original: typeof globalThis.fetch;
   readonly signal: AbortSignal;
 }
 

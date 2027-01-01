@@ -40,7 +40,7 @@ export const urlsOf = (page: string): Urls => {
 const started = (
   { traced, exported }: Urls,
   signals: Signals,
-  fetch: typeof globalThis.fetch,
+  original: typeof globalThis.fetch,
 ): AbortController => {
   const controller = new AbortController();
   const exports = Rec.values(exported);
@@ -53,7 +53,7 @@ const started = (
         traced,
         Arr.some((path) => Str.startsWith(path)(url)),
       ),
-    fetch,
+    original,
     signal: controller.signal,
   };
   for (const instrument of INSTRUMENTS) {
@@ -68,8 +68,8 @@ export const instrumented = (urls: Urls, signals: Signals): Layer.Layer<never> =
   Layer.effectDiscard(
     Effect.acquireRelease(
       Effect.gen(function* start() {
-        const fetch = yield* FetchHttpClient.Fetch;
-        return started(urls, signals, fetch);
+        const original = yield* FetchHttpClient.Fetch;
+        return started(urls, signals, original);
       }),
       (controller) =>
         Effect.sync(() => {

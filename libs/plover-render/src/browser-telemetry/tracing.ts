@@ -12,5 +12,5 @@ export const tracing = ({ tracer }: Signals): Layer.Layer<never> => {
       Atom.runtime.addGlobalLayer(traced);
     }),
   );
-  return Layer.merge(traced, atoms);
+  return Layer.mergeAll(traced, atoms);
 };

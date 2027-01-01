@@ -140,7 +140,7 @@ const urlOf = (input: RequestInfo | URL): string => {
 const callsOf =
   (page: Instrumented) =>
   (request: Request): Promise<Response> => {
-    const { fetch, tracer, windows, activeSpan } = page;
+    const { original, tracer, windows, activeSpan } = page;
     const url = new URL(request.url);
     const method = namedMethod(request.method);
     const from = performance.now();
@@ -151,7 +151,7 @@ const callsOf =
       at: from,
       attributes: { ...method.attributes, ...addressOf(url) },
     });
-    const answer = fetch(traced(request, span));
+    const answer = original(traced(request, span));
     const ended = ({ attributes, exit }: Outcome): void => {
       const to = performance.now();
       attributed(span, attributes);
@@ -164,12 +164,12 @@ const callsOf =
 
 /** @internal */
 export const fetchCalls: Instrument = (page) => {
-  const { fetch } = page;
+  const { original } = page;
   const called = callsOf(page);
-  const patched: typeof fetch = (input, init) => {
+  const patched: typeof original = (input, init) => {
     const url = urlOf(input);
     if (page.signal.aborted || page.isExport(url) || page.isTracedByEffect(url)) {
-      return fetch(input, init);
+      return original(input, init);
     }
     return called(new Request(input, init));
   };
