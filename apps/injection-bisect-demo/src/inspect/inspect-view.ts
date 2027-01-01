@@ -2,7 +2,7 @@ import { verbatim } from "@r_masseater/plover";
 import { Cluster, Grid, Heading, Link, Text, tones, Main } from "@r_masseater/plover/ui";
 import type { Html } from "effect/ui/html";
 
-import { AppRoute, TITLE, messages } from "#/config/index.ts";
+import { TITLE, messages } from "#/config/index.ts";
 import type { InspectMsg, InspectState } from "#/inspect/inspect-model.ts";
 
 import { InspectForm } from "./inspect-form.ts";
@@ -11,7 +11,7 @@ import { RunView } from "./run-view.ts";
 const header = (html: Html.H<InspectMsg>): ReturnType<Html.H<InspectMsg>["header"]["attr"]> => {
   const title = Text(html.span, { mono: true }).attr("translate", "no").children(verbatim(TITLE));
   const why = Link(html, {
-    href: AppRoute.print(AppRoute.Why()),
+    href: "/why",
     tone: tones().primary,
     quiet: true,
   });

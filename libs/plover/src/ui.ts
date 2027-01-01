@@ -133,6 +133,8 @@ export {
   Image,
   Link,
   PageHeader,
+  href,
+  hrefOf,
 } from "@r_masseater/plover-ui/text";
 export {
   ColumnHeadings,

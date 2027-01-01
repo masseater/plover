@@ -59,7 +59,7 @@ export interface TypesModule {
   readonly layers: readonly LayerExport[];
   readonly register: string;
   readonly entry: boolean;
-  readonly app: boolean;
+  readonly routes: Option.Option<LayerExport>;
 }
 
 /** @hime5 plover.codegen.binding */
@@ -112,6 +112,13 @@ const layerBindings = (layers: readonly LayerExport[]): readonly Binding[] =>
   pipe(
     layers,
     Arr.map(({ file, name }, index) => ({ source: file, member: `${name} as server${index}` })),
+  );
+
+const routesBinding = (routes: Option.Option<LayerExport>): readonly Binding[] =>
+  pipe(
+    routes,
+    Option.map(({ file, name }) => ({ source: file, member: `${name} as routes` })),
+    Option.toArray,
   );
 
 const importLine =
@@ -253,6 +260,9 @@ const unlessEntry = (entry: boolean, parts: readonly string[]): readonly string[
 /** @hime5 plover.codegen.app-type */
 const APP_TYPE = 'import type { app } from "#/app.ts";';
 
+/** @hime5 plover.codegen.app-routes */
+const APP_ROUTES = "    readonly routes: typeof routes;";
+
 /** @hime5 plover.codegen.site-types */
 const SITE_TYPES_LINE = '/// <reference path="../../node_modules/.plover/site-config.d.ts" />';
 
@@ -260,19 +270,22 @@ const SITE_TYPES_LINE = '/// <reference path="../../node_modules/.plover/site-co
 const APP_EXPORT = ["", "/** @stability experimental */", "export type App = typeof app;"];
 
 /** @internal */
-export const typesModule = ({ services, layers, register, entry, app }: TypesModule): Code =>
+export const typesModule = ({ services, layers, register, entry, routes }: TypesModule): Code =>
   Effect.all(
     {
-      imports: importsOf([...serviceBindings(services), ...layerBindings(layers)], "type "),
+      imports: importsOf(
+        [...serviceBindings(services), ...layerBindings(layers), ...routesBinding(routes)],
+        "type ",
+      ),
       target: literal(register),
     },
     { concurrency: 1 },
   ).pipe(
     Effect.map(({ imports, target }) =>
       lines([
-        ...onlyWhen(app, [SITE_TYPES_LINE, ""]),
+        ...onlyWhen(Option.isSome(routes), [SITE_TYPES_LINE, ""]),
         ...Arr.match(imports, { onEmpty: () => [], onNonEmpty: (found) => [...found, ""] }),
-        ...onlyWhen(app, [APP_TYPE, ""]),
+        ...onlyWhen(Option.isSome(routes), [APP_TYPE, ""]),
         ...unlessEntry(entry, [SERVER_TYPE, ""]),
         "/** @stability experimental */",
         `export type { Register } from ${target};`,
@@ -281,9 +294,10 @@ export const typesModule = ({ services, layers, register, entry, app }: TypesMod
         "  interface Register {",
         `    readonly remote: ${typeUnion("service", services)};`,
         `    readonly server: ${typeUnion("server", layers)};`,
+        ...onlyWhen(Option.isSome(routes), [APP_ROUTES]),
         "  }",
         "}",
-        ...onlyWhen(app, APP_EXPORT),
+        ...onlyWhen(Option.isSome(routes), APP_EXPORT),
         ...unlessEntry(entry, ENTRY_CHECK),
       ]),
     ),

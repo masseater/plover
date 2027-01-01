@@ -99,7 +99,7 @@ An app without `src/app.ts` never has login and writes nothing.
 | `notFound`        | The `head` and `view` of the 404 page. `head` is a function, read in the locale of the request              |
 | `i18n`            | The catalog from `defineMessages`, whose locales set `lang` and `dir`                                       |
 | `shell`           | A component with the slot `page` that wraps every page. It gets the current route as its `route` prop       |
-| `prerender`       | The paths to render at build time, such as `["/", "/about"]`                                                |
+| `prerender`       | The paths to render at build time, such as `["/", "/about"]`. The type check refuses one without a route    |
 | `published`       | `true` when every page is rendered ahead of time                                                            |
 | `csp`             | `{ image, frame, font }`, the other origins that pages load from                                            |
 | `preload`         | `(route) => ...` that loads code a page needs before it can draw, such as a Markdown body in its own chunk  |
@@ -114,6 +114,21 @@ An app without `src/app.ts` never has login and writes nothing.
 - `found: (route) => boolean` answers 404 with `notFound` for a route whose data does not exist, such as an unknown slug.
 - A page or component without state is `plain(name, propsSchema, (html, props) => ...)`, and a shell without state is `layout(routes, { name, head?, view: (html, page, route) => ... })`.
 - `prefetch: false` goes on a page whose queries need a service the app does not serve, such as one from `Component.provide`. The type check says when. `data-plover-prefetch="off"` stops prefetching for one link.
+
+### Links
+
+The type check refuses a link to a page the app does not have. plover reads the routes from the union that `src/app.ts` imports or exports and passes to `pages()`.
+
+| The link goes to                                      | Written with                                                                                 |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| A page of the app                                     | `Link(html, { href: "/about" })`, or `` href: `/videos/${id}` `` for a number                |
+| A page whose address holds text or a query            | `href: hrefOf(AppRoute, AppRoute.Post({ slug }))`, which escapes what an address cannot hold |
+| A place on the same page                              | `href: "#top"`                                                                               |
+| Another site                                          | `href: url, external: true`, which opens a new tab                                           |
+| A file that the page made, in an element made by hand | `DomLink({ href: url, download: "take.webm" })`                                              |
+
+- `ButtonLink` and `WavyLink` take the same `href` and `external`. Write their type as `Parameters<typeof Link>[1]`.
+- `href("/about")` checks a path that is made outside a link, and `Parameters<typeof href>[0]` is the type of every path of the app.
 
 ### Rendering and visibility
 

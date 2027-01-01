@@ -3,12 +3,13 @@ import { RolldownMagicString } from "vite/rolldown";
 import type { ESTree } from "vite/rolldown/utils";
 
 import { PAGE_ID } from "#/app-files/index.ts";
-import { parseSource } from "#/parse-source/index.ts";
+import { isValueImport, parseSource } from "#/parse-source/index.ts";
+import type { ValueImport } from "#/parse-source/index.ts";
 import { literal } from "#/write-modules/index.ts";
 import type { Code } from "#/write-modules/index.ts";
 
-import { isValueImport, splitOf } from "./page-imports.ts";
-import type { PageImport, Split } from "./page-imports.ts";
+import { splitOf } from "./page-imports.ts";
+import type { Split } from "./page-imports.ts";
 
 /**
  * @hime5 plover.split-source.written
@@ -65,7 +66,7 @@ interface Rewrite {
   readonly program: ESTree.Program;
 }
 
-const namesOf = (pages: readonly PageImport[]): ReadonlySet<string> =>
+const namesOf = (pages: readonly ValueImport[]): ReadonlySet<string> =>
   new Set(
     pipe(
       pages,
@@ -143,7 +144,7 @@ export const pageImportOf = (
   file: string,
   code: string,
   page: string,
-): Effect.Effect<Option.Option<PageImport>> =>
+): Effect.Effect<Option.Option<ValueImport>> =>
   parseSource(file, code).pipe(
     Effect.map(({ program }) =>
       pipe(

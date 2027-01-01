@@ -62,7 +62,7 @@ import { Route } from "effect/ui";
 export const AppRoute = Route.union({ Home: Route.make("/"), NotFound: Route.make("/*") });
 ```
 
-Put it where the pages can import it, such as `src/routes.ts`.
+Export it from a module that the pages can import, such as `src/routes.ts`. plover checks every link of the app against it.
 
 ## Create the first query, command and page
 

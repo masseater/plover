@@ -5,8 +5,8 @@ import { SVG_ATTRIBUTES } from "#/draw-icon/index.ts";
 import { flagged, styled, trait } from "#/mark-element/index.ts";
 import type { Attributed, Size } from "#/mark-element/index.ts";
 import type { ReplacedTag } from "#/raw-elements/index.ts";
-import { headingSizeOf, headingTagOf } from "#/text/index.ts";
-import type { ButtonSize, ButtonVariant, HeadingLevel } from "#/text/index.ts";
+import { headingSizeOf, headingTagOf, newTab } from "#/text/index.ts";
+import type { ButtonSize, ButtonVariant, HeadingLevel, LinkTarget } from "#/text/index.ts";
 
 /**
  * @hime5 plover.design-system.dom.plain-tag
@@ -103,22 +103,19 @@ export const DomHeading = (
     "data-size": options.size ?? headingSizeOf(options.level),
   });
 
+/** @hime5 plover.design-system.dom.download */
+type Download = Readonly<{ href: string; download: string; external?: false | undefined }>;
+
 /** @stability experimental */
 export const DomLink = (
-  options: Readonly<{ href: string; external?: boolean | undefined; quiet?: boolean | undefined }>,
+  options: (LinkTarget | Download) & Readonly<{ quiet?: boolean | undefined }>,
 ): DomElement<HTMLAnchorElement> =>
   trait(created("a"), {
     "data-link": "",
     href: options.href,
     "data-link-quiet": flagged(options.quiet),
-    rel: pipe(
-      Option.liftPredicate("noreferrer", () => options.external === true),
-      Option.getOrUndefined,
-    ),
-    target: pipe(
-      Option.liftPredicate("_blank", () => options.external === true),
-      Option.getOrUndefined,
-    ),
+    ...newTab(options.external),
+    ...("download" in options && { download: options.download }),
   });
 
 /** @stability experimental */

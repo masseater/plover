@@ -151,7 +151,7 @@ export const servicesSource = ({
       services: resolved,
       files,
       entry: yield* exists(config.root, ENTRY),
-      app: yield* exists(config.root, APP),
+      root: config.root,
     });
     for (const { file } of files) {
       resolver.addWatchFile(file);

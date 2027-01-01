@@ -11,9 +11,7 @@ export type {
   Page,
   PageChunk,
   PageHead,
-  PageRoutes,
   PageTable,
-  RoutesOf,
   Shell,
   ShellModel,
   ShellMsg,
@@ -23,8 +21,10 @@ export type {
   WithNotFound,
 } from "./app.ts";
 export { Listing } from "./listing.ts";
+export type { PageRoutes, RouteHref, RoutePath, RoutesOf } from "./page-routes.ts";
 export { decodedPath, encodedPath, pagePath } from "./page-path.ts";
 export type {
+  AppHref,
   Needs,
   Register,
   RegisteredSeries,
