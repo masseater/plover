@@ -11,6 +11,9 @@ import { stillPage } from "./snapshot.ts";
 /** @hime5 plover.tune-theme.html-type */
 const HTML_TYPE = "text/html";
 
+/** @hime5 plover.tune-theme.shown */
+const SHOWN = 200;
+
 /** @hime5 plover.tune-theme.wildcard */
 const WILDCARD = "*";
 
@@ -52,19 +55,16 @@ export const stillPages = (
   Effect.gen(function* stills() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const miniflare = yield* servedApp({ root: options.root }, options.base);
-    const url = yield* Effect.promise(() => miniflare.ready);
+    const { client } = yield* servedApp({ root: options.root }, options.base);
     const served = pagePath(options.base);
     const read = (page: string): Effect.Effect<Option.Option<string>> =>
       Effect.gen(function* fetched() {
-        const response = yield* Effect.promise(() =>
-          miniflare.dispatchFetch(new URL(served(page), url)),
-        );
-        const type = response.headers.get("content-type") ?? "";
-        const text = yield* Effect.promise(() => response.text());
-        const isPage = response.ok && pipe(type, Str.startsWith(HTML_TYPE));
+        const response = yield* client.get(served(page));
+        const type = response.headers["content-type"] ?? "";
+        const text = yield* response.text;
+        const isPage = response.status === SHOWN && pipe(type, Str.startsWith(HTML_TYPE));
         return Option.liftPredicate(text, () => isPage);
-      });
+      }).pipe(Effect.orDie);
     const shot = (
       page: string,
       index: number,

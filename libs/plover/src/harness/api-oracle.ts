@@ -1,13 +1,14 @@
 import type { AppGraphOf } from "@r_masseater/plover-model/app-graph";
 import { IDEMPOTENCY_HEADER } from "@r_masseater/plover-model/remote-service";
 import { Array as Arr, Effect, Schema, String as Str, pipe } from "effect";
+import type { HttpClient } from "effect/http";
 
 import type { Check, Diagnostic } from "#/build-error/index.ts";
 import { diagnosticOf } from "#/build-error/index.ts";
 
 import { jsonSamplesOf } from "./json-samples.ts";
 import { PROBLEM_TYPE, calledBy, isQuery } from "./service-calls.ts";
-import type { Answer, Ask, Fetcher, Service, Target } from "./service-calls.ts";
+import type { Answer, Ask, Service, Target } from "./service-calls.ts";
 import { streamedBy } from "./stream-calls.ts";
 
 /** @hime5 plover.harness.api-oracle.local-host */
@@ -265,11 +266,10 @@ const serviceFindings =
 
 /** @internal */
 export const apiFindings = (
-  miniflare: Fetcher,
-  origin: URL,
+  { client, url }: Readonly<{ client: HttpClient.HttpClient; url: URL }>,
   graph: AppGraphOf,
 ): Effect.Effect<readonly Diagnostic[]> => {
-  const target = { miniflare, origin, base: graph.base };
+  const target = { client, origin: url, base: graph.base };
   return Effect.forEach(graph.services, serviceFindings(askerOf(target)), SEQUENTIAL).pipe(
     Effect.map(Arr.flatten),
   );

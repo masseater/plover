@@ -148,7 +148,7 @@ Export `ploverOutbox` and `ploverOnce` of `ploverTables()` from a `*.table.ts` f
 
 ## Test it
 
-Test against a real migrated D1 from Miniflare with `makeD1` of `@r_masseater/kelvorin`, and provide the service with `withDrizzleD1` on its database. A table or column that the migrations lack then fails the test.
+Test against a real migrated D1 in workerd with `makeD1` of `@r_masseater/kelvorin`, and provide the service with `withDrizzleD1` on its database. A table or column that the migrations lack then fails the test.
 
 ## Common mistakes
 

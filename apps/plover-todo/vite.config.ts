@@ -6,13 +6,6 @@ import { SITE_NAME } from "./src/site-name.ts";
 import { theme } from "./src/theme.ts";
 
 export default defineConfig({
-  msch: {
-    devDependencies: {
-      "ビルドした Worker を Miniflare で動かしてテストする": {
-        dependencies: ["miniflare"],
-      },
-    },
-  },
   plugins: [plover({ name: SITE_NAME, theme, visibility: "owner" }), otlp()],
   test: {
     include: ["src/**/*.test.ts"],

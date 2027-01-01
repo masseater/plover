@@ -2,11 +2,10 @@ import type { AppGraphOf } from "@r_masseater/plover-model/app-graph";
 import { IDEMPOTENCY_HEADER } from "@r_masseater/plover-model/remote-service";
 import { RefusedCall } from "@r_masseater/plover-model/server-failures";
 import { Array as Arr, Effect, Option, Random, Schema, pipe } from "effect";
-import { Request, Response } from "miniflare";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { expect, test } from "vite-plus/test";
 
 import { apiFindings } from "./api-oracle.ts";
-import type { Fetcher } from "./service-calls.ts";
 
 /** @hime5 plover.harness.api-oracle.test.origin */
 const ORIGIN = new URL("http://localhost:8787/");
@@ -58,8 +57,14 @@ const brokenBy = (
   service: Service,
   answer: (request: Request) => Promise<Response>,
 ): Effect.Effect<readonly string[]> => {
-  const dispatchFetch: Fetcher["dispatchFetch"] = (input, init) => answer(new Request(input, init));
-  return apiFindings({ dispatchFetch }, ORIGIN, graphOf(service)).pipe(
+  const client = HttpClient.make((request) =>
+    HttpClientRequest.toWeb(request).pipe(
+      Effect.flatMap((sent) => Effect.promise(() => answer(sent))),
+      Effect.map((response) => HttpClientResponse.fromWeb(request, response)),
+      Effect.orDie,
+    ),
+  );
+  return apiFindings({ client, url: ORIGIN }, graphOf(service)).pipe(
     Random.withSeed(SEED),
     Effect.map((findings) =>
       pipe(

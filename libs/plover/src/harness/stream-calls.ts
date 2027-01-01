@@ -1,10 +1,10 @@
 import { rpcPath } from "@r_masseater/plover-model/framework-paths";
 import { RefusedCall } from "@r_masseater/plover-model/server-failures";
 import { Array as Arr, Effect, Option, Schema, Stream, String as Str, pipe } from "effect";
-import type { Response } from "miniflare";
+import type { HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
 
-import { PROBLEM_TYPE, urlAt } from "./service-calls.ts";
-import type { Answer, Ask, Call, Sent, Service, Target } from "./service-calls.ts";
+import { PROBLEM_TYPE, answerOf, posted, urlAt } from "./service-calls.ts";
+import type { Answer, Ask, Call, Service, Target } from "./service-calls.ts";
 
 /** @hime5 plover.harness.stream-calls.lines-type */
 const LINES_TYPE = "application/x-ndjson";
@@ -73,34 +73,33 @@ const answerIn = (line: string): Answer =>
     onSome: (defect) => ({ status: statusOf(defect), type: PROBLEM_TYPE, body: line }),
   });
 
-const firstLine = (answer: Response): Effect.Effect<string> =>
-  Option.match(Option.fromNullOr(answer.body), {
-    onNone: () => Effect.succeed(""),
-    onSome: (body) =>
-      Stream.fromAsyncIterable(body, String).pipe(
-        Stream.decodeText,
-        Stream.splitLines,
-        Stream.runHead,
-        Effect.orDie,
-        Effect.timeoutOption(FIRST_MESSAGE),
-        Effect.map(Option.flatten),
-        Effect.map(Option.getOrElse(() => "")),
-      ),
-  });
+const firstLine = (
+  answer: HttpClientResponse.HttpClientResponse,
+): Effect.Effect<string, HttpClientError.HttpClientError> =>
+  answer.stream.pipe(
+    Stream.decodeText,
+    Stream.splitLines,
+    Stream.runHead,
+    Effect.catchReason("HttpClientError", "EmptyBodyError", () => Effect.succeedNone),
+    Effect.timeoutOption(FIRST_MESSAGE),
+    Effect.map(Option.flatten),
+    Effect.map(Option.getOrElse(() => "")),
+  );
 
-const sentOf = (target: Target, service: Service, call: Call): Effect.Effect<Sent> =>
+const sentOf = (
+  target: Target,
+  service: Service,
+  call: Call,
+): Effect.Effect<HttpClientRequest.HttpClientRequest> =>
   Effect.gen(function* sent() {
     const payload = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(call.args);
     const message = { _tag: "Request", id: "1", tag: service.key, payload, headers: [] };
     const line = yield* encodeText(message);
-    return {
-      url: urlAt(target.origin, rpcPath(target.base), call.host),
-      init: {
-        method: "POST",
-        headers: { "content-type": LINES_TYPE, host: call.host, ...call.headers },
-        body: `${line}${LINE_END}`,
-      },
-    };
+    return posted(urlAt(target.origin, rpcPath(target.base), call.host), {
+      type: LINES_TYPE,
+      headers: call.headers,
+      body: `${line}${LINE_END}`,
+    });
   }).pipe(Effect.orDie);
 
 /** @internal */
@@ -108,11 +107,10 @@ export const streamedBy =
   (target: Target): Ask =>
   (service, call) =>
     Effect.gen(function* streamed() {
-      const { url, init } = yield* sentOf(target, service, call);
-      const answer = yield* Effect.promise(() => target.miniflare.dispatchFetch(url, init));
-      if (!answer.ok) {
-        const body = yield* Effect.promise(() => answer.text());
-        return { status: answer.status, type: answer.headers.get("content-type") ?? "", body };
+      const request = yield* sentOf(target, service, call);
+      const answer = yield* target.client.execute(request);
+      if (answer.status !== SUCCEEDED) {
+        return yield* answerOf(answer);
       }
       return yield* firstLine(answer).pipe(Effect.map(answerIn));
-    });
+    }).pipe(Effect.orDie);

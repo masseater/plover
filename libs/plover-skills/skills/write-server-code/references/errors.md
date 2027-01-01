@@ -39,8 +39,8 @@ A syntax error of a `*.server.ts` file
 
 ## Runtime
 
-`Unexpected Node.js imports` with the `nodejs_compat` hint in the build log, or a Worker that fails to load in Miniflare
-: The Worker needs the `nodejs_compat` compatibility flag. plover passes it to `vp dev` and to the prerender run. Cloudflare turns it on by the compatibility date and rejects it as a deployed flag, so do not add it to the stack. In your own Miniflare set `compatibilityFlags: ["nodejs_compat"]`.
+`Unexpected Node.js imports` with the `nodejs_compat` hint in the build log, or a Worker that fails to load in workerd
+: The Worker needs the `nodejs_compat` compatibility flag. plover passes it to `vp dev` and to the prerender run. Cloudflare turns it on by the compatibility date and rejects it as a deployed flag, so do not add it to the stack. A Worker that a test starts takes `compatibility()` of `@r_masseater/plover/stack`.
 
 `Internal server error` in the browser
 : A server implementation died. Find `plover server implementation died` in the Worker's logs, which holds the cause, and follow it with <skill:@r_masseater/plover-skills#trace-plover-app>.

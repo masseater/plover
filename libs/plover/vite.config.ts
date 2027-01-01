@@ -6,14 +6,6 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   msch: {
     publish: { installSize: "230 MB" },
-    dependencies: {
-      "alchemy bundles Workers without Vite, so workerStarts runs each bundle in Miniflare to catch a Worker that throws while loading before it is deployed":
-        { dependencies: ["miniflare"] },
-    },
-    devDependencies: {
-      "Tests run each built Worker in Miniflare before it is deployed, so the package installs it to test itself":
-        { dependencies: ["miniflare"] },
-    },
   },
   pack: await library({
     directory: import.meta.dirname,

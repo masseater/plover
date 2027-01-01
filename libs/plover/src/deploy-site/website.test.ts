@@ -1,10 +1,10 @@
 import { SecretsStore } from "@alchemy.run/cloudflare";
+import { localRuntime, servedWorker } from "@r_masseater/kelvorin/worker";
 import { Stack } from "alchemy";
 import { Stage } from "alchemy/Stage";
 import { inMemoryState } from "alchemy/State";
 import { Effect, FileSystem, Layer, Path, Record as Rec, Schema } from "effect";
-import type { PlatformError, Scope } from "effect";
-import { Miniflare } from "miniflare";
+import type { PlatformError } from "effect";
 import { expect, test } from "vite-plus/test";
 
 import { nodeServices } from "#/node-services.ts";
@@ -14,12 +14,6 @@ import { website } from "./website.ts";
 
 /** @hime5 plover.website.test.id */
 const ID = "Web";
-
-/** @hime5 plover.website.test.origin */
-const ORIGIN = "https://example.com";
-
-/** @hime5 plover.website.test.entry */
-const ENTRY = "index.js";
 
 /** @hime5 plover.website.test.worker */
 const WORKER = 'export default { fetch: () => new Response("the Worker") };';
@@ -86,45 +80,21 @@ const pagesIn = (
     );
   });
 
-const served = (
-  { compatibility, assets }: typeof Deployed.Type,
-  directory: string,
-): Effect.Effect<Miniflare, never, Scope.Scope> =>
-  Effect.acquireRelease(
-    Effect.sync(
-      () =>
-        new Miniflare({
-          workers: [
-            {
-              config: {
-                name: "site",
-                compatibilityDate: compatibility.date,
-                compatibilityFlags: [...compatibility.flags],
-                manifest: {
-                  mainModule: ENTRY,
-                  modules: { [ENTRY]: { type: "esm", contents: WORKER } },
-                },
-                assets: { ...assets, directory, hasUserWorker: true },
-              },
-            },
-          ],
-        }),
-    ),
-    (miniflare) => Effect.promise(() => miniflare.dispose()),
-  );
-
 const opened = (address: string): Promise<string> =>
   Effect.gen(function* browser() {
     const fs = yield* FileSystem.FileSystem;
     const directory = yield* fs.makeTempDirectoryScoped();
     yield* pagesIn(directory);
-    const settings = yield* site;
-    const miniflare = yield* served(settings, directory);
-    const answer = yield* Effect.promise(() =>
-      miniflare.dispatchFetch(new URL(address, ORIGIN), NAVIGATION),
-    );
-    return yield* Effect.promise(() => answer.text());
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise);
+    const { compatibility, assets } = yield* site;
+    const { client } = yield* servedWorker({
+      name: "site",
+      modules: [{ name: "index.js", type: "ESModule", content: WORKER }],
+      compatibility,
+      assets: { ...assets, directory },
+    });
+    const answer = yield* client.get(address, NAVIGATION);
+    return yield* answer.text;
+  }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise);
 
 test("a browser that opens an address among the assets gets the page without the Worker", () =>
   expect(opened("/")).resolves.toBe(PAGES["index.html"]));
