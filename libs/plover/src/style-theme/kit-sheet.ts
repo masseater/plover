@@ -1,39 +1,34 @@
 import { Array as Arr, Effect, FileSystem, Path } from "effect";
 
-import { PACKAGE_URL } from "#/package-url.ts";
-
-/** @hime5 plover.kit-sheet.directory */
-const DIRECTORY = new URL("./src/kit-sheet/", PACKAGE_URL);
-
 /** @hime5 plover.kit-sheet.files */
 const FILES = [
-  "base.css",
-  "surface.css",
-  "layout.css",
-  "text.css",
-  "prose.css",
-  "table.css",
-  "callout.css",
-  "controls.css",
-  "forms.css",
-  "overlays.css",
-  "collections.css",
-  "calendar.css",
-  "plot.css",
-  "stage.css",
-  "frame.css",
-  "reading.css",
-  "scene.css",
-  "diagram.css",
-  "sidebar.css",
-  "timeline.css",
-  "chrome.css",
-  "chat.css",
-  "act.css",
-  "cues.css",
-  "motion.css",
-  "utilities.css",
-  "forced-colors.css",
+  new URL("../kit-sheet/base.css", import.meta.url),
+  new URL("../kit-sheet/surface.css", import.meta.url),
+  new URL("../kit-sheet/layout.css", import.meta.url),
+  new URL("../kit-sheet/text.css", import.meta.url),
+  new URL("../kit-sheet/prose.css", import.meta.url),
+  new URL("../kit-sheet/table.css", import.meta.url),
+  new URL("../kit-sheet/callout.css", import.meta.url),
+  new URL("../kit-sheet/controls.css", import.meta.url),
+  new URL("../kit-sheet/forms.css", import.meta.url),
+  new URL("../kit-sheet/overlays.css", import.meta.url),
+  new URL("../kit-sheet/collections.css", import.meta.url),
+  new URL("../kit-sheet/calendar.css", import.meta.url),
+  new URL("../kit-sheet/plot.css", import.meta.url),
+  new URL("../kit-sheet/stage.css", import.meta.url),
+  new URL("../kit-sheet/frame.css", import.meta.url),
+  new URL("../kit-sheet/reading.css", import.meta.url),
+  new URL("../kit-sheet/scene.css", import.meta.url),
+  new URL("../kit-sheet/diagram.css", import.meta.url),
+  new URL("../kit-sheet/sidebar.css", import.meta.url),
+  new URL("../kit-sheet/timeline.css", import.meta.url),
+  new URL("../kit-sheet/chrome.css", import.meta.url),
+  new URL("../kit-sheet/chat.css", import.meta.url),
+  new URL("../kit-sheet/act.css", import.meta.url),
+  new URL("../kit-sheet/cues.css", import.meta.url),
+  new URL("../kit-sheet/motion.css", import.meta.url),
+  new URL("../kit-sheet/utilities.css", import.meta.url),
+  new URL("../kit-sheet/forced-colors.css", import.meta.url),
 ];
 
 /** @internal */
@@ -41,10 +36,9 @@ export const kitSheet: Effect.Effect<string, never, FileSystem.FileSystem | Path
   function* sheet() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const directory = yield* path.fromFileUrl(DIRECTORY);
     const parts = yield* Effect.forEach(
       FILES,
-      (file) => fs.readFileString(path.join(directory, file)),
+      (file) => path.fromFileUrl(file).pipe(Effect.flatMap((name) => fs.readFileString(name))),
       { concurrency: "unbounded" },
     );
     return Arr.join(parts, "\n");

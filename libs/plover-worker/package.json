@@ -42,6 +42,7 @@
     "@alchemy.run/cloudflare": "^2.0.0-beta.88",
     "@better-auth/passkey": "^1.7.30",
     "@effect/sql-d1": "^4.2.1",
+    "@r_masseater/tarnivel": "workspace:*",
     "@r_masseater/workers-otel": "workspace:*",
     "alchemy": "^2.0.0-beta.88",
     "better-auth": "^1.7.30",

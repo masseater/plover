@@ -1,11 +1,6 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  msch: {
-    dependencies: {
-      "Opens the deployed apps in real browsers": { dependencies: ["playwright-core"] },
-    },
-  },
   run: {
     tasks: {
       "probe-production": {
