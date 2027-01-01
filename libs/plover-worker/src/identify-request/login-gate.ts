@@ -9,8 +9,8 @@ import {
 import { Effect, Option, pipe } from "effect";
 
 import { base } from "#/remotes/index.ts";
+import { loginServer } from "#/serve-login/index.ts";
 
-import { loginSettings } from "./login-auth.ts";
 import type { LoginGate } from "./private-gate.ts";
 
 /** @hime5 plover.login-gate.open */
@@ -24,15 +24,11 @@ const OPEN = [
 
 /** @internal */
 export const loginGate = (page: Option.Option<string>): Effect.Effect<Option.Option<LoginGate>> =>
-  loginSettings.pipe(
-    Effect.map((settings) =>
-      pipe(
-        page,
-        Option.map((route) => ({
-          page: pagePath(base)(route),
-          open: OPEN,
-          bound: Option.isSome(settings),
-        })),
+  pipe(
+    Option.zipWith(page, loginServer, (route, server) =>
+      server.bound.pipe(
+        Effect.map((bound) => ({ page: pagePath(base)(route), open: OPEN, bound })),
       ),
     ),
+    Effect.transposeOption,
   );

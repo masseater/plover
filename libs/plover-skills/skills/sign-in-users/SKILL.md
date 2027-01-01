@@ -51,6 +51,8 @@ return (
 
 Name the page that holds the login parts in `pages()`. The Worker then serves Better Auth at `/_auth/*`, sends a signed-out person who asks for a page to that page with `?next=`, and answers other signed-out requests with 401.
 
+An app that signs nobody in writes `optOut: { login: "<why>" }` in `plover()` instead, and its Worker carries no login code.
+
 ```ts no-check
 export const app = pages(AppRoute, {
   pages: { SignIn: page(SignInPage, { head }), ... },

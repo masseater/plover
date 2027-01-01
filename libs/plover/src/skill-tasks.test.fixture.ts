@@ -15,7 +15,7 @@ import { defineConfig } from "vite-plus";
 import { theme } from "./src/theme.ts";
 
 export default defineConfig({
-  plugins: [plover({ name: "hello-plover", theme, visibility: "owner" })],
+  plugins: [plover({ name: "hello-plover", theme, visibility: "owner", optOut: { login: "Cloudflare Access guards it" } })],
 });
 `,
   "src/routes.ts": `import { Route } from "effect/ui";
@@ -102,10 +102,39 @@ export const PUBLIC_PAGE: Mistake = {
   },
 };
 
+/** @hime5 plover.skill-tasks-fixture.opts-out */
+const OPTS_OUT = ', optOut: { login: "Cloudflare Access guards it" }';
+
+/** @hime5 plover.skill-tasks-fixture.plover-call */
+const PLOVER_CALL = `plover({ name: "hello-plover", theme, visibility: "owner"${OPTS_OUT} })`;
+
 /** @hime5 plover.skill-tasks-fixture.without-values */
 export const WITHOUT_VALUES: Mistake = {
   remove: [],
   replace: {
-    "vite.config.ts": ['plover({ name: "hello-plover", theme, visibility: "owner" })', "plover()"],
+    "vite.config.ts": [PLOVER_CALL, "plover()"],
+  },
+};
+
+/** @hime5 plover.skill-tasks-fixture.undecided-login */
+export const UNDECIDED_LOGIN: Mistake = {
+  remove: [],
+  replace: { "vite.config.ts": [OPTS_OUT, ""] },
+};
+
+/** @hime5 plover.skill-tasks-fixture.without-reason */
+export const WITHOUT_REASON: Mistake = {
+  remove: [],
+  replace: { "vite.config.ts": [OPTS_OUT, ', optOut: { login: " unused " }'] },
+};
+
+/** @hime5 plover.skill-tasks-fixture.part-of-removed-login */
+export const PART_OF_REMOVED_LOGIN: Mistake = {
+  remove: [],
+  replace: {
+    "src/home-page.ts": [
+      'import { Schema } from "effect";',
+      'import { Schema } from "effect";\nexport { LoginButton } from "@r_masseater/plover/login";',
+    ],
   },
 };

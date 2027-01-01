@@ -6,6 +6,21 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## An app without plover's login says so
+
+An app whose `pages()` has no `login` fails the build with `[plover/login/undecided]` until `plover()` opts out of login with a reason of at least 8 characters. The Worker then no longer carries the login code. An app on `pathSiteConfig` changes nothing.
+
+```ts no-check
+plover({
+  name: "my-app",
+  theme,
+  visibility: "owner",
+  optOut: { login: "Cloudflare Access guards it" },
+});
+```
+
+Find it: an `src/app.ts` without `login:`.
+
 ## The values of the whole app moved into `plover()`
 
 `plover()` in `vite.config.ts` takes `name`, `theme` and `visibility`, and `pages()` no longer takes `site`, `theme` and `visibility`. `"private"` is now `"owner"`. `browserSampleRate` is now `sampling.browser`. The types of the values are written to `node_modules/.plover/`, so the app needs a `prepare` script.

@@ -23,7 +23,7 @@ A plover app is a Vite project with a few file conventions. plover generates the
 | File                                 | Holds                                                                                                                                                   |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `package.json`                       | The `name`, which becomes the `service.name` of every span and log, and the `prepare` script, which writes the types of `vite.config.ts`                |
-| `vite.config.ts`                     | `plugins: [plover({ name, theme, visibility })]` from `@r_masseater/plover/vite`, the values of the whole app                                           |
+| `vite.config.ts`                     | `plugins: [plover({ name, theme, visibility, optOut })]` from `@r_masseater/plover/vite`, the values of the whole app                                   |
 | A shared route module                | The `Route.union` of the pages                                                                                                                          |
 | One module for each query or command | Its declaration, in a folder named after what it works on                                                                                               |
 | One module for each page             | The screen                                                                                                                                              |
@@ -64,10 +64,30 @@ The app writes none of these, and plover does them the same way in every app.
 | `name`       | The name of the site, shown in titles and link previews                         |
 | `theme`      | The theme from `src/theme.ts`                                                   |
 | `visibility` | `"owner"`, or the public settings under Rendering and visibility                |
+| `optOut`     | What the app goes without, each with its reason, as under Leaving a feature out |
 | `sampling`   | Optional: `{ browser }`, the share of the browser's spans and logs that is kept |
 | `cloudflare` | Optional: options for the Cloudflare Vite plugin                                |
 
 plover writes their types to `node_modules/.plover/`, which is not committed. `vp dev`, `vp build` and `vp test` write them again, and the `prepare` script writes them on `vp install`, so a fresh clone passes `vp check` before its first build. After an edit to `vite.config.ts`, run `vp run prepare` before `vp check`.
+
+### Leaving a feature out
+
+Every feature of plover is in the app unless `optOut` names it with a reason of at least 8 characters. plover then leaves its code out of the Worker, stops the build at a file that still uses it, and writes the reason to `dist/plover-graph.json`.
+
+| Key     | The app goes without                                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `login` | Signing in with plover. An app whose `pages()` has no `login` must opt out, and Cloudflare Access can still guard the app |
+
+```ts no-check
+plover({
+  name: "my-app",
+  theme,
+  visibility: "owner",
+  optOut: { login: "Cloudflare Access guards it" },
+});
+```
+
+An app without `src/app.ts` never has login and writes nothing.
 
 ### The app definition
 

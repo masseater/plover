@@ -9,11 +9,12 @@ import type { Principal } from "@r_masseater/plover-model/access";
 import { Effect, Option, pipe } from "effect";
 import { HttpServerRequest } from "effect/http";
 
+import type { SignedInPerson } from "#/serve-login/index.ts";
+import { CLIENT_IP } from "#/worker-env/index.ts";
+
 import { ACCESS_HEADER, accessSettings, accessVerified, remoteKeys } from "./access-check.ts";
 import type { AccessSettings, KeysOf } from "./access-check.ts";
-import { CLIENT_IP } from "./login-auth.ts";
 import { CurrentPerson, signedInPerson } from "./sign-in-page.ts";
-import type { SignedInPerson } from "./sign-in-page.ts";
 
 /** @hime5 plover.identified.local-hosts */
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);

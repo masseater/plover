@@ -4,6 +4,8 @@ import type { Plugin, PluginOption, UserConfig } from "vite-plus";
 import { publishedMaps } from "#/check-output/index.ts";
 import { TEST_MODE, declaredIn, siteConfigPlugin } from "#/declare-site/index.ts";
 import type { SiteOptions } from "#/declare-site/index.ts";
+import { optedOutOf, removedFeatures } from "#/remove-features/index.ts";
+import type { OptOutOptions } from "#/remove-features/index.ts";
 import { actPlugins } from "#/ship-acts/index.ts";
 import { themeSheet } from "#/style-theme/index.ts";
 
@@ -18,7 +20,7 @@ interface Sampling {
 }
 
 /** @hime5 plover.vite-plugins.build-options */
-interface BuildOptions extends CloudflareOptions {
+interface BuildOptions extends CloudflareOptions, OptOutOptions {
   readonly sampling?: Sampling;
 }
 
@@ -87,10 +89,12 @@ export const plugin = (options: PloverOptions = {}): Promise<Plugin[]> =>
       const alchemy = yield* injected;
       const { sampling = ALL_SAMPLED } = options;
       const declared = declaredIn(options);
+      const optOut = yield* optedOutOf(options);
       const found = yield* flattened([
         themeSheet(declared),
         actPlugins(declared),
-        plover(sampling.browser, declared),
+        plover(sampling.browser, { declared, optOut }),
+        ...removedFeatures(declared, optOut),
         publishedMaps(),
         clientGuard(),
         ...gates(),

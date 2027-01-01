@@ -3,11 +3,12 @@ import { SignJWT, errors, exportJWK, generateKeyPair } from "jose";
 import type { JWTVerifyGetKey } from "jose";
 import { expect, test } from "vite-plus/test";
 
+import type { SignedInPerson } from "#/serve-login/index.ts";
+
 import type { AccessSettings } from "./access-check.ts";
 import { principalOf } from "./identified.ts";
 import { Dismissals, dismissalOf } from "./private-gate.ts";
 import type { LoginGate } from "./private-gate.ts";
-import type { SignedInPerson } from "./sign-in-page.ts";
 
 /** @hime5 plover.private-gate.test.team */
 const TEAM = "team.cloudflareaccess.com";

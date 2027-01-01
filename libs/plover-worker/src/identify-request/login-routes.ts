@@ -1,10 +1,11 @@
 import { authPath } from "@r_masseater/plover-model/framework-paths";
-import { Effect, Layer, Option } from "effect";
+import { Effect, Layer, Option, pipe } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { base } from "#/remotes/index.ts";
+import { loginServer } from "#/serve-login/index.ts";
+import type { LoginServer } from "#/serve-login/index.ts";
 
-import { authFor, loginSettings } from "./login-auth.ts";
 import { NO_LOGIN_BINDINGS } from "./private-gate.ts";
 
 /** @hime5 plover.login-routes.unavailable */
@@ -29,27 +30,27 @@ const clearedOnSignOut =
     return response;
   };
 
-const answered = (
-  request: HttpServerRequest.HttpServerRequest,
-): Effect.Effect<HttpServerResponse.HttpServerResponse> =>
-  Effect.gen(function* answer() {
-    const settings = yield* loginSettings;
-    const web = yield* HttpServerRequest.toWeb(request).pipe(Effect.orDie);
-    return yield* Option.match(settings, {
-      onNone: () =>
-        Effect.succeed(HttpServerResponse.text(NO_LOGIN_BINDINGS, { status: UNAVAILABLE })),
-      onSome: (found) =>
-        Effect.promise(() => authFor(found, new URL(web.url).origin).handler(web)).pipe(
-          Effect.map(HttpServerResponse.fromWeb),
-          Effect.map(clearedOnSignOut(web)),
-        ),
-    });
-  }).pipe(Effect.withSpan("plover.login"));
+const answeredBy =
+  ({ answer }: LoginServer) =>
+  (
+    request: HttpServerRequest.HttpServerRequest,
+  ): Effect.Effect<HttpServerResponse.HttpServerResponse> =>
+    Effect.gen(function* answered() {
+      const web = yield* HttpServerRequest.toWeb(request).pipe(Effect.orDie);
+      const response = yield* answer(web);
+      return Option.match(response, {
+        onNone: () => HttpServerResponse.text(NO_LOGIN_BINDINGS, { status: UNAVAILABLE }),
+        onSome: (found) => pipe(found, HttpServerResponse.fromWeb, clearedOnSignOut(web)),
+      });
+    }).pipe(Effect.withSpan("plover.login"));
 
 /** @internal */
-export const loginRoutes = (enabled: boolean): Layer.Layer<never, never, HttpRouter.HttpRouter> => {
-  if (!enabled) {
-    return Layer.empty;
-  }
-  return HttpRouter.add("*", `${authPath(base)}/*`, answered);
-};
+export const loginRoutes = (enabled: boolean): Layer.Layer<never, never, HttpRouter.HttpRouter> =>
+  pipe(
+    loginServer,
+    Option.filter(() => enabled),
+    Option.match({
+      onNone: () => Layer.empty,
+      onSome: (server) => HttpRouter.add("*", `${authPath(base)}/*`, answeredBy(server)),
+    }),
+  );

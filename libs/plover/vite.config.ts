@@ -34,6 +34,7 @@ export default defineConfig({
       "remotes/index": "../plover-render/src/remotes/index.ts",
       "implementations/index": "../plover-worker/src/implementations/index.ts",
       "replay/index": "../plover-act/src/replay/index.ts",
+      "serve-login/index": "../plover-worker/src/serve-login/index.ts",
       "site-config/index": "../plover-ui/src/site-config/index.ts",
     },
     deps: {
@@ -41,6 +42,7 @@ export default defineConfig({
         "#/remotes/index.ts",
         "#/implementations/index.ts",
         "#/replay/index.ts",
+        "#/serve-login/index.ts",
         "#/site-config/index.ts",
         "cloudflare:workers",
         "@cloudflare/workers-types",

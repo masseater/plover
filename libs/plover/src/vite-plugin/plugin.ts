@@ -11,7 +11,6 @@ import {
 import type { Plugin, ResolvedConfig, ViteDevServer } from "vite-plus";
 
 import { APP, CLIENT_ENTRY, WORKER_ENTRY } from "#/app-files/index.ts";
-import type { Declared } from "#/declare-site/index.ts";
 import {
   CLIENT_ID,
   GENERATED,
@@ -27,6 +26,7 @@ import type { BuiltPages, DerivedKeys, Sources } from "#/write-modules/index.ts"
 import { appConfig } from "./app-config.ts";
 import { buildBoth } from "./build-app.ts";
 import { devTelemetry } from "./dev-telemetry.ts";
+import type { Chosen } from "./static-output.ts";
 
 export { clientGuard } from "./client-guard.ts";
 export { splitPages } from "#/split-pages/index.ts";
@@ -101,7 +101,7 @@ export const keys = (): Plugin => ({
 });
 
 /** @internal */
-export const plover = (browserSampleRate: number, declared: Declared): Plugin => {
+export const plover = (browserSampleRate: number, chosen: Chosen): Plugin => {
   const state: State = {
     config: MutableRef.make(Option.none()),
     server: MutableRef.make(Option.none()),
@@ -142,6 +142,6 @@ export const plover = (browserSampleRate: number, declared: Declared): Plugin =>
         return load(id, this);
       },
     },
-    buildApp: { order: "pre", handler: buildBoth(state.built, declared) },
+    buildApp: { order: "pre", handler: buildBoth(state.built, chosen) },
   };
 };

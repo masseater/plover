@@ -24,10 +24,13 @@ import { isProbeSource, traceMapOf } from "#/sourcemaps.ts";
 import manifest from "#package.json" with { type: "json" };
 
 import {
+  PART_OF_REMOVED_LOGIN,
   PUBLIC_PAGE,
   RENAMED_EXPORT,
   START_PLOVER_APP_REFERENCE,
+  UNDECIDED_LOGIN,
   WITHOUT_ICON,
+  WITHOUT_REASON,
   WITHOUT_VALUES,
 } from "./skill-tasks.test.fixture.ts";
 import type { Mistake } from "./skill-tasks.test.fixture.ts";
@@ -52,6 +55,7 @@ const PUBLISHED_CODE = "/@r_masseater/plover/dist/";
 const WITHOUT_OWN_CODE: readonly string[] = [
   "implementations/index.mjs",
   "remotes/index.mjs",
+  "serve-login/index.mjs",
   "site-config/index.mjs",
   "worker.mjs",
 ];
@@ -67,6 +71,21 @@ const LATE_CHUNK = "overlays-";
 
 /** @hime5 plover.test.skill-tasks.declared-values */
 const DECLARED_VALUES: readonly string[] = ["hello-plover", "https://example.com"];
+
+/** @hime5 plover.test.skill-tasks.login-packages */
+const LOGIN_PACKAGES: readonly string[] = [
+  "better-auth",
+  "better-call",
+  "kysely",
+  "@simplewebauthn",
+  "login-auth",
+];
+
+const isLoginSource = (source: string): boolean =>
+  pipe(
+    LOGIN_PACKAGES,
+    Arr.some((name) => Str.includes(name)(source)),
+  );
 
 type Services = Layer.Success<typeof nodeServices>;
 
@@ -332,6 +351,48 @@ layer(nodeServices)("the values an app gives plover() in vite.config.ts", (it) =
         );
 
         expect(message).toContain("[plover/site-config/missing]");
+      }),
+    TIMEOUT,
+  );
+});
+
+layer(nodeServices)("login, which an app opts out of", (it) => {
+  it.effect(
+    "leaves none of its code in the Worker, and its reason in the graph",
+    () =>
+      Effect.gen(function* removed() {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* written(START_PLOVER_APP_REFERENCE);
+        yield* built(root);
+        const sources = yield* tracedSources(path.join(root, "dist"));
+        const graph = yield* fileSystem.readFileString(
+          path.join(root, "dist", "plover-graph.json"),
+        );
+
+        const left = pipe(sources, Arr.filter(isLoginSource));
+
+        expect(left).toStrictEqual([]);
+        expect(graph).toContain('"optOut":{"login":"Cloudflare Access guards it"}');
+      }),
+    TIMEOUT,
+  );
+
+  it.effect(
+    "stops the build when the app neither uses it nor gives a reason, or still uses a part of it",
+    () =>
+      Effect.gen(function* stopped() {
+        const messages = yield* Effect.forEach(
+          [UNDECIDED_LOGIN, WITHOUT_REASON, PART_OF_REMOVED_LOGIN],
+          (mistake) => messageOf(gradeFiles(mistaken(START_PLOVER_APP_REFERENCE, mistake))),
+          { concurrency: 1 },
+        );
+
+        expect(messages).toStrictEqual([
+          expect.stringContaining("[plover/login/undecided]"),
+          expect.stringContaining("[plover/opt-out/reason]"),
+          expect.stringContaining("home-page.ts [plover/login/opted-out]"),
+        ]);
       }),
     TIMEOUT,
   );
