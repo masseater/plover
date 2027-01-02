@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/tarnivel",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Drizzle on Cloudflare D1 as Effects, with atomic writes and LIKE searches that match literally.",
   "keywords": [
     "cloudflare",
