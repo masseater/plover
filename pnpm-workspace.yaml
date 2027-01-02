@@ -53,7 +53,7 @@ catalog:
   "@r_masseater/glossary": 0.3.1
   "@r_masseater/injection-bisect": 0.20.1
   "@r_masseater/local-rpc-server": 0.1.2
-  "@r_masseater/msch": 0.227.0
+  "@r_masseater/msch": 0.227.1
   "@r_masseater/node-repo": 0.21.4
   "@r_masseater/quinvaro": 0.5.6
   "@resvg/resvg-js": 2.6.2

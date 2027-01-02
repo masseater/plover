@@ -307,8 +307,8 @@ catalogs:
       specifier: 0.1.2
       version: 0.1.2
     '@r_masseater/msch':
-      specifier: 0.227.0
-      version: 0.227.0
+      specifier: 0.227.1
+      version: 0.227.1
     '@r_masseater/node-repo':
       specifier: 0.21.4
       version: 0.21.4
@@ -459,7 +459,7 @@ importers:
         version: 0.81.1(patch_hash=7e5ef344fd6ae649a0e57c979fa122eab0283d08fbb8aab3eb4ab304ba6e807d)
       '@r_masseater/msch':
         specifier: 'catalog:'
-        version: 0.227.0(f16c0552896899c9ee005fa49ec6a738)
+        version: 0.227.1(f16c0552896899c9ee005fa49ec6a738)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -3280,8 +3280,8 @@ packages:
       srvx:
         optional: true
 
-  '@r_masseater/msch@0.227.0':
-    resolution: {integrity: sha512-58YATJQnue2huJWJ/VxEa5zqsxowlaB5UuhBHQbR7oLXQ2EJ2e/R+tf4W38D/rVinPnks7+uQeTQWSce34MK3w==}
+  '@r_masseater/msch@0.227.1':
+    resolution: {integrity: sha512-xEIF965f+rphiBA5LNdMD9xY0uQ+oqUNm02KKxWqRRIltltRsFbdllAfLNjNvk5TSFWbf4lT9/Ujv8fHTdaF/w==}
     engines: {node: '>=26.13.1'}
     hasBin: true
     peerDependencies:
@@ -9384,7 +9384,7 @@ snapshots:
       '@r_masseater/node-repo': 0.21.4(@effect/platform-node-shared@4.2.3(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@effect/sql-sqlite-node@4.2.3(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@r_masseater/quinvaro@0.5.6(@r_masseater/glossary@0.3.1)(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.33))(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(string-width@9.0.0)
       srvx: 1.0.11
 
-  '@r_masseater/msch@0.227.0(f16c0552896899c9ee005fa49ec6a738)':
+  '@r_masseater/msch@0.227.1(f16c0552896899c9ee005fa49ec6a738)':
     dependencies:
       '@commitlint/config-conventional': 21.3.0
       '@effect/platform-node-shared': 4.2.3(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
