@@ -1,5 +1,10 @@
 import { Principals } from "@r_masseater/plover-model/access";
-import { LimitExceeded } from "@r_masseater/plover-model/limits";
+import {
+  BODY_TOO_LARGE,
+  OUT_OF_TIME,
+  isLimitHit,
+  unstacked,
+} from "@r_masseater/plover-model/doubles";
 import {
   Array as Arr,
   Cause,
@@ -28,11 +33,14 @@ import { SentCommand } from "./sent-command.ts";
 /** @hime5 plover.idempotency.test.runs */
 const RUNS = 200;
 
-/** @hime5 plover.idempotency.test.none */
-const NONE = 0;
+/** @hime5 plover.idempotency.test.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 plover.idempotency.test.one */
-const ONE = 1;
+/** @hime5 plover.idempotency.test.lowest-allowed */
+const LOWEST_ALLOWED = 0;
+
+/** @hime5 plover.idempotency.test.no-amount */
+const NO_AMOUNT = 0;
 
 /** @hime5 plover.idempotency.test.fewest-callers */
 const FEWEST_CALLERS = 2;
@@ -41,12 +49,8 @@ const FEWEST_CALLERS = 2;
 const MOST_CALLERS = 4;
 
 /** @hime5 plover.idempotency.test.patience */
-const PATIENCE = Duration.seconds(ONE);
+const PATIENCE = Duration.seconds(SINGLE_UNIT);
 
-/** @hime5 plover.idempotency.test.out-of-time */
-const OUT_OF_TIME = Exit.die(LimitExceeded.make({ kind: "time" }));
-
-/** @hime5 plover.idempotency.test.digest */
 const digest = crypto.subtle.digest.bind(crypto.subtle);
 
 afterEach(() => {
@@ -58,7 +62,7 @@ afterEach(() => {
 const ENDINGS = {
   answers: Effect.succeed("MILK"),
   dies: Effect.die("the command died"),
-  refuses: Effect.die(LimitExceeded.make({ kind: "body" })),
+  refuses: Effect.die(BODY_TOO_LARGE),
 } as const;
 
 /** @hime5 plover.idempotency.test.world */
@@ -67,7 +71,7 @@ type World = Readonly<{ callers: number; leaving: number; ending: keyof typeof E
 /** @hime5 plover.idempotency.test.worlds */
 const worlds = record({
   callers: integer({ min: FEWEST_CALLERS, max: MOST_CALLERS }),
-  leaving: integer({ min: NONE, max: MOST_CALLERS }),
+  leaving: integer({ min: LOWEST_ALLOWED, max: MOST_CALLERS }),
   ending: constantFrom("answers", "dies", "refuses"),
 });
 
@@ -80,7 +84,7 @@ const service = {
 };
 
 /** @hime5 plover.idempotency.test.sent */
-const sent = MutableRef.make(NONE);
+const sent = MutableRef.make(NO_AMOUNT);
 
 const freshKey = (): Option.Option<string> =>
   Option.some(`call ${MutableRef.incrementAndGet(sent)}`);
@@ -115,7 +119,7 @@ const milkOf = (key: Option.Option<string>): Caller => ({ key, title: "milk", us
 const milk = (): Caller => milkOf(freshKey());
 
 const clockOf = (sched: Scheduler): Clock.Clock => {
-  const now = MutableRef.make(NONE);
+  const now = MutableRef.make(NO_AMOUNT);
   const millis = (): number => MutableRef.get(now);
   const nanos = (): bigint => Duration.toNanosUnsafe(Duration.millis(millis()));
   return {
@@ -144,7 +148,7 @@ const shown = (exit: Exit.Exit<string>): string =>
     onFailure: (cause) =>
       pipe(
         Cause.squash(cause),
-        Option.liftPredicate(Schema.is(LimitExceeded)),
+        Option.liftPredicate(isLimitHit),
         Option.match({ onNone: () => "defect", onSome: ({ kind }) => kind }),
       ),
   });
@@ -169,7 +173,7 @@ const sharedKey = (sched: Scheduler, world: World): Promise<void> =>
     Reflect.set(crypto.subtle, "digest", (algorithm: string, data: BufferSource) =>
       sched.schedule(digest(algorithm, data)),
     );
-    const runs = MutableRef.make(NONE);
+    const runs = MutableRef.make(NO_AMOUNT);
     const call = Effect.sync(() => MutableRef.increment(runs)).pipe(
       Effect.andThen(Effect.promise(() => sched.schedule(Promise.resolve()))),
       Effect.andThen(ENDINGS[world.ending]),
@@ -193,7 +197,10 @@ const sharedKey = (sched: Scheduler, world: World): Promise<void> =>
       Arr.filter((other) => !Arr.contains(allowed, other)),
     );
 
-    expect({ runs: MutableRef.get(runs), strange }).toStrictEqual({ runs: ONE, strange: [] });
+    expect({ runs: MutableRef.get(runs), strange }).toStrictEqual({
+      runs: SINGLE_UNIT,
+      strange: [],
+    });
   }).pipe(Effect.runPromise);
 
 test("a command sent any number of times under one key runs once, and everyone who waits gets how that run ended", () =>
@@ -209,8 +216,8 @@ type Held = Readonly<{
 const heldOf = (): Effect.Effect<Held> =>
   Effect.all(
     { begun: Deferred.make<string>(), gate: Deferred.make<string>() },
-    { concurrency: ONE },
-  ).pipe(Effect.map((deferreds) => ({ runs: MutableRef.make(NONE), ...deferreds })));
+    { concurrency: SINGLE_UNIT },
+  ).pipe(Effect.map((deferreds) => ({ runs: MutableRef.make(NO_AMOUNT), ...deferreds })));
 
 const heldRun = ({ runs, begun, gate }: Held): Call =>
   Effect.sync(() => MutableRef.increment(runs)).pipe(
@@ -221,14 +228,16 @@ const heldRun = ({ runs, begun, gate }: Held): Call =>
 const started = (call: Call, { begun }: Held): Effect.Effect<Fiber.Fiber<Exit.Exit<string>>> =>
   Effect.exit(call).pipe(Effect.forkChild, Effect.tap(Deferred.await(begun)));
 
-const repeatedUntil = (call: Call, held: Held): Effect.Effect<Exit.Exit<string>> =>
-  Effect.gen(function* repeats() {
-    const again = yield* Effect.exit(call).pipe(Effect.forkChild({ startImmediately: true }));
-    yield* TestClock.adjust("5 seconds");
-    yield* Deferred.succeed(held.gate, "MILK");
-    yield* TestClock.adjust("2 seconds");
-    return yield* Fiber.join(again);
-  });
+const repeatedUntil = Effect.fn(function* repeatedUntil(
+  call: Call,
+  held: Held,
+): Effect.fn.Return<Exit.Exit<string>> {
+  const again = yield* Effect.exit(call).pipe(Effect.forkChild({ startImmediately: true }));
+  yield* TestClock.adjust("5 seconds");
+  yield* Deferred.succeed(held.gate, "MILK");
+  yield* TestClock.adjust("2 seconds");
+  return yield* Fiber.join(again);
+});
 
 test("a caller that waited too long is told so, and when it asks again it gets the answer of the run that went on", () =>
   Effect.gen(function* late() {
@@ -239,25 +248,26 @@ test("a caller that waited too long is told so, and when it asks again it gets t
     const early = yield* Fiber.join(first);
     const answer = yield* repeatedUntil(call, held);
 
-    expect({ early, answer, runs: MutableRef.get(held.runs) }).toStrictEqual({
+    expect({ early: unstacked(early), answer, runs: MutableRef.get(held.runs) }).toStrictEqual({
       early: OUT_OF_TIME,
       answer: Exit.succeed("MILK"),
-      runs: ONE,
+      runs: SINGLE_UNIT,
     });
   }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise));
 
-const leftBehind = (key: Option.Option<string>): Effect.Effect<Held> =>
-  Effect.gen(function* leaves() {
-    const held = yield* heldOf();
-    const finished = heldRun(held).pipe(
-      Effect.tap(() => Effect.sync(() => MutableRef.increment(held.runs))),
-    );
-    const first = yield* started(callOf(milkOf(key))(finished), held);
-    yield* Fiber.interrupt(first);
-    yield* Deferred.succeed(held.gate, "MILK");
-    yield* TestClock.adjust("1 second");
-    return held;
-  });
+const leftBehind = Effect.fn(function* leftBehind(
+  key: Option.Option<string>,
+): Effect.fn.Return<Held> {
+  const held = yield* heldOf();
+  const finished = heldRun(held).pipe(
+    Effect.tap(() => Effect.sync(() => MutableRef.increment(held.runs))),
+  );
+  const first = yield* started(callOf(milkOf(key))(finished), held);
+  yield* Fiber.interrupt(first);
+  yield* Deferred.succeed(held.gate, "MILK");
+  yield* TestClock.adjust("1 second");
+  return held;
+});
 
 test("a command goes on to its end when its caller leaves, with a key and without one", () =>
   Effect.gen(function* left() {
@@ -280,9 +290,9 @@ test("a caller whose command was lost halfway is told so instead of running it a
     yield* TestClock.adjust("1 minute");
     const exit = yield* Fiber.join(again);
 
-    expect({ exit, runs: MutableRef.get(held.runs) }).toStrictEqual({
+    expect({ exit: unstacked(exit), runs: MutableRef.get(held.runs) }).toStrictEqual({
       exit: OUT_OF_TIME,
-      runs: ONE,
+      runs: SINGLE_UNIT,
     });
   }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise));
 
@@ -295,7 +305,7 @@ test("a key belongs to one person and one set of arguments", () =>
     const changed = yield* answer({ title: "eggs" }, "EGGS");
     const theirs = yield* answer({ user: "bob" }, "BOB'S MILK");
 
-    expect({ mine, changed, theirs }).toStrictEqual({
+    expect({ mine, changed: unstacked(changed), theirs }).toStrictEqual({
       mine: Exit.succeed("MILK"),
       changed: Exit.die(RepeatRefused.make({ reason: "mismatch" })),
       theirs: Exit.succeed("BOB'S MILK"),
@@ -309,15 +319,15 @@ const unread = (): Readonly<{ bind: () => string }> => ({ bind: () => "a stateme
 test("a command does not run when it cannot be marked", () =>
   Effect.gen(function* unmarked() {
     installWorkerEnv({ PLOVER_STATE: { batch: unreachable, prepare: unread } });
-    const runs = MutableRef.make(NONE);
+    const runs = MutableRef.make(NO_AMOUNT);
     const call = Effect.sync(() => MutableRef.incrementAndGet(runs)).pipe(
       Effect.as("MILK"),
       callOf(milk()),
     );
     const exit = yield* Effect.exit(call);
 
-    expect({ exit, runs: MutableRef.get(runs) }).toStrictEqual({
+    expect({ exit: unstacked(exit), runs: MutableRef.get(runs) }).toStrictEqual({
       exit: Exit.die(RepeatRefused.make({ reason: "unmarked" })),
-      runs: NONE,
+      runs: NO_AMOUNT,
     });
   }).pipe(Effect.runPromise));

@@ -8,11 +8,20 @@ import { decompressArchiveBytes, parseArchiveNdjson } from "./parse.ts";
 /** @hime5 cloudflare-logs.archive.parse.test.runs */
 const RUNS = 300;
 
-/** @hime5 cloudflare-logs.archive.parse.test.one */
-const ONE = 1;
+/** @hime5 cloudflare-logs.archive.parse.test.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 cloudflare-logs.archive.parse.test.zero */
-const ZERO = 0;
+/** @hime5 cloudflare-logs.archive.parse.test.place-step */
+const PLACE_STEP = 1;
+
+/** @hime5 cloudflare-logs.archive.parse.test.origin */
+const ORIGIN = 0;
+
+/** @hime5 cloudflare-logs.archive.parse.test.no-entries */
+const NO_ENTRIES = 0;
+
+/** @hime5 cloudflare-logs.archive.parse.test.lowest-allowed */
+const LOWEST_ALLOWED = 0;
 
 /** @hime5 cloudflare-logs.archive.parse.test.max-logs */
 const MAX_LOGS = 3;
@@ -27,7 +36,7 @@ const MIN_EPOCH_MS = 1_700_000_000_000;
 const MAX_EPOCH_MS = 1_800_000_000_000;
 
 /** @hime5 cloudflare-logs.archive.parse.test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 cloudflare-logs.archive.parse.test.authority */
 const AUTHORITY = "tools/cloudflare-logs/AGENTS.md and repository#2281";
@@ -35,7 +44,6 @@ const AUTHORITY = "tools/cloudflare-logs/AGENTS.md and repository#2281";
 /** @hime5 cloudflare-logs.archive.parse.test.encoder */
 const ENCODER = new TextEncoder();
 
-/** @hime5 cloudflare-logs.archive.parse.test.encode-json */
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 /** @hime5 cloudflare-logs.archive.parse.test.word-pattern */
@@ -145,10 +153,10 @@ const textOf = ({ parts, shape }: TraceLogPlan): string =>
 
 const pickHighestLevel = (logs: readonly TraceLogPlan[]): string => {
   let chosen = "info";
-  let highest = -ONE;
+  let highest = -PLACE_STEP;
   for (const entry of logs) {
-    const rank = LEVEL_PRIORITY[entry.level] ?? -ONE;
-    if (!Arr.contains(UNLEVELED_SHAPES, entry.shape) && (highest < ZERO || rank > highest)) {
+    const rank = LEVEL_PRIORITY[entry.level] ?? -PLACE_STEP;
+    if (!Arr.contains(UNLEVELED_SHAPES, entry.shape) && (highest < ORIGIN || rank > highest)) {
       chosen = entry.level;
       highest = rank;
     }
@@ -175,7 +183,7 @@ const eventTypeOf = ({ absent, eventType }: NdjsonPlan): Option.Option<string> =
 
 const resolveErrorText = (plan: NdjsonPlan): Option.Option<string> => {
   const formatted = pipe(plan.exceptions, Arr.map(exceptionText));
-  if (formatted.length > ZERO) {
+  if (formatted.length > NO_ENTRIES) {
     return Option.some(Arr.join(formatted, "; "));
   }
   return outcomeOf(plan).pipe(Option.filter((outcome) => outcome !== "ok"));
@@ -186,7 +194,7 @@ const resolveMessageText = (
   errorText: Option.Option<string>,
 ): Option.Option<string> => {
   const logLines = pipe(plan.logs, Arr.map(textOf), Arr.filter(Str.isNonEmpty));
-  if (logLines.length > ZERO) {
+  if (logLines.length > NO_ENTRIES) {
     return Option.some(Arr.join(logLines, "\n"));
   }
   return pipe(
@@ -250,10 +258,10 @@ const buildWorkersField = (
     ...Rec.getSomes({ eventType: eventTypeOf(plan), outcome: outcomeOf(plan) }),
     event: rawEvent,
   };
-  if (rawLogs.length > ZERO) {
+  if (rawLogs.length > NO_ENTRIES) {
     workers["logs"] = rawLogs;
   }
-  if (rawExceptions.length > ZERO) {
+  if (rawExceptions.length > NO_ENTRIES) {
     workers["exceptions"] = rawExceptions;
   }
   return workers;
@@ -338,8 +346,8 @@ oracleProperty({
     ]),
 });
 
-/** @hime5 cloudflare-logs.archive.parse.test.values */
-const VALUES: readonly MessagePart[] = [
+/** @hime5 cloudflare-logs.archive.parse.test.logged-parts */
+const LOGGED_PARTS: readonly MessagePart[] = [
   { raw: 503, text: "503" },
   { raw: false, text: "false" },
   { raw: { status: 1 }, text: '{"status":1}' },
@@ -349,7 +357,7 @@ const VALUES: readonly MessagePart[] = [
 /** @hime5 cloudflare-logs.archive.parse.test.message-part-arb */
 const messagePartArb = oneof(
   stringMatching(WORD_PATTERN).map((word): MessagePart => ({ raw: word, text: word })),
-  constantFrom(...VALUES),
+  constantFrom(...LOGGED_PARTS),
 );
 
 /** @hime5 cloudflare-logs.archive.parse.test.log-shapes */
@@ -366,7 +374,7 @@ const LOG_SHAPES: readonly TraceLogPlan["shape"][] = [
 const traceLogArb = record({
   level: constantFrom(...LOG_LEVELS),
   shape: constantFrom(...LOG_SHAPES),
-  parts: array(messagePartArb, { minLength: ZERO, maxLength: MAX_LOGS }),
+  parts: array(messagePartArb, { minLength: LOWEST_ALLOWED, maxLength: MAX_LOGS }),
 });
 
 /** @hime5 cloudflare-logs.archive.parse.test.exception-shapes */
@@ -402,8 +410,8 @@ const ndjsonPlanArb = record({
   eventType: constantFrom(...EVENT_TYPES),
   outcome: constantFrom(...OUTCOMES),
   scriptName: stringMatching(WORD_PATTERN),
-  logs: array(traceLogArb, { minLength: ZERO, maxLength: MAX_LOGS }),
-  exceptions: array(traceExceptionArb, { minLength: ZERO, maxLength: MAX_EXCEPTIONS }),
+  logs: array(traceLogArb, { minLength: LOWEST_ALLOWED, maxLength: MAX_LOGS }),
+  exceptions: array(traceExceptionArb, { minLength: LOWEST_ALLOWED, maxLength: MAX_EXCEPTIONS }),
   path: stringMatching(WORD_PATTERN),
   absent: constantFrom(...ABSENT_FIELDS),
 });

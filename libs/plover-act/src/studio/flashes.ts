@@ -1,10 +1,17 @@
 import { MODES } from "@r_masseater/plover-theme/define-theme";
+import { CLOCK_KIND } from "@r_masseater/plover-ui/act";
 import type { ActClock } from "@r_masseater/plover-ui/act";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import { HALF, NONE, ONE, PAIR, indices, largest } from "#/arithmetic/index.ts";
-import type { ActFailure } from "#/open-browser/index.ts";
-import type { Problem } from "#/take/index.ts";
+import {
+  BOTH_SIDES,
+  MIDWAY,
+  NO_AMOUNT,
+  PLACE_STEP,
+  SINGLE_UNIT,
+  indices,
+  largest,
+} from "#/arithmetic/index.ts";
 
 import { ask } from "./door.ts";
 import { houseOf, shot, shownAt } from "./stand.ts";
@@ -30,14 +37,14 @@ const nextCell = ({ light, way }: Cell, now: number): Cell => {
     return { light: now, way: turned, turned: turned * Number(turned !== way) };
   }
   if (Math.sign(step) === way) {
-    return { light: now, way, turned: NONE };
+    return { light: now, way, turned: NO_AMOUNT };
   }
-  return { light, way, turned: NONE };
+  return { light, way, turned: NO_AMOUNT };
 };
 
 const isTurn = (cells: readonly Cell[]): boolean => {
   const counts = pipe(
-    [ONE, -ONE],
+    [SINGLE_UNIT, -PLACE_STEP],
     Arr.map((way) =>
       pipe(
         cells,
@@ -52,7 +59,7 @@ const turnsIn = (frames: readonly (readonly number[])[]): readonly number[] => {
   const [first = []] = frames;
   let cells: readonly Cell[] = pipe(
     first,
-    Arr.map((light) => ({ light, way: NONE, turned: NONE })),
+    Arr.map((light) => ({ light, way: NO_AMOUNT, turned: NO_AMOUNT })),
   );
   const turns: number[] = [];
   for (const [order, frame] of frames.entries()) {
@@ -76,14 +83,14 @@ export const flashesIn = (frames: readonly (readonly number[])[], rate: number):
       ),
     ),
   );
-  return largest(counts) * HALF;
+  return largest(counts) * MIDWAY;
 };
 
 const watchedFrames = <Frame>({ kind }: ActClock, frames: readonly Frame[]): readonly Frame[] => {
-  if (kind !== "looped") {
+  if (kind !== CLOCK_KIND.looped) {
     return frames;
   }
-  const turns = Math.ceil((RATE * PAIR) / frames.length);
+  const turns = Math.ceil((RATE * BOTH_SIDES) / frames.length);
   return pipe(
     indices(turns),
     Arr.flatMap(() => frames),
@@ -91,28 +98,27 @@ const watchedFrames = <Frame>({ kind }: ActClock, frames: readonly Frame[]): rea
 };
 
 /** @internal */
-export const flashProblems = (staging: Staging): Effect.Effect<readonly Problem[], ActFailure> =>
-  Effect.gen(function* problems() {
-    const [width, height] = houseOf(staging).watched;
-    const page = yield* shownAt(staging)({ width, height, scheme: Arr.headNonEmpty(MODES) });
-    const { clock } = staging.act;
-    const count = Math.max(Math.round(clock.seconds * RATE), ONE);
-    const frames = yield* Effect.forEach(
-      indices(count + ONE),
-      (frame) =>
-        ask("seek")(page, frame / count).pipe(
-          Effect.andThen(shot(page)),
-          Effect.flatMap((png) => ask("light")(page, png)),
-        ),
-      { concurrency: 1 },
-    );
-    return pipe(
-      flashesIn(watchedFrames(clock, frames), RATE),
-      Option.liftPredicate((flashes) => flashes > LIMITS.most),
-      Option.map((flashes) => ({
-        part: "the whole screen",
-        what: `flashes ${flashes} times within one second, and at most ${LIMITS.most} are allowed`,
-      })),
-      Option.toArray,
-    );
-  }).pipe(Effect.scoped);
+export const flashProblems = Effect.fnUntraced(function* problems(staging: Staging) {
+  const [width, height] = houseOf(staging).watched;
+  const page = yield* shownAt(staging)({ width, height, scheme: Arr.headNonEmpty(MODES) });
+  const { clock } = staging.act;
+  const count = Math.max(Math.round(clock.seconds * RATE), SINGLE_UNIT);
+  const frames = yield* Effect.forEach(
+    indices(count + PLACE_STEP),
+    (frame) =>
+      ask("seek")(page, frame / count).pipe(
+        Effect.andThen(shot(page)),
+        Effect.flatMap((png) => ask("light")(page, png)),
+      ),
+    { concurrency: 1 },
+  );
+  return pipe(
+    flashesIn(watchedFrames(clock, frames), RATE),
+    Option.liftPredicate((flashes) => flashes > LIMITS.most),
+    Option.map((flashes) => ({
+      part: "the whole screen",
+      what: `flashes ${flashes} times within one second, and at most ${LIMITS.most} are allowed`,
+    })),
+    Option.toArray,
+  );
+}, Effect.scoped);

@@ -4,8 +4,11 @@ import { failures } from "#/failure.ts";
 
 import type { TailSampleBuffer, TailSampleSpanSummary } from "./decision.ts";
 
-/** @hime5 workers-otel.tail-sampling.tracer.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.tail-sampling.tracer.no-entries */
+const NO_ENTRIES = 0;
+
+/** @hime5 workers-otel.tail-sampling.tracer.lowest-allowed */
+const LOWEST_ALLOWED = 0;
 
 /** @hime5 workers-otel.tail-sampling.tracer.nanos-per-ms */
 const NANOS_PER_MS = 1_000_000;
@@ -20,7 +23,7 @@ const spanStatusOf = (exit: Exit.Exit<unknown, unknown>): TailSampleSpanSummary[
 const attributesOf = (
   entries: ReadonlyMap<string, unknown>,
 ): Readonly<{ attributes?: Readonly<Record<string, unknown>> }> => {
-  if (entries.size === ZERO) {
+  if (entries.size === NO_ENTRIES) {
     return {};
   }
   return { attributes: Rec.fromEntries(entries) };
@@ -48,7 +51,10 @@ export const tailSamplingTracer = (
       return Object.assign(inner, {
         end: (endTime: bigint, exit: Exit.Exit<unknown, unknown>): void => {
           originalEnd(endTime, exit);
-          const durationMs = Math.max(ZERO, Number(endTime - options.startTime) / NANOS_PER_MS);
+          const durationMs = Math.max(
+            LOWEST_ALLOWED,
+            Number(endTime - options.startTime) / NANOS_PER_MS,
+          );
           buffer.recordSpan({
             name: options.name,
             durationMs,

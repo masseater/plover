@@ -6,9 +6,6 @@ import { SeverityNumber, Span_SpanKind, Status_StatusCode } from "#/otlp-proto/i
 /** @hime5 workers-otel.tail-events.tail-event */
 export type TailEvent = TailStream.TailEvent<TailStream.EventType>;
 
-/** @hime5 workers-otel.tail-events.attribute */
-type Attribute = TailStream.Attribute;
-
 /** @hime5 workers-otel.tail-events.draft */
 export interface Draft {
   readonly spanId: string;
@@ -74,14 +71,14 @@ const statusOf = (
     Match.orElse(() => Status_StatusCode.ERROR),
   );
 
-const onsetAttributes = (onset: TailStream.Onset): readonly Attribute[] => [
+const onsetAttributes = (onset: TailStream.Onset): readonly TailStream.Attribute[] => [
   ...(onset.attributes ?? []),
   ...Match.value(onset.info).pipe(
-    Match.when({ type: "fetch" }, (info): readonly Attribute[] => [
+    Match.when({ type: "fetch" }, (info): readonly TailStream.Attribute[] => [
       { name: "http.request.method", value: info.method },
       { name: "url.full", value: info.url },
     ]),
-    Match.orElse((): readonly Attribute[] => []),
+    Match.orElse((): readonly TailStream.Attribute[] => []),
   ),
 ];
 
@@ -106,24 +103,28 @@ const logBody = (message: object | string): string =>
     Match.orElse(textOf),
   );
 
-const exceptionAttributes = (exception: TailStream.Exception): readonly Attribute[] => [
+const exceptionAttributes = (exception: TailStream.Exception): readonly TailStream.Attribute[] => [
   { name: "exception.type", value: exception.name },
   { name: "exception.message", value: exception.message },
   ...pipe(
     Option.fromNullishOr(exception.stack),
     Option.match({
-      onNone: (): readonly Attribute[] => [],
-      onSome: (stack): readonly Attribute[] => [{ name: "exception.stacktrace", value: stack }],
+      onNone: (): readonly TailStream.Attribute[] => [],
+      onSome: (stack): readonly TailStream.Attribute[] => [
+        { name: "exception.stacktrace", value: stack },
+      ],
     }),
   ),
 ];
 
-const returnAttributes = (info: TailStream.FetchResponseInfo | undefined): readonly Attribute[] =>
+const returnAttributes = (
+  info: TailStream.FetchResponseInfo | undefined,
+): readonly TailStream.Attribute[] =>
   pipe(
     Option.fromNullishOr(info),
     Option.match({
-      onNone: (): readonly Attribute[] => [],
-      onSome: ({ statusCode }): readonly Attribute[] => [
+      onNone: (): readonly TailStream.Attribute[] => [],
+      onSome: ({ statusCode }): readonly TailStream.Attribute[] => [
         { name: "http.response.status_code", value: statusCode },
       ],
     }),
@@ -147,7 +148,7 @@ const addSpan =
   });
 
 const withAttributes =
-  (attributes: readonly Attribute[]) =>
+  (attributes: readonly TailStream.Attribute[]) =>
   (draft: Draft): Draft => ({ ...draft, attributes: [...draft.attributes, ...attributes] });
 
 const withLinks =

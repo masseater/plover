@@ -4,7 +4,7 @@ import { trimSlashes } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
 import type { Plugin, ResolvedConfig } from "vite-plus";
 
-import { sampleKeyOf, sampledPages } from "#/sample-pages.ts";
+import { sampleKeyOf, sampledPages } from "#/sample-pages/index.ts";
 
 /** @hime5 plover.sampling.plugin */
 const SAMPLE_PLUGIN = "plover:sample";
@@ -23,7 +23,7 @@ export const sampleBuild = (seed: number): Plugin<Sample> => ({
   api: { seed },
 });
 
-const isSample = (api: unknown): api is Sample =>
+const isSample: Predicate.Refinement<unknown, Sample> = (api): api is Sample =>
   Predicate.hasProperty(api, "seed") && Predicate.isNumber(api.seed);
 
 /** @internal */

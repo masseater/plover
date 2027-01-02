@@ -1,6 +1,6 @@
 import { Array as Arr, HashSet, Option, Predicate, Schema, String as Str, pipe } from "effect";
 
-import { ONE } from "#/numbers.ts";
+import { PLACE_STEP, SINGLE_UNIT } from "#/numbers.ts";
 import type { HowMany } from "#/pick-many/index.ts";
 
 /**
@@ -15,7 +15,7 @@ export interface TreeItem {
   readonly lazy?: boolean | undefined;
 }
 
-/** @hime5 dorvelin.tree.item */
+/** @hime5 dorvelin.tree.tree-node */
 const TreeItemSchema = Schema.declare(
   (value: unknown): value is TreeItem =>
     Predicate.hasProperty(value, "value") &&
@@ -25,7 +25,7 @@ const TreeItemSchema = Schema.declare(
 );
 
 /**
- * @hime5 dorvelin.tree.items
+ * @hime5 dorvelin.tree.tree-nodes
  * @internal
  */
 export const TreeItems = Schema.Array(TreeItemSchema);
@@ -110,14 +110,17 @@ const rowsUnder = (
         parent,
         branch,
         open,
-        position: index + ONE,
+        position: index + PLACE_STEP,
         count: Arr.length(items),
         check: checkOf(item, held.checked),
       };
       if (!open) {
         return [row];
       }
-      return [row, ...rowsUnder(childrenOf(item), held, { parent: value, level: level + ONE })];
+      return [
+        row,
+        ...rowsUnder(childrenOf(item), held, { parent: value, level: level + PLACE_STEP }),
+      ];
     }),
   );
 
@@ -130,7 +133,7 @@ export const rowsOf = (
   rowsUnder(
     items,
     { expanded: HashSet.fromIterable(expanded), checked: HashSet.fromIterable(checked) },
-    { parent: Option.getOrNull(Option.none<string>()), level: ONE },
+    { parent: Option.getOrNull(Option.none<string>()), level: SINGLE_UNIT },
   );
 
 /** @internal */

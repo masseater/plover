@@ -9,11 +9,11 @@ import { spanOf } from "./decode.ts";
 /** @hime5 workers-tracing.test.decode.runs */
 const RUNS = 100;
 
-/** @hime5 workers-tracing.test.decode.one */
-const ONE = 1;
+/** @hime5 workers-tracing.test.decode.single-unit */
+const SINGLE_UNIT = 1;
 
 /** @hime5 workers-tracing.test.decode.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-tracing.test.decode.authority */
 const AUTHORITY = "libs/workers-tracing/AGENTS.md and masseater/masseater.dev#2310";

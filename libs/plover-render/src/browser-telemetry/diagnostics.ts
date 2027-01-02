@@ -68,13 +68,6 @@ const componentOf = Match.type<Renderer.SlowPhase>().pipe(
   })),
 );
 
-const slowAttributes = (slow: Renderer.SlowPhase): Attributes => ({
-  "plover.render.phase": slow.phase,
-  "plover.render.duration_ms": slow.duration,
-  "plover.render.budget_ms": slow.budget,
-  ...componentOf(slow),
-});
-
 const lifecycleOf = Match.type<MessageLog.Entry>().pipe(
   Match.tag("Mounted", "Unmounted", (entry) => Option.some<Lifecycle>(entry)),
   Match.orElse(() => Option.none<Lifecycle>()),
@@ -146,7 +139,12 @@ export const diagnostics = (
       view: FRAME_BUDGET,
       flush: FRAME_BUDGET,
       onSlow: (slow) => {
-        emit("plover.render.slow", slowAttributes(slow));
+        emit("plover.render.slow", {
+          "plover.render.phase": slow.phase,
+          "plover.render.duration_ms": slow.duration,
+          "plover.render.budget_ms": slow.budget,
+          ...componentOf(slow),
+        });
       },
     }),
     Layer.succeed(MessageLog.MessageLog)(

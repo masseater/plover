@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html";
 
 import { readKey } from "#/active-list/index.ts";
 import type { RowMove } from "#/behaviors/index.ts";
-import { only, said, truth } from "#/flag.ts";
+import { spoken, truth, when } from "#/flag.ts";
 
 import type { TreeRow } from "./rows.ts";
 import { TreeEvents, TreeMessage } from "./state.ts";
@@ -21,6 +21,13 @@ const rowNamed = (rows: readonly TreeRow[], value: string): Option.Option<TreeRo
  */
 export type Spoken = ReturnType<typeof truth> | undefined;
 
+/** @hime5 dorvelin.tree.check-states */
+const CHECK_STATES = {
+  all: truth(true),
+  some: "mixed",
+  none: truth(false),
+} as const satisfies Readonly<Record<TreeRow["check"], string>>;
+
 /**
  * @hime5 dorvelin.tree.row-state
  * @internal
@@ -29,16 +36,9 @@ export type RowState = Readonly<
   Partial<
     Record<"aria-level" | "aria-posinset" | "aria-setsize", string> &
       Record<"aria-expanded" | "aria-selected" | "aria-disabled" | "aria-busy", Spoken> &
-      Record<"aria-checked", Spoken | "mixed">
+      Record<"aria-checked", (typeof CHECK_STATES)[TreeRow["check"]]>
   >
 >;
-
-/** @hime5 dorvelin.tree.check-states */
-const CHECK_STATES: Readonly<Record<TreeRow["check"], NonNullable<RowState["aria-checked"]>>> = {
-  all: truth(true),
-  some: "mixed",
-  none: truth(false),
-};
 
 const stateOf = (
   { value = [], checked, loading = [], disabled }: Props,
@@ -50,11 +50,13 @@ const stateOf = (
     "aria-level": String(row.level),
     "aria-posinset": String(row.position),
     "aria-setsize": String(row.count),
-    "aria-expanded": only(row.branch, truth(row.open)),
-    "aria-selected": only(!isChecking, truth(isPicked)),
-    "aria-checked": only(isChecking, CHECK_STATES[row.check]),
-    "aria-disabled": said(row.disabled || disabled === true),
-    "aria-busy": said(Arr.contains(loading, row.value)),
+    ...when(row.branch, { "aria-expanded": truth(row.open) }),
+    ...when(!isChecking, { "aria-selected": truth(isPicked) }),
+    ...when(isChecking, { "aria-checked": CHECK_STATES[row.check] }),
+    ...spoken({
+      "aria-disabled": row.disabled || disabled === true,
+      "aria-busy": Arr.contains(loading, row.value),
+    }),
   };
 };
 
@@ -86,12 +88,11 @@ export const isOpen = (props: Props, rows: readonly TreeRow[], value: string): b
   );
 
 /** @internal */
-export const droppedOn = ({ drop }: typeof TreeModel.Type, value: string): string | undefined =>
+export const droppedOn = ({ drop }: typeof TreeModel.Type, value: string): Option.Option<string> =>
   pipe(
     Option.fromNullOr(drop),
     Option.filter(({ target }) => target === value),
     Option.map(({ place }) => place),
-    Option.getOrUndefined,
   );
 
 /** @internal */
@@ -104,11 +105,8 @@ export const movedEvents = ({ phase, id, target, place }: typeof RowMove.Type): 
   );
 
 /** @internal */
-export const dropShown = (move: typeof RowMove.Type): typeof RowMove.Type | null =>
-  pipe(
-    Option.liftPredicate(move, ({ phase }) => phase === "start" || phase === "move"),
-    Option.getOrNull,
-  );
+export const dropShown = (move: typeof RowMove.Type): Option.Option<typeof RowMove.Type> =>
+  Option.liftPredicate(move, ({ phase }) => phase === "start" || phase === "move");
 
 /** @internal */
 export const readTreeKey =

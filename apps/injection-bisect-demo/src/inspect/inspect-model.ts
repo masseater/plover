@@ -3,8 +3,8 @@ import { Option, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 
 import { ANY_FORMAT } from "#/config/index.ts";
-import { EXAMPLES, InspectEventSchema, Opening, traceOf } from "#/inspection/index.ts";
-import { Opened } from "#/open-file/index.ts";
+import { EXAMPLES, InspectEventSchema, Opening, traceOf } from "#/inspect/inspection/index.ts";
+import { Opened } from "#/inspect/open-file/index.ts";
 
 /** @hime5 injection-bisect-demo.inspect-model.non-blank */
 const NON_BLANK = /\S/u;

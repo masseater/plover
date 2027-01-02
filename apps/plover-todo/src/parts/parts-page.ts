@@ -13,7 +13,6 @@ import { KeyAndFile, LongTopBar } from "./narrow-parts.ts";
 /** @hime5 plover-todo.parts.moving */
 const MOVING = "A lane that moves under the button";
 
-/** @hime5 plover-todo.parts.page */
 const DrawnParts = Html.component({
   name: "PartsPage",
   model: Schema.Struct({ said: Schema.String, apiKey: Schema.Redacted(Schema.String) }),

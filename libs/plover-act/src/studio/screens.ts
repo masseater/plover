@@ -1,7 +1,14 @@
 import type { ActStage, SizeRange } from "@r_masseater/plover-ui/act";
 import { Array as Arr, Predicate, Record as Rec, String as Str, pipe } from "effect";
 
-import { HALF, NONE, ONE, indices } from "#/arithmetic/index.ts";
+import {
+  LOWEST_ALLOWED,
+  MIDWAY,
+  NO_AMOUNT,
+  PLACE_STEP,
+  SINGLE_UNIT,
+  indices,
+} from "#/arithmetic/index.ts";
 
 /**
  * @hime5 plover.plover-act.studio.screens.size
@@ -65,12 +72,12 @@ const SPREAD = {
 const BETWEEN: readonly Spot[] = pipe(Str.split(" ")("0.4x0.6 0.85x0.2"), Arr.map(sizeIn));
 
 /** @hime5 plover.plover-act.studio.screens.middle */
-const MIDDLE: Spot = [HALF, HALF];
+const MIDDLE: Spot = [MIDWAY, MIDWAY];
 
 /** @hime5 plover.plover-act.studio.screens.corners */
 const CORNERS: readonly Spot[] = [
-  [ONE, ONE],
-  [NONE, NONE],
+  [SINGLE_UNIT, SINGLE_UNIT],
+  [NO_AMOUNT, NO_AMOUNT],
 ];
 
 const along = ({ least, most }: SizeRange, share: number): number =>
@@ -78,7 +85,7 @@ const along = ({ least, most }: SizeRange, share: number): number =>
 
 const sharesOf = (steps: number): readonly number[] =>
   pipe(
-    indices(steps + ONE),
+    indices(steps + PLACE_STEP),
     Arr.map((step) => step / steps),
   );
 
@@ -113,7 +120,7 @@ export const houseFor = (stage: ActStage): House => {
     return houseOf(
       ([across]) => {
         const wide = along(width, across);
-        return [wide, Math.max(Math.round(wide / ratio), ONE)];
+        return [wide, Math.max(Math.round(wide / ratio), SINGLE_UNIT)];
       },
       { learned: lineOf(learned), spare: lineOf(spare) },
     );
@@ -158,7 +165,7 @@ export const enoughSizes = (
         learned,
         Arr.countBy((sighting) => signatureOf(sighting) === signature),
       );
-      return pipe(spares[signature] ?? [], Arr.take(Math.max(FEWEST - known, NONE)));
+      return pipe(spares[signature] ?? [], Arr.take(Math.max(FEWEST - known, LOWEST_ALLOWED)));
     }),
   );
   return pipe(

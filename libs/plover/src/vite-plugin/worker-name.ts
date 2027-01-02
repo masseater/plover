@@ -1,7 +1,7 @@
 import { Effect, MutableRef } from "effect";
 import type { Plugin } from "vite-plus";
 
-import { nodeServices } from "#/node-services.ts";
+import { nodeServices } from "#/node-files/index.ts";
 import { serviceNameOf } from "#/write-modules/index.ts";
 
 interface RootNamed<Settings> {

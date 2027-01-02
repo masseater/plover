@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+import { MutableHashSet, Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 import { PSEUDO_LOCALE, currentLocale } from "./locale.ts";
 import type { Bcp47Locale, ShownLocale } from "./locale.ts";
@@ -198,10 +198,11 @@ const translatorOf =
     return shape.shownOf(translated({ translations, locale: shape.localeOf(), fallback }, args));
   };
 
-const DEFINED = new Set<ShownLocale>();
+/** @hime5 plover.catalog.defined-locales */
+const defined = MutableHashSet.empty<ShownLocale>();
 
 /** @internal */
-export const definedLocales = (): readonly ShownLocale[] => [...DEFINED];
+export const definedLocales = (): readonly ShownLocale[] => [...defined];
 
 /** @stability experimental */
 export const defineMessages = <
@@ -213,7 +214,7 @@ export const defineMessages = <
 ): I18nCatalog<Known, Default, Defined> => {
   const { locales, defaultLocale, messages } = spec;
   for (const locale of locales) {
-    DEFINED.add(locale);
+    MutableHashSet.add(defined, locale);
   }
   const localeOf = (): ShownLocale =>
     Option.getOrElse(currentLocale(), (): ShownLocale => defaultLocale);

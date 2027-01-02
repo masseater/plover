@@ -1,6 +1,6 @@
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 
-import { ONE } from "#/arithmetic/index.ts";
+import { AFTER_HEAD } from "#/arithmetic/index.ts";
 
 import { rulesIn, rulesOf } from "./sheets.ts";
 import type { Sighting } from "./watched.ts";
@@ -53,7 +53,7 @@ const styleAbove = (rule: CSSRule): Option.Option<string> =>
     ),
   );
 
-const rulesUnder = (rule: CSSRule): readonly CSSRule[] => pipe(rulesIn(rule), Arr.drop(ONE));
+const rulesUnder = (rule: CSSRule): readonly CSSRule[] => pipe(rulesIn(rule), Arr.drop(AFTER_HEAD));
 
 const selectorsUnder = (rule: CSSRule): readonly string[] =>
   Option.match(styleAbove(rule), {

@@ -3,7 +3,11 @@ import { Query } from "effect/ui";
 
 import { rememberCursor } from "#/remote-service/index.ts";
 
-import { ONE, THREE } from "./numbers.double.ts";
+/** @hime5 plover.feed.double.opening-page */
+const OPENING_PAGE = 1;
+
+/** @hime5 plover.feed.double.page-step */
+const PAGE_STEP = 1;
 
 /** @hime5 plover.feed.double.page */
 const Page = Schema.Struct({
@@ -15,7 +19,7 @@ const Page = Schema.Struct({
  * @hime5 plover.feed.double.last-page
  * @stability experimental
  */
-export const LAST_PAGE = THREE;
+export const LAST_PAGE = 3;
 
 /** @stability experimental */
 export class Feed extends Query.InfiniteService<Feed>()("Feed", {
@@ -32,7 +36,7 @@ rememberCursor(Feed, Schema.Finite);
 
 const pageAt = (index: number): typeof Page.Type => {
   if (index < LAST_PAGE) {
-    return { items: [index], next: index + ONE };
+    return { items: [index], next: index + PAGE_STEP };
   }
   return { items: [index] };
 };
@@ -42,7 +46,7 @@ const fetched = (
   cursor: Option.Option<number>,
 ): Effect.Effect<typeof Page.Type> =>
   cursor.pipe(
-    Option.getOrElse(() => ONE),
+    Option.getOrElse(() => OPENING_PAGE),
     pageAt,
     Effect.succeed,
   );

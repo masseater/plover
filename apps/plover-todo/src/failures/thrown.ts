@@ -1,3 +1,4 @@
+import type { Predicate } from "effect";
 import { Effect, Option } from "effect";
 import { Command, Component } from "effect/ui";
 
@@ -17,7 +18,7 @@ const later = (fail: () => void): Effect.Effect<Component.Noop> =>
     globalThis.queueMicrotask(fail);
   }).pipe(Effect.as(Component.noop));
 
-const isLost = (todo: unknown): todo is Todo => todo === LOST;
+const isLost: Predicate.Refinement<unknown, Todo> = (todo): todo is Todo => todo === LOST;
 
 const tagOf = function tagOf(this: Todo): string {
   return this.meta.tag;

@@ -1,11 +1,11 @@
-import { Option, pipe } from "effect";
+import { Function, Option, pipe } from "effect";
 import { Mount } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { DirectionProvider, Typeahead } from "effect/ui/kit";
 
 import { RESTING, ShowActive, isRightToLeft } from "#/active-list/index.ts";
 import { TrackTreeDrag } from "#/behaviors/index.ts";
-import { flag, only, said, stateless } from "#/flag.ts";
+import { flags, only, spoken, sends, when } from "#/flag.ts";
 import { ownStyle } from "#/own-style.ts";
 
 import {
@@ -38,8 +38,15 @@ const activeValue = (props: Props, active: string | null): string =>
     Option.getOrElse(() => ""),
   );
 
+const pressing =
+  (open: boolean, value: string) =>
+  ({ shift, ctrl, meta }: Html.ClickPayload): typeof TreeMessage.Type | undefined =>
+    pipe(
+      only(open, TreeMessage.Pressed({ value, extend: shift, add: ctrl || meta })),
+      Option.getOrUndefined,
+    );
+
 /**
- * @hime5 dorvelin.tree.headless
  * @internal
  */
 export const HeadlessTree = Html.component({
@@ -51,14 +58,16 @@ export const HeadlessTree = Html.component({
   reads: { direction: { provider: DirectionProvider, optional: true } },
   restore: false,
 }).make({
-  init: () => ({ ...RESTING, drop: stateless() }),
+  init: () => ({ ...RESTING, drop: Function.constNull() }),
   update: {
     Keyed: (step, { press, rtl }) => keyed(step, press, rtl),
     Pressed: (step, press) => picking(step, press),
     PressedToggle: (step, { value }) => switching(step, value),
     PressedCheck: (step, { value }) => checking(step, value),
     Dragged: (step, { move }) =>
-      step.evolve({ drop: dropShown(move), active: move.id }).emit(...movedEvents(move)),
+      step
+        .evolve({ drop: Option.getOrNull(dropShown(move)), active: move.id })
+        .emit(...movedEvents(move)),
     Rested: (step) => step.evolve({ typing: Typeahead.reset(step.model.typing) }),
   },
   parts: (part, model) => {
@@ -77,8 +86,8 @@ export const HeadlessTree = Html.component({
       root: part.part("div", (element) =>
         element
           .attrs({ role: "tree", tabindex: "0", "aria-label": label })
-          .attrs({ "aria-multiselectable": said(multiple), "aria-disabled": said(disabled) })
-          .attr("aria-activedescendant", only(active !== "", part.id("row", active)))
+          .attrs(spoken({ "aria-multiselectable": multiple, "aria-disabled": disabled }))
+          .attrs(when(active !== "", { "aria-activedescendant": part.id("row", active) }))
           .on("keydown", keys, { preventDefault: true })
           .onMount(dragging),
       ),
@@ -87,27 +96,22 @@ export const HeadlessTree = Html.component({
           .attrs({ ...rowState(props, rows, value), id: part.id("row", value), role: "treeitem" })
           .attrs({
             "data-tree-row": value,
-            "data-active": flag(value === active),
-            "data-drop": droppedOn(model, value),
+            ...flags({ "data-active": value === active }),
+            "data-drop": Option.getOrUndefined(droppedOn(model, value)),
           })
           .forward(ownStyle(levelStyle(rows, value)))
           .onMount(ShowActive({ active: value === active }))
-          .on("click", ({ shift, ctrl, meta }) =>
-            only(
-              isOpen(props, rows, value),
-              TreeMessage.Pressed({ value, extend: shift, add: ctrl || meta }),
-            ),
-          ),
+          .on("click", pressing(isOpen(props, rows, value), value)),
       ),
       toggle: part.part("span", (element, value: string) =>
         element
           .attr("aria-hidden", "true")
-          .on("click", () => only(!disabled, TreeMessage.PressedToggle({ value }))),
+          .on("click", sends(!disabled, TreeMessage.PressedToggle({ value }))),
       ),
       check: part.part("span", (element, value: string) =>
         element
           .attr("aria-hidden", "true")
-          .on("click", () => only(isOpen(props, rows, value), TreeMessage.PressedCheck({ value }))),
+          .on("click", sends(isOpen(props, rows, value), TreeMessage.PressedCheck({ value }))),
       ),
     };
   },

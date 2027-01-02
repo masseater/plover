@@ -26,8 +26,8 @@ import { createOutcomeTracker } from "./outcome.ts";
 import type { OutcomeSnapshot, OutcomeTracker } from "./outcome.ts";
 import { initialTraceIdOf, tailSamplingTracer } from "./tracer.ts";
 
-/** @hime5 workers-otel.tail-sampling.effect-zero */
-const ZERO = 0;
+/** @hime5 workers-otel.tail-sampling.effect.lowest-allowed */
+const LOWEST_ALLOWED = 0;
 
 /** @hime5 workers-otel.tail-sampling.head-method */
 const HEAD = "HEAD";
@@ -132,11 +132,11 @@ const timingOf = (
   const finishedAt = (options.now ?? Date.now)();
   const responded = Option.getOrElse(respondedAt, () => finishedAt);
   return {
-    durationMs: Math.max(ZERO, responded - startedAt),
+    durationMs: Math.max(LOWEST_ALLOWED, responded - startedAt),
     streamMs: pipe(
       respondedAt,
       Option.filter(() => streamed),
-      Option.map((at) => Math.max(ZERO, finishedAt - at)),
+      Option.map((at) => Math.max(LOWEST_ALLOWED, finishedAt - at)),
     ),
     finishedAt,
   };
@@ -284,22 +284,24 @@ const observe = (
   return { services, pending, tracker };
 };
 
-export const withTailSampling =
-  (options: TailSamplingOptions) =>
-  <Success, Failure, Requirements>(
+export const withTailSampling = (
+  options: TailSamplingOptions,
+): (<Success, Failure, Requirements>(
+  effect: Effect.Effect<Success, Failure, Requirements>,
+) => Effect.Effect<Success, Failure, Requirements>) =>
+  Effect.fnUntraced(function* runSampled<Success, Failure, Requirements>(
     effect: Effect.Effect<Success, Failure, Requirements>,
-  ): Effect.Effect<Success, Failure, Requirements> =>
-    Effect.gen(function* runSampled() {
-      const traceId = yield* traceIdAtStart(options.traceId);
-      const tracer = yield* Effect.tracer;
-      const loggers = yield* References.CurrentLoggers;
-      const { services, pending, tracker } = observe(options, { traceId, tracer, loggers });
-      const sampled: SampledStream = (stream) =>
-        stream.pipe(Stream.onExit(tracker.onStreamExit), Stream.provideContext(services));
-      return yield* effect.pipe(
-        Effect.onExit(tracker.onExit),
-        Effect.provideContext(services),
-        Effect.flatMap(flushAtStreamEnd(pending, sampled)),
-        Effect.ensuring(pending.unlessDeferred),
-      );
-    });
+  ): Effect.fn.Return<Success, Failure, Requirements> {
+    const traceId = yield* traceIdAtStart(options.traceId);
+    const tracer = yield* Effect.tracer;
+    const loggers = yield* References.CurrentLoggers;
+    const { services, pending, tracker } = observe(options, { traceId, tracer, loggers });
+    const sampled: SampledStream = (stream) =>
+      stream.pipe(Stream.onExit(tracker.onStreamExit), Stream.provideContext(services));
+    return yield* effect.pipe(
+      Effect.onExit(tracker.onExit),
+      Effect.provideContext(services),
+      Effect.flatMap(flushAtStreamEnd(pending, sampled)),
+      Effect.ensuring(pending.unlessDeferred),
+    );
+  });

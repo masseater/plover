@@ -17,21 +17,22 @@ const leadsToPage = (routes: Route.AnyUnion, { activation }: PageSwapEvent): boo
     Option.exists(({ notFound }) => !notFound),
   );
 
-const leave =
-  (routes: Route.AnyUnion) =>
-  (event: PageSwapEvent): void => {
+const left = (routes: Route.AnyUnion, event: PageSwapEvent): Effect.Effect<void> =>
+  Effect.sync(() => {
     for (const transition of Option.toArray(Option.fromNullishOr(event.viewTransition))) {
       Effect.runFork(skippable(transition));
       if (!leadsToPage(routes, event)) {
         transition.skipTransition();
       }
     }
-  };
+  });
 
 /** @internal */
 export const leavingPage = (routes: Route.AnyUnion): Layer.Layer<never> =>
   Layer.effectDiscard(
     Effect.sync(() => {
-      globalThis.addEventListener("pageswap", leave(routes));
+      globalThis.addEventListener("pageswap", (event) => {
+        Effect.runFork(left(routes, event));
+      });
     }),
   );

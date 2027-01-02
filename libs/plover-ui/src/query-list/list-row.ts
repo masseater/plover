@@ -8,11 +8,11 @@ import type { ListSpec } from "./list-spec.ts";
 /** @hime5 plover.query-list.lead */
 const LEAD = 1;
 
-const isColumns = (value: unknown): value is ListSpec["columns"] =>
-  Predicate.isIterable(value) && !Predicate.isString(value);
+const isColumns: Predicate.Refinement<unknown, ListSpec["columns"]> = (
+  value,
+): value is ListSpec["columns"] => Predicate.isIterable(value) && !Predicate.isString(value);
 
 /**
- * @hime5 plover.query-list.list-row
  * @internal
  */
 export const ListRow = plain(

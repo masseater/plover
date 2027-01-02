@@ -87,10 +87,6 @@ const LINES = { 1: true, 2: true, 3: true } as const;
 /** @stability experimental */
 export type SkeletonLines = keyof typeof LINES;
 
-const columnsText = numberText;
-
-const linesText = numberText;
-
 /** @stability experimental */
 export const Grid = <Out>(
   element: Attributed<Out>,
@@ -101,14 +97,16 @@ export const Grid = <Out>(
     ruled?: boolean;
     align?: Extract<Align, "center">;
   }> = {},
-): Out =>
-  styled(element, "grid", {
+): Out => {
+  const min = shownWhen(Predicate.isUndefined(options.columns), options.min ?? "md");
+  return styled(element, "grid", {
     "data-align": options.align,
     "data-gap": options.gap,
     "data-ruled": flagged(options.ruled),
-    "data-min": shownWhen(Predicate.isUndefined(options.columns), options.min ?? "md"),
-    "data-columns": columnsText(options.columns),
+    "data-min": min,
+    "data-columns": numberText(options.columns),
   });
+};
 
 /** @stability experimental */
 export const Split = <Out>(
@@ -186,7 +184,7 @@ export const Text = <Out>(
     "data-text-struck": flagged(options.struck),
     "data-text-display": flagged(options.display),
     "data-text-caps": flagged(options.caps),
-    "data-text-lines": linesText(options.lines),
+    "data-text-lines": numberText(options.lines),
   });
 
 /**
@@ -228,7 +226,7 @@ export const Skeleton = <Out>(
   options: Readonly<{ lines?: SkeletonLines }> = {},
 ): Out =>
   styled(element, "skeleton", {
-    "data-lines": linesText(options.lines),
+    "data-lines": numberText(options.lines),
     "aria-busy": "true",
   });
 

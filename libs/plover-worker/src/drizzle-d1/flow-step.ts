@@ -33,8 +33,10 @@ export interface FlowMove {
 /** @hime5 plover.drizzle-d1.start */
 const START = 0;
 
-const ofSubject = (scope: Within, flow: string): SQL | undefined =>
-  and(eq(ploverFlowSteps.flow, flow), eq(ploverFlowSteps.subject, scope.subject));
+const ofSubject = (scope: Within, flow: string): readonly [SQL, SQL] => [
+  eq(ploverFlowSteps.flow, flow),
+  eq(ploverFlowSteps.subject, scope.subject),
+];
 
 const moved = (
   scope: Within,
@@ -54,7 +56,7 @@ const moved = (
   return scope.db
     .update(ploverFlowSteps)
     .set({ step: to })
-    .where(and(ofSubject(scope, flow), eq(ploverFlowSteps.step, from)))
+    .where(and(...ofSubject(scope, flow), eq(ploverFlowSteps.step, from)))
     .returning({ step: ploverFlowSteps.step });
 };
 
@@ -82,7 +84,7 @@ export const flowStep =
     scope.db
       .select({ step: ploverFlowSteps.step })
       .from(ploverFlowSteps)
-      .where(ofSubject(scope, flow))
+      .where(and(...ofSubject(scope, flow)))
       .pipe(
         Effect.map((rows) =>
           Arr.head(rows).pipe(Option.match({ onNone: () => START, onSome: (row) => row.step })),

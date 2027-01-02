@@ -47,9 +47,6 @@ const MISSING = 404;
 /** @hime5 plover.prerender.html */
 const HTML = "text/html";
 
-/** @hime5 plover.prerender.answer */
-type Answer = HttpClientResponse.HttpClientResponse;
-
 /** @hime5 plover.prerender.failure */
 type Failure = BuildError | PlatformError.PlatformError | Schema.SchemaError;
 
@@ -80,14 +77,15 @@ export interface Prerendered {
 /** @hime5 plover.prerender.missing-probe */
 const MISSING_PROBE = "plover-missing-page";
 
-const fetched = (site: Site, path: string): Effect.Effect<Answer> =>
+const fetched = (site: Site, path: string): Effect.Effect<HttpClientResponse.HttpClientResponse> =>
   site.client.get(path).pipe(Effect.orDie);
 
-const isPage = (answer: Answer): boolean =>
+const isPage = (answer: HttpClientResponse.HttpClientResponse): boolean =>
   answer.status === OK &&
   pipe(Headers.get(answer.headers, "content-type"), Option.exists(Str.startsWith(HTML)));
 
-const jsonOf = (answer: Answer): Effect.Effect<unknown> => answer.json.pipe(Effect.orDie);
+const jsonOf = (answer: HttpClientResponse.HttpClientResponse): Effect.Effect<unknown> =>
+  answer.json.pipe(Effect.orDie);
 
 const listingFrom = (site: Site, base: string): Effect.Effect<typeof Listing.Type, Failure> =>
   fetched(site, site.listing).pipe(
@@ -116,7 +114,10 @@ const sampledListing = (
 const takenBy = (sampling: Sampling, pages: readonly string[]): HashSet.HashSet<string> =>
   HashSet.fromIterable(pipe(pages, Arr.map(sampling.keyOf)));
 
-const answeredOk = (page: string, answer: Answer): Effect.Effect<void, BuildError> => {
+const answeredOk = (
+  page: string,
+  answer: HttpClientResponse.HttpClientResponse,
+): Effect.Effect<void, BuildError> => {
   if (answer.status === OK) {
     return Effect.void;
   }
@@ -132,8 +133,8 @@ const answeredOk = (page: string, answer: Answer): Effect.Effect<void, BuildErro
   );
 };
 
-const htmlOf = (site: Site, page: string): Effect.Effect<Option.Option<string>, Failure> =>
-  Effect.gen(function* render() {
+const htmlOf = Effect.fnUntraced(
+  function* render(site: Site, page: string) {
     const answer = yield* fetched(site, page);
     if (answer.status === MISSING) {
       return yield* BuildError.make({
@@ -147,29 +148,30 @@ const htmlOf = (site: Site, page: string): Effect.Effect<Option.Option<string>, 
       return Option.some(html);
     }
     yield* answer.arrayBuffer.pipe(Effect.orDie);
-    return Option.none();
-  }).pipe(
-    Effect.withSpan("plover.prerender", {
-      attributes: { "url.path": page },
-    }),
-  );
+    return Option.none<string>();
+  },
+  (rendered, _site, page) =>
+    Effect.withSpan(rendered, "plover.prerender", { attributes: { "url.path": page } }),
+);
 
-const missingPage = (site: Site, base: string): Effect.Effect<Checked, BuildError> =>
-  Effect.gen(function* missing() {
-    const page = `${base}${MISSING_PROBE}`;
-    const answer = yield* fetched(site, page);
-    const html = yield* answer.text.pipe(Effect.orDie);
-    const typed = pipe(
-      Headers.get(answer.headers, "content-type"),
-      Option.exists(Str.startsWith(HTML)),
-    );
-    if (answer.status !== MISSING || !typed) {
-      return yield* BuildError.make({
-        message: `plover renders ${page} to check the 404 page, and it answered ${answer.status.toString()} instead of the NotFound page with 404. Route "/*" to a NotFound page.`,
-      });
-    }
-    return yield* audited(page, html);
-  });
+const missingPage = Effect.fnUntraced(function* missingPage(
+  site: Site,
+  base: string,
+): Effect.fn.Return<Checked, BuildError> {
+  const page = `${base}${MISSING_PROBE}`;
+  const answer = yield* fetched(site, page);
+  const html = yield* answer.text.pipe(Effect.orDie);
+  const typed = pipe(
+    Headers.get(answer.headers, "content-type"),
+    Option.exists(Str.startsWith(HTML)),
+  );
+  if (answer.status !== MISSING || !typed) {
+    return yield* BuildError.make({
+      message: `plover renders ${page} to check the 404 page, and it answered ${answer.status.toString()} instead of the NotFound page with 404. Route "/*" to a NotFound page.`,
+    });
+  }
+  return yield* audited(page, html);
+});
 
 const checkedPages = (checked: readonly Checked[]): Effect.Effect<void, BuildError> => {
   const problems = pageProblems(checked);
@@ -296,22 +298,25 @@ const renderedAll =
       Effect.map(Arr.getSomes),
     );
 
-const visited =
-  (output: Output) =>
-  (
+const visited = (
+  output: Output,
+): ((
+  state: Crawl,
+  shown: readonly Rendered[],
+) => Effect.Effect<Crawl, Failure, FileSystem.FileSystem | Path.Path>) =>
+  Effect.fnUntraced(function* visit(
     state: Crawl,
     shown: readonly Rendered[],
-  ): Effect.Effect<Crawl, Failure, FileSystem.FileSystem | Path.Path> =>
-    Effect.gen(function* visit() {
-      const [pages, rest] = Arr.splitAt(state.queue, PAGES_AT_ONCE);
-      const fetching = yield* Effect.forkChild(renderedAll(output.site)(pages));
-      yield* state.writing;
-      const next = yield* Effect.reduce(shown, () => ({ ...state, queue: rest }), recorded(output));
-      const writing = yield* Effect.forkChild(
-        Effect.forEach(shown, keptPage(output), { concurrency: "unbounded", discard: true }),
-      );
-      return { ...next, writing: Fiber.join(writing), fetching: Fiber.join(fetching) };
-    });
+  ): Effect.fn.Return<Crawl, Failure, FileSystem.FileSystem | Path.Path> {
+    const [pages, rest] = Arr.splitAt(state.queue, PAGES_AT_ONCE);
+    const fetching = yield* Effect.forkChild(renderedAll(output.site)(pages));
+    yield* state.writing;
+    const next = yield* Effect.reduce(shown, () => ({ ...state, queue: rest }), recorded(output));
+    const writing = yield* Effect.forkChild(
+      Effect.forEach(shown, keptPage(output), { concurrency: "unbounded", discard: true }),
+    );
+    return { ...next, writing: Fiber.join(writing), fetching: Fiber.join(fetching) };
+  });
 
 const crawl =
   (output: Output) =>

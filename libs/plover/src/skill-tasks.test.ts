@@ -19,7 +19,7 @@ import type { Layer, Scope } from "effect";
 import { createBuilder } from "vite-plus";
 import { expect } from "vite-plus/test";
 
-import { nodeServices } from "#/node-services.ts";
+import { nodeServices } from "#/node-files/index.ts";
 import { isProbeSource, traceMapOf } from "#/sourcemaps.ts";
 import manifest from "#package.json" with { type: "json" };
 
@@ -158,10 +158,8 @@ const linked = Effect.fn(function* linked(modules: string, name: string) {
   yield* fileSystem.symlink(directory, target);
 });
 
-const written = (
-  files: Readonly<Record<string, string>>,
-): Effect.Effect<string, GradeError, Services | Scope.Scope> =>
-  Effect.gen(function* writeApp() {
+const written = Effect.fn(
+  function* written(files: Readonly<Record<string, string>>) {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const root = yield* fileSystem.makeTempDirectoryScoped();
@@ -186,7 +184,9 @@ const written = (
       discard: true,
     });
     return root;
-  }).pipe(Effect.mapError(failedWith("could not write the app")));
+  },
+  Effect.mapError(failedWith("could not write the app")),
+);
 
 const built = (root: string): Effect.Effect<void, GradeError, FileSystem.FileSystem | Path.Path> =>
   Effect.tryPromise({

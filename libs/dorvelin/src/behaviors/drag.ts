@@ -1,9 +1,30 @@
-import { Array as Arr, Boolean as Bool, MutableRef, Option, Schema, Struct, pipe } from "effect";
+import {
+  Effect,
+  Array as Arr,
+  Boolean as Bool,
+  MutableRef,
+  Option,
+  Schema,
+  Struct,
+  pipe,
+} from "effect";
 
 import { KEY } from "#/keys.ts";
-import { ONE, ZERO } from "#/numbers.ts";
+import { ORIGIN, SINGLE_UNIT } from "#/numbers.ts";
 
 import { clickLatch } from "./swallow.ts";
+
+/**
+ * @hime5 dorvelin.behaviors.at-rest
+ * @internal
+ */
+export const AT_REST = 0;
+
+/**
+ * @hime5 dorvelin.behaviors.main-button
+ * @internal
+ */
+export const MAIN_BUTTON = 0;
 
 /** @hime5 dorvelin.behaviors.settled-phases */
 const SETTLED = { start: false, move: false, end: true, cancel: true };
@@ -79,7 +100,7 @@ const MILLIS = 1000;
 const STALE = 80;
 
 const moved = (held: Held, event: PointerEvent): Held => {
-  const passed = Math.max(ONE, event.timeStamp - held.at) / MILLIS;
+  const passed = Math.max(SINGLE_UNIT, event.timeStamp - held.at) / MILLIS;
   return {
     ...held,
     x: event.clientX,
@@ -104,7 +125,7 @@ const pullOf = (phase: AnyPhase, held: Held, event: Event): Pull => ({
 
 const rested = (held: Held, event: Event): Held => {
   if (event.timeStamp - held.at > STALE) {
-    return { ...held, velocityX: ZERO, velocityY: ZERO };
+    return { ...held, velocityX: AT_REST, velocityY: AT_REST };
   }
   return held;
 };
@@ -129,8 +150,8 @@ const heldFrom = (event: PointerEvent, origin: Element, started: boolean): Held 
   x: event.clientX,
   y: event.clientY,
   at: event.timeStamp,
-  velocityX: ZERO,
-  velocityY: ZERO,
+  velocityX: AT_REST,
+  velocityY: AT_REST,
 });
 
 /** @hime5 dorvelin.behaviors.holding */
@@ -184,10 +205,15 @@ const grabbing =
     const { target } = event;
     const isTaken =
       pipe(MutableRef.get(holding), Option.isSome) && !isHeldBy(holding, event.pointerId);
-    if (isTaken || event.button !== ZERO || !(target instanceof Element) || !accepts(event)) {
+    if (
+      isTaken ||
+      event.button !== MAIN_BUTTON ||
+      !(target instanceof Element) ||
+      !accepts(event)
+    ) {
       return;
     }
-    const held = heldFrom(event, target, slack === ZERO);
+    const held = heldFrom(event, target, slack === ORIGIN);
     MutableRef.set(holding, Option.some(held));
     if (held.started) {
       node.setPointerCapture(event.pointerId);
@@ -199,24 +225,29 @@ const latched = (
   node: HTMLElement,
   signal: AbortSignal,
   pulled: PullOptions["pulled"],
-): PullOptions["pulled"] => {
+): Effect.Effect<PullOptions["pulled"]> => {
   const endings = pipe(
     ENDINGS,
     Arr.map(({ name }) => name),
   );
-  const { close } = clickLatch(node, { signal, endings });
-  return (pull) => {
-    if (!isSettled(pull.phase)) {
-      close();
-    }
-    pulled(pull);
-  };
+  return pipe(
+    clickLatch(node, { signal, endings }),
+    Effect.map(({ close }) => (pull) => {
+      if (!isSettled(pull.phase)) {
+        close();
+      }
+      pulled(pull);
+    }),
+  );
 };
 
 /** @internal */
-export const trackPull = (node: HTMLElement, given: PullOptions): void => {
+export const trackPull = Effect.fnUntraced(function* trackPull(
+  node: HTMLElement,
+  given: PullOptions,
+): Effect.fn.Return<void> {
   const { signal } = given;
-  const options = { ...given, pulled: latched(node, signal, given.pulled) };
+  const options = { ...given, pulled: yield* latched(node, signal, given.pulled) };
   const holding = MutableRef.make(Option.none<Held>());
   const finish = finishing(holding, options.pulled);
   node.addEventListener("pointerdown", grabbing(node, holding, options), { signal });
@@ -242,7 +273,7 @@ export const trackPull = (node: HTMLElement, given: PullOptions): void => {
     },
     { signal },
   );
-};
+});
 
 /** @hime5 dorvelin.behaviors.arrow-ways */
 const WAYS: Readonly<Record<string, Way>> = {
@@ -271,19 +302,20 @@ export const onArrows = (
   node: HTMLElement,
   { signal, step }: Readonly<{ signal: AbortSignal; step: () => number }>,
   takes: (way: Way, event: KeyboardEvent) => boolean,
-): void => {
-  node.addEventListener(
-    "keydown",
-    (event) => {
-      pipe(
-        arrowOf(event, step()),
-        Option.filter((way) => takes(way, event)),
-        Option.map((way) => {
-          event.preventDefault();
-          return way;
-        }),
-      );
-    },
-    { signal },
-  );
-};
+): Effect.Effect<void> =>
+  Effect.sync(() => {
+    node.addEventListener(
+      "keydown",
+      (event) => {
+        pipe(
+          arrowOf(event, step()),
+          Option.filter((way) => takes(way, event)),
+          Option.map((way) => {
+            event.preventDefault();
+            return way;
+          }),
+        );
+      },
+      { signal },
+    );
+  });

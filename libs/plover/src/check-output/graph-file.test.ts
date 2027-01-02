@@ -3,7 +3,7 @@ import { Effect, FileSystem, Path, Schema } from "effect";
 import type { PlatformError } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { nodeServices } from "#/node-services.ts";
+import { nodeServices } from "#/node-files/index.ts";
 
 import { GRAPH_FILE, graphWritten } from "./graph-file.ts";
 
@@ -37,18 +37,17 @@ const SNAPSHOT =
 /** @hime5 plover.graph-file.test.empty-snapshot */
 const EMPTY_SNAPSHOT = '{"ddl":[]}';
 
-const snapshotAt = (
+const snapshotAt = Effect.fn(function* snapshotAt(
   root: string,
   migration: string,
   text: string,
-): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* snapshot() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const directory = path.join(root, "drizzle", migration);
-    yield* fs.makeDirectory(directory, { recursive: true });
-    yield* fs.writeFileString(path.join(directory, "snapshot.json"), text);
-  });
+): Effect.fn.Return<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const directory = path.join(root, "drizzle", migration);
+  yield* fs.makeDirectory(directory, { recursive: true });
+  yield* fs.writeFileString(path.join(directory, "snapshot.json"), text);
+});
 
 const decodeGraph = Schema.decodeUnknownEffect(Schema.fromJsonString(AppGraph));
 

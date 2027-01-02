@@ -10,18 +10,17 @@ import type { PlatformError } from "effect";
 export const HEADERS_FILE = "_headers";
 
 /** @internal */
-export const headersWritten = (
+export const headersWritten = Effect.fnUntraced(function* headersWritten(
   client: string,
   base: string,
   page: Readonly<Record<string, string>>,
-): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* headers() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const file = path.join(client, HEADERS_FILE);
-    if (yield* fs.exists(file)) {
-      return;
-    }
-    const rules = assetHeaders({ page, base: trimSlashes({ trailing: true })(base) });
-    yield* fs.writeFileString(file, rules);
-  });
+): Effect.fn.Return<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(client, HEADERS_FILE);
+  if (yield* fs.exists(file)) {
+    return;
+  }
+  const rules = assetHeaders({ page, base: trimSlashes({ trailing: true })(base) });
+  yield* fs.writeFileString(file, rules);
+});

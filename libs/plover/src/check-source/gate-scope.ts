@@ -1,7 +1,9 @@
 import { fileURLToPath } from "node:url";
 
+import { NODE_MODULES_DIRECTORY, PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import {
+  Option,
   Array as Arr,
   Effect,
   FileSystem,
@@ -12,7 +14,7 @@ import {
   pipe,
 } from "effect";
 
-import { PACKAGE_URL } from "#/package-url.ts";
+import { PACKAGE_URL, ifAbsent } from "#/node-files/index.ts";
 import { SERVER_FILE_GLOBS } from "#/write-modules/index.ts";
 
 /**
@@ -78,17 +80,19 @@ export const ploverRoots: Effect.Effect<
 > = Effect.gen(function* roots() {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const linked = yield* fs.readFileString(path.join(PLOVER_PACKAGE, "package.json")).pipe(
-    Effect.flatMap(Schema.decodeUnknownEffect(PloverManifest)),
-    Effect.map(linkedNames),
-    Effect.orElseSucceed((): readonly string[] => []),
-  );
+  const linked = yield* fs
+    .readFileString(path.join(PLOVER_PACKAGE, PACKAGE_JSON_FILE))
+    .pipe(
+      Effect.flatMap(Schema.decodeUnknownEffect(PloverManifest)),
+      Effect.map(linkedNames),
+      Effect.orDie,
+    );
   const found = yield* Effect.forEach(
     linked,
     (name) =>
-      fs.realPath(path.join(PLOVER_PACKAGE, "node_modules", name)).pipe(
-        Effect.map((real) => `${real}/`),
-        Effect.option,
+      fs.realPath(path.join(PLOVER_PACKAGE, NODE_MODULES_DIRECTORY, name)).pipe(
+        Effect.map((real) => Option.some(`${real}/`)),
+        ifAbsent(Option.none),
       ),
     { concurrency: 1 },
   );
@@ -107,7 +111,6 @@ const gated =
     );
   };
 
-/** @hime5 plover.gate-scope.typescript-file */
 const TYPESCRIPT_FILE = matcher(TYPESCRIPT);
 
 /** @internal */

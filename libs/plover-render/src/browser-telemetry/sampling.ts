@@ -6,17 +6,17 @@ const TRACE_DIGITS = 8;
 /** @hime5 plover.sampling.start */
 const START = 0;
 
-/** @hime5 plover.sampling.hex */
-const HEX = 16;
+/** @hime5 plover.sampling.hex-radix */
+const HEX_RADIX = 16;
 
 /** @hime5 plover.sampling.range */
 const RANGE = 4_294_967_296;
 
 /** @internal */
-export const drawOf = (traceId: string | undefined, page: number): number =>
+export const drawOf = (traceId: Option.Option<string>, page: number): number =>
   pipe(
-    Option.fromNullishOr(traceId),
-    Option.map((id) => Number.parseInt(Str.slice(START, TRACE_DIGITS)(id), HEX) / RANGE),
+    traceId,
+    Option.map((id) => Number.parseInt(Str.slice(START, TRACE_DIGITS)(id), HEX_RADIX) / RANGE),
     Option.filter(Number.isFinite),
     Option.getOrElse(() => page),
   );

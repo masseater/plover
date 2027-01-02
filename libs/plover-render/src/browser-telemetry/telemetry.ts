@@ -26,7 +26,7 @@ export const telemetryLayer = ({ browserSampleRate, dev }: BrowserOptions): Laye
       const urls = urlsOf(globalThis.location.href);
       const client = yield* HttpClient.HttpClient;
       const page = yield* pageOf(browserSampleRate);
-      const signals = signalsOf(page, {
+      const signals = yield* signalsOf(page, {
         traces: postTo(urls.exported.traces, client),
         logs: postTo(urls.exported.logs, client),
       });

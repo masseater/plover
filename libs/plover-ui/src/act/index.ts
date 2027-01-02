@@ -1,4 +1,4 @@
-export { looped, scrolled, timed } from "./act-clock.ts";
+export { CLOCK_KIND, looped, scrolled, timed } from "./act-clock.ts";
 export type { ActClock } from "./act-clock.ts";
 export type { Play } from "./act-live.ts";
 export type { ActNode, BakedAct } from "./act-score.ts";

@@ -14,12 +14,13 @@ interface Starting {
 }
 
 /** @internal */
-export const attributed = (span: Span, attributes: Attributes): void => {
+export const attributed = (span: Span, attributes: Attributes): Span => {
   for (const [key, value] of Rec.toEntries(attributes)) {
     if (Predicate.isNotUndefined(value)) {
       span.attribute(key, value);
     }
   }
+  return span;
 };
 
 /** @internal */
@@ -37,6 +38,5 @@ export const startSpan = (
     root: Option.isNone(parent),
     sampled: true,
   });
-  attributed(span, attributes);
-  return span;
+  return attributed(span, attributes);
 };

@@ -3,7 +3,7 @@ import { Array as Arr, Predicate, Result, Schema, pipe } from "effect";
 import { DropPlace } from "#/behaviors/index.ts";
 import { choiceIn, choicesIn, locksOf, shownIn, togglesIn } from "#/describe-choices/index.ts";
 import { describePart, sets, takes } from "#/describe-part/index.ts";
-import { ONE } from "#/numbers.ts";
+import { ONLY_ENTRY } from "#/numbers.ts";
 
 import { HeadlessTree } from "./headless.ts";
 import { everyItem, isLeaf } from "./rows.ts";
@@ -21,7 +21,7 @@ const pickedIn = (
   props: Props,
   values: readonly string[],
 ): Result.Result<typeof TreeEvents.Type, string> => {
-  if (props.multiple !== true && Arr.length(values) > ONE) {
+  if (props.multiple !== true && Arr.length(values) > ONLY_ENTRY) {
     return Result.fail("this tree takes one row");
   }
   return choicesIn(everyItem(props.items), { held: props.value ?? [], wanted: values }, (value) =>

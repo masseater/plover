@@ -126,19 +126,16 @@ const clicked = (page: Page): Effect.Effect<readonly string[]> =>
     Effect.andThen(Effect.promise(() => page.locator("#todos li span").allTextContents())),
   );
 
-const browserAdd = (
-  url: URL,
-): Effect.Effect<Readonly<{ calls: number; todos: readonly string[] }>> =>
-  Effect.gen(function* add() {
-    const browser = yield* withBrowser;
-    const page = yield* Effect.promise(() => browser.newPage());
-    yield* Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }));
-    yield* Effect.sleep(SETTLE_MILLISECONDS);
-    const listCalls = yield* listCallsOf(page);
-    const todos = yield* clicked(page);
-    yield* Effect.sleep(SETTLE_MILLISECONDS);
-    return { calls: listCalls(), todos };
-  }).pipe(Effect.scoped);
+const browserAdd = Effect.fn(function* browserAdd(url: URL) {
+  const browser = yield* withBrowser;
+  const page = yield* Effect.promise(() => browser.newPage());
+  yield* Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }));
+  yield* Effect.sleep(SETTLE_MILLISECONDS);
+  const listCalls = yield* listCallsOf(page);
+  const todos = yield* clicked(page);
+  yield* Effect.sleep(SETTLE_MILLISECONDS);
+  return { calls: listCalls(), todos };
+}, Effect.scoped);
 
 /** @hime5 plover-todo.todos.test.policy-violation */
 const POLICY_VIOLATION = "Content Security Policy";
@@ -167,29 +164,25 @@ const bumpedTwice = (page: Page): Effect.Effect<readonly string[]> =>
     Effect.andThen(Effect.promise(() => page.locator("#doubled").allTextContents())),
   );
 
-const browserClicks = (
-  url: URL,
-): Effect.Effect<Readonly<{ todos: readonly string[]; doubled: readonly string[] }>> =>
-  Effect.gen(function* clicks() {
-    const browser = yield* withBrowser;
-    const page = yield* opened(browser, url);
-    const todos = yield* clicked(page);
-    const doubled = yield* bumpedTwice(page);
-    return { todos, doubled };
-  }).pipe(Effect.scoped);
+const browserClicks = Effect.fn(function* browserClicks(url: URL) {
+  const browser = yield* withBrowser;
+  const page = yield* opened(browser, url);
+  const todos = yield* clicked(page);
+  const doubled = yield* bumpedTwice(page);
+  return { todos, doubled };
+}, Effect.scoped);
 
-const browserRefresh = (url: URL): Effect.Effect<Readonly<{ before: number; after: number }>> =>
-  Effect.gen(function* refresh() {
-    const browser = yield* withBrowser;
-    const page = yield* Effect.promise(() => browser.newPage());
-    const listCalls = yield* listCallsOf(page);
-    yield* Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }));
-    yield* Effect.sleep(SETTLE_MILLISECONDS);
-    const before = listCalls();
-    yield* Effect.promise(() => page.click("#refresh"));
-    yield* Effect.sleep(SETTLE_MILLISECONDS);
-    return { before, after: listCalls() };
-  }).pipe(Effect.scoped);
+const browserRefresh = Effect.fn(function* browserRefresh(url: URL) {
+  const browser = yield* withBrowser;
+  const page = yield* Effect.promise(() => browser.newPage());
+  const listCalls = yield* listCallsOf(page);
+  yield* Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }));
+  yield* Effect.sleep(SETTLE_MILLISECONDS);
+  const before = listCalls();
+  yield* Effect.promise(() => page.click("#refresh"));
+  yield* Effect.sleep(SETTLE_MILLISECONDS);
+  return { before, after: listCalls() };
+}, Effect.scoped);
 
 const policyViolations = (): readonly string[] => [...violations];
 
@@ -199,20 +192,19 @@ Object.defineProperty(document, "visibilityState", { value: "hidden", configurab
 document.dispatchEvent(new Event("visibilitychange"));
 `;
 
-const scriptsIn = (
+const scriptsIn = Effect.fn(function* scriptsIn(
   ...segments: readonly string[]
-): Effect.Effect<string, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* joined() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const directory = path.join(appRoot, "dist", ...segments);
-    const files = yield* fs.readDirectory(directory, { recursive: true });
-    const read = (file: string): Effect.Effect<string, PlatformError.PlatformError> =>
-      fs.readFileString(path.join(directory, file));
-    const scripts = pipe(files, Arr.filter(Str.endsWith(".js")));
-    const code = yield* Effect.forEach(scripts, read, { concurrency: 1 });
-    return pipe(code, Arr.join("\n"));
-  });
+): Effect.fn.Return<string, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const directory = path.join(appRoot, "dist", ...segments);
+  const files = yield* fs.readDirectory(directory, { recursive: true });
+  const read = (file: string): Effect.Effect<string, PlatformError.PlatformError> =>
+    fs.readFileString(path.join(directory, file));
+  const scripts = pipe(files, Arr.filter(Str.endsWith(".js")));
+  const code = yield* Effect.forEach(scripts, read, { concurrency: 1 });
+  return pipe(code, Arr.join("\n"));
+});
 
 /** @hime5 plover-todo.todos.test.client-code */
 const clientCode = scriptsIn("client", "assets");
@@ -250,9 +242,7 @@ const PRERENDERED = "plover-todo prerendered at build time";
 /** @hime5 plover-todo.todos.test.rendered */
 const RENDERED = '<ul id="todos"><li><span translate="no">first</span>';
 
-const workerAnswers = (
-  served: Served,
-): Effect.Effect<
+const workerAnswers = Effect.fn(function* workerAnswers(served: Served): Effect.fn.Return<
   Readonly<{
     rendered: boolean;
     missing: number;
@@ -263,29 +253,28 @@ const workerAnswers = (
   }>,
   HttpClientError.HttpClientError | PlatformError.PlatformError,
   FileSystem.FileSystem | Path.Path
-> =>
-  Effect.gen(function* answers() {
-    const answer = yield* fetched(served, "/");
-    const page = yield* answer.text;
-    const missing = yield* fetched(served, "/nope");
-    const missingPage = yield* missing.text;
-    const api = yield* fetched(served, "/api/todos").pipe(Effect.flatMap(({ json }) => json));
-    const about = yield* fetched(served, "/about");
-    const aboutPage = yield* about.text;
-    const file = yield* prerenderedFile;
-    return {
-      prerendered: {
-        file,
-        served: pipe(aboutPage, Str.includes(PRERENDERED)),
-        policy: about.headers["content-security-policy"],
-      },
-      rendered: pipe(page, Str.includes(RENDERED)),
-      missing: missing.status,
-      missingPage: pipe(missingPage, Str.includes('id="missing">Not found</h1>')),
-      api,
-      policy: answer.headers["content-security-policy"],
-    };
-  });
+> {
+  const answer = yield* fetched(served, "/");
+  const page = yield* answer.text;
+  const missing = yield* fetched(served, "/nope");
+  const missingPage = yield* missing.text;
+  const api = yield* fetched(served, "/api/todos").pipe(Effect.flatMap(({ json }) => json));
+  const about = yield* fetched(served, "/about");
+  const aboutPage = yield* about.text;
+  const file = yield* prerenderedFile;
+  return {
+    prerendered: {
+      file,
+      served: pipe(aboutPage, Str.includes(PRERENDERED)),
+      policy: about.headers["content-security-policy"],
+    },
+    rendered: pipe(page, Str.includes(RENDERED)),
+    missing: missing.status,
+    missingPage: pipe(missingPage, Str.includes('id="missing">Not found</h1>')),
+    api,
+    policy: answer.headers["content-security-policy"],
+  };
+});
 
 /** @hime5 plover-todo.todos.test.not-found */
 const NOT_FOUND = 404;
@@ -351,19 +340,20 @@ const metric = (
     (annotations) => annotations["metricName"] === name && where(annotations),
   );
 
-const clickedAndLeft = (url: URL): Effect.Effect<void, WaitError, Scope.Scope> =>
-  Effect.gen(function* clickOnce() {
-    const browser = yield* withBrowser;
-    const page = yield* opened(browser, url);
-    yield* clicked(page);
-    yield* bumpedTwice(page);
-    yield* Effect.promise(() => page.evaluate(HIDDEN));
-    yield* browserEvent(
-      "browser.page.visibility",
-      hasAttribute("browser.page.visibility_state", "hidden"),
-    );
-    yield* Effect.promise(() => page.goto("about:blank"));
-  });
+const clickedAndLeft = Effect.fn(function* clickedAndLeft(
+  url: URL,
+): Effect.fn.Return<void, WaitError, Scope.Scope> {
+  const browser = yield* withBrowser;
+  const page = yield* opened(browser, url);
+  yield* clicked(page);
+  yield* bumpedTwice(page);
+  yield* Effect.promise(() => page.evaluate(HIDDEN));
+  yield* browserEvent(
+    "browser.page.visibility",
+    hasAttribute("browser.page.visibility_state", "hidden"),
+  );
+  yield* Effect.promise(() => page.goto("about:blank"));
+});
 
 /** @hime5 plover-todo.todos.test.app-metrics */
 const appMetrics = Effect.gen(function* measuredByApp() {
@@ -704,17 +694,16 @@ const READ = "globalThis.__vitals";
 
 const decodeVitals = Schema.decodeUnknownEffect(Vitals);
 
-const measuredVitals = (url: URL): Effect.Effect<typeof Vitals.Type, Schema.SchemaError> =>
-  Effect.gen(function* measure() {
-    const browser = yield* withBrowser;
-    const page = yield* Effect.promise(() => browser.newPage());
-    yield* Effect.promise(() => page.addInitScript(RECORDER));
-    yield* Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }));
-    yield* Effect.promise(() => page.click("#add"));
-    yield* Effect.promise(() => page.locator("#todos li").filter({ hasText: "second" }).waitFor());
-    const recorded = yield* Effect.promise((): Promise<unknown> => page.evaluate(READ));
-    return yield* decodeVitals(recorded);
-  }).pipe(Effect.scoped);
+const measuredVitals = Effect.fn(function* measuredVitals(url: URL) {
+  const browser = yield* withBrowser;
+  const page = yield* Effect.promise(() => browser.newPage());
+  yield* Effect.promise(() => page.addInitScript(RECORDER));
+  yield* Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }));
+  yield* Effect.promise(() => page.click("#add"));
+  yield* Effect.promise(() => page.locator("#todos li").filter({ hasText: "second" }).waitFor());
+  const recorded = yield* Effect.promise((): Promise<unknown> => page.evaluate(READ));
+  return yield* decodeVitals(recorded);
+}, Effect.scoped);
 
 /** @hime5 plover-todo.todos.test.web-vitals-lcp-budget */
 const LCP_BUDGET = 2500;

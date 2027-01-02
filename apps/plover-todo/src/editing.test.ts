@@ -14,8 +14,8 @@ const TITLE = 'input[name="title"]';
 /** @hime5 plover-todo.editing.test.submit */
 const SUBMIT = 'form button[type="submit"]';
 
-/** @hime5 plover-todo.editing.test.items */
-const ITEMS = "#todos li span";
+/** @hime5 plover-todo.editing.test.todo-text */
+const TODO_TEXT = "#todos li span";
 
 /** @hime5 plover-todo.editing.test.dialog */
 const DIALOG = '[role="alertdialog"]';
@@ -43,34 +43,33 @@ const TRACE_ID_PART = 1;
 
 const promised = <Value>(run: () => Promise<Value>): Effect.Effect<Value> => Effect.promise(run);
 
-/** @hime5 plover-todo.editing.test.none */
-const NONE = 0;
+/** @hime5 plover-todo.editing.test.no-entries */
+const NO_ENTRIES = 0;
 
-type Opened = Effect.Effect<
+type OpenedPage = Effect.fn.Return<
   Page,
   Effect.Error<typeof withTracedApp>,
   Effect.Services<typeof withTracedApp> | Scope.Scope
 >;
 
-const openPage = (path: string): Opened =>
-  Effect.gen(function* opened() {
-    const { url } = yield* withTracedApp;
-    const browser = yield* withBrowser;
-    const page = yield* promised(() => browser.newPage());
-    yield* promised(() => page.goto(new URL(path, url).href, { waitUntil: "networkidle" }));
-    return page;
-  });
+const openPage = Effect.fn(function* opened(path: string): OpenedPage {
+  const { url } = yield* withTracedApp;
+  const browser = yield* withBrowser;
+  const page = yield* promised(() => browser.newPage());
+  yield* promised(() => page.goto(new URL(path, url).href, { waitUntil: "networkidle" }));
+  return page;
+});
 
 const itemsOf = (page: Page): Effect.Effect<readonly string[]> =>
-  promised(() => page.locator(ITEMS).allTextContents());
+  promised(() => page.locator(TODO_TEXT).allTextContents());
 
 const present = (locator: Locator): Effect.Effect<boolean> =>
-  promised(() => locator.count()).pipe(Effect.map((count) => count > NONE));
+  promised(() => locator.count()).pipe(Effect.map((count) => count > NO_ENTRIES));
 
 const typedAndSent = (page: Page, text: string): Effect.Effect<void> =>
   promised(() => page.keyboard.type(text)).pipe(
     Effect.andThen(promised(() => page.keyboard.press("Enter"))),
-    Effect.andThen(promised(() => page.locator(ITEMS).filter({ hasText: text }).waitFor())),
+    Effect.andThen(promised(() => page.locator(TODO_TEXT).filter({ hasText: text }).waitFor())),
   );
 
 /** @hime5 plover-todo.editing.test.keyboard-only */
@@ -128,7 +127,7 @@ const doubleSubmit = Effect.gen(function* twice() {
   );
   yield* promised(() => page.fill(TITLE, "once"));
   const busy = yield* submittedTwice(page);
-  yield* promised(() => page.locator(ITEMS).filter({ hasText: "once" }).waitFor());
+  yield* promised(() => page.locator(TODO_TEXT).filter({ hasText: "once" }).waitFor());
   yield* Effect.sleep(HELD);
   const items = yield* itemsOf(page);
   return { busy, sent: sent.length, items };
@@ -167,7 +166,7 @@ const answeredLate =
     );
 
 const removedMeanwhile = (page: Page): Effect.Effect<void> => {
-  const remaining = page.locator(ITEMS).filter({ hasText: "second" });
+  const remaining = page.locator(TODO_TEXT).filter({ hasText: "second" });
   const confirm = messages.text("remove");
   return promised(() => removeButton(page).click()).pipe(
     Effect.andThen(dialogButton(page, confirm)),

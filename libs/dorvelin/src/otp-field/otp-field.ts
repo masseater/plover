@@ -1,4 +1,4 @@
-import { Predicate, Redacted, Result, Schema } from "effect";
+import { Option, Function, Predicate, Redacted, Result, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
@@ -9,7 +9,6 @@ import {
 
 import { locksOf } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
-import { stateless } from "#/flag.ts";
 
 import { fits, fittingCode } from "./fitting-code.ts";
 
@@ -24,20 +23,19 @@ export const OTPFieldProps = Schema.Struct({
 
 type Props = typeof OTPFieldProps.Type;
 
-/** @hime5 dorvelin.otp-field.event */
-type Event = KitOTPFieldEvents;
-
 /** @hime5 dorvelin.otp-field.message */
 const OTPFieldMessage = UiSchema.TaggedEnum({ Asked: { event: KitOTPFieldEvents } });
 
-const reasonOf = (event: Event): Extract<Event["reason"], "input-change" | "input-paste"> => {
+const reasonOf = (
+  event: KitOTPFieldEvents,
+): Extract<KitOTPFieldEvents["reason"], "input-change" | "input-paste"> => {
   if (event.reason === "input-paste") {
     return "input-paste";
   }
   return "input-change";
 };
 
-const eventsFor = (event: Event, { pattern }: Props): readonly Event[] => {
+const eventsFor = (event: KitOTPFieldEvents, { pattern }: Props): readonly KitOTPFieldEvents[] => {
   const text = Redacted.value(event.value);
   const fitting = fittingCode(text, pattern);
   if (fitting === text) {
@@ -52,14 +50,16 @@ const eventsFor = (event: Event, { pattern }: Props): readonly Event[] => {
   ];
 };
 
-const validationOf = ({ pattern, validationType }: Props): Props["validationType"] => {
+const validationOf = ({
+  pattern,
+  validationType,
+}: Props): Option.Option<NonNullable<Props["validationType"]>> => {
   if (Predicate.isUndefined(pattern)) {
-    return validationType;
+    return Option.fromUndefinedOr(validationType);
   }
-  return "none";
+  return Option.some("none");
 };
 
-/** @hime5 dorvelin.otp-field.headless */
 const Headless = Html.component({
   name: "DorvelinOTPField",
   props: OTPFieldProps,
@@ -68,12 +68,12 @@ const Headless = Html.component({
   events: KitOTPFieldEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: { Asked: (step, { event }) => step.emit(...eventsFor(event, step.props)) },
   parts: (part) => {
     const { pattern: _pattern, ...props } = part.props;
     return part.child(KitOTPField, {
-      props: { ...props, validationType: validationOf(part.props) },
+      props: { ...props, validationType: Option.getOrUndefined(validationOf(part.props)) },
       onEmit: (event) => OTPFieldMessage.Asked({ event }),
       parts: (field) => ({ ...field }),
     });

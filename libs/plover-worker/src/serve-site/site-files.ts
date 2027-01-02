@@ -24,13 +24,29 @@ const SMALL_ICON = 192;
 /** @hime5 plover.site-files.large-icon */
 const LARGE_ICON = 512;
 
-const pngIcon = (size: number): Readonly<Record<string, string>> => ({
+/** @hime5 plover.site-files.icon */
+type Icon = Readonly<{ src: string; sizes: string; type: string }>;
+
+/** @hime5 plover.site-files.manifest */
+interface Manifest {
+  readonly name: string;
+  readonly short_name: string;
+  readonly lang: string;
+  readonly start_url: string;
+  readonly scope: string;
+  readonly display: "standalone";
+  readonly theme_color: string;
+  readonly background_color: string;
+  readonly icons: readonly Icon[];
+}
+
+const pngIcon = (size: number): Icon => ({
   src: `${base}icon-${size.toString()}.png`,
   sizes: `${size.toString()}x${size.toString()}`,
   type: "image/png",
 });
 
-const manifestOf = ({ site, theme, i18n }: App): Readonly<Record<string, unknown>> => ({
+const manifestOf = ({ site, theme, i18n }: App): Manifest => ({
   name: site.name,
   short_name: site.name,
   lang: i18n.defaultLocale,

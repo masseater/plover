@@ -1,4 +1,4 @@
-import { MutableRef, Option } from "effect";
+import { Effect, MutableRef, Option } from "effect";
 import { OtlpTracer } from "effect/observability";
 import { make } from "effect/Tracer";
 import type { AnySpan, Tracer } from "effect/Tracer";
@@ -16,23 +16,23 @@ export interface PageTracer {
 }
 
 /** @internal */
-export const pageTracer = (onEnd: (span: OtlpTracer.OtlpSpan) => void): PageTracer => {
-  const exporting = OtlpTracer.makeWith({ onEnd });
-  const active = MutableRef.make(Option.none<AnySpan>());
-  const tracer = make({
-    span: (options) => {
-      const span = exporting.span(options);
-      attributed(span, environmentAttributes());
-      return span;
-    },
-    context: (primitive, fiber) => {
-      const outer = MutableRef.getAndSet(active, Option.fromUndefinedOr(fiber.cache.span));
-      try {
-        return primitive["~effect/Effect/evaluate"](fiber);
-      } finally {
-        MutableRef.set(active, outer);
-      }
-    },
+export const pageTracer = (onEnd: (span: OtlpTracer.OtlpSpan) => void): Effect.Effect<PageTracer> =>
+  Effect.sync(() => {
+    const exporting = OtlpTracer.makeWith({ onEnd });
+    const active = MutableRef.make(Option.none<AnySpan>());
+    const tracer = make({
+      span: (options) => {
+        const span = exporting.span(options);
+        return attributed(span, environmentAttributes(globalThis.window));
+      },
+      context: (primitive, fiber) => {
+        const outer = MutableRef.getAndSet(active, Option.fromUndefinedOr(fiber.cache.span));
+        try {
+          return primitive["~effect/Effect/evaluate"](fiber);
+        } finally {
+          MutableRef.set(active, outer);
+        }
+      },
+    });
+    return { tracer, activeSpan: () => MutableRef.get(active) };
   });
-  return { tracer, activeSpan: () => MutableRef.get(active) };
-};

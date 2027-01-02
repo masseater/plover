@@ -1,10 +1,11 @@
 import { Autocomplete, Combobox, LoadMore, Select, valuesIn } from "@r_masseater/dorvelin";
-import { Array as Arr, pipe } from "effect";
+import { Function, Array as Arr, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 import { AutocompleteEvents, SelectEvents } from "effect/ui/kit";
 
 import type { Built } from "#/gallery/built.ts";
-import { opening, scene, unheard } from "#/scene.ts";
+
+import { opening, scene } from "./scene.ts";
 
 /** @hime5 dorvelin-gallery.fruits */
 const FRUITS = [
@@ -59,7 +60,7 @@ const fruitsPicked = (chosen: readonly string[]): ReturnType<typeof scene> =>
               ...opening(set),
               Picked: (picked) => set({ value: valuesIn(picked.value) }),
             },
-            unheard,
+            Function.constUndefined,
           ),
         view: (parts) => {
           const options = drawn(html, parts);
@@ -77,7 +78,6 @@ const fruitsPicked = (chosen: readonly string[]): ReturnType<typeof scene> =>
       }),
   });
 
-/** @hime5 dorvelin-gallery.combobox */
 const combobox = scene({
   init: { open: false, value: valuesIn("apple"), text: "", made: Arr.empty<string>() },
   view: (html, { open, value, text, made }, set) => {
@@ -104,8 +104,8 @@ const combobox = scene({
         RequestedInputValue: ({ inputValue }) => set({ text: inputValue }),
         Picked: (picked) => set({ value: valuesIn(picked.value) }),
         Created: (added) => set({ made: [...made, added.text], value: [...value, added.text] }),
-        Highlighted: unheard,
-        Settled: unheard,
+        Highlighted: Function.constUndefined,
+        Settled: Function.constUndefined,
       },
       view: (parts) => {
         const options = drawn(html, parts);
@@ -124,7 +124,6 @@ const combobox = scene({
   },
 });
 
-/** @hime5 dorvelin-gallery.autocomplete */
 const autocomplete = scene({
   init: { open: false, value: "" },
   view: (html, { open, value }, set) =>
@@ -134,7 +133,7 @@ const autocomplete = scene({
         AutocompleteEvents.matchOrElse(
           event,
           { ...opening(set), Updated: (typed) => set({ value: typed.value }) },
-          unheard,
+          Function.constUndefined,
         ),
       view: (parts) => {
         const options = drawn(html, parts);

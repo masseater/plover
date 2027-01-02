@@ -1,5 +1,10 @@
 import type { Remote } from "@r_masseater/plover-model/app-definition";
-import { answerOf, jsonText, methodOf } from "@r_masseater/plover-model/remote-service";
+import {
+  SERVICE_SHAPE,
+  answerOf,
+  jsonText,
+  methodOf,
+} from "@r_masseater/plover-model/remote-service";
 import { Array as Arr, Effect } from "effect";
 import { HttpServerResponse } from "effect/http";
 import type { HttpServerRequest } from "effect/http";
@@ -12,20 +17,14 @@ import type { Endpoint, Input, Queries, Wanted } from "./endpoint.ts";
 import { NEVER, freshJson, jsonAnswer } from "./json-answer.ts";
 import { inputOf } from "./rest-input.ts";
 
-/** @hime5 plover.handled.empty */
-const EMPTY = 204;
-
-/** @hime5 plover.handled.request */
-type Request = HttpServerRequest.HttpServerRequest;
-
-/** @hime5 plover.handled.response */
-type Response = HttpServerResponse.HttpServerResponse;
+/** @hime5 plover.handled.no-content */
+const NO_CONTENT = 204;
 
 const valueText = <Value, Failure>(
   endpoint: Endpoint<Value, Failure>,
   value: Value,
 ): Effect.Effect<string> => {
-  if (endpoint.shape === "silent") {
+  if (endpoint.shape === SERVICE_SHAPE.silent) {
     return Effect.succeed("");
   }
   return jsonText(answerOf(endpoint.service, endpoint.shape))(value);
@@ -33,23 +32,30 @@ const valueText = <Value, Failure>(
 
 const envelope =
   (queries: Queries, wanted: readonly Wanted[]) =>
-  (value: string): Effect.Effect<Response, never, Remote> =>
+  (value: string): Effect.Effect<HttpServerResponse.HttpServerResponse, never, Remote> =>
     envelopeOf(queries, wanted)(value).pipe(Effect.map(freshJson));
 
 const plainAnswer =
-  <Value, Failure>(endpoint: Endpoint<Value, Failure>, request: Request) =>
-  (value: string): Effect.Effect<Response> => {
-    if (endpoint.shape === "silent") {
+  <Value, Failure>(
+    endpoint: Endpoint<Value, Failure>,
+    request: HttpServerRequest.HttpServerRequest,
+  ) =>
+  (value: string): Effect.Effect<HttpServerResponse.HttpServerResponse> => {
+    if (endpoint.shape === SERVICE_SHAPE.silent) {
       return Effect.succeed(
-        HttpServerResponse.empty({ status: EMPTY, headers: { "cache-control": NEVER } }),
+        HttpServerResponse.empty({ status: NO_CONTENT, headers: { "cache-control": NEVER } }),
       );
     }
     return jsonAnswer(request)(value);
   };
 
 const succeeded =
-  <Value, Failure>(endpoint: Endpoint<Value, Failure>, request: Request, queries: Queries) =>
-  (value: Value): Effect.Effect<Response, never, Remote> => {
+  <Value, Failure>(
+    endpoint: Endpoint<Value, Failure>,
+    request: HttpServerRequest.HttpServerRequest,
+    queries: Queries,
+  ) =>
+  (value: Value): Effect.Effect<HttpServerResponse.HttpServerResponse, never, Remote> => {
     const wanted = Arr.filter(wantedBy(request), () => methodOf(endpoint.service) === "POST");
     const respond = Arr.match(wanted, {
       onEmpty: () => plainAnswer(endpoint, request),
@@ -59,13 +65,20 @@ const succeeded =
   };
 
 const failed =
-  <Value, Failure>(endpoint: Endpoint<Value, Failure>, request: Request) =>
-  (error: Failure): Effect.Effect<Response> =>
+  <Value, Failure>(
+    endpoint: Endpoint<Value, Failure>,
+    request: HttpServerRequest.HttpServerRequest,
+  ) =>
+  (error: Failure): Effect.Effect<HttpServerResponse.HttpServerResponse> =>
     rejectionAnswer(endpoint.service.error, request.url)(error);
 
 const replied =
-  <Value, Failure>(endpoint: Endpoint<Value, Failure>, request: Request, queries: Queries) =>
-  (input: Input): Effect.Effect<Response, never, Remote> =>
+  <Value, Failure>(
+    endpoint: Endpoint<Value, Failure>,
+    request: HttpServerRequest.HttpServerRequest,
+    queries: Queries,
+  ) =>
+  (input: Input): Effect.Effect<HttpServerResponse.HttpServerResponse, never, Remote> =>
     ran(endpoint)(input).pipe(
       sentWith(endpoint.service, request),
       Effect.matchEffect({
@@ -77,7 +90,9 @@ const replied =
 /** @internal */
 export const handled =
   <Value, Failure>(endpoint: Endpoint<Value, Failure>, queries: Queries) =>
-  (request: Request): Effect.Effect<Response, never, Remote> =>
+  (
+    request: HttpServerRequest.HttpServerRequest,
+  ): Effect.Effect<HttpServerResponse.HttpServerResponse, never, Remote> =>
     inputOf(endpoint, request).pipe(
       Effect.matchEffect({
         onFailure: inputRefused(request),

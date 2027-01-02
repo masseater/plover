@@ -1,10 +1,10 @@
-import { Schema, pipe } from "effect";
+import { Option, Schema, pipe } from "effect";
 import { Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { TrackEnd } from "#/behaviors/index.ts";
 import { describePart, does } from "#/describe-part/index.ts";
-import { flag, only, said } from "#/flag.ts";
+import { flags, only, spoken } from "#/flag.ts";
 
 /**
  * @hime5 dorvelin.load-more.props
@@ -31,7 +31,6 @@ const LoadMoreMessage = UiSchema.TaggedEnum({
   Grown: {},
 });
 
-/** @hime5 dorvelin.load-more.headless */
 const Headless = Html.component({
   name: "DorvelinLoadMore",
   props: LoadMoreProps,
@@ -45,7 +44,9 @@ const Headless = Html.component({
     if (count !== previous.count) {
       return LoadMoreMessage.Grown();
     }
-    return only(previous.loading === true && loading !== true, LoadMoreMessage.Freed());
+    return Option.getOrUndefined(
+      only(previous.loading === true && loading !== true, LoadMoreMessage.Freed()),
+    );
   },
   update: {
     Seen: (step, { shown }) => {
@@ -75,8 +76,8 @@ const Headless = Html.component({
       end: part.part("div", (element) =>
         element
           .attrs({
-            "aria-busy": said(loading),
-            "data-loading": flag(loading),
+            ...spoken({ "aria-busy": loading }),
+            ...flags({ "data-loading": loading }),
             "data-count": String(count),
           })
           .onMount(seen),

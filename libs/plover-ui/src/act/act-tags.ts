@@ -1,7 +1,9 @@
 import { Option, Predicate, pipe } from "effect";
 import { Html } from "effect/ui/html";
 
-const isTags = (value: unknown): value is Html.Tags<never> => Predicate.hasProperty(value, "div");
+const isTags: Predicate.Refinement<unknown, Html.Tags<never>> = (
+  value,
+): value is Html.Tags<never> => Predicate.hasProperty(value, "div");
 
 /**
  * @hime5 plover.design-system.act-tags.act-tags

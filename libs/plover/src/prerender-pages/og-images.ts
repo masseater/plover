@@ -89,15 +89,19 @@ export const ogRenderer: Effect.Effect<
 });
 
 /** @internal */
-export const ogWritten =
-  (target: PrerenderTarget, render: OgRenderer) =>
-  (page: string, html: string): Effect.Effect<void, PlatformError.PlatformError, Files> =>
-    Effect.gen(function* write() {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const image = ogImageOf(target.base, page);
-      const file = path.join(target.client, insideBase(target.base, image));
-      yield* fs.makeDirectory(path.dirname(file), { recursive: true });
-      const png = yield* render(html);
-      yield* fs.writeFile(file, png);
-    });
+export const ogWritten = (
+  target: PrerenderTarget,
+  render: OgRenderer,
+): ((page: string, html: string) => Effect.Effect<void, PlatformError.PlatformError, Files>) =>
+  Effect.fnUntraced(function* write(
+    page: string,
+    html: string,
+  ): Effect.fn.Return<void, PlatformError.PlatformError, Files> {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const image = ogImageOf(target.base, page);
+    const file = path.join(target.client, insideBase(target.base, image));
+    yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+    const png = yield* render(html);
+    yield* fs.writeFile(file, png);
+  });

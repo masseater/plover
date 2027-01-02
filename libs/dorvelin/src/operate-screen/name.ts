@@ -1,6 +1,6 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { byAttribute, byIds, labelled, nonEmpty, squeezed, textOf } from "#/agent-marks/index.ts";
+import { byAttribute, labelled, nonEmpty, squeezed, textOf } from "#/agent-marks/index.ts";
 import { OPTION_ATTRIBUTE } from "#/describe-part/index.ts";
 
 /** @hime5 dorvelin.operate-screen.spoken-by-content */
@@ -12,9 +12,6 @@ const FIELDS = "input,textarea,select,button,[role]";
 
 /** @hime5 dorvelin.operate-screen.containers */
 const HEADED = "h1,h2,h3,h4,h5,h6,legend";
-
-/** @hime5 dorvelin.operate-screen.own-invalid */
-const OWN_INVALID = `[aria-invalid=true]:not(:scope [${OPTION_ATTRIBUTE}] *)`;
 
 const byContent = (element: Element): Option.Option<string> =>
   pipe(
@@ -64,22 +61,6 @@ export const nameOf = (anchors: readonly Element[]): string =>
       ),
     ),
     Option.getOrElse(() => ""),
-  );
-
-/** @internal */
-export const errorOf = (anchors: readonly Element[]): Option.Option<string> =>
-  pipe(
-    anchors,
-    Arr.flatMap((anchor) => [anchor, ...anchor.querySelectorAll(OWN_INVALID)]),
-    Arr.filter((field) => field.matches("[aria-invalid=true]")),
-    Arr.head,
-    Option.map((field) =>
-      pipe(
-        byIds(field, "aria-errormessage"),
-        Option.orElse(() => byIds(field, "aria-describedby")),
-        Option.getOrElse(() => "invalid"),
-      ),
-    ),
   );
 
 /** @internal */

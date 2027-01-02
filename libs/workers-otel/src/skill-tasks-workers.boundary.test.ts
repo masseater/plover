@@ -10,9 +10,8 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import type { Cause, Layer } from "effect";
+import type { Cause } from "effect";
 import { Headers, HttpBody } from "effect/http";
-import type { HttpClientError } from "effect/http/HttpClientError";
 import type { HttpClientResponse } from "effect/http/HttpClientResponse";
 import { build } from "vite-plus";
 import type { Plugin } from "vite-plus";
@@ -117,41 +116,32 @@ const workerOf = Effect.fn(function* workerOf(source: string) {
   return yield* startedWith(script);
 });
 
-/** @hime5 workers-otel.test.skill-tasks-workers.grade-error */
-type GradeError = Effect.Error<ReturnType<typeof workerOf>> | HttpClientError;
-
-type Runtime = Layer.Success<typeof localRuntime>;
-
-type Graded<Grade> = Effect.Effect<Grade, GradeError, Runtime>;
+type WaitFailure = Exclude<
+  Effect.Error<ReturnType<typeof waitForSpans>>,
+  { readonly _tag: "TelemetryNotReceived" }
+>;
 
 const spanNamed = (
   name: string,
   where: (span: ReceivedSpan) => boolean = () => true,
-): Effect.Effect<Option.Option<ReceivedSpan>> =>
+): Effect.Effect<Option.Option<ReceivedSpan>, WaitFailure> =>
   waitForSpans({ where: (span) => span.name === name && where(span), timeout: SHORT_WAIT }).pipe(
     Effect.map(Arr.head),
-    Effect.orElseSucceed(() => Option.none()),
+    Effect.catchTag("TelemetryNotReceived", () => Effect.succeedNone),
   );
 
-/** @hime5 workers-otel.test.skill-tasks-workers.notes-grade */
-interface NotesGrade {
-  readonly routeSpan: boolean;
-  readonly nestedLoad: boolean;
-}
-
-const gradeNotes = (source: string): Graded<NotesGrade> =>
-  Effect.gen(function* notes() {
-    const { client } = yield* workerOf(source);
-    yield* client.get("/notes/7");
-    const route = yield* spanNamed(
-      "GET /notes/:id",
-      (span) => span.attributes["http.route"] === "/notes/:id",
-    );
-    const load = yield* spanNamed("notes.load", (span) =>
-      Option.exists(route, ({ spanId }) => span.parentSpanId === spanId),
-    );
-    return { routeSpan: Option.isSome(route), nestedLoad: Option.isSome(load) };
-  }).pipe(Effect.scoped);
+const gradeNotes = Effect.fn(function* gradeNotes(source: string) {
+  const { client } = yield* workerOf(source);
+  yield* client.get("/notes/7");
+  const route = yield* spanNamed(
+    "GET /notes/:id",
+    (span) => span.attributes["http.route"] === "/notes/:id",
+  );
+  const load = yield* spanNamed("notes.load", (span) =>
+    Option.exists(route, ({ spanId }) => span.parentSpanId === spanId),
+  );
+  return { routeSpan: Option.isSome(route), nestedLoad: Option.isSome(load) };
+}, Effect.scoped);
 
 describe("skill task: trace-workers-requests-route", () => {
   test("a traced note request is a route span with its Effect span inside", () =>
@@ -180,35 +170,27 @@ const Gateway = Schema.Struct({
 
 const decodeGateway = Schema.decodeUnknownOption(Gateway);
 
-/** @hime5 workers-otel.test.skill-tasks-workers.summary-grade */
-interface SummaryGrade {
-  readonly callerInGateway: boolean;
-  readonly traceInGateway: boolean;
-}
-
-const gradeSummary = (source: string): Graded<SummaryGrade> =>
-  Effect.gen(function* summary() {
-    const { client } = yield* workerOf(source);
-    const response = yield* client.get("/summarize");
-    const received = yield* response.json;
-    const gateway = decodeGateway(received);
-    const chat = yield* spanNamed(
-      `chat ${NOTE_MODEL}`,
-      (span) => span.attributes["gen_ai.usage.input_tokens"] === INPUT_TOKENS,
-    );
-    return {
-      callerInGateway: Option.exists(
-        gateway,
-        ({ gateway: { id, metadata } }) =>
-          id === "default" && metadata.caller === "notes.summarize",
-      ),
-      traceInGateway: Option.exists(
-        Option.all({ gateway, chat }),
-        ({ gateway: sent, chat: span }) =>
-          pipe(sent.gateway.metadata.trace_id, Str.toLowerCase) === span.traceId,
-      ),
-    };
-  }).pipe(Effect.scoped);
+const gradeSummary = Effect.fn(function* gradeSummary(source: string) {
+  const { client } = yield* workerOf(source);
+  const response = yield* client.get("/summarize");
+  const received = yield* response.json;
+  const gateway = decodeGateway(received);
+  const chat = yield* spanNamed(
+    `chat ${NOTE_MODEL}`,
+    (span) => span.attributes["gen_ai.usage.input_tokens"] === INPUT_TOKENS,
+  );
+  return {
+    callerInGateway: Option.exists(
+      gateway,
+      ({ gateway: { id, metadata } }) => id === "default" && metadata.caller === "notes.summarize",
+    ),
+    traceInGateway: Option.exists(
+      Option.all({ gateway, chat }),
+      ({ gateway: sent, chat: span }) =>
+        pipe(sent.gateway.metadata.trace_id, Str.toLowerCase) === span.traceId,
+    ),
+  };
+}, Effect.scoped);
 
 describe("skill task: trace-workers-requests-workers-ai", () => {
   test("a Workers AI call goes through the gateway with its caller and trace", () =>
@@ -225,37 +207,28 @@ describe("skill task: trace-workers-requests-workers-ai", () => {
     }).pipe(Effect.provide(localRuntime), Effect.runPromise));
 });
 
-/** @hime5 workers-otel.test.skill-tasks-workers.video-grade */
-interface VideoGrade {
-  readonly embedAllowed: boolean;
-  readonly thumbnailsAllowed: boolean;
-  readonly apiSecured: boolean;
-  readonly legacyKept: boolean;
-}
-
 const headerOf = (name: string, { headers }: HttpClientResponse): string =>
   Option.getOrElse(Headers.get(headers, name), () => "");
 
 const cspOf = (response: HttpClientResponse): string =>
   headerOf("content-security-policy", response);
 
-const gradeVideo = (source: string): Graded<VideoGrade> =>
-  Effect.gen(function* video() {
-    const { client } = yield* workerOf(source);
-    const watch = yield* client.get("/watch");
-    const api = yield* client.get("/api/videos");
-    const legacy = yield* client.get("/legacy");
-    return {
-      embedAllowed:
-        pipe(cspOf(watch), Str.includes("https://www.youtube-nocookie.com")) &&
-        !Headers.has(watch.headers, "cross-origin-embedder-policy"),
-      thumbnailsAllowed: pipe(cspOf(watch), Str.includes("https://i.ytimg.com")),
-      apiSecured:
-        headerOf("x-content-type-options", api) === "nosniff" &&
-        headerOf("cross-origin-resource-policy", api) === "same-origin",
-      legacyKept: cspOf(legacy) === "default-src 'self'",
-    };
-  }).pipe(Effect.scoped);
+const gradeVideo = Effect.fn(function* gradeVideo(source: string) {
+  const { client } = yield* workerOf(source);
+  const watch = yield* client.get("/watch");
+  const api = yield* client.get("/api/videos");
+  const legacy = yield* client.get("/legacy");
+  return {
+    embedAllowed:
+      pipe(cspOf(watch), Str.includes("https://www.youtube-nocookie.com")) &&
+      !Headers.has(watch.headers, "cross-origin-embedder-policy"),
+    thumbnailsAllowed: pipe(cspOf(watch), Str.includes("https://i.ytimg.com")),
+    apiSecured:
+      headerOf("x-content-type-options", api) === "nosniff" &&
+      headerOf("cross-origin-resource-policy", api) === "same-origin",
+    legacyKept: cspOf(legacy) === "default-src 'self'",
+  };
+}, Effect.scoped);
 
 describe("skill task: secure-site-headers", () => {
   test("the video page keeps its embed and every response is secured", () =>
@@ -287,34 +260,27 @@ describe("skill task: secure-site-headers", () => {
     }).pipe(Effect.provide(localRuntime), Effect.runPromise));
 });
 
-/** @hime5 workers-otel.test.skill-tasks-workers.browser-grade */
-interface BrowserGrade {
-  readonly status: number;
-  readonly logged: boolean;
-}
-
 const isBrowserSpanLog = (body: unknown): boolean =>
   Predicate.isString(body) &&
   pipe(body, Str.includes("otlp.span")) &&
   pipe(body, Str.includes("documentLoad")) &&
   pipe(body, Str.includes(BROWSER_SERVICE));
 
-const gradeBrowser = (source: string): Graded<BrowserGrade> =>
-  Effect.gen(function* browser() {
-    const { client, url } = yield* workerOf(source);
-    const response = yield* client.post("/otlp/v1/traces", {
-      headers: { origin: url.origin },
-      body: HttpBody.text(BROWSER_EXPORT, "application/json"),
-    });
-    const logged = yield* waitForLogs({
-      where: (record) => isBrowserSpanLog(record.body),
-      timeout: SHORT_WAIT,
-    }).pipe(
-      Effect.as(true),
-      Effect.orElseSucceed(() => false),
-    );
-    return { status: response.status, logged };
-  }).pipe(Effect.scoped);
+const gradeBrowser = Effect.fn(function* gradeBrowser(source: string) {
+  const { client, url } = yield* workerOf(source);
+  const response = yield* client.post("/otlp/v1/traces", {
+    headers: { origin: url.origin },
+    body: HttpBody.text(BROWSER_EXPORT, "application/json"),
+  });
+  const logged = yield* waitForLogs({
+    where: (record) => isBrowserSpanLog(record.body),
+    timeout: SHORT_WAIT,
+  }).pipe(
+    Effect.as(true),
+    Effect.catchTag("TelemetryNotReceived", () => Effect.succeed(false)),
+  );
+  return { status: response.status, logged };
+}, Effect.scoped);
 
 describe("skill task: receive-browser-telemetry", () => {
   test("a browser span from the page lands in the Worker's logs", () =>

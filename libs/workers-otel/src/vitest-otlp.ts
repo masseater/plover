@@ -49,8 +49,8 @@ const DEFAULT_TIMEOUT = Duration.seconds(DEFAULT_TIMEOUT_SECONDS);
 /** @hime5 workers-otel.vitest-otlp.default-interval */
 const DEFAULT_INTERVAL = Duration.millis(DEFAULT_INTERVAL_MILLIS);
 
-/** @hime5 workers-otel.vitest-otlp.default-count */
-const ONE = 1;
+/** @hime5 workers-otel.vitest-otlp.single-unit */
+const SINGLE_UNIT = 1;
 
 /** @hime5 workers-otel.vitest-otlp.default-semconv */
 const DEFAULT_SEMCONV: ResolvedSemconv = {
@@ -118,7 +118,7 @@ const waitFor =
   <Item>({ label, received }: Signal<Item>) =>
   ({
     where = everything,
-    count = ONE,
+    count = SINGLE_UNIT,
     timeout = DEFAULT_TIMEOUT,
     interval = DEFAULT_INTERVAL,
   }: WaitOptions<Item> = {}): Effect.Effect<readonly Item[], TelemetryNotReceived | ReadError> => {

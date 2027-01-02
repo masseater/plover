@@ -23,12 +23,11 @@ export interface AgentMarks {
   readonly confirm?: string | undefined;
 }
 
-const present = (shown: boolean | undefined): string | undefined =>
+const present = (shown: boolean | undefined): Option.Option<string> =>
   pipe(
     Option.fromUndefinedOr(shown),
     Option.filter(Boolean),
     Option.map(() => ""),
-    Option.getOrUndefined,
   );
 
 /** @stability experimental */
@@ -37,8 +36,8 @@ export const agentMarks = (
 ): Readonly<
   Record<"data-agent-hidden" | "data-agent-secret" | "data-agent-confirm", string | undefined>
 > => ({
-  [HIDDEN]: present(marks.hidden),
-  [SECRET]: present(marks.secret),
+  [HIDDEN]: Option.getOrUndefined(present(marks.hidden)),
+  [SECRET]: Option.getOrUndefined(present(marks.secret)),
   [CONFIRM]: marks.confirm,
 });
 

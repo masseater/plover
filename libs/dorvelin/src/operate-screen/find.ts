@@ -2,7 +2,7 @@ import { Array as Arr, Effect, Option, Result, String as Str, pipe } from "effec
 
 import { isUnspoken } from "#/agent-marks/index.ts";
 import type { AgentAsk, AgentDoor } from "#/describe-part/index.ts";
-import { ONE, TWO, ZERO } from "#/numbers.ts";
+import { ORIGIN, PAIR_SIZE, PLACE_STEP } from "#/numbers.ts";
 
 import { performed } from "./act.ts";
 import { folded, placeNameOf } from "./name.ts";
@@ -168,27 +168,26 @@ export interface Search {
 
 const doorKey = ({ part, door }: Opened): string => `${part.ref}/${door.label}`;
 
-const entered = (
+const entered = Effect.fnUntraced(function* entered(
   screen: Screen,
   { part, door }: Opened,
   look: Effect.Effect<readonly FoundPart[]>,
-): Effect.Effect<readonly FoundPart[]> =>
-  Effect.gen(function* enter() {
-    if (!(yield* through(screen, part, door.open))) {
-      return [];
-    }
-    yield* rendered;
-    const found = yield* look;
-    if (Arr.isReadonlyArrayEmpty(found)) {
-      yield* through(screen, part, door.close);
-    }
-    return found;
-  });
+): Effect.fn.Return<readonly FoundPart[]> {
+  if (!(yield* through(screen, part, door.open))) {
+    return [];
+  }
+  yield* rendered;
+  const found = yield* look;
+  if (Arr.isReadonlyArrayEmpty(found)) {
+    yield* through(screen, part, door.close);
+  }
+  return found;
+});
 
 /** @internal */
 export const searched = (screen: Screen, search: Search): Effect.Effect<readonly FoundPart[]> => {
   const shown = located(screen, search.path);
-  if (Arr.isReadonlyArrayNonEmpty(shown) || search.deep === ZERO) {
+  if (Arr.isReadonlyArrayNonEmpty(shown) || search.deep === ORIGIN) {
     return Effect.succeed(shown);
   }
   const doors = pipe(
@@ -198,7 +197,9 @@ export const searched = (screen: Screen, search: Search): Effect.Effect<readonly
   const tried = [...search.seen, ...pipe(doors, Arr.map(doorKey))];
   const deeper = ({ part }: Opened): Effect.Effect<readonly FoundPart[]> => {
     const seen = new Set([...tried, part.ref]);
-    return Effect.suspend(() => searched(screen, { ...search, deep: search.deep - ONE, seen }));
+    return Effect.suspend(() =>
+      searched(screen, { ...search, deep: search.deep - PLACE_STEP, seen }),
+    );
   };
   return pipe(
     doors,
@@ -230,7 +231,7 @@ const oneOf = (
   found: readonly FoundPart[],
   { path, reason }: Readonly<{ path: string; reason: string }>,
 ): Result.Result<FoundPart, AgentStepReport> => {
-  if (Arr.length(found) >= TWO) {
+  if (Arr.length(found) >= PAIR_SIZE) {
     return Result.fail(ambiguous(path, found));
   }
   return Result.fromOption(Arr.head(found), () => ({ part: path, outcome: "not-found", reason }));

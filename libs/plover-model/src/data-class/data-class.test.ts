@@ -47,11 +47,11 @@ test("a schema holds a secret when any field inside it is classified secret", ()
   expect(holdsSecret(Person)).toBe(false);
 });
 
-/** @hime5 plover.data-class.test.one */
-const ONE = 1;
+/** @hime5 plover.data-class.test.single-unit */
+const SINGLE_UNIT = 1;
 
 /** @hime5 plover.data-class.test.filled */
-const filled = Schema.isMinLength(ONE);
+const filled = Schema.isMinLength(SINGLE_UNIT);
 
 /** @hime5 plover.data-class.test.age */
 const Age = Schema.Finite.pipe(classified("pii"));
@@ -109,7 +109,7 @@ test("a secret behind a check, a record or a transformation is still found", () 
 });
 
 test("a hidden field whose schema refuses the text [REDACTED] cannot be redacted", () => {
-  const short = PiiString.check(Schema.isMaxLength(ONE));
+  const short = PiiString.check(Schema.isMaxLength(SINGLE_UNIT));
 
   expect(unredactable(Person)).toBe(false);
   expect(unredactable(Schema.Struct({ age: Age }))).toBe(true);

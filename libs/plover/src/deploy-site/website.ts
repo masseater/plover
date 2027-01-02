@@ -5,7 +5,7 @@ import type { Output } from "alchemy/Output";
 import type { Provider } from "alchemy/Provider";
 import { Effect, Option } from "effect";
 
-import { compatibility } from "#/compatibility.ts";
+import { compatibility } from "#/compatibility/index.ts";
 
 import { Dataset, Vite } from "./alchemy-resources.ts";
 import type { Database, ViteProps } from "./alchemy-resources.ts";
@@ -81,6 +81,51 @@ const assetsHashOf = (hash: Workers.Worker["hash"]): Output<string | undefined> 
     ),
   );
 
+const deployed = Effect.fnUntraced(function* deployWebsite(
+  id: string,
+  { assets, env, limits, base = ROOT_BASE, ...props }: WebsiteProps,
+) {
+  const REQUEST_METRICS = yield* Dataset("RequestMetrics", {
+    dataset: REQUEST_METRICS_DATASET,
+  });
+  const bucket = yield* sourceMapsBucket(id);
+  const PLOVER_PROBE_SECRET = yield* yield* PloverProbeSecret;
+  const own: PloverBindings = {
+    REQUEST_METRICS,
+    PLOVER_SOURCEMAPS_BUCKET: bucket.bucketName,
+    PLOVER_STATE: yield* stateDatabase(id),
+    PLOVER_BASE: base,
+    PLOVER_PROBE_SECRET,
+  };
+  const mergedEnv: PloverBindings & Workers.WorkerBindingProps = Option.match(
+    Option.fromUndefinedOr(env),
+    { onNone: () => own, onSome: (bindings) => ({ ...own, ...bindings }) },
+  );
+  const worker = yield* Vite<PloverBindings & Workers.WorkerBindingProps>(id, {
+    ...props,
+    tags: [WEBSITE_TAG],
+    env: mergedEnv,
+    compatibility: { date: compatibility().date, flags: [...compatibility().flags] },
+    limits: { ...limits, cpuMs: limits.cpuMs },
+    logpush: true,
+    observability: TRACED,
+    assets: { ...assets, notFoundHandling: "none" },
+  });
+  yield* ClientSourceMaps(`${id}ClientSourceMaps`, {
+    bucketName: bucket.bucketName,
+    base,
+    worker: {
+      id,
+      name: worker.workerName,
+      url: worker.url,
+      versionId: worker.versionId,
+      assets: assetsHashOf(worker.hash),
+    },
+    props: worker.Props,
+  });
+  return worker;
+});
+
 /** @stability experimental */
 export function website<const Bindings extends Workers.WorkerBindingProps>(
   id: string,
@@ -88,49 +133,6 @@ export function website<const Bindings extends Workers.WorkerBindingProps>(
 ): Deployed<Bindings>;
 export function website(id: string, props: Omit<WebsiteProps, "env">): Deployed;
 
-export function website(
-  id: string,
-  { assets, env, limits, base = ROOT_BASE, ...props }: WebsiteProps,
-): Deployed<Workers.WorkerBindingProps> {
-  return Effect.gen(function* deployWebsite() {
-    const REQUEST_METRICS = yield* Dataset("RequestMetrics", {
-      dataset: REQUEST_METRICS_DATASET,
-    });
-    const bucket = yield* sourceMapsBucket(id);
-    const PLOVER_PROBE_SECRET = yield* yield* PloverProbeSecret;
-    const own: PloverBindings = {
-      REQUEST_METRICS,
-      PLOVER_SOURCEMAPS_BUCKET: bucket.bucketName,
-      PLOVER_STATE: yield* stateDatabase(id),
-      PLOVER_BASE: base,
-      PLOVER_PROBE_SECRET,
-    };
-    const mergedEnv: PloverBindings & Workers.WorkerBindingProps = Option.match(
-      Option.fromUndefinedOr(env),
-      { onNone: () => own, onSome: (bindings) => ({ ...own, ...bindings }) },
-    );
-    const worker = yield* Vite<PloverBindings & Workers.WorkerBindingProps>(id, {
-      ...props,
-      tags: [WEBSITE_TAG],
-      env: mergedEnv,
-      compatibility: { date: compatibility().date, flags: [...compatibility().flags] },
-      limits: { ...limits, cpuMs: limits.cpuMs },
-      logpush: true,
-      observability: TRACED,
-      assets: { ...assets, notFoundHandling: "none" },
-    });
-    yield* ClientSourceMaps(`${id}ClientSourceMaps`, {
-      bucketName: bucket.bucketName,
-      base,
-      worker: {
-        id,
-        name: worker.workerName,
-        url: worker.url,
-        versionId: worker.versionId,
-        assets: assetsHashOf(worker.hash),
-      },
-      props: worker.Props,
-    });
-    return worker;
-  });
+export function website(id: string, props: WebsiteProps): Deployed<Workers.WorkerBindingProps> {
+  return deployed(id, props);
 }

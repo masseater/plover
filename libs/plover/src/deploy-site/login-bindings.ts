@@ -4,7 +4,7 @@ import { makeRandom } from "alchemy/Random";
 import { Effect } from "effect";
 import type { Redacted } from "effect";
 
-import { PACKAGE_URL } from "#/package-url.ts";
+import { PACKAGE_URL } from "#/node-files/index.ts";
 
 import { SendEmail } from "./alchemy-resources.ts";
 

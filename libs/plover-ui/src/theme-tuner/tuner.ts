@@ -17,6 +17,7 @@ import { tunerView } from "./view.ts";
 /** @hime5 plover.theme-tuner.one-step */
 const ONE_STEP = 1;
 
+/** @hime5 plover-ui.theme-tuner.tuner.first-mode */
 const FIRST_MODE = Arr.headNonEmpty(MODES);
 
 /** @hime5 plover.theme-tuner.first-look */
@@ -69,7 +70,6 @@ const redone = (state: TunerState): TunerState =>
     }),
   });
 
-/** @hime5 plover.theme-tuner.drawn */
 const DrawnTuner = Html.component({
   name: "ThemeTuner",
   props: Setup,
@@ -109,7 +109,6 @@ const DrawnTuner = Html.component({
 });
 
 /**
- * @hime5 plover.theme-tuner.tuner
  * @internal
  */
 export const ThemeTuner = Component.provide(DrawnTuner, deciding);

@@ -1,7 +1,8 @@
 import type { FrameServices } from "@r_masseater/plover-model/app-definition";
 import type { ShownLocale } from "@r_masseater/plover-model/i18n";
 import { setBrowserLocale } from "@r_masseater/plover-model/i18n";
-import { Effect, Layer, Option, Schema, String as Str, pipe } from "effect";
+import { flow, Effect, Layer, Option, Schema, String as Str, pipe } from "effect";
+import type { Fiber } from "effect";
 import { Router } from "effect/ui";
 import { BrowserHost } from "effect/ui/html";
 
@@ -32,15 +33,12 @@ const launched = <Failure>(
 /** @hime5 plover.theme-tuner.stays-on-page */
 const staysOnPage = Router.PatchSearch.toLayer(() => Effect.succeed("blocked"));
 
-const setupText = (): string =>
+const tunerIn = (container: Element): Effect.Effect<void, Schema.SchemaError> =>
   pipe(
-    Option.fromNullOr(document.querySelector(`#${SETUP_ID}`)),
+    Option.fromNullOr(container.ownerDocument.querySelector(`#${SETUP_ID}`)),
     Option.flatMap((element) => Option.fromNullOr(element.textContent)),
     Option.getOrElse(() => ""),
-  );
-
-const tunerIn = (container: Element): Effect.Effect<void, Schema.SchemaError> =>
-  decodeSetup(setupText()).pipe(
+    decodeSetup,
     Effect.flatMap((setup) => launched(BrowserHost.mount(ThemeTuner, setup, container))),
   );
 
@@ -64,16 +62,22 @@ const localeOf = (language: string): ShownLocale => {
   return ENGLISH;
 };
 
-/** @stability experimental */
-export const startThemeTuner = (): void => {
-  setBrowserLocale(localeOf(navigator.language));
+/** @hime5 plover.theme-tuner.started */
+const started = Effect.suspend(() => {
   const page = document.body.dataset["page"] ?? "tuner";
-  pipe(
-    Option.fromNullOr(document.querySelector(`#${ROOT_ID}`)),
-    Option.match({
-      onNone: () => Effect.void,
-      onSome: (container) => mountedIn(container, page),
-    }),
-    Effect.runFork,
+  const root = Option.fromNullOr(document.querySelector(`#${ROOT_ID}`));
+  return setBrowserLocale(localeOf(navigator.language)).pipe(
+    Effect.andThen(
+      Option.match(root, {
+        onNone: () => Effect.void,
+        onSome: (container) => mountedIn(container, page),
+      }),
+    ),
   );
-};
+});
+
+/** @stability experimental */
+export const startThemeTuner: () => Fiber.Fiber<void, Schema.SchemaError> = flow(
+  () => started,
+  Effect.runFork,
+);

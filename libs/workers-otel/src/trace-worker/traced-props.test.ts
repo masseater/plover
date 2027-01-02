@@ -13,11 +13,14 @@ type TracingOptions = NonNullable<Parameters<typeof traced<never>>[0]>;
 /** @hime5 workers-otel.test.workers-tracing-provider.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.workers-tracing-provider.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.workers-tracing-provider.single-unit */
+const SINGLE_UNIT = 1;
+
+/** @hime5 workers-otel.test.workers-tracing-provider.place-step */
+const PLACE_STEP = 1;
 
 /** @hime5 workers-otel.test.workers-tracing-provider.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.workers-tracing-provider.authority */
 const AUTHORITY =
@@ -198,12 +201,12 @@ const summarizeTraced = (
     traceRate: pipe(
       traces,
       Option.flatMapNullishOr((traceEntry) => traceEntry.headSamplingRate),
-      Option.getOrElse(() => -ONE),
+      Option.getOrElse(() => -PLACE_STEP),
     ),
     logRate: pipe(
       logs,
       Option.flatMapNullishOr((logEntry) => logEntry.headSamplingRate),
-      Option.getOrElse(() => -ONE),
+      Option.getOrElse(() => -PLACE_STEP),
     ),
   };
 };
@@ -261,8 +264,8 @@ oracleProperty({
       ),
       issuesEnabled,
       hasDestinations: false,
-      traceRate: Option.getOrElse(plan.traceSampleRate, () => -ONE),
-      logRate: Option.getOrElse(plan.logSampleRate, () => -ONE),
+      traceRate: Option.getOrElse(plan.traceSampleRate, () => -PLACE_STEP),
+      logRate: Option.getOrElse(plan.logSampleRate, () => -PLACE_STEP),
     };
   },
   driver: (plan, observe) => {

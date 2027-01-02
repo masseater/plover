@@ -1,4 +1,5 @@
 import {
+  Function,
   Array as Arr,
   DateTime,
   Option,
@@ -13,8 +14,8 @@ import { Html, HtmlCommand } from "effect/ui/html";
 
 import { FormFields, locksOf, isLocked } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
-import { flag, only, said, stateless } from "#/flag.ts";
-import { ONE } from "#/numbers.ts";
+import { flags, spoken } from "#/flag.ts";
+import { PLACE_STEP } from "#/numbers.ts";
 
 import type { Unit } from "./segments.ts";
 import {
@@ -83,7 +84,7 @@ const focusNext = (props: Props, unit: typeof Unit.Type): Option.Option<typeof U
       return [];
     }),
   );
-  return Arr.get(units, units.indexOf(unit) + ONE);
+  return Arr.get(units, units.indexOf(unit) + PLACE_STEP);
 };
 
 /** @hime5 dorvelin.date-time-field.model */
@@ -97,7 +98,7 @@ const committed = (
   draft: typeof Draft.Type,
 ): Result.Result<DateTime.Utc | null, string> => {
   if (isEmptied(draft, props)) {
-    return Result.succeed(stateless());
+    return Result.succeed(Function.constNull());
   }
   return pipe(
     Option.liftPredicate(draft, (held) => isWhole(held, props)),
@@ -110,8 +111,11 @@ const committed = (
   );
 };
 
-const isoText = (date: DateTime.DateTime | null): string | null =>
-  pipe(Option.fromNullOr(date), Option.map(DateTime.formatIso), Option.getOrNull);
+const isoText = (date: DateTime.DateTime | null): Option.Option<string> =>
+  pipe(Option.fromNullOr(date), Option.map(DateTime.formatIso));
+
+const isSameInstant = (one: DateTime.DateTime | null, other: DateTime.DateTime | null): boolean =>
+  Option.getOrNull(isoText(one)) === Option.getOrNull(isoText(other));
 
 const periodOf = (draft: typeof Draft.Type): "am" | "pm" =>
   pipe(
@@ -141,6 +145,31 @@ type SegmentAttribute =
   | "inputmode"
   | "autocomplete";
 
+const pressing =
+  (props: Props, unit: typeof Unit.Type) =>
+  ({ key }: Html.KeyPayload): typeof FieldMessage.Type | undefined => {
+    const { page } = reachOf(unit, isTwelveHour(props));
+    return pipe(
+      keyMessage(unit, page, key),
+      Option.filter(() => !isLocked(props)),
+      Option.getOrUndefined,
+    );
+  };
+
+const stateMarks = (
+  { readOnly, required }: Props,
+  invalid: boolean,
+): Readonly<{
+  role: "spinbutton";
+  readonly: "" | undefined;
+  "aria-required": "true" | undefined;
+  "aria-invalid": "true" | undefined;
+}> => ({
+  role: "spinbutton",
+  ...flags({ readonly: readOnly }),
+  ...spoken({ "aria-required": required, "aria-invalid": invalid }),
+});
+
 const segmentAttrs = (
   props: Props,
   draft: typeof Draft.Type,
@@ -161,7 +190,6 @@ const segmentAttrs = (
   };
 };
 
-/** @hime5 dorvelin.date-time-field.headless */
 const Headless = Html.component({
   name: "DateTimeField",
   props: DateTimeFieldProps,
@@ -170,9 +198,12 @@ const Headless = Html.component({
   events: DateTimeFieldEvents,
   restore: false,
 }).make({
-  init: () => ({ draft: stateless(), invalid: false }),
+  init: () => ({ draft: Function.constNull(), invalid: false }),
   onPropsChange: ({ value }, previous) =>
-    only(isoText(value) !== isoText(previous.value), FieldMessage.Renewed()),
+    pipe(
+      Option.liftPredicate(FieldMessage.Renewed(), () => !isSameInstant(value, previous.value)),
+      Option.getOrUndefined,
+    ),
   update: {
     Typed: (step, { unit, text }) => {
       const twelve = isTwelveHour(step.props);
@@ -203,7 +234,7 @@ const Headless = Html.component({
       step.evolve({ draft: Rec.remove(drafted(step.props, step.model), unit) }),
     TurnedPeriod: (step, { afternoon }) =>
       step.evolve({ draft: withPeriod(drafted(step.props, step.model), afternoon) }),
-    Renewed: (step) => step.evolve({ draft: stateless(), invalid: false }),
+    Renewed: (step) => step.evolve({ draft: Function.constNull(), invalid: false }),
     Left: (step) =>
       pipe(
         Option.fromNullOr(step.model.draft),
@@ -214,7 +245,7 @@ const Headless = Html.component({
               onFailure: () => step.evolve({ invalid: true }),
               onSuccess: (value) =>
                 step
-                  .evolve({ draft: stateless(), invalid: false })
+                  .evolve({ draft: Function.constNull(), invalid: false })
                   .emit(DateTimeFieldEvents.Committed({ value })),
             }),
         }),
@@ -234,19 +265,12 @@ const Headless = Html.component({
       const held = digitsOf(draft, unit, twelve);
       return element
         .attrs(segmentAttrs(props, draft, unit))
-        .attrs({
-          role: "spinbutton",
-          readonly: flag(props.readOnly),
-          "aria-required": said(props.required),
-          "aria-invalid": said(model.invalid),
-        })
+        .attrs(stateMarks(props, model.invalid))
         .disabled(disabled)
         .value(digitText(held, reach))
         .ref(SegmentRef.at(unit))
         .on("input", ({ value }) => FieldMessage.Typed({ unit, text: value }))
-        .on("keydown", ({ key }) => only(!isLocked(props), keyMessage(unit, reach.page, key)), {
-          preventDefault: true,
-        });
+        .on("keydown", pressing(props, unit), { preventDefault: true });
     });
     return {
       invalid: model.invalid,
@@ -254,8 +278,8 @@ const Headless = Html.component({
       segment,
       root: part.part("div", (element) =>
         element
-          .attrs({ role: "group", "aria-label": props.label, "data-disabled": flag(disabled) })
-          .attr("data-invalid", flag(model.invalid))
+          .attrs({ role: "group", "aria-label": props.label })
+          .attrs(flags({ "data-disabled": disabled, "data-invalid": model.invalid }))
           .onMount(leaving),
       ),
       period: part.part("select", (element) =>
@@ -266,7 +290,12 @@ const Headless = Html.component({
           .on("change", ({ value }) => FieldMessage.TurnedPeriod({ afternoon: value === "pm" })),
       ),
       field: part.part("input", (element) =>
-        element.attrs({ type: "hidden", name, form, value: isoText(props.value) ?? "" }),
+        element.attrs({
+          type: "hidden",
+          name,
+          form,
+          value: Option.getOrElse(isoText(props.value), () => ""),
+        }),
       ),
     };
   },
@@ -278,7 +307,7 @@ export const DateTimeField = describePart(Headless, {
   anchors: ["root"],
   face: (props) => ({
     ...locksOf(props),
-    value: isoText(props.value),
+    value: Option.getOrNull(isoText(props.value)),
   }),
   actions: {
     set: sets(
@@ -288,7 +317,8 @@ export const DateTimeField = describePart(Headless, {
         pipe(
           Option.fromNullOr(wanted),
           Option.match({
-            onNone: (): Result.Result<DateTime.Utc | null, string> => Result.succeed(stateless()),
+            onNone: (): Result.Result<DateTime.Utc | null, string> =>
+              Result.succeed(Function.constNull()),
             onSome: (text): Result.Result<DateTime.Utc | null, string> =>
               pipe(
                 DateTime.make(text),

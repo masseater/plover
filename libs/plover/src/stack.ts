@@ -1,5 +1,5 @@
 /** @stability experimental */
-export { compatibility } from "#/compatibility.ts";
+export { compatibility } from "#/compatibility/index.ts";
 /** @stability experimental */
 export {
   PloverProbeSecret,

@@ -12,11 +12,7 @@ const forwardOrigins = Option.getOrElse(Option.fromNullishOr(inject(FORWARD_KEY)
 /** @hime5 workers-otel.vitest-otlp-setup.started */
 const started = startReceiver(forwardOrigins).pipe(
   Scope.provide(Scope.makeUnsafe()),
-  Effect.tap((receiver) =>
-    Effect.sync(() => {
-      setReceiver(Option.some(receiver));
-    }),
-  ),
+  Effect.tap((receiver) => setReceiver(Option.some(receiver))),
 );
 
 /** @hime5 workers-otel.vitest-otlp-setup.receiver */

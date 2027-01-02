@@ -64,15 +64,16 @@ interface Follower {
   readonly targets: (node: HTMLElement) => readonly HTMLElement[];
 }
 
-const place = (
+const placed = (
   targets: readonly HTMLElement[],
   at: Readonly<{ active: boolean; x: string; y: string }>,
-): void => {
+): readonly HTMLElement[] => {
   for (const target of targets) {
     target.toggleAttribute(POINTER_ATTRIBUTE, at.active);
     target.style.setProperty("--mx", at.x);
     target.style.setProperty("--my", at.y);
   }
+  return targets;
 };
 
 const listening = (node: HTMLElement, follower: Follower): Stream.Stream<never> =>
@@ -81,10 +82,10 @@ const listening = (node: HTMLElement, follower: Follower): Stream.Stream<never> 
       Effect.sync(() => {
         const move = (event: PointerEvent): void => {
           const { x, y } = follower.locate(node, event);
-          place(follower.targets(node), { active: true, x: String(x), y: String(y) });
+          placed(follower.targets(node), { active: true, x: String(x), y: String(y) });
         };
         const leave = (): void => {
-          place(follower.targets(node), { active: false, x: CENTER, y: CENTER });
+          placed(follower.targets(node), { active: false, x: CENTER, y: CENTER });
         };
         node.addEventListener("pointermove", move);
         node.addEventListener("pointerleave", leave);
@@ -100,7 +101,6 @@ const listening = (node: HTMLElement, follower: Follower): Stream.Stream<never> 
     ).pipe(Effect.as(Stream.never)),
   );
 
-/** @hime5 plover.design-system.stage.follow-element */
 const FollowElement = Mount.makeStream("FollowElement", {}, (node: HTMLElement) =>
   listening(node, {
     locate: (target, event) => {
@@ -111,7 +111,6 @@ const FollowElement = Mount.makeStream("FollowElement", {}, (node: HTMLElement) 
   }),
 );
 
-/** @hime5 plover.design-system.stage.follow-viewport */
 const FollowViewport = Mount.makeStream("FollowViewport", {}, (node: HTMLElement) =>
   listening(node, {
     locate: (_target, event) => ({
@@ -155,13 +154,14 @@ const SHADER_STYLE = `@layer paper-shaders {
 }`;
 
 /** @stability experimental */
-export const ensureShaderStyle = (document: Document): void => {
+export const ensureShaderStyle = (document: Document): Document => {
   if (document.querySelector(`style[${SHADER_STYLE_ATTRIBUTE}]`) === null) {
     const style = document.createElement("style");
     style.textContent = SHADER_STYLE;
     style.setAttribute(SHADER_STYLE_ATTRIBUTE, "");
     document.head.insertBefore(style, document.head.firstChild);
   }
+  return document;
 };
 
 const shaderOf = (node: HTMLElement, colors: readonly string[]): ShaderMount => {
@@ -185,7 +185,6 @@ const shaderOf = (node: HTMLElement, colors: readonly string[]): ShaderMount => 
   );
 };
 
-/** @hime5 plover.design-system.stage.mesh-gradient */
 const MeshGradient = Mount.makeStream("MeshGradient", {}, (node: HTMLElement) =>
   Stream.unwrap(
     Effect.acquireRelease(

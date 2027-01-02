@@ -5,9 +5,9 @@ import { ENTRY, asId, exists } from "#/app-files/index.ts";
 
 import { lines, literal } from "./codegen.ts";
 import type { Code } from "./codegen.ts";
+import { serviceNameOf } from "./service-name.ts";
 import { configOf } from "./source-context.ts";
-import type { Generated, Sources } from "./source-context.ts";
-import { serviceNameOf } from "./sources.ts";
+import type { Sources } from "./source-context.ts";
 
 /** @hime5 plover.worker-module.server-runtime */
 const SERVER_RUNTIME = "@r_masseater/plover/worker";
@@ -77,17 +77,16 @@ export const workerModule = ({ entry, server, bridge, service, stage }: WorkerMo
   );
 
 /** @internal */
-export const workerSource = (sources: Sources): Generated =>
-  Effect.gen(function* worker() {
-    const config = yield* configOf(sources);
-    const service = yield* serviceNameOf(config.root);
-    const entry = yield* exists(config.root, ENTRY);
-    const entryId = Option.filter(Option.some(asId(ENTRY)), () => entry);
-    return yield* workerModule({
-      entry: entryId,
-      server: SERVER_RUNTIME,
-      bridge: BRIDGE,
-      service,
-      stage: config.mode,
-    });
+export const workerSource = Effect.fnUntraced(function* worker(sources: Sources) {
+  const config = yield* configOf(sources);
+  const service = yield* serviceNameOf(config.root);
+  const entry = yield* exists(config.root, ENTRY);
+  const entryId = Option.filter(Option.some(asId(ENTRY)), () => entry);
+  return yield* workerModule({
+    entry: entryId,
+    server: SERVER_RUNTIME,
+    bridge: BRIDGE,
+    service,
+    stage: config.mode,
   });
+});

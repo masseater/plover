@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
+import { MutableRef, Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 import type { Environment, Plugin } from "vite-plus";
 import type { ESTree } from "vite/rolldown/utils";
 
@@ -99,17 +99,6 @@ const keptIn =
 /** @hime5 plover.source-gate.dev-mode */
 const DEV_MODE = "dev";
 
-const loadRoots = (keep: (roots: readonly string[]) => void): Promise<void> =>
-  run(
-    ploverRoots.pipe(
-      Effect.flatMap((roots) =>
-        Effect.sync((): void => {
-          keep(roots);
-        }),
-      ),
-    ),
-  );
-
 const sortedFound = (found: ReadonlyMap<string, readonly Diagnostic[]>): readonly Diagnostic[] =>
   pipe(
     [...found.entries()],
@@ -120,28 +109,33 @@ const sortedFound = (found: ReadonlyMap<string, readonly Diagnostic[]>): readonl
 const servesActs = (environment: Environment, id: string): boolean =>
   environment.mode === DEV_MODE && servesOnlyActs(importersIn(environment.moduleGraph), id);
 
+const appliesTo =
+  (plover: readonly string[], environment: Environment, id: string) =>
+  (gate: Gate): boolean =>
+    checksWithin(plover)(gate, environment.config.root, id) && !servesActs(environment, id);
+
 /** @internal */
 export const sourceChecks = (name: string, gates: readonly Gate[]): Plugin => {
   const found = new Map<string, readonly Diagnostic[]>();
-  let plover: readonly string[] = [];
+  const plover = MutableRef.make<readonly string[]>([]);
   return {
     name,
     enforce: "pre",
     buildStart(): Promise<void> {
       found.clear();
-      return loadRoots((roots) => {
-        plover = roots;
-      });
+      return run(
+        ploverRoots.pipe(
+          Effect.map((roots) => MutableRef.set(plover, roots)),
+          Effect.asVoid,
+        ),
+      );
     },
     transform: {
       filter: { id: scriptFilter() },
       handler(code, id): Promise<void> {
         const { environment } = this;
-        const applying = pipe(
-          gates,
-          Arr.filter((gate) => checksWithin(plover)(gate, environment.config.root, id)),
-          Arr.filter(() => !servesActs(environment, id)),
-        );
+        const applies = appliesTo(MutableRef.get(plover), environment, id);
+        const applying = pipe(gates, Arr.filter(applies));
         const settle = (diagnostics: readonly Diagnostic[]): void => {
           found.delete(id);
           if (Arr.isReadonlyArrayNonEmpty(diagnostics) && environment.mode === DEV_MODE) {
@@ -153,11 +147,8 @@ export const sourceChecks = (name: string, gates: readonly Gate[]): Plugin => {
         };
         return run(
           Effect.forEach(applying, keptIn(id, code), { concurrency: 1 }).pipe(
-            Effect.flatMap((lists) =>
-              Effect.sync((): void => {
-                settle(Arr.flatten(lists));
-              }),
-            ),
+            Effect.map(Arr.flatten),
+            Effect.map(settle),
           ),
         );
       },

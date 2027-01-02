@@ -12,9 +12,10 @@ export class ReceiverNotRunning extends taggedError<
 /** @hime5 workers-otel.vitest-otlp-current-receiver.current */
 const current = MutableRef.make(Option.none<Receiver>());
 
-export const setReceiver = (receiver: Option.Option<Receiver>): void => {
-  MutableRef.set(current, receiver);
-};
+export const setReceiver = (receiver: Option.Option<Receiver>): Effect.Effect<void> =>
+  Effect.sync(() => {
+    MutableRef.set(current, receiver);
+  });
 
 const notRunning = (): ReceiverNotRunning =>
   ReceiverNotRunning.make({

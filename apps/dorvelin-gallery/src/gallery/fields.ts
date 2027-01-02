@@ -1,9 +1,9 @@
-import { OTPField, PasswordInput, TextInput } from "@r_masseater/dorvelin";
-import { Array as Arr, Redacted, pipe } from "effect";
+import { submitKeySchema, OTPField, PasswordInput, TextInput } from "@r_masseater/dorvelin";
+import { Function, Array as Arr, Redacted, pipe } from "effect";
 import { OTPFieldEvents } from "effect/ui/kit";
 
-import { ONE } from "#/numbers.ts";
-import { scene, unheard } from "#/scene.ts";
+import { COUNT_START, PLACE_STEP } from "./numbers.ts";
+import { scene } from "./scene.ts";
 
 /** @hime5 dorvelin-gallery.typing */
 interface Typing {
@@ -23,12 +23,11 @@ const typing = <Msg>(
   Submitted: ({ value }) => set({ sent: value }),
 });
 
-/** @hime5 dorvelin-gallery.text-input */
 const textInput = scene({
   init: { value: "Ada", sent: "" },
   view: (html, { value, sent }, set) =>
     TextInput(html, {
-      props: { value, submitKey: "enter" },
+      props: { value, submitKey: submitKeySchema().enums.enter },
       onEmit: typing(set),
       view: ({ input, clear }) => {
         const field = input(html.input.attr("aria-label", "Name"));
@@ -41,12 +40,11 @@ const textInput = scene({
     }),
 });
 
-/** @hime5 dorvelin-gallery.text-area */
 const textArea = scene({
   init: { value: "One line", sent: "" },
   view: (html, { value, sent }, set) =>
     TextInput(html, {
-      props: { value, submitKey: "mod+enter" },
+      props: { value, submitKey: submitKeySchema().enums.modEnter },
       onEmit: typing(set),
       view: ({ textarea }) => {
         const field = textarea(html.textarea.attr("aria-label", "Note"));
@@ -55,7 +53,6 @@ const textArea = scene({
     }),
 });
 
-/** @hime5 dorvelin-gallery.password */
 const password = scene({
   init: { value: Redacted.make("given by the app") },
   view: (html, { value }, set) =>
@@ -72,7 +69,6 @@ const password = scene({
 /** @hime5 dorvelin-gallery.code-length */
 const CODE_LENGTH = 4;
 
-/** @hime5 dorvelin-gallery.otp */
 const otp = scene({
   init: { value: Redacted.make(""), done: "" },
   view: (html, { value, done }, set) =>
@@ -85,14 +81,14 @@ const otp = scene({
             Updated: (typed) => set({ value: typed.value }),
             Completed: () => set({ done: "complete" }),
           },
-          unheard,
+          Function.constUndefined,
         ),
       view: ({ root, input }) => {
         const boxes = pipe(
-          Arr.range(ONE, CODE_LENGTH),
+          Arr.range(COUNT_START, CODE_LENGTH),
           Arr.map((place) => {
             const box = html.input.attr("aria-label", `Digit ${place}`);
-            return input({ element: box, index: place - ONE });
+            return input({ element: box, index: place - PLACE_STEP });
           }),
         );
         const code = root(html.div.attr("aria-label", "Code").children(...boxes));

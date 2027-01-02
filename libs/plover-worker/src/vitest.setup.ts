@@ -13,17 +13,14 @@ const withRows = (database: D1, statements: readonly string[]): Effect.Effect<vo
   return Effect.promise(() => database.batch(prepared)).pipe(Effect.asVoid);
 };
 
-const withLoginTables = (
-  database: D1,
-): Effect.Effect<void, never, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* tables() {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const file = yield* path.fromFileUrl(LOGIN_TABLES);
-    const sql = yield* fileSystem.readFileString(file);
-    const statements = pipe(Str.split(";")(sql), Arr.map(Str.trim), Arr.filter(Str.isNonEmpty));
-    yield* withRows(database, statements);
-  }).pipe(Effect.orDie);
+const withLoginTables = Effect.fn(function* withLoginTables(database: D1) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = yield* path.fromFileUrl(LOGIN_TABLES);
+  const sql = yield* fileSystem.readFileString(file);
+  const statements = pipe(Str.split(";")(sql), Arr.map(Str.trim), Arr.filter(Str.isNonEmpty));
+  yield* withRows(database, statements);
+}, Effect.orDie);
 
 /** @hime5 plover.vitest-setup.login-tables */
 const loginTables = { withRows, withLoginTables } as const;

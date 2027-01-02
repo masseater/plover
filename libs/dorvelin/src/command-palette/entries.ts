@@ -12,7 +12,7 @@ import {
 import { Shortcut } from "#/shortcut/index.ts";
 
 /**
- * @hime5 dorvelin.command-palette.item
+ * @hime5 dorvelin.command-palette.palette-entry
  * @stability experimental
  */
 export const CommandItem = Schema.Struct({

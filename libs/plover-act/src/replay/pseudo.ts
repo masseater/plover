@@ -1,6 +1,6 @@
 import { Array as Arr, String as Str, pipe } from "effect";
 
-import { NONE } from "#/arithmetic/index.ts";
+import { NO_ENTRIES } from "#/arithmetic/index.ts";
 import type { Problem } from "#/take/index.ts";
 
 import { lendAttributes } from "./lent.ts";
@@ -84,7 +84,7 @@ const grownAt =
     pipe(
       written(stage, place),
       Arr.map(({ element, content }) => {
-        const real = document.createElement(place.tag);
+        const real = stage.ownerDocument.createElement(place.tag);
         real.setAttribute("aria-hidden", "true");
         real.textContent = wordsOf(content);
         element.insertAdjacentElement(place.where, real);
@@ -184,7 +184,7 @@ export const materializePseudo = (
     Arr.flatMap(({ problems }) => problems),
   );
   const rules = rewriteRules(sheets);
-  if (rules.size === NONE) {
+  if (rules.size === NO_ENTRIES) {
     return { problems: unreadable, sightings: [] };
   }
   lendAttributes({ stage, sheets, rules }, grown);

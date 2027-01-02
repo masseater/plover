@@ -54,21 +54,20 @@ export interface TextFile {
 }
 
 /** @internal */
-export const textFilesIn = (
+export const textFilesIn = Effect.fnUntraced(function* textFilesIn(
   directory: string,
   extension: string,
-): Effect.Effect<readonly TextFile[], PlatformError.PlatformError, Files> =>
-  Effect.gen(function* read() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const names = yield* fs.readDirectory(directory, { recursive: true });
-    const wanted = pipe(names, Arr.filter(hasExtension(extension)));
-    return yield* Effect.forEach(
-      wanted,
-      (name) => {
-        const file = path.join(directory, name);
-        return fs.readFileString(file).pipe(Effect.map((text) => ({ file, text })));
-      },
-      { concurrency: 16 },
-    );
-  });
+): Effect.fn.Return<readonly TextFile[], PlatformError.PlatformError, Files> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const names = yield* fs.readDirectory(directory, { recursive: true });
+  const wanted = pipe(names, Arr.filter(hasExtension(extension)));
+  return yield* Effect.forEach(
+    wanted,
+    (name) => {
+      const file = path.join(directory, name);
+      return fs.readFileString(file).pipe(Effect.map((text) => ({ file, text })));
+    },
+    { concurrency: 16 },
+  );
+});

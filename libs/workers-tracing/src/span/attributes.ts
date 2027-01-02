@@ -5,7 +5,7 @@ import {
   LegacyHttpUrl,
   NestedRequestUrl,
   NestedVerifyHeader,
-  StringArray,
+  AttributeTexts,
   UnknownRecord,
 } from "./otel-schema.ts";
 
@@ -29,7 +29,7 @@ const decodeFlatRequestUrl = Schema.decodeUnknownOption(FlatRequestUrl);
 const decodeLegacyHttpUrl = Schema.decodeUnknownOption(LegacyHttpUrl);
 const decodeNestedVerifyHeader = Schema.decodeUnknownOption(NestedVerifyHeader);
 const decodeUnknownRecord = Schema.decodeUnknownOption(UnknownRecord);
-const decodeStringArray = Schema.decodeUnknownOption(StringArray);
+const decodeStringArray = Schema.decodeUnknownOption(AttributeTexts);
 
 export const nonEmpty = (value: string | undefined): Option.Option<string> =>
   Option.filter(Option.fromUndefinedOr(value), Str.isNonEmpty);

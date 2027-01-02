@@ -5,14 +5,16 @@ import { expect, test } from "vite-plus/test";
 
 import { callService } from "./call-service.ts";
 
-/** @hime5 plover.webmcp.call-service-test.failed */
-type Failed = HttpClientError.HttpClientError;
-
 /** @hime5 plover.webmcp.call-service-test.refused */
 const REFUSED = 400;
 
 /** @hime5 plover.webmcp.call-service-test.refusing */
-const refusing = HttpClient.makeWith<Failed, never, Failed, never>(
+const refusing = HttpClient.makeWith<
+  HttpClientError.HttpClientError,
+  never,
+  HttpClientError.HttpClientError,
+  never
+>(
   Effect.map((request) =>
     HttpClientResponse.fromWeb(request, new Response("title is empty", { status: REFUSED })),
   ),

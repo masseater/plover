@@ -1,13 +1,32 @@
-import { Array as Arr, Boolean as Bool, Number as Num, Option, Result, Schema, pipe } from "effect";
+import {
+  Effect,
+  Function,
+  Array as Arr,
+  Boolean as Bool,
+  Number as Num,
+  Option,
+  Result,
+  Schema,
+  pipe,
+} from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { behavior } from "#/behaviors/index.ts";
 import { FormFields, locksOf, isLocked } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
-import { flag, said, stateless } from "#/flag.ts";
+import { flags, spoken } from "#/flag.ts";
 import { snapped } from "#/motion/index.ts";
-import { HUNDRED, ONE, ZERO } from "#/numbers.ts";
+import {
+  COUNT_START,
+  FULL_SHARE,
+  LOWEST_ALLOWED,
+  NO_AMOUNT,
+  ORIGIN,
+  PERCENT_SCALE,
+  PLACE_STEP,
+  SINGLE_UNIT,
+} from "#/numbers.ts";
 import { ownStyle } from "#/own-style.ts";
 
 /**
@@ -51,7 +70,7 @@ const STARS = 5;
 
 const mostOf = ({ max = STARS }: Props): number => max;
 
-const stepOf = ({ step = ONE }: Props): number => step;
+const stepOf = ({ step = SINGLE_UNIT }: Props): number => step;
 
 const coveredBy = (star: Element, clientX: number, rtl: boolean): number => {
   const { left, right, width } = star.getBoundingClientRect();
@@ -59,42 +78,43 @@ const coveredBy = (star: Element, clientX: number, rtl: boolean): number => {
     onFalse: () => clientX - left,
     onTrue: () => right - clientX,
   });
-  return pipe(covered / width, Num.clamp({ minimum: ZERO, maximum: ONE }));
+  return pipe(covered / width, Num.clamp({ minimum: LOWEST_ALLOWED, maximum: FULL_SHARE }));
 };
 
-/** @hime5 dorvelin.rating.track-stars */
-const TrackStars = behavior<Message>()("DorvelinTrackStars", {}, ({ node, signal, tell }) => {
-  const placeOf = ({ clientX }: PointerEvent): number => {
-    const rtl = getComputedStyle(node).direction === "rtl";
-    return pipe(
-      Arr.fromIterable(node.querySelectorAll("[data-star]")),
-      Arr.map((star) => coveredBy(star, clientX, rtl)),
-      Num.sumAll,
+const TrackStars = behavior<Message>()("DorvelinTrackStars", {}, ({ node, signal, tell }) =>
+  Effect.sync(() => {
+    const placeOf = ({ clientX }: PointerEvent): number => {
+      const rtl = getComputedStyle(node).direction === "rtl";
+      return pipe(
+        Arr.fromIterable(node.querySelectorAll("[data-star]")),
+        Arr.map((star) => coveredBy(star, clientX, rtl)),
+        Num.sumAll,
+      );
+    };
+    const listening = { signal };
+    node.addEventListener(
+      "pointermove",
+      (event) => {
+        tell(RatingMessage.Hovered({ place: placeOf(event) }));
+      },
+      listening,
     );
-  };
-  const listening = { signal };
-  node.addEventListener(
-    "pointermove",
-    (event) => {
-      tell(RatingMessage.Hovered({ place: placeOf(event) }));
-    },
-    listening,
-  );
-  node.addEventListener(
-    "pointerleave",
-    () => {
-      tell(RatingMessage.Left());
-    },
-    listening,
-  );
-  node.addEventListener(
-    "click",
-    (event) => {
-      tell(RatingMessage.Pressed({ place: placeOf(event) }));
-    },
-    listening,
-  );
-});
+    node.addEventListener(
+      "pointerleave",
+      () => {
+        tell(RatingMessage.Left());
+      },
+      listening,
+    );
+    node.addEventListener(
+      "click",
+      (event) => {
+        tell(RatingMessage.Pressed({ place: placeOf(event) }));
+      },
+      listening,
+    );
+  }),
+);
 
 const raised = (props: Props, place: number): number => {
   const step = stepOf(props);
@@ -106,25 +126,25 @@ const raised = (props: Props, place: number): number => {
 };
 
 const ratedBy = (props: Props, key: string): Option.Option<number> => {
-  const value = props.value ?? ZERO;
+  const value = props.value ?? NO_AMOUNT;
   const maximum = mostOf(props);
   const steps: Readonly<Record<string, number>> = {
     ArrowRight: value + stepOf(props),
     ArrowUp: value + stepOf(props),
     ArrowLeft: value - stepOf(props),
     ArrowDown: value - stepOf(props),
-    Home: ZERO,
+    Home: NO_AMOUNT,
     End: mostOf(props),
   };
   return pipe(
     Option.fromUndefinedOr(steps[key]),
-    Option.map(Num.clamp({ minimum: ZERO, maximum })),
+    Option.map(Num.clamp({ minimum: LOWEST_ALLOWED, maximum })),
     Option.map((next) => snapped(next, stepOf(props))),
   );
 };
 
 const picked = (props: Props, value: number): typeof RatingEvents.Type => {
-  const isEmpty = value === ZERO || (props.clearable === true && value === props.value);
+  const isEmpty = value === ORIGIN || (props.clearable === true && value === props.value);
   return RatingEvents.Picked({
     value: pipe(
       Option.some(value),
@@ -142,23 +162,36 @@ const slid = (
 > => ({
   "aria-valuemin": "0",
   "aria-valuemax": String(mostOf(props)),
-  "aria-valuenow": String(props.value ?? ZERO),
-  "aria-valuetext": `${props.value ?? ZERO} / ${mostOf(props)}`,
-  "aria-required": said(props.required),
-  "aria-readonly": said(props.readOnly),
-  "aria-disabled": said(props.disabled),
+  "aria-valuenow": String(props.value ?? NO_AMOUNT),
+  "aria-valuetext": `${props.value ?? NO_AMOUNT} / ${mostOf(props)}`,
+  ...spoken({
+    "aria-required": props.required,
+    "aria-readonly": props.readOnly,
+    "aria-disabled": props.disabled,
+  }),
 });
 
-/** @hime5 dorvelin.rating.headless */
+/** @hime5 dorvelin.rating.model */
+const RatingModel = Schema.Struct({ hover: Schema.NullOr(Schema.Finite) });
+
+const marksOf = (
+  { disabled }: Props,
+  { hover }: typeof RatingModel.Type,
+): ReturnType<typeof flags> =>
+  flags({ "data-disabled": disabled, "data-hovering": hover !== Function.constNull() });
+
+const fillOf = (shown: number, place: number): number =>
+  pipe(shown - place + PLACE_STEP, Num.clamp({ minimum: LOWEST_ALLOWED, maximum: FULL_SHARE }));
+
 const Headless = Html.component({
   name: "Rating",
   props: RatingProps,
-  model: Schema.Struct({ hover: Schema.NullOr(Schema.Finite) }),
+  model: RatingModel,
   message: RatingMessage,
   events: RatingEvents,
   restore: false,
 }).make({
-  init: () => ({ hover: stateless() }),
+  init: () => ({ hover: Function.constNull() }),
   update: {
     Hovered: (step, { place }) => {
       if (isLocked(step.props)) {
@@ -166,7 +199,7 @@ const Headless = Html.component({
       }
       return step.evolve({ hover: raised(step.props, place) });
     },
-    Left: (step) => step.evolve({ hover: stateless() }),
+    Left: (step) => step.evolve({ hover: Function.constNull() }),
     Pressed: (step, { place }) => {
       if (isLocked(step.props)) {
         return step.model;
@@ -177,18 +210,15 @@ const Headless = Html.component({
   },
   parts: (part, model) => {
     const { props } = part;
-    const shown = model.hover ?? props.value ?? ZERO;
+    const shown = model.hover ?? props.value ?? NO_AMOUNT;
     return {
       shown,
-      stars: Arr.range(ONE, mostOf(props)),
+      stars: Arr.range(COUNT_START, mostOf(props)),
       root: part.part("div", (element) =>
         element
           .attrs({ role: "slider", tabindex: "0", "aria-label": props.label })
           .attrs(slid(props))
-          .attrs({
-            "data-disabled": flag(props.disabled),
-            "data-hovering": flag(model.hover !== stateless()),
-          })
+          .attrs(marksOf(props, model))
           .on(
             "keydown",
             ({ key }) =>
@@ -203,15 +233,17 @@ const Headless = Html.component({
           .onMount(TrackStars({})),
       ),
       star: part.part("span", (element, place: number) => {
-        const fill = pipe(shown - place + ONE, Num.clamp({ minimum: ZERO, maximum: ONE }));
+        const fill = fillOf(shown, place);
         return element
           .attrs({
             "aria-hidden": "true",
             "data-star": String(place),
-            "data-filled": flag(fill === ONE),
-            "data-partial": flag(fill > ZERO && fill < ONE),
+            ...flags({
+              "data-filled": fill === FULL_SHARE,
+              "data-partial": fill > ORIGIN && fill < FULL_SHARE,
+            }),
           })
-          .forward(ownStyle({ "--rating-fill": `${fill * HUNDRED}%` }));
+          .forward(ownStyle({ "--rating-fill": `${fill * PERCENT_SCALE}%` }));
       }),
       field: part.part("input", (element) =>
         element.attrs({
@@ -238,8 +270,11 @@ export const Rating = describePart(Headless, {
   }),
   actions: {
     set: sets("Rate it, or null to clear.", Schema.NullOr(Schema.Finite), (props: Props, value) => {
-      const wanted = value ?? ZERO;
-      const isRated = pipe(wanted, Num.between({ minimum: ZERO, maximum: mostOf(props) }));
+      const wanted = value ?? NO_AMOUNT;
+      const isRated = pipe(
+        wanted,
+        Num.between({ minimum: LOWEST_ALLOWED, maximum: mostOf(props) }),
+      );
       if (!isRated || snapped(wanted, stepOf(props)) !== wanted) {
         return Result.fail(`rate from 0 to ${mostOf(props)} in steps of ${stepOf(props)}`);
       }

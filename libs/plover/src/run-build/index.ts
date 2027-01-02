@@ -1,1 +1,1 @@
-export { run, runForked, runTraced } from "./run-build.ts";
+export { run, runForked, buildTelemetry } from "./run-build.ts";

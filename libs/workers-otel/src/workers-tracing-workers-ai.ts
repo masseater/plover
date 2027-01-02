@@ -157,11 +157,21 @@ interface WorkersAiCall<Output> {
   readonly call: (options: GatewayOptions) => PromiseLike<Output>;
 }
 
+/** @hime5 workers-otel.workers-tracing-workers-ai.request-attributes */
+type RequestAttributes = Attributes &
+  Readonly<{
+    "gen_ai.operation.name": Operation;
+    "gen_ai.provider.name": string;
+    "gen_ai.request.model": string;
+  }>;
+
 const requestAttributes = ({
   operation,
   model,
   prompt,
-}: Readonly<Pick<WorkersAiCall<unknown>, "model" | "operation" | "prompt">>): Attributes => ({
+}: Readonly<
+  Pick<WorkersAiCall<unknown>, "model" | "operation" | "prompt">
+>): RequestAttributes => ({
   "gen_ai.operation.name": operation,
   "gen_ai.provider.name": PROVIDER,
   "gen_ai.request.model": model,

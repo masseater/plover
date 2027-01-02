@@ -1,5 +1,4 @@
-import type { DateTime } from "effect";
-import { Boolean as Bool, Option, Predicate, Result, Schema, pipe } from "effect";
+import { DateTime, Boolean as Bool, Option, Predicate, Result, Schema, pipe } from "effect";
 import type {
   DatePickerProps as KitDatePickerProps,
   NumberFieldProps as KitNumberFieldProps,
@@ -78,7 +77,7 @@ export const NumberField = describePart(KitNumberField, {
 export const DateField = describePart(KitDateField, {
   kind: "date-field",
   anchors: ["input"],
-  face: (props) => ({ ...locksOf(props), value: dayText(props.value) }),
+  face: (props) => ({ ...locksOf(props), value: Option.getOrNull(dayText(props.value)) }),
   actions: {
     set: sets("Set the date, or null to empty it.", Schema.NullOr(DayText), (_props, value) =>
       dayOrNull(value, (date) => KitDateFieldEvents.Committed({ date })),
@@ -89,10 +88,12 @@ export const DateField = describePart(KitDateField, {
 const isInReach = ({ min, max }: KitDatePickerProps, date: DateTime.Utc | null): boolean =>
   pipe(
     Option.fromNullOr(date),
-    Option.map((day) => dayText(day) ?? ""),
+    Option.map(DateTime.formatIsoDate),
     Option.match({
       onNone: () => true,
-      onSome: (day) => day >= (dayText(min) ?? day) && day <= (dayText(max) ?? day),
+      onSome: (day) =>
+        day >= Option.getOrElse(dayText(min), () => day) &&
+        day <= Option.getOrElse(dayText(max), () => day),
     }),
   );
 
@@ -102,10 +103,10 @@ export const DatePicker = describePart(KitDatePicker, {
   anchors: ["input", "trigger"],
   face: (props) => ({
     ...locksOf(props),
-    value: dayText(props.value),
+    value: Option.getOrNull(dayText(props.value)),
     open: props.open,
-    min: dayText(props.min) ?? "",
-    max: dayText(props.max) ?? "",
+    min: Option.getOrElse(dayText(props.min), () => ""),
+    max: Option.getOrElse(dayText(props.max), () => ""),
   }),
   actions: {
     set: sets("Set the date, or null to empty it.", Schema.NullOr(DayText), (props, value) =>

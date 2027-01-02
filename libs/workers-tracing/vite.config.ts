@@ -4,7 +4,7 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig(
   withOtelEnv({
-    msch: { oracles: true, publish: { installSize: "0 B" } },
+    presets: { oracles: true, "published-library": { installSize: "0 B" } },
     run: {
       tasks: {
         test: { command: "vp test run", cache: lockedCache() },

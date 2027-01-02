@@ -32,31 +32,34 @@ const holderOf =
       );
 
 /** @stability experimental */
-export const atomicallyOnce =
-  (drizzle: D1Drizzle) =>
-  (
+export const atomicallyOnce = (
+  drizzle: D1Drizzle,
+): ((
+  mark: string,
+  writes: Arr.NonEmptyReadonlyArray<Batched>,
+) => Effect.Effect<boolean, EffectDrizzleQueryError>) =>
+  Effect.fnUntraced(function* once(
     mark: string,
     writes: Arr.NonEmptyReadonlyArray<Batched>,
-  ): Effect.Effect<boolean, EffectDrizzleQueryError> =>
-    Effect.gen(function* once() {
-      const now = yield* Clock.currentTimeMillis;
-      const holder = randomHexUnsafe(HOLDER_BYTES);
-      const written = drizzle.atomically([
-        drizzle.db.delete(ploverOnce).where(lte(ploverOnce.expiresAt, now)),
-        drizzle.db.insert(ploverOnce).values({ mark, holder, expiresAt: now + KEEP_MILLIS }),
-        ...writes,
-      ]);
-      return yield* written.pipe(
-        Effect.as(true),
-        Effect.catch((error) =>
-          holderOf(drizzle)(mark, now).pipe(
-            Effect.flatMap(
-              Option.match({
-                onNone: () => Effect.fail(error),
-                onSome: (found) => Effect.succeed(found === holder),
-              }),
-            ),
+  ): Effect.fn.Return<boolean, EffectDrizzleQueryError> {
+    const now = yield* Clock.currentTimeMillis;
+    const holder = randomHexUnsafe(HOLDER_BYTES);
+    const written = drizzle.atomically([
+      drizzle.db.delete(ploverOnce).where(lte(ploverOnce.expiresAt, now)),
+      drizzle.db.insert(ploverOnce).values({ mark, holder, expiresAt: now + KEEP_MILLIS }),
+      ...writes,
+    ]);
+    return yield* written.pipe(
+      Effect.as(true),
+      Effect.catch((error) =>
+        holderOf(drizzle)(mark, now).pipe(
+          Effect.flatMap(
+            Option.match({
+              onNone: () => Effect.fail(error),
+              onSome: (found) => Effect.succeed(found === holder),
+            }),
           ),
         ),
-      );
-    });
+      ),
+    );
+  });

@@ -4,7 +4,7 @@ import { Html } from "effect/ui/html";
 
 import { isLocked, locksOf } from "#/describe-choices/index.ts";
 import { describePart, does, sets } from "#/describe-part/index.ts";
-import { flag, only, said, truth } from "#/flag.ts";
+import { flags, spoken, when } from "#/flag.ts";
 import { ownStyle } from "#/own-style.ts";
 
 import { EditTokens } from "./edit-tokens.ts";
@@ -18,11 +18,12 @@ import {
   TokenModel,
   Written,
   heard,
+  holdsLines,
   recalled,
+  submitKeyOf,
 } from "./state.ts";
 import type { Props } from "./state.ts";
 
-/** @hime5 dorvelin.token-input.headless */
 const Headless = Html.component({
   name: "TokenInput",
   props: TokenInputProps,
@@ -41,10 +42,11 @@ const Headless = Html.component({
   },
   parts: (part, { revision }) => {
     const { props } = part;
-    const { value, label, name, submitKey = "never", history = [], disabled = false } = props;
+    const { value, label, name, history = [], disabled = false } = props;
     const text = plainText(value);
     const recalls = Arr.isReadonlyArrayNonEmpty(history);
     const locked = isLocked(props);
+    const submitKey = submitKeyOf(props);
     return {
       text,
       field: part.part("div", (element) =>
@@ -52,15 +54,17 @@ const Headless = Html.component({
           .attrs({
             role: "textbox",
             contenteditable: ["plaintext-only", "false"][Number(locked)],
-            tabindex: only(!disabled, "0"),
-            "aria-multiline": truth(submitKey !== "enter"),
+            ...when(!disabled, { tabindex: "0" }),
+            "aria-multiline": holdsLines(props),
             "aria-label": label,
             "aria-placeholder": props.placeholder,
-            "aria-disabled": said(disabled),
-            "aria-readonly": said(props.readOnly),
-            "aria-invalid": said(props.invalid),
-            "aria-required": said(props.required),
-            "data-empty": flag(Str.isEmpty(text)),
+            ...spoken({
+              "aria-disabled": disabled,
+              "aria-readonly": props.readOnly,
+              "aria-invalid": props.invalid,
+              "aria-required": props.required,
+            }),
+            ...flags({ "data-empty": Str.isEmpty(text) }),
             "data-placeholder": props.placeholder,
           })
           .forward(ownStyle({ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }))

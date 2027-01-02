@@ -3,7 +3,7 @@ import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } f
 import type { PlatformError, Scope } from "effect";
 
 import type { Files } from "#/build-files/index.ts";
-import { visitedPages } from "#/sample-pages.ts";
+import { visitedPages } from "#/sample-pages/index.ts";
 import { servedApp } from "#/serve-built-app/index.ts";
 
 import { stillPage } from "./snapshot.ts";
@@ -49,38 +49,35 @@ const pathsOf = (app: ShownApp, seed: number): readonly string[] => {
 const fileOf = (index: number): string => `${PAGE_PREFIX}${index}.html`;
 
 /** @internal */
-export const stillPages = (
+export const stillPages = Effect.fnUntraced(function* stillPages(
   options: Readonly<{ root: string; out: string; base: string; app: ShownApp; seed: number }>,
-): Effect.Effect<readonly ShownPage[], PlatformError.PlatformError, Files | Scope.Scope> =>
-  Effect.gen(function* stills() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const { client } = yield* servedApp({ root: options.root }, options.base);
-    const served = pagePath(options.base);
-    const read = (page: string): Effect.Effect<Option.Option<string>> =>
-      Effect.gen(function* fetched() {
-        const response = yield* client.get(served(page));
-        const type = response.headers["content-type"] ?? "";
-        const text = yield* response.text;
-        const isPage = response.status === SHOWN && pipe(type, Str.startsWith(HTML_TYPE));
-        return Option.liftPredicate(text, () => isPage);
-      }).pipe(Effect.orDie);
-    const shot = (
-      page: string,
-      index: number,
-    ): Effect.Effect<Option.Option<ShownPage>, PlatformError.PlatformError> =>
-      Effect.gen(function* written() {
-        const html = yield* read(page);
-        if (Option.isNone(html)) {
-          yield* Effect.logWarning(`The theme tuner leaves out ${page}, which answered no page.`);
-          return Option.none();
-        }
-        const file = fileOf(index);
-        const still = stillPage(html.value, options.base);
-        yield* fs.writeFileString(path.join(options.out, file), still);
-        return Option.some({ name: page, file });
-      });
-    const paths = pathsOf(options.app, options.seed);
-    const shown = yield* Effect.all(pipe(paths, Arr.map(shot)), { concurrency: 1 });
-    return Arr.getSomes(shown);
+): Effect.fn.Return<readonly ShownPage[], PlatformError.PlatformError, Files | Scope.Scope> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const { client } = yield* servedApp({ root: options.root }, options.base);
+  const served = pagePath(options.base);
+  const read = Effect.fnUntraced(function* fetched(page: string) {
+    const response = yield* client.get(served(page));
+    const type = response.headers["content-type"] ?? "";
+    const text = yield* response.text;
+    const isPage = response.status === SHOWN && pipe(type, Str.startsWith(HTML_TYPE));
+    return Option.liftPredicate(text, () => isPage);
+  }, Effect.orDie);
+  const shot = Effect.fnUntraced(function* written(
+    page: string,
+    index: number,
+  ): Effect.fn.Return<Option.Option<ShownPage>, PlatformError.PlatformError> {
+    const html = yield* read(page);
+    if (Option.isNone(html)) {
+      yield* Effect.logWarning(`The theme tuner leaves out ${page}, which answered no page.`);
+      return Option.none();
+    }
+    const file = fileOf(index);
+    const still = stillPage(html.value, options.base);
+    yield* fs.writeFileString(path.join(options.out, file), still);
+    return Option.some({ name: page, file });
   });
+  const paths = pathsOf(options.app, options.seed);
+  const shown = yield* Effect.all(pipe(paths, Arr.map(shot)), { concurrency: 1 });
+  return Arr.getSomes(shown);
+});

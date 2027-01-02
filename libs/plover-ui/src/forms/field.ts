@@ -72,7 +72,7 @@ export const Input = <Msg>(
     autocomplete: options.autocomplete,
     name: options.name,
     placeholder: options.placeholder,
-    required: flagged(options.required),
+    required: Option.getOrUndefined(flagged(options.required)),
   });
   return Option.match(Option.fromUndefinedOr(options.onUpdate), {
     onNone: () => styled(element, "input", { value: options.value }),

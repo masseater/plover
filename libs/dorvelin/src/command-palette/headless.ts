@@ -1,9 +1,9 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Function, Array as Arr, Option, pipe } from "effect";
 import { Html } from "effect/ui/html";
 
 import { ShowActive, isClosed, steppedTo } from "#/active-list/index.ts";
-import { only, said, stateless, truth } from "#/flag.ts";
-import { ONE } from "#/numbers.ts";
+import { spoken, truth, sends, when } from "#/flag.ts";
+import { AFTER_HEAD } from "#/numbers.ts";
 import { shortcutOf } from "#/shortcut/index.ts";
 
 import { entryAt, groupedCommands } from "./entries.ts";
@@ -38,7 +38,7 @@ const listMarks = ({
   role: "listbox";
   "aria-label": string | undefined;
   "aria-busy": "true" | undefined;
-}> => ({ role: "listbox", "aria-label": label, "aria-busy": said(busy) });
+}> => ({ role: "listbox", "aria-label": label, ...spoken({ "aria-busy": busy }) });
 
 const pagesOn = ({ items }: Props, path: readonly string[]): readonly Entry[] =>
   pipe(
@@ -47,7 +47,6 @@ const pagesOn = ({ items }: Props, path: readonly string[]): readonly Entry[] =>
   );
 
 /**
- * @hime5 dorvelin.command-palette.headless
  * @internal
  */
 export const HeadlessPalette = Html.component({
@@ -58,10 +57,12 @@ export const HeadlessPalette = Html.component({
   events: CommandPaletteEvents,
   restore: false,
 }).make({
-  init: () => ({ query: "", active: stateless() }),
+  init: () => ({ query: "", active: Function.constNull() }),
   update: {
     Typed: (step, { query }) =>
-      step.evolve({ query, active: stateless() }).emit(CommandPaletteEvents.Searched({ query })),
+      step
+        .evolve({ query, active: Function.constNull() })
+        .emit(CommandPaletteEvents.Searched({ query })),
     Moved: (step, { key }) => {
       const from = Option.getOrNull(activeIn(step.props, step.model));
       const rows = listed(step.props, step.model.query);
@@ -79,9 +80,9 @@ export const HeadlessPalette = Html.component({
         }),
       ),
     Backed: (step) => {
-      const path = Arr.dropRight(step.props.path ?? [], ONE);
+      const path = Arr.dropRight(step.props.path ?? [], AFTER_HEAD);
       return step
-        .evolve({ query: "", active: stateless() })
+        .evolve({ query: "", active: Function.constNull() })
         .emit(CommandPaletteEvents.RequestedPath({ path }));
     },
   },
@@ -100,11 +101,13 @@ export const HeadlessPalette = Html.component({
           .attrs({
             ...inputMarks(label),
             "aria-controls": part.id("list"),
-            "aria-activedescendant": only(active !== null, part.id("item", active ?? "")),
+            ...when(active !== null, { "aria-activedescendant": part.id("item", active ?? "") }),
           })
           .value(model.query)
           .on("input", ({ value }) => PaletteMessage.Typed({ query: value }))
-          .on("keydown", (event) => pressedKey(props, model, event), { preventDefault: true }),
+          .on("keydown", (event) => Option.getOrUndefined(pressedKey(props, model, event)), {
+            preventDefault: true,
+          }),
       ),
       list: part.part("div", (element) =>
         element.attrs({ ...listMarks(props), id: part.id("list") }),
@@ -120,10 +123,8 @@ export const HeadlessPalette = Html.component({
         return element
           .attrs({ ...itemMarks(props, { value, active }), id: part.id("item", value) })
           .onMount(ShowActive({ active: value === active }))
-          .on("pointermove", () => only(hovers, PaletteMessage.Hovered({ value })))
-          .on("click", () =>
-            only(!isClosed(props.items, value), PaletteMessage.Pressed({ value })),
-          );
+          .on("pointermove", sends(hovers, PaletteMessage.Hovered({ value })))
+          .on("click", sends(!isClosed(props.items, value), PaletteMessage.Pressed({ value })));
       }),
       shortcut: part.part("span", (element, value: string) =>
         element

@@ -12,7 +12,7 @@ import {
 } from "effect";
 import { Component } from "effect/ui";
 
-import { ONE, ZERO } from "#/numbers.ts";
+import { NO_AMOUNT, PLACE_STEP } from "#/numbers.ts";
 
 import { AnswerQuestion } from "./answer-question.ts";
 
@@ -49,15 +49,15 @@ interface WaitingList {
 }
 
 /** @hime5 dorvelin.confirm.nobody-waits */
-const NOBODY: WaitingList = { count: ZERO, waiting: [] };
+const NOBODY: WaitingList = { count: NO_AMOUNT, waiting: [] };
 
 const joined = (
   { count, waiting }: WaitingList,
   question: typeof Question.Type,
   answer: Deferred.Deferred<boolean>,
 ): WaitingList => {
-  const next = { question: { ...question, id: String(count + ONE) }, answer };
-  return { count: count + ONE, waiting: [...waiting, next] };
+  const next = { question: { ...question, id: String(count + PLACE_STEP) }, answer };
+  return { count: count + PLACE_STEP, waiting: [...waiting, next] };
 };
 
 const left = ({ count, waiting }: WaitingList, id: string): WaitingList => ({
@@ -104,15 +104,16 @@ const waitingRoom = Layer.effect(
         ),
         Effect.asVoid,
       );
-    const ask = (question: typeof Question.Type): Effect.Effect<boolean> =>
-      Effect.gen(function* asking() {
-        const answered = yield* Deferred.make<boolean>();
-        const { count } = yield* SubscriptionRef.updateAndGet(list, (held) =>
-          joined(held, question, answered),
-        );
-        const leave = SubscriptionRef.update(list, (held) => left(held, String(count)));
-        return yield* pipe(Deferred.await(answered), Effect.ensuring(leave));
-      });
+    const ask = Effect.fnUntraced(function* ask(
+      question: typeof Question.Type,
+    ): Effect.fn.Return<boolean> {
+      const answered = yield* Deferred.make<boolean>();
+      const { count } = yield* SubscriptionRef.updateAndGet(list, (held) =>
+        joined(held, question, answered),
+      );
+      const leave = SubscriptionRef.update(list, (held) => left(held, String(count)));
+      return yield* pipe(Deferred.await(answered), Effect.ensuring(leave));
+    });
     const waiting = pipe(SubscriptionRef.changes(list), Stream.map(questionsIn));
     return Confirmer.of({ ask, answer, waiting });
   }),

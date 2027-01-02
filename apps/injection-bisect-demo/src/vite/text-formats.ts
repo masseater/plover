@@ -10,12 +10,10 @@ const RESOLVED = `\0${ID}`;
 
 const encodeFormats = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(Schema.String)));
 
-const formatsModule = (): Promise<string> =>
-  Effect.runPromise(
-    encodeFormats(formatsOf({ readers: [] })).pipe(
-      Effect.map((json) => `export const data = ${json};\n`),
-    ),
-  );
+/** @hime5 injection-bisect-demo.text-formats.formats-module */
+const formatsModule = encodeFormats(formatsOf({ readers: [] })).pipe(
+  Effect.map((json) => `export const data = ${json};\n`),
+);
 
 /** @stability experimental */
 export const textFormats = (): Plugin => ({
@@ -30,7 +28,7 @@ export const textFormats = (): Plugin => ({
   load(id): Promise<string> | null {
     return pipe(
       Option.liftPredicate(id, (found) => found === RESOLVED),
-      Option.map(formatsModule),
+      Option.map(() => Effect.runPromise(formatsModule)),
       Option.getOrNull,
     );
   },

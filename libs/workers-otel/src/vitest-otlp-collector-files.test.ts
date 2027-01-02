@@ -10,20 +10,29 @@ type ReceivedProfileSample = Effect.Success<ReturnType<typeof profilesInFile>>[n
 /** @hime5 workers-otel.test.vitest-otlp-collector-files.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.vitest-otlp-collector-files.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.test.vitest-otlp-collector-files.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 workers-otel.test.vitest-otlp-collector-files.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.vitest-otlp-collector-files.pair-size */
+const PAIR_SIZE = 2;
 
-/** @hime5 workers-otel.test.vitest-otlp-collector-files.two */
-const TWO = 2;
+/** @hime5 workers-otel.test.vitest-otlp-collector-files.no-amount */
+const NO_AMOUNT = 0;
 
-/** @hime5 workers-otel.test.vitest-otlp-collector-files.three */
-const THREE = 3;
+/** @hime5 workers-otel.test.vitest-otlp-collector-files.start-index */
+const START_INDEX = 0;
+
+/** @hime5 workers-otel.test.vitest-otlp-collector-files.after-head */
+const AFTER_HEAD = 1;
+
+/** @hime5 workers-otel.test.vitest-otlp-collector-files.both-sides */
+const BOTH_SIDES = 2;
+
+/** @hime5 workers-otel.test.vitest-otlp-collector-files.sample-count */
+const SAMPLE_COUNT = 3;
 
 /** @hime5 workers-otel.test.vitest-otlp-collector-files.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.vitest-otlp-collector-files.trace-id */
 const TRACE_ID = "0af7651916cd43dd8448eb211c80319c";
@@ -126,8 +135,8 @@ oracleProperty({
     fixedSeeds: FIXED_SEEDS,
   },
   model: ({ ruleId, durationMs }) => ({
-    spanCount: TWO,
-    logCount: ONE,
+    spanCount: PAIR_SIZE,
+    logCount: SINGLE_UNIT,
     ruleId,
     durationMs,
     severity: "SEVERITY_NUMBER_ERROR",
@@ -151,7 +160,7 @@ oracleProperty({
         durationMs: pipe(
           firstLog,
           Option.map((log) => log.attributes["duration_ms"]),
-          Option.getOrElse(() => ZERO),
+          Option.getOrElse(() => NO_AMOUNT),
         ),
         severity: pipe(
           firstLog,
@@ -222,7 +231,7 @@ const profilePayload = ({
     stringTable: ["", "wall", "nanoseconds", functionName, "service.name", "lint", file],
     functionTable: [{}, { nameStrindex: 3, filenameStrindex: 6, startLine: "7" }],
     locationTable: [{}, { lines: [{ functionIndex: 1, line: "9" }] }],
-    stackTable: [{}, { locationIndices: [ONE] }],
+    stackTable: [{}, { locationIndices: [SINGLE_UNIT] }],
     linkTable: [{}, { traceId: TRACE_ID, spanId: SPAN_ID }],
   },
 });
@@ -254,7 +263,7 @@ const profileSummary = (
     Option.getOrElse(() => ({})),
   ),
   linked: pipe(
-    Arr.get(samples, ZERO),
+    Arr.get(samples, START_INDEX),
     Option.map((sample) => ({
       frame: firstFrame(sample),
       value: sample.value,
@@ -264,14 +273,14 @@ const profileSummary = (
     Option.getOrElse(() => ({})),
   ),
   unlinked: pipe(
-    Arr.get(samples, ONE),
+    Arr.get(samples, AFTER_HEAD),
     Option.map((sample) => ({ value: sample.value, spanId: sample.spanId ?? "" })),
     Option.getOrElse(() => ({})),
   ),
   timed: pipe(
-    Arr.get(samples, TWO),
+    Arr.get(samples, PAIR_SIZE),
     Option.map(({ value }) => value),
-    Option.getOrElse(() => ZERO),
+    Option.getOrElse(() => NO_AMOUNT),
   ),
 });
 
@@ -290,7 +299,7 @@ oracleProperty({
     fixedSeeds: FIXED_SEEDS,
   },
   model: ({ functionName, file, nanos }) => ({
-    count: THREE,
+    count: SAMPLE_COUNT,
     type: "wall/nanoseconds",
     resource: {
       "service.name": "lint",
@@ -301,12 +310,12 @@ oracleProperty({
     scope: { name: "profiler", attributes: { "service.name": "lint" } },
     linked: {
       frame: { name: functionName, file, line: 9, startLine: 7 },
-      value: nanos * TWO,
+      value: nanos * BOTH_SIDES,
       traceId: TRACE_ID,
       spanId: SPAN_ID,
     },
     unlinked: { value: nanos, spanId: "" },
-    timed: TWO,
+    timed: PAIR_SIZE,
   }),
   driver: (input, observe) =>
     Effect.gen(function* parseProfiles() {

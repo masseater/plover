@@ -41,12 +41,15 @@ const settled =
     );
 
 /** @internal */
-export const runOnce =
-  <Value, Failure>(once: Once<Value, Failure>) =>
-  <Needs>(
-    run: Effect.Effect<Value, Failure, Needs>,
-  ): Effect.Effect<Turn<Value, Failure>, MarksLost, Needs> =>
-    Effect.gen(function* claimed() {
+export const runOnce = <Value, Failure>(
+  once: Once<Value, Failure>,
+): (<Needs>(
+  run: Effect.Effect<Value, Failure, Needs>,
+) => Effect.Effect<Turn<Value, Failure>, MarksLost, Needs>) =>
+  Effect.fnUntraced(
+    function* claimed<Needs>(
+      run: Effect.Effect<Value, Failure, Needs>,
+    ): Effect.fn.Return<Turn<Value, Failure>, MarksLost, Needs> {
       const marks = yield* currentMarks;
       const now = yield* Clock.currentTimeMillis;
       const until = now + Duration.toMillis(once.lease);
@@ -56,4 +59,6 @@ export const runOnce =
       }
       const answer = yield* detached(run, settled(marks, once));
       return { status: "started", answer } as const;
-    }).pipe(Effect.uninterruptible);
+    },
+    (effect) => Effect.uninterruptible(effect),
+  );

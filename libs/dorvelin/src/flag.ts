@@ -1,37 +1,53 @@
-import { Boolean as Bool, Option, pipe } from "effect";
+import { Boolean as Bool, Option, Record as Rec, pipe } from "effect";
 import { View } from "effect/ui";
 
-/** @internal */
-export const stateless = (): null => pipe(Option.none<null>(), Option.getOrNull);
-
-/** @internal */
-export const flag = (shown: boolean | undefined): "" | undefined =>
+const markedWith = <Name extends string, Mark>(
+  given: Readonly<Record<Name, boolean | undefined>>,
+  mark: Mark,
+): Readonly<Record<Name, Mark | undefined>> =>
   pipe(
-    Option.fromUndefinedOr(shown),
-    Option.filter(Boolean),
-    Option.map(() => "" as const),
-    Option.getOrUndefined,
+    given,
+    Rec.map((shown: boolean | undefined) =>
+      pipe(
+        Option.liftPredicate(mark, () => shown === true),
+        Option.getOrUndefined,
+      ),
+    ),
   );
 
 /** @internal */
-export const said = (shown: boolean | undefined): "true" | undefined =>
-  pipe(
-    Option.fromUndefinedOr(shown),
-    Option.filter(Boolean),
-    Option.map(() => "true" as const),
-    Option.getOrUndefined,
-  );
+export const flags = <Name extends string>(
+  given: Readonly<Record<Name, boolean | undefined>>,
+): Readonly<Record<Name, "" | undefined>> => markedWith(given, "");
+
+/** @internal */
+export const spoken = <Name extends string>(
+  given: Readonly<Record<Name, boolean | undefined>>,
+): Readonly<Record<Name, "true" | undefined>> => markedWith(given, "true");
+
+/** @internal */
+export const when = <const Attributes extends object>(
+  shown: boolean,
+  attributes: Attributes,
+): Partial<Attributes> =>
+  Bool.match(shown, { onFalse: (): Partial<Attributes> => ({}), onTrue: () => attributes });
+
+/** @internal */
+export const sends =
+  <Message>(wanted: boolean, message: Message): (() => Message | undefined) =>
+  () =>
+    pipe(
+      Option.liftPredicate(message, () => wanted),
+      Option.getOrUndefined,
+    );
 
 /** @internal */
 export const truth = (holds: boolean): "true" | "false" =>
   Bool.match(holds, { onFalse: () => "false" as const, onTrue: () => "true" as const });
 
 /** @internal */
-export const only = <Value>(shown: boolean, value: Value): Value | undefined =>
-  pipe(
-    Option.liftPredicate(value, () => shown),
-    Option.getOrUndefined,
-  );
+export const only = <const Value>(shown: boolean, value: Value): Option.Option<Value> =>
+  Option.liftPredicate(value, () => shown);
 
 /** @internal */
 export const shownWhen = <Tag extends string>(
@@ -47,6 +63,6 @@ export const shownWhen = <Tag extends string>(
       if (shown) {
         return applied;
       }
-      return only(false, applied);
+      return Option.getOrUndefined(only(false, applied));
     },
   );

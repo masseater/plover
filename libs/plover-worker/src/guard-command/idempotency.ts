@@ -63,21 +63,22 @@ const answered =
     return repeated(service, digest)(turn.record);
   };
 
-const keyed =
-  <Value, Failure>(command: Command<Value, Failure>, run: Effect.Effect<Value, Failure>) =>
-  (key: string): Effect.Effect<Value, Failure> =>
-    Effect.gen(function* once() {
-      const { service, args, principal } = command;
-      const mark = yield* markOf("command", [actorOf(principal), service.key, key]);
-      const digest = yield* argsDigest(service, args);
-      const turn = yield* run.pipe(
-        runOnce({ mark, lease: KEEP, keep: KEEP, recordOf: recordedAs(service, digest) }),
-        Effect.repeat({ while: mayStillEnd, schedule: ASK_AGAIN }),
-        Effect.catchTag("MarksLost", unmarked),
-      );
-      yield* Effect.annotateCurrentSpan("plover.command.turn", turn.status);
-      return yield* answered(command, digest)(turn);
-    });
+const keyed = <Value, Failure>(
+  command: Command<Value, Failure>,
+  run: Effect.Effect<Value, Failure>,
+): ((key: string) => Effect.Effect<Value, Failure>) =>
+  Effect.fnUntraced(function* once(key: string): Effect.fn.Return<Value, Failure> {
+    const { service, args, principal } = command;
+    const mark = yield* markOf("command", [actorOf(principal), service.key, key]);
+    const digest = yield* argsDigest(service, args);
+    const turn = yield* run.pipe(
+      runOnce({ mark, lease: KEEP, keep: KEEP, recordOf: recordedAs(service, digest) }),
+      Effect.repeat({ while: mayStillEnd, schedule: ASK_AGAIN }),
+      Effect.catchTag("MarksLost", unmarked),
+    );
+    yield* Effect.annotateCurrentSpan("plover.command.turn", turn.status);
+    return yield* answered(command, digest)(turn);
+  });
 
 const unkept = (): Effect.Effect<void> => Effect.void;
 

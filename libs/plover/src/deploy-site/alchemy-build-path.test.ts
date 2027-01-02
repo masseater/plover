@@ -16,7 +16,7 @@ import type { PlatformError } from "effect";
 import { parse } from "vite-plus";
 import { expect, test } from "vite-plus/test";
 
-import { nodeServices } from "#/node-services.ts";
+import { nodeServices } from "#/node-files/index.ts";
 
 /** @hime5 plover.alchemy-build-path-test.package */
 const PACKAGE = import.meta.resolve("@alchemy.run/cloudflare");
@@ -37,7 +37,6 @@ const Property = Schema.Struct({
 /** @hime5 plover.alchemy-build-path-test.context-argument */
 const ContextArgument = Schema.Struct({ properties: Schema.Array(Schema.Unknown) });
 
-/** @hime5 plover.alchemy-build-path-test.decode-property */
 const decodeProperty = Schema.decodeUnknownOption(Property);
 
 /** @hime5 plover.alchemy-build-path-test.context-call */
@@ -50,7 +49,6 @@ const ContextCall = Schema.Struct({
   arguments: Schema.Tuple([ContextArgument]),
 });
 
-/** @hime5 plover.alchemy-build-path-test.decode-call */
 const decodeCall = Schema.decodeUnknownOption(ContextCall);
 
 const callsIn = (node: unknown): readonly (typeof ContextCall.Type)[] => {
@@ -73,34 +71,33 @@ const WHITE_SPACE = /\s+/gu;
 const compact = (text: string): string =>
   pipe(text, Str.replaceAll(WHITE_SPACE, ""), Str.replaceAll(",}", "}"));
 
-const argumentIn = (
+const argumentIn = Effect.fn(function* argumentIn(
   file: string,
-): Effect.Effect<
+): Effect.fn.Return<
   readonly (readonly string[])[],
   PlatformError.PlatformError,
   FileSystem.FileSystem
-> =>
-  Effect.gen(function* read() {
-    const fs = yield* FileSystem.FileSystem;
-    const code = yield* fs.readFileString(file);
-    const parsed = yield* Effect.promise(() => parse(file, code));
-    const textOf = ({ key, value }: typeof Property.Type): readonly string[] => [
-      key.name,
-      compact(Str.slice(value.start, value.end)(code)),
-    ];
-    return pipe(
-      Arr.head(callsIn(parsed.program)),
-      Option.map(({ arguments: [argument] }) =>
-        pipe(
-          argument.properties,
-          Arr.map((property) => decodeProperty(property)),
-          Arr.getSomes,
-          Arr.map(textOf),
-        ),
+> {
+  const fs = yield* FileSystem.FileSystem;
+  const code = yield* fs.readFileString(file);
+  const parsed = yield* Effect.promise(() => parse(file, code));
+  const textOf = ({ key, value }: typeof Property.Type): readonly string[] => [
+    key.name,
+    compact(Str.slice(value.start, value.end)(code)),
+  ];
+  return pipe(
+    Arr.head(callsIn(parsed.program)),
+    Option.map(({ arguments: [argument] }) =>
+      pipe(
+        argument.properties,
+        Arr.map((property) => decodeProperty(property)),
+        Arr.getSomes,
+        Arr.map(textOf),
       ),
-      Option.getOrElse((): readonly (readonly string[])[] => []),
-    );
-  });
+    ),
+    Option.getOrElse((): readonly (readonly string[])[] => []),
+  );
+});
 
 /** @hime5 plover.alchemy-build-path-test.alchemy-file */
 const alchemyFile = Effect.gen(function* alchemy() {

@@ -1,5 +1,6 @@
 import { Button as KitButton } from "@r_masseater/dorvelin";
 import type { RegisteredTone } from "@r_masseater/plover-model/app-definition";
+import { Option } from "effect";
 import type { ButtonElement as KitButtonElement } from "effect/ui/kit";
 
 import { flagged } from "#/mark-element/index.ts";
@@ -24,5 +25,5 @@ export const Button = <Msg>(
     "data-variant": options.variant,
     "data-size": options.size,
     "data-tone": options.tone,
-    "data-wide": flagged(options.wide),
+    "data-wide": Option.getOrUndefined(flagged(options.wide)),
   });

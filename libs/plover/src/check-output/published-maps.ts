@@ -2,7 +2,7 @@ import { Effect, FileSystem, Option } from "effect";
 import type { PlatformError } from "effect";
 import type { Plugin } from "vite-plus";
 
-import { nodeServices } from "#/node-services.ts";
+import { nodeServices } from "#/node-files/index.ts";
 
 /** @hime5 plover.published-maps.installed */
 const INSTALLED = "**/node_modules/@r_masseater/plover/dist/**/*.mjs";
@@ -13,19 +13,18 @@ interface Mapped {
   readonly map: string;
 }
 
-const mapped = (
+const mapped = Effect.fnUntraced(function* mapped(
   file: string,
-): Effect.Effect<Option.Option<Mapped>, PlatformError.PlatformError, FileSystem.FileSystem> =>
-  Effect.gen(function* read() {
-    const fs = yield* FileSystem.FileSystem;
-    const mapFile = `${file}.map`;
-    if (!(yield* fs.exists(mapFile))) {
-      return Option.none();
-    }
-    const code = yield* fs.readFileString(file);
-    const map = yield* fs.readFileString(mapFile);
-    return Option.some({ code, map });
-  });
+): Effect.fn.Return<Option.Option<Mapped>, PlatformError.PlatformError, FileSystem.FileSystem> {
+  const fs = yield* FileSystem.FileSystem;
+  const mapFile = `${file}.map`;
+  if (!(yield* fs.exists(mapFile))) {
+    return Option.none();
+  }
+  const code = yield* fs.readFileString(file);
+  const map = yield* fs.readFileString(mapFile);
+  return Option.some({ code, map });
+});
 
 /** @internal */
 export const publishedMaps = (): Plugin => ({

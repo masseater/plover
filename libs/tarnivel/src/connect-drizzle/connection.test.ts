@@ -31,11 +31,11 @@ const listed = NotesDb.pipe(
   Effect.flatMap(({ db }) => db.select().from(notes).orderBy(asc(notes.id))),
 );
 
-/** @hime5 tarnivel.connection.test.first */
-const FIRST: Note = { id: 1, title: "first" };
+/** @hime5 tarnivel.connection.test.kept-note */
+const KEPT_NOTE: Note = { id: 1, title: "first" };
 
-/** @hime5 tarnivel.connection.test.second */
-const SECOND: Note = { id: 2, title: "second" };
+/** @hime5 tarnivel.connection.test.later-note */
+const LATER_NOTE: Note = { id: 2, title: "second" };
 
 const inNotes = <Success, Failure>(
   effect: Effect.Effect<Success, Failure, NotesDb>,
@@ -60,10 +60,10 @@ it.effect("a query reads the rows that a write of the same connection stored", (
   inNotes(
     Effect.gen(function* written() {
       const { db } = yield* NotesDb;
-      yield* db.insert(notes).values(FIRST);
+      yield* db.insert(notes).values(KEPT_NOTE);
       const rows = yield* listed;
 
-      expect(rows).toStrictEqual([FIRST]);
+      expect(rows).toStrictEqual([KEPT_NOTE]);
     }),
   ),
 );
@@ -71,10 +71,10 @@ it.effect("a query reads the rows that a write of the same connection stored", (
 it.effect("atomic writes are stored together", () =>
   inNotes(
     Effect.gen(function* stored() {
-      yield* together([FIRST, SECOND]);
+      yield* together([KEPT_NOTE, LATER_NOTE]);
       const rows = yield* listed;
 
-      expect(rows).toStrictEqual([FIRST, SECOND]);
+      expect(rows).toStrictEqual([KEPT_NOTE, LATER_NOTE]);
     }),
   ),
 );
@@ -82,7 +82,7 @@ it.effect("atomic writes are stored together", () =>
 it.effect("a write that fails takes back the atomic writes before it", () =>
   inNotes(
     Effect.gen(function* undone() {
-      const failed = yield* together([FIRST, FIRST]).pipe(Effect.flip, Effect.option);
+      const failed = yield* together([KEPT_NOTE, KEPT_NOTE]).pipe(Effect.flip, Effect.option);
       const rows = yield* listed;
 
       expect(Option.isSome(failed)).toBe(true);

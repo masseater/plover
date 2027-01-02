@@ -4,6 +4,7 @@ import { betterAuth } from "better-auth";
 import type { Auth } from "better-auth";
 import { magicLink } from "better-auth/plugins/magic-link";
 import {
+  flow,
   Array as Arr,
   Effect,
   MutableHashMap,
@@ -114,15 +115,16 @@ const linkText = (url: string): string =>
 
 const sendLink =
   ({ mail, from, allowed }: LoginSettings) =>
-  ({ email, url }: Readonly<{ email: string; url: string }>): Promise<void> =>
+  ({ email, url }: Readonly<{ email: string; url: string }>): Effect.Effect<void> =>
     Effect.promise(() =>
       mail.send({ from, to: email, subject: SUBJECT, text: linkText(url) }),
     ).pipe(
       Effect.when(Effect.sync(() => isAllowed(allowed)(email))),
       Effect.asVoid,
       Effect.withSpan("plover.login.link"),
-      Effect.runPromise,
     );
+
+const linkSender = flow(sendLink, (send) => flow(send, Effect.runPromise));
 
 /**
  * @hime5 plover.login-auth.login-options
@@ -162,7 +164,7 @@ const created = (settings: LoginSettings, origin: string): Auth<LoginOptions> =>
     rateLimit: { enabled: true },
     plugins: [
       passkey({ rpID: new URL(origin).hostname, rpName: new URL(origin).hostname, origin }),
-      magicLink({ sendMagicLink: sendLink(settings), expiresIn: LINK_SECONDS }),
+      magicLink({ sendMagicLink: linkSender(settings), expiresIn: LINK_SECONDS }),
     ],
   });
 

@@ -1,5 +1,4 @@
 import type { App, AppServices } from "@r_masseater/plover-model/app-definition";
-import type { Localization } from "@r_masseater/plover-model/i18n";
 import { setPageLocale } from "@r_masseater/plover-model/i18n";
 import { Effect, String as Str } from "effect";
 import type { Cause, Layer, Schema } from "effect";
@@ -24,12 +23,6 @@ const reported = ({ text, state }: RenderedPage): Effect.Effect<void> => {
 /** @hime5 plover.hydration.reported-page */
 const reportedPage = renderedPage.pipe(Effect.tap(reported), Effect.withSpan("plover.hydrate"));
 
-const localeSetter =
-  ({ locales, defaultLocale }: Localization) =>
-  (): void => {
-    setPageLocale(locales, defaultLocale);
-  };
-
 /** @internal */
 export const hydrated = <Shown extends Readonly<{ _tag: string }>>({
   root,
@@ -41,7 +34,7 @@ export const hydrated = <Shown extends Readonly<{ _tag: string }>>({
   Schema.SchemaError | Cause.NoSuchElementError,
   Exclude<AppServices, Html.Host>
 > => {
-  const props = Effect.sync(localeSetter(i18n)).pipe(
+  const props = setPageLocale(i18n.locales, i18n.defaultLocale).pipe(
     Effect.andThen(Router.props(routes)),
     Effect.tap(({ route }) => preload(route)),
   );

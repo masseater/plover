@@ -8,14 +8,14 @@ import { writesFromAnotherSite, writesWithoutJson } from "./write-guard.ts";
 /** @hime5 workers-otel.test.write-guard.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.write-guard.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.test.write-guard.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 workers-otel.test.write-guard.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.write-guard.start-index */
+const START_INDEX = 0;
 
 /** @hime5 workers-otel.test.write-guard.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.write-guard.site */
 const SITE = "https://site.example";
@@ -89,7 +89,7 @@ const isJsonMediaType = (header: Option.Option<string>): boolean =>
     const semi = pipe(value, Str.indexOf(";"));
     const raw = Option.match(semi, {
       onNone: () => value,
-      onSome: (index) => Str.slice(ZERO, index)(value),
+      onSome: (index) => Str.slice(START_INDEX, index)(value),
     });
     return Str.toLowerCase(Str.trim(raw)) === "application/json";
   });

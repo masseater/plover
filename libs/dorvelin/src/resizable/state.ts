@@ -3,7 +3,7 @@ import { UiSchema } from "effect/ui";
 import { ListNavigation } from "effect/ui/kit";
 
 import { KEY } from "#/keys.ts";
-import { HUNDRED, TWO } from "#/numbers.ts";
+import { PAIR_SIZE, PERCENT_SCALE } from "#/numbers.ts";
 import { ownStyle } from "#/own-style.ts";
 
 import { ResizablePanel, handleRange, isFolded } from "./layout.ts";
@@ -66,8 +66,8 @@ const stepFor = (
   const steps = new Map([
     [next, step],
     [previous, -step],
-    [KEY.Home, -HUNDRED],
-    [KEY.End, HUNDRED],
+    [KEY.Home, -PERCENT_SCALE],
+    [KEY.End, PERCENT_SCALE],
   ]);
   return Option.fromUndefinedOr(steps.get(key));
 };
@@ -76,7 +76,7 @@ const foldable = ({ panels }: Props, handle: number): Option.Option<string> =>
   pipe(
     panels,
     Arr.drop(handle),
-    Arr.take(TWO),
+    Arr.take(PAIR_SIZE),
     Arr.findFirst(({ collapsible }) => collapsible === true),
     Option.map(({ value }) => value),
   );
@@ -95,18 +95,16 @@ export interface HandleKey {
 export const pressedOn = (
   props: Props,
   { handle, key, rtl }: HandleKey,
-): typeof ResizableMessage.Type | undefined => {
+): Option.Option<typeof ResizableMessage.Type> => {
   if (key === KEY.Enter) {
     return pipe(
       foldable(props, handle),
       Option.map((value) => ResizableMessage.Folded({ value })),
-      Option.getOrUndefined,
     );
   }
   return pipe(
     stepFor(props, key, rtl),
     Option.map((by) => ResizableMessage.Stepped({ handle, by })),
-    Option.getOrUndefined,
   );
 };
 
@@ -143,11 +141,10 @@ export const namedAt = ({ panels }: Props, index: number): string =>
   );
 
 /** @internal */
-export const labelAt = ({ panels }: Props, index: number): string | undefined =>
+export const labelAt = ({ panels }: Props, index: number): Option.Option<string> =>
   pipe(
     Arr.get(panels, index),
     Option.flatMap(({ label }) => Option.fromUndefinedOr(label)),
-    Option.getOrUndefined,
   );
 
 /** @internal */

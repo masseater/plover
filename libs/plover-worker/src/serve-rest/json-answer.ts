@@ -18,20 +18,17 @@ const REVALIDATE = "private, no-cache";
  */
 export const NEVER = "no-store";
 
-/** @hime5 plover.json-answer.response */
-type Response = HttpServerResponse.HttpServerResponse;
-
 const json =
   (cache: string) =>
-  (body: string): Response =>
+  (body: string): HttpServerResponse.HttpServerResponse =>
     HttpServerResponse.text(body, { contentType: JSON_TYPE, headers: { "cache-control": cache } });
 
 /** @internal */
-export const freshJson: (body: string) => Response = json(NEVER);
+export const freshJson: (body: string) => HttpServerResponse.HttpServerResponse = json(NEVER);
 
 const revalidated =
   (request: HttpServerRequest.HttpServerRequest, body: string) =>
-  (digest: string): Response => {
+  (digest: string): HttpServerResponse.HttpServerResponse => {
     const tag = `W/"${digest}"`;
     if (Option.contains(Headers.get(request.headers, "if-none-match"), tag)) {
       return HttpServerResponse.empty({
@@ -45,7 +42,7 @@ const revalidated =
 /** @internal */
 export const jsonAnswer =
   (request: HttpServerRequest.HttpServerRequest) =>
-  (body: string): Effect.Effect<Response> => {
+  (body: string): Effect.Effect<HttpServerResponse.HttpServerResponse> => {
     if (request.method === "GET") {
       return sha256Of(body).pipe(Effect.map(revalidated(request, body)));
     }

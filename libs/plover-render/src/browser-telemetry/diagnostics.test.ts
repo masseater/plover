@@ -51,35 +51,31 @@ type Sinks = Readonly<{
   problems: (problem: Query.Problem.Any) => void;
 }>;
 
-const emittedBy = <Failure>(
+const emittedBy = Effect.fn(function* emittedBy<Failure>(
   feed: (sinks: Sinks) => Effect.Effect<void, Failure>,
-): Effect.Effect<readonly Emitted[], Failure> =>
-  Effect.gen(function* emitted() {
-    const events: Emitted[] = [];
-    const context = yield* Layer.build(
-      diagnostics((eventName, attributes) => {
-        events.push({ eventName, attributes });
-      }),
-    );
-    yield* feed({
-      log: Context.get(context, MessageLog.MessageLog),
-      problems: Context.get(context, Query.Problems),
-    });
-    return events;
-  }).pipe(Effect.scoped);
+) {
+  const events: Emitted[] = [];
+  const context = yield* Layer.build(
+    diagnostics((eventName, attributes) => {
+      events.push({ eventName, attributes });
+    }),
+  );
+  yield* feed({
+    log: Context.get(context, MessageLog.MessageLog),
+    problems: Context.get(context, Query.Problems),
+  });
+  return events;
+}, Effect.scoped);
 
 type SettleFailure = Effect.Error<typeof TestHost.settle>;
 
-const logAfterClicking = (
-  button: string,
-): Effect.Effect<readonly MessageLog.Entry[], SettleFailure> =>
-  Effect.gen(function* clicked() {
-    const host = yield* Layer.build(TestHost.layer());
-    const root = yield* TestHost.mount(Parent, {}).pipe(Effect.provide(host));
-    Locator.fire(root.get(Locator.text(button)), "click");
-    yield* TestHost.settle.pipe(Effect.provide(host));
-    return root.log();
-  }).pipe(Effect.scoped);
+const logAfterClicking = Effect.fn(function* logAfterClicking(button: string) {
+  const host = yield* Layer.build(TestHost.layer());
+  const root = yield* TestHost.mount(Parent, {}).pipe(Effect.provide(host));
+  Locator.fire(root.get(Locator.text(button)), "click");
+  yield* TestHost.settle.pipe(Effect.provide(host));
+  return root.log();
+}, Effect.scoped);
 
 const clicking =
   (button: string) =>

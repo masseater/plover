@@ -14,9 +14,12 @@ interface Attributable {
 /** @hime5 plover.design-system.callable */
 type Callable = (...args: readonly unknown[]) => unknown;
 
-const isCallable = (value: unknown): value is Callable => Predicate.isFunction(value);
+const isCallable: Predicate.Refinement<unknown, Callable> = (value): value is Callable =>
+  Predicate.isFunction(value);
 
-const isAttributable = (value: unknown): value is Attributable =>
+const isAttributable: Predicate.Refinement<unknown, Attributable> = (
+  value,
+): value is Attributable =>
   Predicate.hasProperty(value, "attr") && Predicate.isFunction(value.attr);
 
 const marked = (slot: string, value: unknown): unknown => {

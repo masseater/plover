@@ -1,3 +1,4 @@
+import { decodedPath } from "@r_masseater/plover-model/app-definition";
 import type { AppGraphOf } from "@r_masseater/plover-model/app-graph";
 import type { Path as BasePath } from "@r_masseater/plover-model/framework-paths";
 import { LIVE_MARKER } from "@r_masseater/plover-ui/live-marker";
@@ -89,20 +90,25 @@ export const opened = (
 export type Run = Place & Readonly<{ scenario: Scenario }>;
 
 /** @internal */
-export const contextFor = (
+export const contextFor = Effect.fnUntraced(function* contextFor(
   browser: Browser,
   { scenario }: Run,
   scheme: Scheme,
-): Effect.Effect<BrowserContext> =>
-  Effect.gen(function* context() {
-    const made = yield* Effect.promise(() =>
-      browser.newContext({
-        colorScheme: scheme,
-        viewport: NARROWEST,
-        timezoneId: scenario.timeZone,
-      }),
-    );
-    yield* Effect.promise(() => made.clock.install({ time: scenario.instant }));
-    yield* Effect.promise(() => made.clock.resume());
-    return made;
-  });
+): Effect.fn.Return<BrowserContext> {
+  const made = yield* Effect.promise(() =>
+    browser.newContext({
+      colorScheme: scheme,
+      viewport: NARROWEST,
+      timezoneId: scenario.timeZone,
+    }),
+  );
+  yield* Effect.promise(() => made.clock.install({ time: scenario.instant }));
+  yield* Effect.promise(() => made.clock.resume());
+  return made;
+});
+
+/** @internal */
+export const isAmong =
+  (pages: ReadonlySet<string>) =>
+  (path: string): boolean =>
+    pages.has(decodedPath(path));

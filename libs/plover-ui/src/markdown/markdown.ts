@@ -50,7 +50,7 @@ const TOP_LEVEL = 2;
 
 type TopLevel = keyof typeof LEVELS_UNDER;
 
-const isTopLevel = (value: unknown): value is TopLevel =>
+const isTopLevel: Predicate.Refinement<unknown, TopLevel> = (value): value is TopLevel =>
   Predicate.isNumber(value) && Predicate.hasProperty(LEVELS_UNDER, value);
 
 const addressOf = (url: string): Option.Option<URL> =>
@@ -72,13 +72,15 @@ const taskText = (isDone: boolean): LocalizedText => {
 /** @hime5 plover.markdown.views */
 const VIEWS: Partial<EffectMarkdown.Views<never>> = {
   Text: (_html, { value }) => verbatim(value),
-  Link: (html, { url, title }, content) =>
-    trait(html.a, {
+  Link: (html, { url, title }, content) => {
+    const rel = shownWhen(!staysOnSite(url), WRITTEN_BY_A_USER);
+    return trait(html.a, {
       href: url,
-      title: Option.getOrUndefined(title),
+      title,
       ...newTab(opensElsewhere(url)),
-      rel: shownWhen(!staysOnSite(url), WRITTEN_BY_A_USER),
-    }).children(content),
+      rel,
+    }).children(content);
+  },
   Image: (html, { url, alt }) => {
     if (staysOnSite(url)) {
       return Image(html, { src: url, alt: verbatim(alt), priority: "lazy" });
@@ -111,7 +113,6 @@ const VIEWS: Partial<EffectMarkdown.Views<never>> = {
     }),
 };
 
-/** @hime5 plover.markdown.written-text */
 const WrittenText = plain(
   "PloverMarkdown",
   Schema.Struct({ source: Schema.String, level: Schema.declare(isTopLevel) }),

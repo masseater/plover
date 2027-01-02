@@ -51,7 +51,7 @@ interface Issuer {
   readonly make: (args: unknown) => unknown;
 }
 
-const isIssuer = (service: unknown): service is Issuer =>
+const isIssuer: Predicate.Refinement<unknown, Issuer> = (service): service is Issuer =>
   Predicate.hasProperty(service, "make") && Predicate.isFunction(service.make);
 
 /** @hime5 plover.refresh.declared */
@@ -101,7 +101,7 @@ interface Entry {
   readonly args: unknown;
 }
 
-const isEntry = (declared: unknown): declared is Entry =>
+const isEntry: Predicate.Refinement<unknown, Entry> = (declared): declared is Entry =>
   (Predicate.isTagged(declared, "Entry") || Predicate.isTagged(declared, "Patch")) &&
   Predicate.hasProperty(declared, "query") &&
   Predicate.hasProperty(declared, "args");

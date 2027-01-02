@@ -139,28 +139,27 @@ const replied = (
 };
 
 /** @internal */
-export const performed = (
+export const performed = Effect.fnUntraced(function* performed(
   screen: Screen,
   part: FoundPart,
   ask: AgentAsk,
-): Effect.Effect<AgentStepReport> =>
-  Effect.gen(function* perform() {
-    const refusal = yield* permitted(screen, part, ask);
-    if (Option.isSome(refusal)) {
-      return refusal.value;
-    }
-    const action = actionOf(part, { part: part.ref, action: ask.action });
-    if (Option.isNone(action)) {
-      const names = pipe(
-        part.description.actions,
-        Arr.map(({ name }) => name),
-        Arr.join(", "),
-      );
-      return { part: part.ref, outcome: "invalid", reason: `${part.ref} can ${names}` };
-    }
-    const reply = asked(part.element, part.description.kind, Option.some(ask));
-    return yield* replied(screen, { part, action: action.value, value: ask.value }, reply);
-  });
+): Effect.fn.Return<AgentStepReport> {
+  const refusal = yield* permitted(screen, part, ask);
+  if (Option.isSome(refusal)) {
+    return refusal.value;
+  }
+  const action = actionOf(part, { part: part.ref, action: ask.action });
+  if (Option.isNone(action)) {
+    const names = pipe(
+      part.description.actions,
+      Arr.map(({ name }) => name),
+      Arr.join(", "),
+    );
+    return { part: part.ref, outcome: "invalid", reason: `${part.ref} can ${names}` };
+  }
+  const reply = asked(part.element, part.description.kind, Option.some(ask));
+  return yield* replied(screen, { part, action: action.value, value: ask.value }, reply);
+});
 
 const blockedBy = (part: FoundPart): Option.Option<string> => {
   const { disabled, readOnly, busy } = part.description.face;

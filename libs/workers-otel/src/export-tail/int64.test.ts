@@ -29,7 +29,7 @@ const LEAST = -9_223_372_036_854_775_808n;
 /** @hime5 workers-otel.test.int64.over */
 const OVER = 9_223_372_036_854_775_808n;
 
-/** @hime5 workers-otel.test.int64.number */
+/** @hime5 workers-otel.test.int64.parsed-int64 */
 type Exported = Readonly<{
   value: number | bigint;
   as: Readonly<{ case: string; value: unknown }>;

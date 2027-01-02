@@ -5,6 +5,7 @@ export {
   CurrentPrincipal,
   LOCAL_CLIENT,
   Principals,
+  VERDICT,
   accessPolicy,
   anonymous,
   authorized,

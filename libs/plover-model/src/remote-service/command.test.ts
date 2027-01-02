@@ -18,7 +18,6 @@ interface Unkeyed {
 /** @hime5 plover.command.test.fields */
 const fields = { id: Schema.String };
 
-/** @hime5 plover.command.test.make */
 const make = commandService<Unkeyed>();
 
 type Declared = Parameters<typeof make>[0];

@@ -55,18 +55,18 @@ const budgeted = <Success, Failure, Services>(
 /** @internal */
 export const postTo =
   (url: string, client: HttpClient.HttpClient): Post =>
-  (body) => {
-    const request = HttpClientRequest.post(url).pipe(
-      HttpClientRequest.bodyText(body, "application/json"),
-    );
-    const { byteLength } = new TextEncoder().encode(body);
-    const drained = HttpClient.filterStatusOk(client)
-      .execute(request)
-      .pipe(Effect.flatMap((response) => response.text));
-    const sent = budgeted(byteLength, drained).pipe(
-      Effect.retry(RETRIES),
-      Effect.withTracerEnabled(false),
-      Effect.ignore,
-    );
-    Effect.runFork(sent);
-  };
+  (body) =>
+    Effect.suspend(() => {
+      const request = HttpClientRequest.post(url).pipe(
+        HttpClientRequest.bodyText(body, "application/json"),
+      );
+      const { byteLength } = new TextEncoder().encode(body);
+      const drained = HttpClient.filterStatusOk(client)
+        .execute(request)
+        .pipe(Effect.flatMap((response) => response.text));
+      return budgeted(byteLength, drained).pipe(
+        Effect.retry(RETRIES),
+        Effect.withTracerEnabled(false),
+        Effect.ignore({ log: "Debug" }),
+      );
+    });

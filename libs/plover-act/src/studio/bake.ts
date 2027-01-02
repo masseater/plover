@@ -80,12 +80,13 @@ const bakedOf =
   };
 
 /** @internal */
-export const bake = (baking: Baking): Effect.Effect<Batch, ActFailure> =>
-  Effect.gen(function* batch() {
-    const { browser, stock } = baking;
-    const { billings, strangers } = yield* billed(browser, stock);
-    const baked = yield* Effect.forEach(billings, bakedOf(baking), {
-      concurrency: SIDE_BY_SIDE,
-    });
-    return { baked, billings, strangers };
+export const bake = Effect.fnUntraced(function* bake(
+  baking: Baking,
+): Effect.fn.Return<Batch, ActFailure> {
+  const { browser, stock } = baking;
+  const { billings, strangers } = yield* billed(browser, stock);
+  const baked = yield* Effect.forEach(billings, bakedOf(baking), {
+    concurrency: SIDE_BY_SIDE,
   });
+  return { baked, billings, strangers };
+});

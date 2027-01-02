@@ -16,8 +16,11 @@ type IssuesReport = Parameters<typeof printIssues>[0];
 /** @hime5 cloudflare-logs.worker-logs-command.default-limit */
 const DEFAULT_LIMIT = 500;
 
-/** @hime5 cloudflare-logs.worker-logs-command.none */
-const NONE = 0;
+/** @hime5 cloudflare-logs.worker-logs-command.no-amount */
+const NO_AMOUNT = 0;
+
+/** @hime5 cloudflare-logs.worker-logs-command.origin */
+const ORIGIN = 0;
 
 /** @hime5 cloudflare-logs.worker-logs-command.minute */
 const MINUTE = 60_000;
@@ -162,7 +165,7 @@ const archiveOf = (
   window: Window,
 ): ReturnType<typeof readArchiveEvents> | Effect.Effect<Archived> =>
   Option.match(window.archive, {
-    onNone: () => Effect.succeed({ events: Arr.empty<LogEvent>(), skipped: NONE }),
+    onNone: () => Effect.succeed({ events: Arr.empty<LogEvent>(), skipped: NO_AMOUNT }),
     onSome: (range) =>
       readArchiveEvents({
         accountId: config.accountId,
@@ -182,7 +185,7 @@ const notesOf = (
   { events, isCut }: ReturnType<typeof mergeLogEvents>,
   skipped: number,
 ): readonly string[] => {
-  const unreadable = Option.liftPredicate(skipped, (lines) => lines > NONE);
+  const unreadable = Option.liftPredicate(skipped, (lines) => lines > ORIGIN);
   return Arr.getSomes([
     Option.some(`count ${String(events.length)}`),
     Option.liftPredicate("cut at LIMIT: raise it or read a shorter period", () => isCut),

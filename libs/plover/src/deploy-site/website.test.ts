@@ -7,7 +7,7 @@ import { Effect, FileSystem, Layer, Path, Record as Rec, Schema } from "effect";
 import type { PlatformError } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { nodeServices } from "#/node-services.ts";
+import { nodeServices } from "#/node-files/index.ts";
 
 import { PloverProbeSecret } from "./probe-secret.ts";
 import { website } from "./website.ts";
@@ -67,18 +67,17 @@ const state = plan.pipe(
   Effect.flatMap(({ Props }) => decodeState(Props)),
 );
 
-const pagesIn = (
+const pagesIn = Effect.fn(function* pagesIn(
   directory: string,
-): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* pages() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    yield* Effect.forEach(
-      Rec.toEntries(PAGES),
-      ([file, text]) => fs.writeFileString(path.join(directory, file), text),
-      { concurrency: 1, discard: true },
-    );
-  });
+): Effect.fn.Return<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  yield* Effect.forEach(
+    Rec.toEntries(PAGES),
+    ([file, text]) => fs.writeFileString(path.join(directory, file), text),
+    { concurrency: 1, discard: true },
+  );
+});
 
 const opened = (address: string): Promise<string> =>
   Effect.gen(function* browser() {

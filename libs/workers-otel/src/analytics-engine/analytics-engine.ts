@@ -3,8 +3,11 @@ import { finiteOrZero } from "@r_masseater/quinvaro";
 /** @hime5 workers-otel.analytics-engine.max-index-bytes */
 const MAX_INDEX_BYTES = 96;
 
-/** @hime5 workers-otel.analytics-engine.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.analytics-engine.start-index */
+const START_INDEX = 0;
+
+/** @hime5 workers-otel.analytics-engine.lowest-allowed */
+const LOWEST_ALLOWED = 0;
 
 /** @hime5 workers-otel.analytics-engine.encoder */
 const encoder = new TextEncoder();
@@ -36,7 +39,7 @@ const truncateUtf8 = (value: string, maxBytes: number): string => {
   if (encoded.byteLength <= maxBytes) {
     return value;
   }
-  return new TextDecoder().decode(encoded.subarray(ZERO, maxBytes), { stream: true });
+  return new TextDecoder().decode(encoded.subarray(START_INDEX, maxBytes), { stream: true });
 };
 
 export const toAnalyticsDataPoint = ({
@@ -48,7 +51,7 @@ export const toAnalyticsDataPoint = ({
   service,
 }: RequestMetricInput): AnalyticsEngineDataPoint => ({
   blobs: [service, route, cacheStatus, botCategory],
-  doubles: [finiteOrZero(status), Math.max(ZERO, finiteOrZero(durationMs))],
+  doubles: [finiteOrZero(status), Math.max(LOWEST_ALLOWED, finiteOrZero(durationMs))],
   indexes: [truncateUtf8(service, MAX_INDEX_BYTES)],
 });
 

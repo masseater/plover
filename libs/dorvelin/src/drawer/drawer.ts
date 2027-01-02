@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Result, Schema, pipe } from "effect";
+import { Function, Array as Arr, Option, Result, Schema, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
@@ -10,7 +10,6 @@ import {
 
 import { NO_TRIGGER, openFace, opens, popupDoor } from "#/describe-choices/index.ts";
 import { describePart, takes } from "#/describe-part/index.ts";
-import { stateless } from "#/flag.ts";
 import { Spring, springEasing } from "#/motion/index.ts";
 import { ownStyle } from "#/own-style.ts";
 
@@ -42,7 +41,6 @@ const springStyle = (spring: typeof Spring.Type | undefined): Readonly<Record<st
     }),
   );
 
-/** @hime5 dorvelin.drawer.headless */
 const Headless = Html.component({
   name: "DorvelinDrawer",
   props: DrawerProps,
@@ -51,7 +49,7 @@ const Headless = Html.component({
   events: KitDrawerEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: { Asked: (step, { event }) => step.emit(event) },
   parts: (part) => {
     const { spring, themeColor, ...props } = part.props;

@@ -10,11 +10,9 @@ import {
   LAST_PAGE,
   LIVE,
   Live,
-  ONE,
   Probe,
   REJECTION,
   SECRET,
-  TWO,
   fired,
   implementations,
 } from "@r_masseater/plover-model/doubles";
@@ -27,6 +25,12 @@ import { services } from "#/remotes/index.ts";
 import { restLayer } from "#/serve-rest/index.ts";
 
 import { rpcLayer } from "./rpc-layer.ts";
+
+/** @hime5 plover.browser-client.test.opening-page */
+const OPENING_PAGE = 1;
+
+/** @hime5 plover.browser-client.test.following-page */
+const FOLLOWING_PAGE = 2;
 
 /** @hime5 plover.browser-client.test.failed */
 interface Failed {
@@ -123,7 +127,7 @@ test("a query, an infinite query and a stream called in the browser answer with 
 
     expect({ shelf, first, last, streamed }).toStrictEqual({
       shelf: ["a-1", "a-2"],
-      first: { items: [ONE], next: TWO },
+      first: { items: [OPENING_PAGE], next: FOLLOWING_PAGE },
       last: { items: [LAST_PAGE] },
       streamed: LIVE,
     });

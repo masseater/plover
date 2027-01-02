@@ -48,6 +48,7 @@
     "provenance": true
   },
   "dependencies": {
+    "@r_masseater/glossary": "catalog:",
     "@r_masseater/workers-otel": "workspace:*"
   },
   "devDependencies": {

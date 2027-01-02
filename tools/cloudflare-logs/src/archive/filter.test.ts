@@ -3,17 +3,30 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Number as Num, Option, Record as Rec, String as Str, pipe } from "effect";
 import { array, boolean, constantFrom, integer, record, stringMatching } from "fast-check";
 
-import { matchesEventFilter, mergeLogEvents } from "./filter.ts";
+import { matchesEventFilter } from "./filter.ts";
+import { mergeLogEvents } from "./merge.ts";
 import type { LogOrigin } from "./parse.ts";
 
 /** @hime5 cloudflare-logs.archive.filter.test.runs */
 const RUNS = 100;
 
-/** @hime5 cloudflare-logs.archive.filter.test.one */
-const ONE = 1;
+/** @hime5 cloudflare-logs.archive.filter.test.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 cloudflare-logs.archive.filter.test.zero */
-const ZERO = 0;
+/** @hime5 cloudflare-logs.archive.filter.test.no-amount */
+const NO_AMOUNT = 0;
+
+/** @hime5 cloudflare-logs.archive.filter.test.origin */
+const ORIGIN = 0;
+
+/** @hime5 cloudflare-logs.archive.filter.test.no-entries */
+const NO_ENTRIES = 0;
+
+/** @hime5 cloudflare-logs.archive.filter.test.lowest-allowed */
+const LOWEST_ALLOWED = 0;
+
+/** @hime5 cloudflare-logs.archive.filter.test.only-entry */
+const ONLY_ENTRY = 1;
 
 /** @hime5 cloudflare-logs.archive.filter.test.neg-one */
 const NEG_ONE = -1;
@@ -34,7 +47,7 @@ const MAX_TIME = 1020;
 const TIME_PAD = 5;
 
 /** @hime5 cloudflare-logs.archive.filter.test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 cloudflare-logs.archive.filter.test.authority */
 const AUTHORITY = "tools/cloudflare-logs/AGENTS.md and repository#2281";
@@ -173,9 +186,9 @@ const compareStrings = (left: string, right: string): number => {
     return NEG_ONE;
   }
   if (left > right) {
-    return ONE;
+    return SINGLE_UNIT;
   }
-  return ZERO;
+  return NO_AMOUNT;
 };
 
 const compareMergedEvents = (left: PlainEvent, right: PlainEvent): number => {
@@ -187,11 +200,11 @@ const compareMergedEvents = (left: PlainEvent, right: PlainEvent): number => {
     compareStrings(left.origin, right.origin),
   ];
   for (const delta of comparisons) {
-    if (delta !== ZERO) {
+    if (delta !== ORIGIN) {
       return delta;
     }
   }
-  return ZERO;
+  return NO_AMOUNT;
 };
 
 const withoutCopies = (events: readonly PlainEvent[]): PlainEvent[] => {
@@ -247,7 +260,8 @@ oracleProperty({
   model: (plan) => {
     const inBounds = Num.between({ minimum: plan.from, maximum: plan.to })(plan.eventTime);
     const serviceOk =
-      plan.filterService.length === ZERO || Str.includes(plan.filterService)(plan.eventService);
+      plan.filterService.length === NO_ENTRIES ||
+      Str.includes(plan.filterService)(plan.eventService);
     const needle = Str.toLowerCase(resolveNeedle(plan));
     const haystackParts = [
       `msg-${plan.messageToken}`,
@@ -259,7 +273,7 @@ oracleProperty({
       String(plan.cached),
     ];
     const haystack = Str.toLowerCase(Arr.join(haystackParts, "\n"));
-    const needleOk = needle.length === ZERO || Str.includes(needle)(haystack);
+    const needleOk = needle.length === NO_ENTRIES || Str.includes(needle)(haystack);
     return inBounds && serviceOk && needleOk;
   },
   driver: (plan, observe) => {
@@ -323,18 +337,18 @@ const withOrigin = (
 
 /** @hime5 cloudflare-logs.archive.filter.test.merge-plan-arb */
 const mergePlanArb = record({
-  telemetry: array(eventBaseArb, { minLength: ZERO, maxLength: MAX_EVENTS }).map((items) =>
-    withOrigin(items, "telemetry"),
+  telemetry: array(eventBaseArb, { minLength: LOWEST_ALLOWED, maxLength: MAX_EVENTS }).map(
+    (items) => withOrigin(items, "telemetry"),
   ),
-  archive: array(eventBaseArb, { minLength: ZERO, maxLength: MAX_EVENTS }).map((items) =>
-    withOrigin([...items, ...Arr.take(items, ONE)], "r2"),
+  archive: array(eventBaseArb, { minLength: LOWEST_ALLOWED, maxLength: MAX_EVENTS }).map((items) =>
+    withOrigin([...items, ...Arr.take(items, ONLY_ENTRY)], "r2"),
   ),
-  limit: integer({ min: ONE, max: MAX_LIMIT }),
+  limit: integer({ min: SINGLE_UNIT, max: MAX_LIMIT }),
 });
 
 oracleProperty({
   id: "cloudflare-logs.archive.merge-log-events",
-  owns: ["src/archive/filter.ts#mergeLogEvents"],
+  owns: ["src/archive/merge.ts#mergeLogEvents"],
   law: {
     statement:
       "mergeLogEvents keeps every telemetry event and one of each group of equal archive events, sorts by time descending then service/level/message/origin ascending, takes the first limit events, and says that the list is cut when it reaches the limit.",

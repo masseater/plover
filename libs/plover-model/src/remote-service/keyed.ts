@@ -1,4 +1,4 @@
-import { Predicate, Schema } from "effect";
+import { Option, pipe, Predicate, Schema } from "effect";
 
 /** @hime5 plover.keyed.missing */
 const MISSING =
@@ -13,9 +13,9 @@ export type NoArgs = typeof NO_ARGS;
 /** @internal */
 export const keyed =
   <Options>(kind: string, make: (key: string, options: Options) => unknown) =>
-  (key: unknown, options: Options): unknown => {
-    if (!Predicate.isString(key)) {
-      throw new TypeError(`${kind} ${MISSING}`);
-    }
-    return make(key, options);
-  };
+  (key: unknown, options: Options): unknown =>
+    pipe(
+      Option.liftPredicate(key, Predicate.isString),
+      Option.getOrThrowWith(() => new TypeError(`${kind} ${MISSING}`)),
+      (named) => make(named, options),
+    );

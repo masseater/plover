@@ -38,8 +38,8 @@ const FALLBACK: Bcp47Locale = "en";
 /** @hime5 plover.format.no-digits */
 const NO_DIGITS = 0;
 
-/** @hime5 plover.format.decimal */
-const DECIMAL = 10;
+/** @hime5 plover.format.minor-unit-base */
+const MINOR_UNIT_BASE = 10;
 
 const formattingLocale = (): string =>
   pipe(
@@ -63,7 +63,7 @@ export const formatMoney = (money: typeof Money.Type): LocalizedText => {
     currency: money.currency,
   });
   const digits = format.resolvedOptions().maximumFractionDigits ?? NO_DIGITS;
-  return verbatim(format.format(money.amountMinor / DECIMAL ** digits));
+  return verbatim(format.format(money.amountMinor / MINOR_UNIT_BASE ** digits));
 };
 
 /**

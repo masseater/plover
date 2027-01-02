@@ -41,7 +41,6 @@ const SearchSelectMessage = UiSchema.TaggedEnum({
 const asked = (event: Event): typeof SearchSelectMessage.Type =>
   SearchSelectMessage.Asked({ event });
 
-/** @hime5 dorvelin.search-select.headless */
 const Headless = Html.component({
   name: "DorvelinSearchSelect",
   props: SearchSelectProps,

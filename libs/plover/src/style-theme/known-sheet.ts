@@ -11,8 +11,8 @@ const ASSETS = "assets";
 /** @hime5 plover.known-sheet.hexadecimal */
 const HEXADECIMAL = 16;
 
-/** @hime5 plover.known-sheet.next */
-const NEXT = 1;
+/** @hime5 plover.known-sheet.place-step */
+const PLACE_STEP = 1;
 
 const sheetNamed = (hash: string): string => `${ASSETS}/known-fonts-${hash}.css`;
 
@@ -39,11 +39,11 @@ export const unicodeRange = (characters: HashSet.HashSet<number>): string => {
   const sorted = Arr.sort(characters, Order.Number);
   const starts = pipe(
     sorted,
-    Arr.filter((character) => !HashSet.has(characters, character - NEXT)),
+    Arr.filter((character) => !HashSet.has(characters, character - PLACE_STEP)),
   );
   const ends = pipe(
     sorted,
-    Arr.filter((character) => !HashSet.has(characters, character + NEXT)),
+    Arr.filter((character) => !HashSet.has(characters, character + PLACE_STEP)),
   );
   return pipe(Arr.zipWith(starts, ends, written), Arr.join(","));
 };

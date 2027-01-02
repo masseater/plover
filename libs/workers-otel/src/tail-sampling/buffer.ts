@@ -4,11 +4,11 @@ import { EXCEPTION_MESSAGE, EXCEPTION_STACKTRACE } from "#/exception/index.ts";
 
 import type { TailSampleBuffer, TailSampleLogEntry, TailSampleSpanSummary } from "./decision.ts";
 
-/** @hime5 workers-otel.tail-sampling.buffer.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.tail-sampling.buffer.no-amount */
+const NO_AMOUNT = 0;
 
-/** @hime5 workers-otel.tail-sampling.buffer.one */
-const ONE = 1;
+/** @hime5 workers-otel.tail-sampling.buffer.place-step */
+const PLACE_STEP = 1;
 
 /** @hime5 workers-otel.tail-sampling.buffer.limit-bytes */
 const BUFFER_LIMIT_BYTES = 200_000;
@@ -25,7 +25,6 @@ const ERROR_LEVELS: readonly string[] = ["Error", "Fatal"];
 /** @hime5 workers-otel.tail-sampling.buffer.encoder */
 const encoder = new TextEncoder();
 
-/** @hime5 workers-otel.tail-sampling.buffer.encode-json */
 const encodeJson = Schema.encodeOption(Schema.fromJsonString(Schema.Unknown));
 
 const sizeOf = (value: unknown): number => {
@@ -69,10 +68,10 @@ const formsOf = (entry: TailSampleLogEntry): readonly TailSampleLogEntry[] => {
 export const createTailSampleBuffer = (limitBytes = BUFFER_LIMIT_BYTES): TailSampleBuffer => {
   const logEntries: TailSampleLogEntry[] = [];
   const spanSummaries: TailSampleSpanSummary[] = [];
-  let usedBytes = ZERO;
-  let droppedLogs = ZERO;
-  let droppedSpans = ZERO;
-  const errorLimitBytes = limitBytes * (ONE + ERROR_SHARE);
+  let usedBytes = NO_AMOUNT;
+  let droppedLogs = NO_AMOUNT;
+  let droppedSpans = NO_AMOUNT;
+  const errorLimitBytes = limitBytes * (PLACE_STEP + ERROR_SHARE);
   const isKept = (value: unknown, limit: number): boolean => {
     const size = sizeOf(value);
     if (usedBytes + size > limit) {
@@ -96,14 +95,14 @@ export const createTailSampleBuffer = (limitBytes = BUFFER_LIMIT_BYTES): TailSam
           return;
         }
       }
-      droppedLogs += ONE;
+      droppedLogs += PLACE_STEP;
     },
     recordSpan: (summary): void => {
       if (isKept(summary, limitBytes)) {
         spanSummaries.push(summary);
         return;
       }
-      droppedSpans += ONE;
+      droppedSpans += PLACE_STEP;
     },
     logs: (): readonly TailSampleLogEntry[] => [...logEntries],
     spans: (): readonly TailSampleSpanSummary[] => [...spanSummaries],

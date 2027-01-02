@@ -1,3 +1,4 @@
+import { unstacked } from "@r_masseater/plover-model/doubles";
 import {
   Array as Arr,
   DateTime,
@@ -126,24 +127,24 @@ test("a notice sent again is answered without handling it again, also days later
 /** @hime5 plover.webhook.test.gate */
 type Gate = Deferred.Deferred<string, "broken">;
 
-const overlapping = (
+const overlapping = Effect.fn(function* overlapping(
   headers: Headers,
   gate: Gate,
-): Effect.Effect<Readonly<{ during: number; failed: Exit.Exit<number, "broken"> }>, "broken"> =>
-  Effect.gen(function* overlaps() {
-    const handling = yield* Deferred.make<boolean>();
-    const waiting = receivedBy(() =>
-      Deferred.succeed(handling, true).pipe(Effect.andThen(Deferred.await(gate))),
-    );
-    const first = yield* waiting(headers).pipe(
-      Effect.exit,
-      Effect.forkChild({ startImmediately: true }),
-    );
-    yield* Deferred.await(handling);
-    const during = yield* waiting(headers);
-    yield* Deferred.fail(gate, "broken");
-    return { during, failed: yield* Fiber.join(first) };
-  });
+): Effect.fn.Return<Readonly<{ during: number; failed: Exit.Exit<number, "broken"> }>, "broken"> {
+  const handling = yield* Deferred.make<boolean>();
+  const waiting = receivedBy(() =>
+    Deferred.succeed(handling, true).pipe(Effect.andThen(Deferred.await(gate))),
+  );
+  const first = yield* waiting(headers).pipe(
+    Effect.exit,
+    Effect.forkChild({ startImmediately: true }),
+  );
+  yield* Deferred.await(handling);
+  const during = yield* waiting(headers);
+  yield* Deferred.fail(gate, "broken");
+  const failed = yield* Fiber.join(first);
+  return { during, failed: unstacked(failed) };
+});
 
 test("a notice sent again while it is being handled is asked to come back, and one that failed is handled again", () =>
   Effect.gen(function* overlaps() {

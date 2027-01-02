@@ -38,45 +38,51 @@ const lostCharacters = (specifier: string, lost: HashSet.HashSet<number>): Build
     )}, which the font has. Report this to plover with the character.`,
   });
 
-const sourceOf = (root: string, specifier: string): Effect.Effect<Buffer, Failure, Files> =>
-  Effect.gen(function* source() {
-    const fs = yield* FileSystem.FileSystem;
-    const found = yield* fontFileOf(root)(specifier);
-    const file = yield* Effect.fromOption(found).pipe(
-      Effect.mapError(() =>
-        BuildError.make({
-          message: `The installed font package has no ${specifier}, which plover makes the subset from. Install the version of the package that plover names in its peer dependencies.`,
-        }),
+const sourceOf = Effect.fnUntraced(function* sourceOf(
+  root: string,
+  specifier: string,
+): Effect.fn.Return<Buffer, Failure, Files> {
+  const fs = yield* FileSystem.FileSystem;
+  const found = yield* fontFileOf(root)(specifier);
+  const file = yield* Effect.fromOption(found).pipe(
+    Effect.mapError(() =>
+      BuildError.make({
+        message: `The installed font package has no ${specifier}, which plover makes the subset from. Install the version of the package that plover names in its peer dependencies.`,
+      }),
+    ),
+  );
+  const bytes = yield* fs.readFile(file);
+  return yield* fontOf(bytes);
+});
+
+const subsetFrom = (
+  { root, settings }: Wanted,
+  face: KnownFace,
+): ((state: Subsets, specifier: string) => Effect.Effect<Subsets, Failure, Files>) =>
+  Effect.fnUntraced(function* subset(
+    state: Subsets,
+    specifier: string,
+  ): Effect.fn.Return<Subsets, Failure, Files> {
+    const source = yield* sourceOf(root, specifier);
+    const characters = HashSet.intersection(state.left, charactersIn(source));
+    if (HashSet.isEmpty(characters)) {
+      return state;
+    }
+    const font = yield* subsetOf(source, characters, settings).pipe(
+      Effect.mapError(({ message }) =>
+        BuildError.make({ message: `plover cannot make a subset of ${specifier}: ${message}` }),
       ),
     );
-    const bytes = yield* fs.readFile(file);
-    return yield* fontOf(bytes);
+    const lost = HashSet.difference(characters, charactersIn(font));
+    if (!HashSet.isEmpty(lost)) {
+      return yield* lostCharacters(specifier, lost);
+    }
+    const file = yield* fileNameOf(face, font);
+    return {
+      left: HashSet.difference(state.left, characters),
+      files: Arr.append(state.files, { face, file, font, stretch: stretchOf(font), characters }),
+    };
   });
-
-const subsetFrom =
-  ({ root, settings }: Wanted, face: KnownFace) =>
-  (state: Subsets, specifier: string): Effect.Effect<Subsets, Failure, Files> =>
-    Effect.gen(function* subset() {
-      const source = yield* sourceOf(root, specifier);
-      const characters = HashSet.intersection(state.left, charactersIn(source));
-      if (HashSet.isEmpty(characters)) {
-        return state;
-      }
-      const font = yield* subsetOf(source, characters, settings).pipe(
-        Effect.mapError(({ message }) =>
-          BuildError.make({ message: `plover cannot make a subset of ${specifier}: ${message}` }),
-        ),
-      );
-      const lost = HashSet.difference(characters, charactersIn(font));
-      if (!HashSet.isEmpty(lost)) {
-        return yield* lostCharacters(specifier, lost);
-      }
-      const file = yield* fileNameOf(face, font);
-      return {
-        left: HashSet.difference(state.left, characters),
-        files: Arr.append(state.files, { face, file, font, stretch: stretchOf(font), characters }),
-      };
-    });
 
 /** @internal */
 export const subsetsOf =

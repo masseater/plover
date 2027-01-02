@@ -6,8 +6,8 @@ import { Array as Arr, pipe } from "effect";
 import icon from "#/icon.svg";
 import { messages } from "#/messages.ts";
 
-import { countDown } from "./count-down.ts";
-import { fall } from "./fall.ts";
+import { leftAt } from "./count-down.ts";
+import { moved, passedOf, placeOf, startAt } from "./fall.ts";
 
 /** @hime5 plover-todo.stage.letters */
 const LETTERS = ["P", "L", "O", "V", "E", "R"];
@@ -29,7 +29,27 @@ export const drop = act({
       ),
       html.h1.class("title").children(messages.text("stage")),
     ),
-  play: fall,
+  play: (root) => {
+    const elements = [...root.querySelectorAll<HTMLElement>(".block")];
+    let blocks = pipe(
+      elements,
+      Arr.map((_element, order) => startAt(order)),
+    );
+    let before = performance.now();
+    const step = (now: number): void => {
+      const passed = passedOf(now, before);
+      before = now;
+      blocks = pipe(
+        blocks,
+        Arr.map((block) => moved(block, passed)),
+      );
+      for (const [element, block] of pipe(elements, Arr.zip(blocks))) {
+        element.style.transform = placeOf(block);
+      }
+      requestAnimationFrame(step);
+    };
+    step(before);
+  },
 });
 
 /**
@@ -48,5 +68,13 @@ export const climb = act({
         html.img.class("mark").attrs({ src: icon, alt: "", fetchpriority: "high" }),
         html.p.class("count").children(verbatim("3")),
       ),
-  play: countDown,
+  play: (root, progress) => {
+    const step = (): void => {
+      for (const count of root.querySelectorAll(".count")) {
+        count.textContent = leftAt(progress());
+      }
+      requestAnimationFrame(step);
+    };
+    step();
+  },
 });

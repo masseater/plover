@@ -1,8 +1,8 @@
-import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
+import { Effect, Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 
 import type { AnyBox } from "#/box.ts";
 import { KEY } from "#/keys.ts";
-import { ZERO } from "#/numbers.ts";
+import { NO_AMOUNT, NO_ENTRIES, START_INDEX } from "#/numbers.ts";
 
 /**
  * @hime5 dorvelin.caret.token-mark
@@ -23,7 +23,7 @@ export interface Caret {
   readonly end: number;
 }
 
-const isField = (node: unknown): node is Field =>
+const isField = (node: HTMLElement): node is Field =>
   node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement;
 
 const isToken = (node: Node): boolean =>
@@ -45,9 +45,9 @@ const flatOf = (node: Node): string => {
   return pipe(Arr.fromIterable(node.childNodes), Arr.map(flatOf), Arr.join(""));
 };
 
-const flatOffset = (root: Node, node: Node, offset: number): number => {
-  const range = document.createRange();
-  range.setStart(root, ZERO);
+const flatOffset = (root: HTMLElement, node: Node, offset: number): number => {
+  const range = root.ownerDocument.createRange();
+  range.setStart(root, START_INDEX);
   range.setEnd(node, offset);
   return Str.length(flatOf(range.cloneContents()));
 };
@@ -56,13 +56,17 @@ const flatOffset = (root: Node, node: Node, offset: number): number => {
 export const readCaret = (field: HTMLElement): Option.Option<Caret> => {
   if (isField(field)) {
     const { value: text, selectionStart, selectionEnd } = field;
-    return Option.some({ text, start: selectionStart ?? ZERO, end: selectionEnd ?? ZERO });
+    return Option.some({
+      text,
+      start: selectionStart ?? NO_AMOUNT,
+      end: selectionEnd ?? NO_AMOUNT,
+    });
   }
   return pipe(
     Option.fromNullOr(field.ownerDocument.getSelection()),
     Option.filter(({ anchorNode }) => field.contains(anchorNode)),
-    Option.filter(({ rangeCount }) => rangeCount > ZERO),
-    Option.map((selection) => selection.getRangeAt(ZERO)),
+    Option.filter(({ rangeCount }) => rangeCount > NO_ENTRIES),
+    Option.map((selection) => selection.getRangeAt(START_INDEX)),
     Option.map(({ startContainer, startOffset, endContainer, endOffset }) => ({
       text: flatOf(field),
       start: flatOffset(field, startContainer, startOffset),
@@ -93,20 +97,18 @@ const placeIn = (root: Node, at: number): Place => {
 };
 
 /** @internal */
-export const putCaret = (field: HTMLElement, at: number): void => {
-  if (isField(field)) {
-    field.setSelectionRange(at, at);
-    return;
-  }
-  const { node, offset } = placeIn(field, at);
-  pipe(
-    Option.fromNullOr(field.ownerDocument.getSelection()),
-    Option.map((selection) => {
-      selection.collapse(node, offset);
-      return selection;
-    }),
-  );
-};
+export const putCaret = (field: HTMLElement, at: number): Effect.Effect<void> =>
+  Effect.sync(() => {
+    if (isField(field)) {
+      field.setSelectionRange(at, at);
+      return;
+    }
+    const { node, offset } = placeIn(field, at);
+    const selection = Option.fromNullOr(field.ownerDocument.getSelection());
+    if (Option.isSome(selection)) {
+      selection.value.collapse(node, offset);
+    }
+  });
 
 /** @hime5 dorvelin.caret.mirrored */
 const MIRRORED = [
@@ -155,7 +157,7 @@ const measured = (field: Field, at: number): { readonly from: DOMRect; readonly 
   const mirror = mirrorOf(field);
   const mark = field.ownerDocument.createElement("span");
   mark.textContent = pipe(`${field.value} `, Str.slice(at));
-  mirror.append(pipe(field.value, Str.slice(ZERO, at)), mark);
+  mirror.append(pipe(field.value, Str.slice(START_INDEX, at)), mark);
   field.ownerDocument.body.append(mirror);
   const [first = mark.getBoundingClientRect()] = mark.getClientRects();
   const from = mirror.getBoundingClientRect();
@@ -169,7 +171,7 @@ const fieldRect = (field: Field, at: number): AnyBox => {
   return {
     x: box.x + mark.x - from.x - field.scrollLeft,
     y: box.y + mark.y - from.y - field.scrollTop,
-    width: ZERO,
+    width: NO_AMOUNT,
     height: mark.height,
   };
 };
@@ -187,7 +189,7 @@ export const caretRect = (field: HTMLElement, at: number): AnyBox => {
     Arr.last(rects),
     Option.getOrElse(() => field.getBoundingClientRect()),
   );
-  return { x, y, width: ZERO, height };
+  return { x, y, width: NO_AMOUNT, height };
 };
 
 /** @internal */
@@ -196,7 +198,7 @@ export const isOnEdge = ({ text, start, end }: Caret, key: string): boolean => {
     return false;
   }
   if (key === KEY.ArrowUp) {
-    return !pipe(text, Str.slice(ZERO, start), Str.includes("\n"));
+    return !pipe(text, Str.slice(START_INDEX, start), Str.includes("\n"));
   }
   return key === KEY.ArrowDown && !pipe(text, Str.slice(end), Str.includes("\n"));
 };

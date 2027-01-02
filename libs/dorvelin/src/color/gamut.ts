@@ -1,6 +1,6 @@
 import { Array as Arr, Number as Num, Schema, pipe } from "effect";
 
-import { ONE } from "#/numbers.ts";
+import { PLACE_STEP } from "#/numbers.ts";
 
 import { clipped, dot, encoded, linear } from "./spaces.ts";
 import type { Rgb, Row } from "./spaces.ts";
@@ -66,6 +66,6 @@ export const isInGamut = (color: Rgb, gamut: AnyGamut): boolean => {
   const { red, green, blue } = { srgb: color, p3: rgbToP3(color) }[gamut];
   return pipe(
     [red, green, blue],
-    Arr.every(Num.between({ minimum: -SLACK, maximum: ONE + SLACK })),
+    Arr.every(Num.between({ minimum: -SLACK, maximum: PLACE_STEP + SLACK })),
   );
 };

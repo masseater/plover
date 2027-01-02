@@ -6,8 +6,8 @@ import { makeD1 } from "./d1.ts";
 /** @hime5 kelvorin.d1.test.migrations */
 const MIGRATIONS = new URL("./fixtures/linked-migrations/", import.meta.url).href;
 
-/** @hime5 kelvorin.d1.test.none */
-const NONE = 0;
+/** @hime5 kelvorin.d1.test.no-amount */
+const NO_AMOUNT = 0;
 
 /** @hime5 kelvorin.d1.test.linked */
 const linked = makeD1({ migrations: MIGRATIONS, tables: ["customers", "order"] });
@@ -30,7 +30,7 @@ test("the reset empties tables that refer to each other, in any order and with a
         .first<number>("n"),
     );
 
-    expect(count).toBe(NONE);
+    expect(count).toBe(NO_AMOUNT);
   }).pipe(Effect.runPromise));
 
 /** @hime5 kelvorin.d1.test.bytes */
@@ -62,5 +62,5 @@ test("a batch keeps the bytes of its values and undoes every statement when one 
 
     expect(read).toMatchObject([{ results: [{ written: "00C3A9" }] }]);
     expect(failure).toContain("no such table: missing");
-    expect(left).toBe(NONE);
+    expect(left).toBe(NO_AMOUNT);
   }).pipe(Effect.runPromise));

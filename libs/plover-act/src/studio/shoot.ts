@@ -18,25 +18,24 @@ const TOGETHER = 4;
 const FIRST_SCREEN = { width: 1280, height: 800, scheme: "light" } as const;
 
 /** @internal */
-export const sizesFor = (
+export const sizesFor = Effect.fnUntraced(function* sizesFor(
   browser: Browser,
   stock: Stock,
   { stage }: Billing,
-): Effect.Effect<readonly Size[], ActFailure> =>
-  Effect.gen(function* sizes() {
-    const house = houseFor(stage);
-    const page = yield* pageAt(browser, stock)(FIRST_SCREEN);
-    const sightingAt = (size: Size): Effect.Effect<Sighting, ActFailure> => {
-      const [width, height] = size;
-      return Effect.promise(() => page.setViewportSize({ width, height })).pipe(
-        Effect.andThen(ask("conditions")(page)),
-        Effect.map((holds) => ({ size, holds })),
-      );
-    };
-    const learned = yield* Effect.forEach(house.learned, sightingAt, { concurrency: 1 });
-    const spare = yield* Effect.forEach(house.spare, sightingAt, { concurrency: 1 });
-    return enoughSizes(learned, spare);
-  }).pipe(Effect.scoped);
+) {
+  const house = houseFor(stage);
+  const page = yield* pageAt(browser, stock)(FIRST_SCREEN);
+  const sightingAt = (size: Size): Effect.Effect<Sighting, ActFailure> => {
+    const [width, height] = size;
+    return Effect.promise(() => page.setViewportSize({ width, height })).pipe(
+      Effect.andThen(ask("conditions")(page)),
+      Effect.map((holds) => ({ size, holds })),
+    );
+  };
+  const learned = yield* Effect.forEach(house.learned, sightingAt, { concurrency: 1 });
+  const spare = yield* Effect.forEach(house.spare, sightingAt, { concurrency: 1 });
+  return enoughSizes(learned, spare);
+}, Effect.scoped);
 
 /** @internal */
 export const billed = (browser: Browser, stock: Stock): ReturnType<typeof playbillIn> =>

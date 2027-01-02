@@ -22,15 +22,6 @@ export const ButtonMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * @hime5 plover.login-message.outcome
- * @internal
- */
-export const Outcome = UiSchema.TaggedEnum({
-  Succeeded: {},
-  Failed: {},
-});
-
-/**
  * @hime5 plover.login-message.login-model
  * @internal
  */
@@ -42,7 +33,9 @@ export const LoginModel = Schema.Struct({
  * @hime5 plover.login-message.settled
  * @internal
  */
-export type Settled = Readonly<{ status: "done" | "failed" }>;
+export type Settled = Readonly<{
+  status: Exclude<(typeof LoginModel.Type)["status"], "idle" | "pending">;
+}>;
 
 /** @internal */
 export const settled =

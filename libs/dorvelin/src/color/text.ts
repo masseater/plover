@@ -1,7 +1,8 @@
 import { Array as Arr, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
-import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
+import { FULL_SHARE, NO_AMOUNT, PERCENT_SCALE, SINGLE_UNIT } from "#/numbers.ts";
 
+import { DIGIT_PAIR } from "./digit-pair.ts";
 import { Gamut, fittedIn, p3ToRgb, rgbToP3 } from "./gamut.ts";
 import { hslToRgb, oklchToWide, rgbToHsl, rgbToOklch, unit } from "./spaces.ts";
 import type { Rgb } from "./spaces.ts";
@@ -48,14 +49,14 @@ const longHex = (text: string): Option.Option<string> => {
 const joined = (digits: readonly string[]): string => pipe(digits, Arr.join(""));
 
 const pairsOf = (digits: string): readonly string[] =>
-  pipe(Str.split(digits, ""), Arr.chunksOf(TWO), Arr.map(joined));
+  pipe(Str.split(digits, ""), Arr.chunksOf(DIGIT_PAIR), Arr.map(joined));
 
 const fromHex = (text: string): Option.Option<Rgb> =>
   pipe(
     longHex(text),
     Option.map(pairsOf),
     Option.map((pairs) => pipe(pairs, Arr.map(channel))),
-    Option.map(([red = ZERO, green = ZERO, blue = ZERO, alpha = ONE]) => ({
+    Option.map(([red = NO_AMOUNT, green = NO_AMOUNT, blue = NO_AMOUNT, alpha = FULL_SHARE]) => ({
       red,
       green,
       blue,
@@ -82,7 +83,7 @@ const amountIn = (text: string): number => Number(pipe(text, Str.replace(UNITS, 
 
 const scaled = (text: string, whole: number): number => {
   if (Str.endsWith("%")(text)) {
-    return amountIn(text) / HUNDRED;
+    return amountIn(text) / PERCENT_SCALE;
   }
   return amountIn(text) / whole;
 };
@@ -92,14 +93,14 @@ const FULL_CHROMA = 0.4;
 
 const chromaOf = (text: string): number => {
   if (Str.endsWith("%")(text)) {
-    return scaled(text, ONE) * FULL_CHROMA;
+    return scaled(text, SINGLE_UNIT) * FULL_CHROMA;
   }
   return amountIn(text);
 };
 
 const made = (name: string, parts: readonly string[]): Rgb => {
   const [first = "", second = "", third = "", fourth = "1"] = parts;
-  const alpha = unit(scaled(fourth, ONE));
+  const alpha = unit(scaled(fourth, SINGLE_UNIT));
   if (name === ColorFormat.enums.rgb) {
     return {
       red: unit(scaled(first, BYTE)),
@@ -111,21 +112,21 @@ const made = (name: string, parts: readonly string[]): Rgb => {
   if (name === ColorFormat.enums.hsl) {
     return hslToRgb({
       hue: amountIn(first),
-      saturation: unit(scaled(second, HUNDRED)),
-      lightness: unit(scaled(third, HUNDRED)),
+      saturation: unit(scaled(second, PERCENT_SCALE)),
+      lightness: unit(scaled(third, PERCENT_SCALE)),
       alpha,
     });
   }
   if (name === "color") {
     return p3ToRgb({
-      red: unit(scaled(first, ONE)),
-      green: unit(scaled(second, ONE)),
-      blue: unit(scaled(third, ONE)),
+      red: unit(scaled(first, SINGLE_UNIT)),
+      green: unit(scaled(second, SINGLE_UNIT)),
+      blue: unit(scaled(third, SINGLE_UNIT)),
       alpha,
     });
   }
   const wide = oklchToWide({
-    lightness: unit(scaled(first, ONE)),
+    lightness: unit(scaled(first, SINGLE_UNIT)),
     chroma: chromaOf(second),
     hue: amountIn(third),
     alpha,
@@ -161,12 +162,12 @@ export const parseColor = (text: string): Option.Option<Rgb> => {
 };
 
 const pairOf = (value: number): string =>
-  pipe(Math.round(unit(value) * BYTE).toString(HEX_BASE), Str.padStart(TWO, "0"));
+  pipe(Math.round(unit(value) * BYTE).toString(HEX_BASE), Str.padStart(DIGIT_PAIR, "0"));
 
 /** @stability experimental */
 export const hexOf = ({ red, green, blue, alpha }: Rgb): string => {
   const solid = `#${pairOf(red)}${pairOf(green)}${pairOf(blue)}`;
-  if (alpha >= ONE) {
+  if (alpha >= FULL_SHARE) {
     return solid;
   }
   return `${solid}${pairOf(alpha)}`;
@@ -178,14 +179,14 @@ const DIGITS = 3;
 const short = (value: number, digits: number = DIGITS): string =>
   String(Number(value.toFixed(digits)));
 
-const percent = (value: number): string => `${short(value * HUNDRED, ONE)}%`;
+const percent = (value: number): string => `${short(value * PERCENT_SCALE, SINGLE_UNIT)}%`;
 
 /** @stability experimental */
 export type Format = typeof ColorFormat.Type;
 
 const called = (name: string, parts: readonly string[], alpha: number): string => {
   const body = pipe(parts, Arr.join(" "));
-  if (alpha >= ONE) {
+  if (alpha >= FULL_SHARE) {
     return `${name}(${body})`;
   }
   return `${name}(${body} / ${percent(alpha)})`;
@@ -205,7 +206,7 @@ const WRITERS: Readonly<Record<Format, (color: Rgb) => string>> = {
     const { hue, saturation, lightness, alpha } = rgbToHsl(fittedIn(color, Gamut.enums.srgb));
     return called(
       ColorFormat.enums.hsl,
-      [short(hue, ONE), percent(saturation), percent(lightness)],
+      [short(hue, SINGLE_UNIT), percent(saturation), percent(lightness)],
       alpha,
     );
   },
@@ -213,7 +214,7 @@ const WRITERS: Readonly<Record<Format, (color: Rgb) => string>> = {
     const { lightness, chroma, hue, alpha } = rgbToOklch(color);
     return called(
       ColorFormat.enums.oklch,
-      [percent(lightness), short(chroma), short(hue, ONE)],
+      [percent(lightness), short(chroma), short(hue, SINGLE_UNIT)],
       alpha,
     );
   },
@@ -228,4 +229,5 @@ const WRITERS: Readonly<Record<Format, (color: Rgb) => string>> = {
 };
 
 /** @stability experimental */
-export const colorText = (color: Rgb, format: Format = "hex"): string => WRITERS[format](color);
+export const colorText = (color: Rgb, format: Format = ColorFormat.enums.hex): string =>
+  WRITERS[format](color);

@@ -33,28 +33,20 @@ const wholeOf =
     files: [`@expo-google-fonts/${name}/${weight}${style}/${file}_${weight}${style}.ttf`],
   });
 
-/** @hime5 plover.font-files.noto-sans-jp */
 const notoSansJp = wholeOf("noto-sans-jp", "NotoSansJP");
 
-/** @hime5 plover.font-files.zen-kaku-gothic-new */
 const zenKakuGothicNew = wholeOf("zen-kaku-gothic-new", "ZenKakuGothicNew");
 
-/** @hime5 plover.font-files.zen-maru-gothic */
 const zenMaruGothic = wholeOf("zen-maru-gothic", "ZenMaruGothic");
 
-/** @hime5 plover.font-files.biz-udpgothic */
 const bizUdpgothic = wholeOf("biz-udpgothic", "BIZUDPGothic");
 
-/** @hime5 plover.font-files.m-plus-rounded-1c */
 const mPlusRounded1c = wholeOf("m-plus-rounded-1c", "MPLUSRounded1c");
 
-/** @hime5 plover.font-files.shippori-mincho-b1 */
 const shipporiMinchoB1 = wholeOf("shippori-mincho-b1", "ShipporiMinchoB1");
 
-/** @hime5 plover.font-files.ibm-plex-mono */
 const ibmPlexMono = wholeOf("ibm-plex-mono", "IBMPlexMono");
 
-/** @hime5 plover.font-files.jetbrains-mono */
 const jetbrainsMono = wholeOf("jetbrains-mono", "JetBrainsMono");
 
 /** @hime5 plover.font-files.latin-alphabets */
@@ -79,10 +71,8 @@ const latinOf =
     ),
   });
 
-/** @hime5 plover.font-files.cantarell */
 const cantarell = latinOf("cantarell");
 
-/** @hime5 plover.font-files.barlow-condensed */
 const barlowCondensed = latinOf("barlow-condensed");
 
 const yakuHanJps = (weight: string, style: string): FontSource => ({

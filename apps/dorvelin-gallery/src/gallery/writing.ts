@@ -1,4 +1,5 @@
 import {
+  submitKeySchema,
   SearchSelect,
   TokenInput,
   TriggerMenu,
@@ -11,9 +12,9 @@ import {
   valuesIn,
   wordsPut,
 } from "@r_masseater/dorvelin";
-import { Array as Arr, pipe } from "effect";
+import { Function, Array as Arr, pipe } from "effect";
 
-import { opening, scene, unheard } from "#/scene.ts";
+import { opening, scene } from "./scene.ts";
 
 /** @hime5 dorvelin-gallery.people */
 const PEOPLE = [
@@ -30,7 +31,6 @@ const WRITTEN = [
 
 const written = (): readonly ReturnType<typeof textSegmentSchema>["Type"][] => WRITTEN;
 
-/** @hime5 dorvelin-gallery.token-input */
 const tokenInput = scene({
   init: { value: written(), sent: "", locked: false },
   view: (html, { value, sent, locked }, set) =>
@@ -39,7 +39,7 @@ const tokenInput = scene({
         value,
         label: "Message",
         name: "message",
-        submitKey: "enter",
+        submitKey: submitKeySchema().enums.enter,
         readOnly: locked,
         history: [[textSegmentSchema().Words({ text: "Old" })]],
       },
@@ -60,12 +60,11 @@ const tokenInput = scene({
 
 const nothing = (): readonly ReturnType<typeof textSegmentSchema>["Type"][] => [];
 
-/** @hime5 dorvelin-gallery.trigger-menu */
 const triggerMenu = scene({
   init: { value: nothing() },
   view: (html, { value }, set) =>
     TokenInput(html, {
-      props: { value, label: "Reply", submitKey: "mod+enter" },
+      props: { value, label: "Reply", submitKey: submitKeySchema().enums.modEnter },
       onEmit: (event) =>
         tokenInputEvents().match(event, {
           Changed: (changed) => set({ value: changed.value }),
@@ -105,7 +104,6 @@ const triggerMenu = scene({
     }),
 });
 
-/** @hime5 dorvelin-gallery.search-select */
 const searchSelect = scene({
   init: { open: false, value: valuesIn("ada") },
   view: (html, { open, value }, set) =>
@@ -119,7 +117,7 @@ const searchSelect = scene({
             Picked: (picked) => set({ value: valuesIn(picked.value), open: false }),
             Created: ({ text }) => set({ value: [text], open: false }),
           },
-          unheard,
+          Function.constUndefined,
         ),
       view: (parts) => {
         const options = pipe(

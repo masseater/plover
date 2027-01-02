@@ -3,9 +3,9 @@ import { fileURLToPath } from "node:url";
 import { run } from "#/run-build/index.ts";
 
 import { clientSource } from "./client-source.ts";
+import type { Resolver } from "./resolve-services.ts";
 import type { Sources } from "./source-context.ts";
 import { serverSource, servicesSource } from "./sources.ts";
-import type { Resolver } from "./sources.ts";
 import { workerSource } from "./worker-module.ts";
 
 /**
@@ -31,12 +31,6 @@ export const REMOTES = fileURLToPath(import.meta.resolve("#/remotes/index.ts"));
  * @internal
  */
 export const IMPLEMENTATIONS = fileURLToPath(import.meta.resolve("#/implementations/index.ts"));
-
-/**
- * @hime5 plover.load-sources.replay
- * @internal
- */
-export const REPLAY = fileURLToPath(import.meta.resolve("#/replay/index.ts"));
 
 /**
  * @hime5 plover.load-sources.generated

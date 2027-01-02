@@ -58,52 +58,50 @@ interface BuiltClient {
   readonly base: string;
 }
 
-const joinedSheet = (
+const joinedSheet = Effect.fnUntraced(function* joinedSheet(
   built: BuiltClient,
-): Effect.Effect<string, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* joined() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const found = pipe(built.files, Arr.filter(Str.endsWith(CSS_SUFFIX)));
-    const sheets = Arr.sort(found, Str.Order);
-    const relative = (file: string): Effect.Effect<string, PlatformError.PlatformError> =>
-      fs
-        .readFileString(path.join(built.client, file))
-        .pipe(Effect.map((code) => relativeSheet({ path, file, base: built.base }, code)));
-    const texts = yield* Effect.all(pipe(sheets, Arr.map(relative)), { concurrency: "unbounded" });
-    return Arr.join(texts, "\n");
-  });
+): Effect.fn.Return<string, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const found = pipe(built.files, Arr.filter(Str.endsWith(CSS_SUFFIX)));
+  const sheets = Arr.sort(found, Str.Order);
+  const relative = (file: string): Effect.Effect<string, PlatformError.PlatformError> =>
+    fs
+      .readFileString(path.join(built.client, file))
+      .pipe(Effect.map((code) => relativeSheet({ path, file, base: built.base }, code)));
+  const texts = yield* Effect.all(pipe(sheets, Arr.map(relative)), { concurrency: "unbounded" });
+  return Arr.join(texts, "\n");
+});
 
 /** @internal */
-export const copiedApp = (
+export const copiedApp = Effect.fnUntraced(function* copiedApp(
   root: string,
   out: string,
   base: string,
-): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* copied() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const client = path.join(root, DIST, CLIENT);
-    const files = yield* fs.readDirectory(client, { recursive: true });
-    const kept = pipe(
-      files,
-      Arr.filter((file) => !isPage(file)),
-    );
-    yield* Effect.forEach(
-      kept,
-      (file) =>
-        Effect.gen(function* copiedFile() {
-          const from = path.join(client, file);
-          const info = yield* fs.stat(from);
-          if (info.type !== "File") {
-            return;
-          }
-          const to = path.join(out, APP_FOLDER, file);
-          yield* fs.makeDirectory(path.dirname(to), { recursive: true });
-          yield* fs.copyFile(from, to);
-        }),
-      { concurrency: "unbounded", discard: true },
-    );
-    const sheet = yield* joinedSheet({ client, files, base });
-    yield* fs.writeFileString(path.join(out, APP_SHEET), sheet);
-  });
+): Effect.fn.Return<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const client = path.join(root, DIST, CLIENT);
+  const files = yield* fs.readDirectory(client, { recursive: true });
+  const kept = pipe(
+    files,
+    Arr.filter((file) => !isPage(file)),
+  );
+  yield* Effect.forEach(
+    kept,
+    (file) =>
+      Effect.gen(function* copiedFile() {
+        const from = path.join(client, file);
+        const info = yield* fs.stat(from);
+        if (info.type !== "File") {
+          return;
+        }
+        const to = path.join(out, APP_FOLDER, file);
+        yield* fs.makeDirectory(path.dirname(to), { recursive: true });
+        yield* fs.copyFile(from, to);
+      }),
+    { concurrency: "unbounded", discard: true },
+  );
+  const sheet = yield* joinedSheet({ client, files, base });
+  yield* fs.writeFileString(path.join(out, APP_SHEET), sheet);
+});

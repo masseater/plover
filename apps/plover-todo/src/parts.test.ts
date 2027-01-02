@@ -50,7 +50,7 @@ const promised = <Value>(run: () => Promise<Value>): Effect.Effect<Value> => Eff
 /** @hime5 plover-todo.parts.test.pages */
 const PAGES = { parts: "/parts", orders: "/orders" } as const;
 
-const openPage = (
+const openPage = Effect.fn(function* openPage(
   browser: Browser,
   url: URL,
   {
@@ -60,15 +60,14 @@ const openPage = (
     colorScheme: keyof ReturnType<typeof palettesFromSeed>;
     shown?: keyof typeof PAGES;
   }>,
-): Effect.Effect<Page> =>
-  Effect.gen(function* opened() {
-    const page = yield* promised(() => browser.newPage({ colorScheme }));
-    yield* promised(() => page.addInitScript(OFFERED));
-    yield* promised(() => page.goto(new URL(PAGES[shown], url).href, { waitUntil: "networkidle" }));
-    const heading = page.getByRole("heading", { name: String(messages.text(shown)) });
-    yield* promised(() => heading.waitFor());
-    return page;
-  });
+): Effect.fn.Return<Page> {
+  const page = yield* promised(() => browser.newPage({ colorScheme }));
+  yield* promised(() => page.addInitScript(OFFERED));
+  yield* promised(() => page.goto(new URL(PAGES[shown], url).href, { waitUntil: "networkidle" }));
+  const heading = page.getByRole("heading", { name: String(messages.text(shown)) });
+  yield* promised(() => heading.waitFor());
+  return page;
+});
 
 const acted = (
   page: Page,
@@ -109,17 +108,18 @@ test("every part plover adds and a list of a query pass WCAG 2.2 AA with the the
     expect(found).toStrictEqual([[], [], [], []]);
   }).pipe(Effect.scoped, Effect.provide(localRuntime), Effect.runPromise));
 
-const clearedByPerson = (page: Page): Effect.Effect<typeof Acted.Type, Schema.SchemaError> =>
-  Effect.gen(function* clears() {
-    const dialog = page.getByRole("alertdialog");
-    yield* promised(() => page.click("#clear"));
-    yield* promised(() => dialog.waitFor());
-    const refused = yield* acted(page, [{ part: "Clear everything?", value: true }]);
-    yield* promised(() => dialog.getByText("Clear", { exact: true }).click());
-    yield* promised(() => page.locator("#said").filter({ hasText: "cleared" }).waitFor());
-    yield* promised(() => page.locator("[data-slot=toast-title]").getByText("Cleared").waitFor());
-    return refused;
-  });
+const clearedByPerson = Effect.fn(function* clearedByPerson(
+  page: Page,
+): Effect.fn.Return<typeof Acted.Type, Schema.SchemaError> {
+  const dialog = page.getByRole("alertdialog");
+  yield* promised(() => page.click("#clear"));
+  yield* promised(() => dialog.waitFor());
+  const refused = yield* acted(page, [{ part: "Clear everything?", value: true }]);
+  yield* promised(() => dialog.getByText("Clear", { exact: true }).click());
+  yield* promised(() => page.locator("#said").filter({ hasText: "cleared" }).waitFor());
+  yield* promised(() => page.locator("[data-slot=toast-title]").getByText("Cleared").waitFor());
+  return refused;
+});
 
 /** @hime5 plover-todo.parts.test.on-top */
 const ON_TOP = `

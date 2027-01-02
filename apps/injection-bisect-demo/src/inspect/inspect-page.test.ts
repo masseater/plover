@@ -2,8 +2,8 @@ import { Effect } from "effect";
 import { Story } from "effect/ui/testing";
 import { expect, test } from "vite-plus/test";
 
-import { EXAMPLES } from "#/inspection/index.ts";
-import { Opened, OpenFile } from "#/open-file/index.ts";
+import { EXAMPLES } from "#/inspect/inspection/index.ts";
+import { Opened, OpenFile } from "#/inspect/open-file/index.ts";
 
 import { INITIAL, InspectMessage } from "./inspect-model.ts";
 import { InspectPageNoDeps } from "./inspect-page.ts";

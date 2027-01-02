@@ -1,6 +1,5 @@
 import { Array as Arr, Effect, Schema, String as Str, pipe } from "effect";
 
-import { normalizeOtlpJson } from "#/normalize.ts";
 import { decodeLogs, decodeMetrics, decodeProfiles, decodeSpans } from "#/telemetry/index.ts";
 import type {
   ReceivedLogRecord,
@@ -8,6 +7,8 @@ import type {
   ReceivedProfileSample,
   ReceivedSpan,
 } from "#/telemetry/index.ts";
+
+import { normalizeOtlpJson } from "./normalize.ts";
 
 const decodeJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.MutableJson));
 

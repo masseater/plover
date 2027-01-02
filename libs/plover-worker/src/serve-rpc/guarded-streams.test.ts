@@ -33,20 +33,21 @@ const app = rpcLayer.pipe(
 
 type Remote = Layer.Success<ReturnType<typeof remoteLayerAt>>;
 
-const elementsOf = (key: string): Effect.Effect<readonly unknown[], never, Remote> =>
-  Effect.gen(function* elements() {
-    const service = yield* pipe(
-      Arr.findFirst(services, (found) => found.key === key),
-      Effect.fromOption,
-      Effect.orDie,
-    );
-    const run = yield* service;
-    const answer = run({}, Option.none());
-    if (Stream.isStream(answer)) {
-      return yield* answer.pipe(Stream.orDie, Stream.runCollect);
-    }
-    return [];
-  });
+const elementsOf = Effect.fn(function* elementsOf(
+  key: string,
+): Effect.fn.Return<readonly unknown[], never, Remote> {
+  const service = yield* pipe(
+    Arr.findFirst(services, (found) => found.key === key),
+    Effect.fromOption,
+    Effect.orDie,
+  );
+  const run = yield* service;
+  const answer = run({}, Option.none());
+  if (Stream.isStream(answer)) {
+    return yield* answer.pipe(Stream.orDie, Stream.runCollect);
+  }
+  return [];
+});
 
 const inBrowser = (key: string): Effect.Effect<Exit.Exit<readonly unknown[]>> =>
   Effect.acquireUseRelease(

@@ -9,7 +9,6 @@ import { DRAWINGS } from "./drawings.ts";
 import { PartMessage, PartState, initial } from "./part-state.ts";
 
 /**
- * @hime5 plover.specimen
  * @stability experimental
  */
 export const Specimen = Html.component({

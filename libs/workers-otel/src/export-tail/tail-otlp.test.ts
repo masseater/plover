@@ -12,14 +12,17 @@ import { tracesOf } from "./tail-otlp.ts";
 /** @hime5 workers-otel.test.tail-otlp.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.tail-otlp.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.test.tail-otlp.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 workers-otel.test.tail-otlp.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.tail-otlp.no-amount */
+const NO_AMOUNT = 0;
+
+/** @hime5 workers-otel.test.tail-otlp.after-head */
+const AFTER_HEAD = 1;
 
 /** @hime5 workers-otel.test.tail-otlp.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.tail-otlp.trace-id */
 const TRACE_ID = "0af7651916cd43dd8448eb211c80319c";
@@ -34,7 +37,7 @@ const LINKED_TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
 const LINKED_SPAN_ID = "00f067aa0ba902b7";
 
 /** @hime5 workers-otel.test.tail-otlp.at */
-const AT = DateTime.toDateUtc(DateTime.makeUnsafe(ZERO));
+const AT = DateTime.toDateUtc(DateTime.makeUnsafe(NO_AMOUNT));
 
 /** @hime5 workers-otel.test.tail-otlp.authority */
 const AUTHORITY =
@@ -105,7 +108,7 @@ const buildTailEvents = ({
     type: "spanLinks",
     links: [
       {
-        context: { traceId: LINKED_TRACE_ID, spanId: LINKED_SPAN_ID, traceFlags: ONE },
+        context: { traceId: LINKED_TRACE_ID, spanId: LINKED_SPAN_ID, traceFlags: SINGLE_UNIT },
         attributes: [
           { name: "link.reason", value: reason },
           { name: "link.tags", value: ["first", secondElement(includeNullArrayItem)] },
@@ -144,7 +147,7 @@ const secondArrayCaseOf = (
     Option.flatMap((attr) => Option.fromUndefinedOr(attr.value)),
     Option.map((anyVal) => anyVal.value),
     Option.filter((val) => val.case === "arrayValue"),
-    Option.flatMap((val) => Arr.get(val.value.values, ONE)),
+    Option.flatMap((val) => Arr.get(val.value.values, AFTER_HEAD)),
     Option.flatMap((item) => Option.fromUndefinedOr(item.value.case)),
     Option.getOrElse(() => "unset"),
   );
@@ -181,12 +184,12 @@ const summarizeLinks = (plan: LinkPlan): Readonly<Record<string, unknown>> => {
     flags: pipe(
       first,
       Option.map((link) => link.flags),
-      Option.getOrElse(() => ZERO),
+      Option.getOrElse(() => NO_AMOUNT),
     ),
     droppedAttributesCount: pipe(
       first,
       Option.map((link) => link.droppedAttributesCount),
-      Option.getOrElse(() => ZERO),
+      Option.getOrElse(() => NO_AMOUNT),
     ),
     reason: reasonValue,
     secondArrayCase: secondArrayCaseOf(first),
@@ -210,7 +213,7 @@ oracleProperty({
   model: ({ reason, droppedAttributesCount, includeNullArrayItem }) => ({
     traceId: LINKED_TRACE_ID,
     spanId: LINKED_SPAN_ID,
-    flags: ONE,
+    flags: SINGLE_UNIT,
     droppedAttributesCount,
     reason,
     secondArrayCase: secondCase(includeNullArrayItem),

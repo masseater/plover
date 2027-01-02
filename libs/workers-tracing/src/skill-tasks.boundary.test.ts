@@ -118,43 +118,39 @@ const freshEvents = (markedUrl: string): readonly unknown[] => [
   },
 ];
 
-const cloudflareAndApp = (
+const cloudflareAndApp = Effect.fn(function* cloudflareAndApp(
   scenario: Scenario,
   received: Ref.Ref<Option.Option<string>>,
   queries: Ref.Ref<number>,
-): Effect.Effect<
+): Effect.fn.Return<
   HttpServerResponse.HttpServerResponse,
   never,
   HttpServerRequest.HttpServerRequest
-> =>
-  Effect.gen(function* serve() {
-    const request = yield* HttpServerRequest.HttpServerRequest;
-    if (request.method !== "POST" || request.url !== QUERY_PATH) {
-      yield* Ref.set(
-        received,
-        Option.some(`http://${request.headers["host"] ?? ""}${request.url}`),
-      );
-      return HttpServerResponse.text("ok");
-    }
-    const count = yield* Ref.updateAndGet(queries, Num.increment);
-    const marked = yield* Ref.get(received);
-    const fresh = Option.match(marked, {
-      onNone: (): readonly unknown[] => [],
-      onSome: (url): readonly unknown[] => {
-        if (scenario === "arrives-late" && count > QUERIES_BEFORE_ARRIVAL) {
-          return freshEvents(url);
-        }
-        return [];
-      },
-    });
-    const events = [...PREVIOUS_DEPLOY_EVENTS, ...fresh];
-    return HttpServerResponse.jsonUnsafe({
-      success: true,
-      errors: [],
-      messages: [],
-      result: { events: { count: events.length, events } },
-    });
+> {
+  const request = yield* HttpServerRequest.HttpServerRequest;
+  if (request.method !== "POST" || request.url !== QUERY_PATH) {
+    yield* Ref.set(received, Option.some(`http://${request.headers["host"] ?? ""}${request.url}`));
+    return HttpServerResponse.text("ok");
+  }
+  const count = yield* Ref.updateAndGet(queries, Num.increment);
+  const marked = yield* Ref.get(received);
+  const fresh = Option.match(marked, {
+    onNone: (): readonly unknown[] => [],
+    onSome: (url): readonly unknown[] => {
+      if (scenario === "arrives-late" && count > QUERIES_BEFORE_ARRIVAL) {
+        return freshEvents(url);
+      }
+      return [];
+    },
   });
+  const events = [...PREVIOUS_DEPLOY_EVENTS, ...fresh];
+  return HttpServerResponse.jsonUnsafe({
+    success: true,
+    errors: [],
+    messages: [],
+    result: { events: { count: events.length, events } },
+  });
+});
 
 const runIn = Effect.fn(function* runIn(scenario: Scenario, solution: Solution) {
   const received = yield* Ref.make(Option.none<string>());

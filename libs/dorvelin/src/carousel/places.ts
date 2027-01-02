@@ -1,6 +1,6 @@
 import { Number as Num, Schema, pipe } from "effect";
 
-import { ONE, TWO, ZERO } from "#/numbers.ts";
+import { HALVES, LOWEST_ALLOWED, PLACE_STEP, SINGLE_UNIT, START_INDEX } from "#/numbers.ts";
 
 /** @hime5 dorvelin.carousel.track */
 export interface Track {
@@ -12,18 +12,18 @@ export interface Track {
 /** @internal */
 export const lastIndex = ({ count, shown, loop }: Track): number => {
   if (loop) {
-    return Math.max(count - ONE, ZERO);
+    return Math.max(count - PLACE_STEP, LOWEST_ALLOWED);
   }
-  return Math.max(count - shown, ZERO);
+  return Math.max(count - shown, LOWEST_ALLOWED);
 };
 
 /** @internal */
 export const reachedIndex = (track: Track, index: number): number => {
   const last = lastIndex(track);
   if (!track.loop) {
-    return pipe(index, Num.clamp({ minimum: ZERO, maximum: last }));
+    return pipe(index, Num.clamp({ minimum: LOWEST_ALLOWED, maximum: last }));
   }
-  const count = Math.max(track.count, ONE);
+  const count = Math.max(track.count, SINGLE_UNIT);
   return ((index % count) + count) % count;
 };
 
@@ -35,7 +35,7 @@ export const slidePlace = (track: Track, index: number, slide: number): number =
   }
   const { count, shown } = track;
   const ahead = ((place % count) + count) % count;
-  if (ahead > (count + shown - ONE) / TWO) {
+  if (ahead > (count + shown - PLACE_STEP) / HALVES) {
     return ahead - count;
   }
   return ahead;
@@ -43,7 +43,7 @@ export const slidePlace = (track: Track, index: number, slide: number): number =
 
 /** @internal */
 export const isShown = (track: Track, place: number): boolean =>
-  place >= ZERO && place < track.shown;
+  place >= START_INDEX && place < track.shown;
 
 /**
  * @hime5 dorvelin.carousel.drag

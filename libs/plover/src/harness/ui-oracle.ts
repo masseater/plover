@@ -8,9 +8,9 @@ import type { Browser, BrowserContext, Page, Route } from "playwright-core";
 import type { Check, Diagnostic } from "#/build-error/index.ts";
 import { diagnosticOf } from "#/build-error/index.ts";
 import { accessibilityProblems, checkedPage, untranslatedIn } from "#/prerender-pages/index.ts";
-import { isAmong, visitedPages } from "#/sample-pages.ts";
+import { visitedPages } from "#/sample-pages/index.ts";
 
-import { LIVE_WAIT, contextFor, done, opened, urlOf, waited } from "./browse-screen.ts";
+import { LIVE_WAIT, contextFor, done, isAmong, opened, urlOf, waited } from "./browse-screen.ts";
 import type { Place, Run, Scheme, Screen } from "./browse-screen.ts";
 import { commandFindings } from "./command-oracle.ts";
 
@@ -137,14 +137,12 @@ const isRemoteCall =
   ({ pathname }: URL): boolean =>
     Str.startsWith(apiPath(base))(pathname) || pathname === rpcPath(base);
 
-const held = (): Promise<void> => Promise.resolve();
-
-const failed = (route: Route): Promise<void> =>
-  route.fulfill({
-    status: UNAVAILABLE,
-    contentType: "application/problem+json",
-    body: FAILED_BODY,
-  });
+/** @hime5 plover.harness.ui-oracle.failure */
+const FAILURE = {
+  status: UNAVAILABLE,
+  contentType: "application/problem+json",
+  body: FAILED_BODY,
+};
 
 const erasedIn = (page: Page): Effect.Effect<readonly string[]> =>
   Effect.promise((): Promise<readonly string[]> => page.evaluate(READ_ERASED));
@@ -168,35 +166,38 @@ const unrouted = (): Effect.Effect<void> => Effect.void;
 /** @hime5 plover.harness.ui-oracle.states */
 const STATES = {
   ready: { route: unrouted, settle: done, erased: erasedIn },
-  loading: { route: routedWith(held), settle: waited(LIVE_WAIT), erased: untouched },
-  failed: { route: routedWith(failed), settle: done, erased: untouched },
+  loading: {
+    route: routedWith(() => Promise.resolve()),
+    settle: waited(LIVE_WAIT),
+    erased: untouched,
+  },
+  failed: { route: routedWith((route) => route.fulfill(FAILURE)), settle: done, erased: untouched },
 } satisfies Readonly<Record<string, StateCheck>>;
 
-const seenIn = (
+const seenIn = Effect.fnUntraced(function* seenIn(
   context: BrowserContext,
   { origin, base }: Place,
   cell: Cell,
-): Effect.Effect<Seen> =>
-  Effect.gen(function* seen() {
-    const { page, errors } = yield* opened(context);
-    yield* Effect.promise(() => page.addInitScript(COLLECT_VIOLATIONS)).pipe(
-      Effect.andThen(STATES[cell.state].route(page, base)),
-    );
-    yield* Effect.promise(() =>
-      page.goto(urlOf(new URL(base, origin), cell), { waitUntil: "domcontentloaded" }),
-    );
-    const unsettled = yield* STATES[cell.state]
-      .settle(page)
-      .pipe(Effect.match({ onFailure: Arr.of, onSuccess: (): readonly string[] => [] }));
-    const html = yield* Effect.promise(() => page.content());
-    const violations = yield* Effect.promise((): Promise<readonly string[]> =>
-      page.evaluate(READ_VIOLATIONS),
-    );
-    const overflowing = yield* Effect.promise((): Promise<string> => page.evaluate(READ_OVERFLOW));
-    const erased = yield* STATES[cell.state].erased(page);
-    yield* Effect.promise(() => page.close());
-    return { html, errors, violations, overflowing, unsettled, erased };
-  });
+): Effect.fn.Return<Seen> {
+  const { page, errors } = yield* opened(context);
+  yield* Effect.promise(() => page.addInitScript(COLLECT_VIOLATIONS)).pipe(
+    Effect.andThen(STATES[cell.state].route(page, base)),
+  );
+  yield* Effect.promise(() =>
+    page.goto(urlOf(new URL(base, origin), cell), { waitUntil: "domcontentloaded" }),
+  );
+  const unsettled = yield* STATES[cell.state]
+    .settle(page)
+    .pipe(Effect.match({ onFailure: Arr.of, onSuccess: (): readonly string[] => [] }));
+  const html = yield* Effect.promise(() => page.content());
+  const violations = yield* Effect.promise((): Promise<readonly string[]> =>
+    page.evaluate(READ_VIOLATIONS),
+  );
+  const overflowing = yield* Effect.promise((): Promise<string> => page.evaluate(READ_OVERFLOW));
+  const erased = yield* STATES[cell.state].erased(page);
+  yield* Effect.promise(() => page.close());
+  return { html, errors, violations, overflowing, unsettled, erased };
+});
 
 const labelOf = (cell: Cell): string =>
   `${cell.path}?lang=${cell.lang} [${cell.scheme}, ${cell.state}]`;
@@ -223,27 +224,26 @@ const browserFindings = (label: string, seen: Seen): readonly Diagnostic[] => [
   ),
 ];
 
-const cellFindings = (
+const cellFindings = Effect.fnUntraced(function* cellFindings(
   context: BrowserContext,
   place: Place,
   cell: Cell,
-): Effect.Effect<readonly Diagnostic[]> =>
-  Effect.gen(function* checked() {
-    const label = labelOf(cell);
-    const seen = yield* seenIn(context, place, cell);
-    const accessibility = yield* accessibilityProblems(label, seen.html);
-    const untranslated = pipe(
-      [cell.lang],
-      Arr.filter((lang) => lang === PSEUDO_LOCALE),
-      Arr.flatMap(() => untranslatedIn(label, seen.html)),
-    );
-    return [
-      ...browserFindings(label, seen),
-      ...pipe(accessibility, Arr.map(diagnosticOf(ACCESSIBILITY_CHECK, label))),
-      ...pipe(checkedPage(label, seen.html).problems, Arr.map(diagnosticOf(PAGE_CHECK, label))),
-      ...pipe(untranslated, Arr.map(diagnosticOf(UNTRANSLATED_CHECK, label))),
-    ];
-  });
+): Effect.fn.Return<readonly Diagnostic[]> {
+  const label = labelOf(cell);
+  const seen = yield* seenIn(context, place, cell);
+  const accessibility = yield* accessibilityProblems(label, seen.html);
+  const untranslated = pipe(
+    [cell.lang],
+    Arr.filter((lang) => lang === PSEUDO_LOCALE),
+    Arr.flatMap(() => untranslatedIn(label, seen.html)),
+  );
+  return [
+    ...browserFindings(label, seen),
+    ...pipe(accessibility, Arr.map(diagnosticOf(ACCESSIBILITY_CHECK, label))),
+    ...pipe(checkedPage(label, seen.html).problems, Arr.map(diagnosticOf(PAGE_CHECK, label))),
+    ...pipe(untranslated, Arr.map(diagnosticOf(UNTRANSLATED_CHECK, label))),
+  ];
+});
 
 type App = AppGraphOf["apps"][number];
 
@@ -306,16 +306,16 @@ const schemeFindings =
     );
 
 /** @internal */
-export const uiFindings = (
-  browser: Browser,
-  origin: URL,
-  context: Readonly<{
-    graph: AppGraphOf;
-    scenario: Run["scenario"];
-    staticPages: ReadonlySet<string>;
-  }>,
-): Effect.Effect<readonly Diagnostic[]> =>
-  Effect.gen(function* ui() {
+export const uiFindings = Effect.fnUntraced(
+  function* ui(
+    browser: Browser,
+    origin: URL,
+    context: Readonly<{
+      graph: AppGraphOf;
+      scenario: Run["scenario"];
+      staticPages: ReadonlySet<string>;
+    }>,
+  ) {
     const cellsIn = cellsOf(context.staticPages, context.scenario.seed);
     const cells = yield* Random.shuffle(pipe(context.graph.apps, Arr.flatMap(cellsIn)));
     const bySchemes = pipe(
@@ -343,4 +343,6 @@ export const uiFindings = (
       { concurrency: 1 },
     );
     return [...Arr.flatten(findings), ...Arr.flatten(commands)];
-  }).pipe(Random.withSeed(context.scenario.seed));
+  },
+  (found, ...[, _origin, context]) => Random.withSeed(found, context.scenario.seed),
+);

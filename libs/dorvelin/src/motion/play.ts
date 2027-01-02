@@ -1,6 +1,6 @@
 import { Effect, Queue, Stream, pipe } from "effect";
 
-import { ZERO } from "#/numbers.ts";
+import { NO_AMOUNT } from "#/numbers.ts";
 
 import { settleSeconds, springAt } from "./spring.ts";
 import type { Moment, Spring, Travel } from "./spring.ts";
@@ -28,40 +28,39 @@ const running = (
   { at, seconds, reduced = prefersReducedMotion() }: Motion,
   shown: (moment: Moment) => void,
   finished: () => void,
-): (() => void) => {
-  const start = performance.now();
-  const state = { frame: ZERO };
-  const step = (now: number): void => {
-    const passed = (now - start) / MILLIS;
-    if (reduced || passed >= seconds) {
-      shown(at(seconds));
-      finished();
-      return;
-    }
-    shown(at(passed));
+): Effect.Effect<() => void> =>
+  Effect.sync(() => {
+    const start = performance.now();
+    const state = { frame: NO_AMOUNT };
+    const step = (now: number): void => {
+      const passed = (now - start) / MILLIS;
+      if (reduced || passed >= seconds) {
+        shown(at(seconds));
+        finished();
+        return;
+      }
+      shown(at(passed));
+      state.frame = requestAnimationFrame(step);
+    };
     state.frame = requestAnimationFrame(step);
-  };
-  state.frame = requestAnimationFrame(step);
-  return () => {
-    cancelAnimationFrame(state.frame);
-  };
-};
+    return () => {
+      cancelAnimationFrame(state.frame);
+    };
+  });
 
 /** @stability experimental */
 export const played = (motion: Motion): Stream.Stream<Moment> =>
   Stream.callback<Moment>((queue) =>
     pipe(
       Effect.acquireRelease(
-        Effect.sync(() =>
-          running(
-            motion,
-            (moment) => {
-              Queue.offerUnsafe(queue, moment);
-            },
-            () => {
-              Queue.endUnsafe(queue);
-            },
-          ),
+        running(
+          motion,
+          (moment) => {
+            Queue.offerUnsafe(queue, moment);
+          },
+          () => {
+            Queue.endUnsafe(queue);
+          },
         ),
         (stop) => Effect.sync(stop),
       ),

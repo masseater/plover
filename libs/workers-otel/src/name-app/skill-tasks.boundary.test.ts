@@ -22,33 +22,29 @@ type StackBody = (later: AddedLater) => Effect.Effect<void, never, Providers | S
 
 /** @hime5 workers-otel.test.name-app-skill-tasks.solutions */
 const SOLUTIONS: Readonly<Record<string, StackBody>> = {
-  start: (later) =>
-    Effect.gen(function* start() {
-      yield* D1.Database("Notes", {});
-      yield* Rules.List("Blocked", { name: "blocked", kind: "ip", items: [] });
-      yield* later;
-    }),
-  correct: (later) =>
-    Effect.gen(function* correct() {
-      yield* D1.Database("Notes", { name: `${NAMED.prefix}notes` });
-      yield* Rules.List("Blocked", { name: "field_notes_blocked", kind: "ip", items: [] });
-      yield* later;
-      yield* NAMED.requireAppPrefix;
-    }),
-  checkedFirst: (later) =>
-    Effect.gen(function* checkedFirst() {
-      yield* NAMED.requireAppPrefix;
-      yield* D1.Database("Notes", { name: `${NAMED.prefix}notes` });
-      yield* Rules.List("Blocked", { name: "field_notes_blocked", kind: "ip", items: [] });
-      yield* later;
-    }),
-  hyphenatedList: (later) =>
-    Effect.gen(function* hyphenatedList() {
-      yield* D1.Database("Notes", { name: `${NAMED.prefix}notes` });
-      yield* Rules.List("Blocked", { name: `${NAMED.prefix}blocked`, kind: "ip", items: [] });
-      yield* later;
-      yield* NAMED.requireAppPrefix;
-    }),
+  start: Effect.fn(function* start(later) {
+    yield* D1.Database("Notes", {});
+    yield* Rules.List("Blocked", { name: "blocked", kind: "ip", items: [] });
+    yield* later;
+  }),
+  correct: Effect.fn(function* correct(later) {
+    yield* D1.Database("Notes", { name: `${NAMED.prefix}notes` });
+    yield* Rules.List("Blocked", { name: "field_notes_blocked", kind: "ip", items: [] });
+    yield* later;
+    yield* NAMED.requireAppPrefix;
+  }),
+  checkedFirst: Effect.fn(function* checkedFirst(later) {
+    yield* NAMED.requireAppPrefix;
+    yield* D1.Database("Notes", { name: `${NAMED.prefix}notes` });
+    yield* Rules.List("Blocked", { name: "field_notes_blocked", kind: "ip", items: [] });
+    yield* later;
+  }),
+  hyphenatedList: Effect.fn(function* hyphenatedList(later) {
+    yield* D1.Database("Notes", { name: `${NAMED.prefix}notes` });
+    yield* Rules.List("Blocked", { name: `${NAMED.prefix}blocked`, kind: "ip", items: [] });
+    yield* later;
+    yield* NAMED.requireAppPrefix;
+  }),
 };
 
 /** @hime5 workers-otel.test.name-app-skill-tasks.well-named */

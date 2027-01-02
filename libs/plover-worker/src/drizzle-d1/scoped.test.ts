@@ -1,5 +1,6 @@
 import { makeD1 } from "@r_masseater/kelvorin";
 import { AuthorizedPrincipal, Principals } from "@r_masseater/plover-model/access";
+import { unstacked } from "@r_masseater/plover-model/doubles";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import { Context, Effect, Exit, Layer, Option } from "effect";
 import { beforeEach, expect, test } from "vite-plus/test";
@@ -67,8 +68,8 @@ const STARTED = { flow: "signup", from: 0, to: 1 } as const;
 /** @hime5 plover.drizzle-d1.scoped.test.skipped */
 const SKIPPED = { flow: "signup", from: 2, to: 3 } as const;
 
-/** @hime5 plover.drizzle-d1.scoped.test.second */
-const SECOND = { flow: "signup", from: 1, to: 2 } as const;
+/** @hime5 plover.drizzle-d1.scoped.test.next-step */
+const NEXT_STEP = { flow: "signup", from: 1, to: 2 } as const;
 
 /** @hime5 plover.drizzle-d1.scoped.test.subject */
 const subject = within((scope) => Effect.succeed(scope.subject));
@@ -94,15 +95,18 @@ interface SignedUp {
   readonly reached: number;
 }
 
-const signup = (scope: Within): Effect.Effect<SignedUp, FlowError> =>
-  Effect.gen(function* flow() {
-    const advance = advanceFlow(scope);
-    yield* advance(STARTED);
-    const repeated = yield* Effect.exit(advance(STARTED));
-    const skipped = yield* Effect.exit(advance(SKIPPED));
-    yield* advance(SECOND);
-    return { repeated, skipped, reached: yield* flowStep(scope)(STARTED.flow) };
-  });
+const signup = Effect.fn(function* signup(scope: Within): Effect.fn.Return<SignedUp, FlowError> {
+  const advance = advanceFlow(scope);
+  yield* advance(STARTED);
+  const repeated = yield* Effect.exit(advance(STARTED));
+  const skipped = yield* Effect.exit(advance(SKIPPED));
+  yield* advance(NEXT_STEP);
+  return {
+    repeated: unstacked(repeated),
+    skipped: unstacked(skipped),
+    reached: yield* flowStep(scope)(STARTED.flow),
+  };
+});
 
 test("a flow moves one step at a time, refuses a skipped or repeated step and keeps each subject apart", () =>
   Effect.gen(function* flows() {
@@ -114,7 +118,7 @@ test("a flow moves one step at a time, refuses a skipped or repeated step and ke
     const skipped = Exit.fail(FlowOutOfOrder.make(SKIPPED));
 
     expect({ ann, bob }).toStrictEqual({
-      ann: Exit.succeed({ repeated, skipped, reached: SECOND.to }),
+      ann: Exit.succeed({ repeated, skipped, reached: NEXT_STEP.to }),
       bob: Exit.succeed(STARTED.from),
     });
   }).pipe(Effect.runPromise));

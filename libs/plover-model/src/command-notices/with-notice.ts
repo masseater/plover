@@ -97,11 +97,16 @@ const stayed = <Failure>(cause: Cause.Cause<Failure>): Effect.Effect<never, Fail
     ),
   );
 
-const isEffect = (value: unknown): value is Effect.Effect<unknown> => Effect.isEffect(value);
+const isEffect: Predicate.Refinement<unknown, Effect.Effect<unknown>> = (
+  value,
+): value is Effect.Effect<unknown> => Effect.isEffect(value);
 
-const isStream = (value: unknown): value is Stream.Stream<unknown> => Stream.isStream(value);
+const isStream: Predicate.Refinement<unknown, Stream.Stream<unknown>> = (
+  value,
+): value is Stream.Stream<unknown> => Stream.isStream(value);
 
-const isRun = (value: unknown): value is Run => Predicate.isFunction(value);
+const isRun: Predicate.Refinement<unknown, Run> = (value): value is Run =>
+  Predicate.isFunction(value);
 
 const noticing =
   (key: string, notice: Written) =>
@@ -130,7 +135,7 @@ interface Layered {
   toLayer: (build: unknown) => unknown;
 }
 
-const isLayered = (service: unknown): service is Layered =>
+const isLayered: Predicate.Refinement<unknown, Layered> = (service): service is Layered =>
   Predicate.hasProperty(service, "toLayer") && Predicate.isFunction(service.toLayer);
 
 /** @internal */

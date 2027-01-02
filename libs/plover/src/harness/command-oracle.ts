@@ -1,8 +1,10 @@
+import { NOTICE_KIND } from "@r_masseater/plover-model/app-graph";
 import type { AppGraphOf } from "@r_masseater/plover-model/app-graph";
 import { apiPath, rpcPath } from "@r_masseater/plover-model/framework-paths";
 import type { Path } from "@r_masseater/plover-model/framework-paths";
+import { SERVICE_SHAPE } from "@r_masseater/plover-model/remote-service";
 import { Array as Arr, Duration, Effect, Option, Predicate, Record as Rec, pipe } from "effect";
-import type { Browser, BrowserContext, Locator, Page, Route } from "playwright-core";
+import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 
 import { diagnosticOf } from "#/build-error/index.ts";
 import type { Check, Diagnostic } from "#/build-error/index.ts";
@@ -115,14 +117,14 @@ const isCallOf =
   ({ base, service }: DrawnForm) =>
   ({ pathname }: URL): boolean =>
     pathname === `${apiPath(base)}${service.key}` ||
-    (service.shape === "stream" && pathname === rpcPath(base));
+    (service.shape === SERVICE_SHAPE.stream && pathname === rpcPath(base));
 
-const refused = (route: Route): Promise<void> =>
-  route.fulfill({
-    status: INTERNAL,
-    contentType: "application/problem+json",
-    body: FAILED_BODY,
-  });
+/** @hime5 plover.harness.command-oracle.refusal */
+const REFUSAL = {
+  status: INTERNAL,
+  contentType: "application/problem+json",
+  body: FAILED_BODY,
+};
 
 const submitted = ({ form }: DrawnForm): Effect.Effect<boolean> =>
   settled(() => form.locator(SUBMIT).first().click(PATIENCE));
@@ -132,58 +134,57 @@ const found =
   (problem: string): Diagnostic =>
     diagnosticOf(check, service.key)(`${service.key} on ${label} ${problem}`);
 
-const inputFindings = (drawn: DrawnForm): Effect.Effect<readonly Diagnostic[]> =>
-  Effect.gen(function* emptied() {
-    const fields = yield* asked(() => drawn.form.locator(REQUIRED).all());
-    if (Arr.isReadonlyArrayEmpty(fields)) {
-      return [];
+const inputFindings = Effect.fnUntraced(function* inputFindings(
+  drawn: DrawnForm,
+): Effect.fn.Return<readonly Diagnostic[]> {
+  const fields = yield* asked(() => drawn.form.locator(REQUIRED).all());
+  if (Arr.isReadonlyArrayEmpty(fields)) {
+    return [];
+  }
+  yield* Effect.forEach(fields, (field) => asked(() => field.fill("")), SEQUENTIAL);
+  yield* submitted(drawn);
+  const isMarked = yield* settled(() => drawn.form.locator(INVALID).first().waitFor(PATIENCE));
+  if (isMarked) {
+    return [];
+  }
+  return [found(drawn, INPUT_CHECK)("accepts an empty required field")];
+});
+
+const filledWith = ({
+  form,
+}: DrawnForm): ((input: readonly [string, unknown]) => Effect.Effect<void>) =>
+  Effect.fnUntraced(function* filled([name, value]: readonly [
+    string,
+    unknown,
+  ]): Effect.fn.Return<void> {
+    const field = form.locator(`[name="${name}"]`).first();
+    const isDrawn = yield* asked(() => field.count());
+    if (isDrawn < ONCE || (!Predicate.isString(value) && !Predicate.isNumber(value))) {
+      return;
     }
-    yield* Effect.forEach(fields, (field) => asked(() => field.fill("")), SEQUENTIAL);
-    yield* submitted(drawn);
-    const isMarked = yield* settled(() => drawn.form.locator(INVALID).first().waitFor(PATIENCE));
-    if (isMarked) {
-      return [];
+    const choices = yield* asked(() => form.locator(`select[name="${name}"]`).count());
+    if (choices >= ONCE) {
+      yield* asked(() => field.selectOption(String(value)));
+      return;
     }
-    return [found(drawn, INPUT_CHECK)("accepts an empty required field")];
+    yield* asked(() => field.fill(String(value)));
   });
 
-const filledWith =
-  ({ form }: DrawnForm) =>
-  ([name, value]: readonly [string, unknown]): Effect.Effect<void> =>
-    Effect.gen(function* filled() {
-      const field = form.locator(`[name="${name}"]`).first();
-      const isDrawn = yield* asked(() => field.count());
-      if (isDrawn < ONCE || (!Predicate.isString(value) && !Predicate.isNumber(value))) {
-        return;
-      }
-      const choices = yield* asked(() => form.locator(`select[name="${name}"]`).count());
-      if (choices >= ONCE) {
-        yield* asked(() => field.selectOption(String(value)));
-        return;
-      }
-      yield* asked(() => field.fill(String(value)));
+const isSentWith = (drawn: DrawnForm): ((sample: unknown) => Effect.Effect<boolean>) =>
+  Effect.fnUntraced(function* sent(sample: unknown): Effect.fn.Return<boolean> {
+    const args = Option.liftPredicate(sample, Predicate.isReadonlyObject);
+    yield* Effect.forEach(
+      pipe(args, Option.map(Rec.toEntries), Option.getOrElse(Arr.empty)),
+      filledWith(drawn),
+      SEQUENTIAL,
+    );
+    const isCall = isCallOf(drawn);
+    const called = drawn.page.waitForRequest((request) => isCall(new URL(request.url())), PATIENCE);
+    const [isSent] = yield* Effect.all([settled(() => called), submitted(drawn)], {
+      concurrency: "unbounded",
     });
-
-const isSentWith =
-  (drawn: DrawnForm) =>
-  (sample: unknown): Effect.Effect<boolean> =>
-    Effect.gen(function* sent() {
-      const args = Option.liftPredicate(sample, Predicate.isReadonlyObject);
-      yield* Effect.forEach(
-        pipe(args, Option.map(Rec.toEntries), Option.getOrElse(Arr.empty)),
-        filledWith(drawn),
-        SEQUENTIAL,
-      );
-      const isCall = isCallOf(drawn);
-      const called = drawn.page.waitForRequest(
-        (request) => isCall(new URL(request.url())),
-        PATIENCE,
-      );
-      const [isSent] = yield* Effect.all([settled(() => called), submitted(drawn)], {
-        concurrency: "unbounded",
-      });
-      return isSent;
-    });
+    return isSent;
+  });
 
 const restOf = (page: Page): Effect.Effect<string> =>
   asked((): Promise<string> => page.evaluate(READ_REST));
@@ -195,34 +196,36 @@ const showsAgain = (page: Page, before: string): Effect.Effect<boolean> =>
     Effect.repeat({ until: (isSame) => isSame, times: MOST_LOOKS }),
   );
 
-const failureFindings = (drawn: DrawnForm, before: string): Effect.Effect<readonly Diagnostic[]> =>
-  Effect.gen(function* failed() {
-    const { page } = drawn;
-    const toasts = page.locator(FAILED_TOAST);
-    const report = found(drawn, FAILURE_CHECK);
-    const isTold = yield* settled(() => toasts.first().waitFor(PATIENCE));
-    if (!isTold) {
-      return [report("fails without telling the person")];
-    }
-    const words = yield* asked(() => toasts.allInnerTexts());
-    const count = words.length.toString();
-    const isRestored = yield* showsAgain(page, before);
-    return Arr.getSomes([
-      Option.liftPredicate(report(`tells its failure ${count} times`), () => words.length !== ONCE),
-      Option.liftPredicate(
-        report("tells its failure without a trace id"),
-        () =>
-          !pipe(
-            words,
-            Arr.every((text) => TRACE_ID.test(text)),
-          ),
-      ),
-      Option.liftPredicate(
-        report("leaves on the screen what it showed before it failed"),
-        () => !isRestored,
-      ),
-    ]);
-  });
+const failureFindings = Effect.fnUntraced(function* failureFindings(
+  drawn: DrawnForm,
+  before: string,
+): Effect.fn.Return<readonly Diagnostic[]> {
+  const { page } = drawn;
+  const toasts = page.locator(FAILED_TOAST);
+  const report = found(drawn, FAILURE_CHECK);
+  const isTold = yield* settled(() => toasts.first().waitFor(PATIENCE));
+  if (!isTold) {
+    return [report("fails without telling the person")];
+  }
+  const words = yield* asked(() => toasts.allInnerTexts());
+  const count = words.length.toString();
+  const isRestored = yield* showsAgain(page, before);
+  return Arr.getSomes([
+    Option.liftPredicate(report(`tells its failure ${count} times`), () => words.length !== ONCE),
+    Option.liftPredicate(
+      report("tells its failure without a trace id"),
+      () =>
+        !pipe(
+          words,
+          Arr.every((text) => TRACE_ID.test(text)),
+        ),
+    ),
+    Option.liftPredicate(
+      report("leaves on the screen what it showed before it failed"),
+      () => !isRestored,
+    ),
+  ]);
+});
 
 const closed = (close: Locator): Effect.Effect<boolean> => settled(() => close.click(PATIENCE));
 
@@ -244,90 +247,92 @@ const isDoneAgain = (drawn: DrawnForm): Effect.Effect<boolean> =>
     );
   });
 
-const successFindings = (drawn: DrawnForm): Effect.Effect<readonly Diagnostic[]> =>
-  Effect.gen(function* succeeded() {
-    const { page, service } = drawn;
-    yield* closedToasts(page);
-    const isDone = yield* isDoneAgain(drawn);
-    if (!isDone || service.notice !== "told") {
-      return [];
-    }
-    const notice = page.locator(`${TOAST}:not([data-type="error"])`);
-    const isTold = yield* settled(() => notice.first().waitFor(PATIENCE));
-    if (isTold) {
-      return [];
-    }
-    return [found(drawn, SUCCESS_CHECK)("succeeds without showing its success notice")];
-  });
-
-const sentWhileDown = (drawn: DrawnForm): Effect.Effect<Option.Option<readonly Diagnostic[]>> =>
-  Effect.gen(function* down() {
-    const { page, service } = drawn;
-    const isCall = isCallOf(drawn);
-    const before = yield* restOf(page);
-    const samples = yield* jsonSamplesOf(service.args ?? {}, SAMPLES);
-    yield* asked(() => page.route(isCall, refused));
-    const accepted = yield* Effect.findFirst(samples, isSentWith(drawn));
-    const findings = yield* Option.match(accepted, {
-      onNone: () => Effect.succeedNone,
-      onSome: () => failureFindings(drawn, before).pipe(Effect.asSome),
-    });
-    yield* asked(() => page.unroute(isCall));
-    return findings;
-  });
-
-const sentFindings = (drawn: DrawnForm): Effect.Effect<readonly Diagnostic[]> =>
-  Effect.gen(function* tried() {
-    const failures = yield* sentWhileDown(drawn);
-    if (Option.isSome(failures)) {
-      const successes = yield* successFindings(drawn);
-      return [...failures.value, ...successes];
-    }
-    yield* Effect.logWarning(
-      `The form of ${drawn.service.key} on ${drawn.label} sent none of the generated arguments, so its notices and its rollback were not checked.`,
-    );
+const successFindings = Effect.fnUntraced(function* successFindings(
+  drawn: DrawnForm,
+): Effect.fn.Return<readonly Diagnostic[]> {
+  const { page, service } = drawn;
+  yield* closedToasts(page);
+  const isDone = yield* isDoneAgain(drawn);
+  if (!isDone || service.notice !== NOTICE_KIND.told) {
     return [];
-  });
+  }
+  const notice = page.locator(`${TOAST}:not([data-type="error"])`);
+  const isTold = yield* settled(() => notice.first().waitFor(PATIENCE));
+  if (isTold) {
+    return [];
+  }
+  return [found(drawn, SUCCESS_CHECK)("succeeds without showing its success notice")];
+});
 
-const formFindings = (drawn: DrawnForm): Effect.Effect<readonly Diagnostic[]> =>
-  Effect.gen(function* checked() {
-    const inputs = yield* inputFindings(drawn);
-    const sent = yield* sentFindings(drawn);
-    return [...inputs, ...sent];
+const sentWhileDown = Effect.fnUntraced(function* sentWhileDown(
+  drawn: DrawnForm,
+): Effect.fn.Return<Option.Option<readonly Diagnostic[]>> {
+  const { page, service } = drawn;
+  const isCall = isCallOf(drawn);
+  const before = yield* restOf(page);
+  const samples = yield* jsonSamplesOf(service.args ?? {}, SAMPLES);
+  yield* asked(() => page.route(isCall, (route) => route.fulfill(REFUSAL)));
+  const accepted = yield* Effect.findFirst(samples, isSentWith(drawn));
+  const findings = yield* Option.match(accepted, {
+    onNone: () => Effect.succeedNone,
+    onSome: () => failureFindings(drawn, before).pipe(Effect.asSome),
   });
+  yield* asked(() => page.unroute(isCall));
+  return findings;
+});
+
+const sentFindings = Effect.fnUntraced(function* sentFindings(
+  drawn: DrawnForm,
+): Effect.fn.Return<readonly Diagnostic[]> {
+  const failures = yield* sentWhileDown(drawn);
+  if (Option.isSome(failures)) {
+    const successes = yield* successFindings(drawn);
+    return [...failures.value, ...successes];
+  }
+  yield* Effect.logWarning(
+    `The form of ${drawn.service.key} on ${drawn.label} sent none of the generated arguments, so its notices and its rollback were not checked.`,
+  );
+  return [];
+});
+
+const formFindings = Effect.fnUntraced(function* formFindings(
+  drawn: DrawnForm,
+): Effect.fn.Return<readonly Diagnostic[]> {
+  const inputs = yield* inputFindings(drawn);
+  const sent = yield* sentFindings(drawn);
+  return [...inputs, ...sent];
+});
 
 /** @internal */
-export const formsIn = (
+export const formsIn = Effect.fnUntraced(function* formsIn(
   opened: OpenedPage,
   services: readonly Service[],
-): Effect.Effect<readonly Diagnostic[]> =>
-  Effect.gen(function* commands() {
-    const forms = yield* asked(() => opened.page.locator(FORM).all());
-    const drawn = yield* Effect.forEach(
-      forms,
-      (form) =>
-        asked(() => form.getAttribute(COMMAND_MARK)).pipe(
-          Effect.map((key) =>
-            pipe(
-              services,
-              Arr.findFirst((service) => service.key === key),
-              Option.map((service) => ({ ...opened, form, service })),
-            ),
+): Effect.fn.Return<readonly Diagnostic[]> {
+  const forms = yield* asked(() => opened.page.locator(FORM).all());
+  const drawn = yield* Effect.forEach(
+    forms,
+    (form) =>
+      asked(() => form.getAttribute(COMMAND_MARK)).pipe(
+        Effect.map((key) =>
+          pipe(
+            services,
+            Arr.findFirst((service) => service.key === key),
+            Option.map((service) => ({ ...opened, form, service })),
           ),
         ),
-      SEQUENTIAL,
-    );
-    const findings = yield* Effect.forEach(Arr.getSomes(drawn), formFindings, SEQUENTIAL);
-    return Arr.flatten(findings);
-  });
+      ),
+    SEQUENTIAL,
+  );
+  const findings = yield* Effect.forEach(Arr.getSomes(drawn), formFindings, SEQUENTIAL);
+  return Arr.flatten(findings);
+});
 
 type App = AppGraphOf["apps"][number];
 
 const pageFindings =
   (context: BrowserContext, run: Run, services: readonly Service[]) =>
-  (app: App) =>
-  (path: string): Effect.Effect<readonly Diagnostic[]> =>
-    Effect.gen(function* ran() {
+  (app: App): ((path: string) => Effect.Effect<readonly Diagnostic[]>) =>
+    Effect.fnUntraced(function* ran(path: string): Effect.fn.Return<readonly Diagnostic[]> {
       const { page } = yield* openedIn(context);
       const url = urlOf(new URL(run.base, run.origin), { path, lang: app.defaultLocale });
       yield* asked(() => page.goto(url, { waitUntil: "domcontentloaded" }));

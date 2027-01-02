@@ -1,4 +1,4 @@
-import { Array as Arr, String as Str, pipe } from "effect";
+import { Predicate, Array as Arr, String as Str, pipe } from "effect";
 
 import { rulesOf } from "./sheets.ts";
 
@@ -76,7 +76,32 @@ const namesIn = ({ cssText }: CSSStyleDeclaration): readonly string[] =>
 
 const lentIn = Str.replaceAll(ATTRIBUTE, LENT_NAME);
 
-const rewrite = (style: CSSStyleDeclaration): void => {
+/** @hime5 plover.plover-act.replay.lent.borrower */
+interface Borrower {
+  readonly from: Element;
+  readonly to: Element;
+}
+
+const borrowersOf = (stage: Element, made: readonly Made[]): readonly Borrower[] => {
+  const reals = new Set(
+    pipe(
+      made,
+      Arr.map(({ real }) => real),
+    ),
+  );
+  const played = pipe(
+    [...stage.querySelectorAll("*")],
+    Arr.filter((element) => !reals.has(element)),
+    Arr.map((element) => ({ from: element, to: element })),
+  );
+  const grown = pipe(
+    made,
+    Arr.map(({ owner, real }) => ({ from: owner, to: real })),
+  );
+  return [...played, ...grown];
+};
+
+const rewritten = (style: CSSStyleDeclaration): CSSStyleDeclaration => {
   for (const property of Arr.fromIterable(style)) {
     const value = style.getPropertyValue(property);
     const lent = lentIn(value);
@@ -87,51 +112,39 @@ const rewrite = (style: CSSStyleDeclaration): void => {
   if (Arr.isReadonlyArrayNonEmpty(namesIn(style))) {
     style.cssText = lentIn(style.cssText);
   }
+  return style;
 };
 
-const mirror = (from: Element, to: Element, name: string): void => {
+const mirrored = ({ from, to }: Borrower, name: string): Element => {
   const lent = `${LENT}${name}`;
   const value = from.getAttribute(name);
-  if (typeof value !== "string") {
+  if (!Predicate.isString(value)) {
     to.removeAttribute(lent);
   } else if (to.getAttribute(lent) !== value) {
     to.setAttribute(lent, value);
   }
-};
-
-const lend = (stage: Element, made: readonly Made[], names: readonly string[]): void => {
-  const reals = new Set(
-    pipe(
-      made,
-      Arr.map(({ real }) => real),
-    ),
-  );
-  const played = pipe(
-    [...stage.querySelectorAll("*")],
-    Arr.filter((element) => !reals.has(element)),
-  );
-  for (const name of names) {
-    for (const element of played) {
-      mirror(element, element, name);
-    }
-    for (const { owner, real } of made) {
-      mirror(owner, real, name);
-    }
-  }
+  return to;
 };
 
 /** @internal */
-export const lendAttributes = ({ stage, sheets, rules }: Lending, made: readonly Made[]): void => {
+export const lendAttributes = (
+  { stage, sheets, rules }: Lending,
+  made: readonly Made[],
+): readonly string[] => {
   const styles = stylesUnder(rulesOf(sheets), rules);
   const names = pipe(styles, Arr.flatMap(namesIn), Arr.dedupe);
   if (Arr.isReadonlyArrayEmpty(names)) {
-    return;
+    return names;
   }
   for (const style of styles) {
-    rewrite(style);
+    rewritten(style);
   }
   const lending = (): void => {
-    lend(stage, made, names);
+    for (const borrower of borrowersOf(stage, made)) {
+      for (const name of names) {
+        mirrored(borrower, name);
+      }
+    }
   };
   lending();
   new MutationObserver(lending).observe(stage, {
@@ -142,4 +155,5 @@ export const lendAttributes = ({ stage, sheets, rules }: Lending, made: readonly
       Arr.flatMap((name) => [name, Str.toLowerCase(name)]),
     ),
   });
+  return names;
 };

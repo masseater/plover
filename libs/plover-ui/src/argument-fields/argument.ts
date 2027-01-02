@@ -8,6 +8,7 @@ import {
   Schema,
   SchemaAST,
   String as Str,
+  flow,
   pipe,
 } from "effect";
 import type { Validation } from "effect/ui";
@@ -60,12 +61,21 @@ const membersOf = (ast: SchemaAST.AST): readonly SchemaAST.AST[] => {
   return [ast];
 };
 
+const choicesOf = (ast: SchemaAST.AST): readonly SchemaAST.LiteralValue[] => {
+  if (SchemaAST.isLiteral(ast)) {
+    return [ast.literal];
+  }
+  if (SchemaAST.isEnum(ast)) {
+    return pipe(
+      ast.enums,
+      Arr.map(([, value]) => value),
+    );
+  }
+  return [];
+};
+
 const literalsOf = (members: readonly SchemaAST.AST[]): readonly SchemaAST.LiteralValue[] =>
-  pipe(
-    members,
-    Arr.filter(SchemaAST.isLiteral),
-    Arr.map(({ literal }) => literal),
-  );
+  pipe(members, Arr.flatMap(choicesOf));
 
 const textKindOf = (ast: SchemaAST.AST): Kind => {
   if (isLines(ast)) {
@@ -74,16 +84,16 @@ const textKindOf = (ast: SchemaAST.AST): Kind => {
   return "line";
 };
 
-/** @hime5 plover.command-form.single */
-const SINGLE = 1;
+/** @hime5 plover.command-form.only-entry */
+const ONLY_ENTRY = 1;
 
 const kindOf = (members: readonly SchemaAST.AST[]): Option.Option<Kind> => {
-  if (pipe(members, Arr.every(SchemaAST.isLiteral))) {
+  if (pipe(members, Arr.every(flow(choicesOf, Arr.isReadonlyArrayNonEmpty)))) {
     return Option.some("choice");
   }
   return pipe(
     Arr.head(members),
-    Option.filter(() => members.length === SINGLE),
+    Option.filter(() => members.length === ONLY_ENTRY),
     Option.flatMap((ast): Option.Option<Kind> => {
       if (SchemaAST.isString(ast)) {
         return Option.some(textKindOf(ast));
@@ -98,7 +108,7 @@ const kindOf = (members: readonly SchemaAST.AST[]): Option.Option<Kind> => {
 
 const typed =
   (kind: Kind, literals: readonly SchemaAST.LiteralValue[]) =>
-  (text: string): Option.Option<unknown> => {
+  (text: string): Option.Option<SchemaAST.LiteralValue> => {
     if (kind === "switch") {
       return Option.some(text === ON);
     }

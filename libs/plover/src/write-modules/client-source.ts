@@ -5,7 +5,7 @@ import { APP, THEME_SHEET, asId } from "#/app-files/index.ts";
 import { lines, literal } from "./codegen.ts";
 import type { Code } from "./codegen.ts";
 import { configOf } from "./source-context.ts";
-import type { Generated, Sources } from "./source-context.ts";
+import type { Sources } from "./source-context.ts";
 
 /** @hime5 plover.client-source.client-runtime */
 const CLIENT_RUNTIME = "@r_masseater/plover/client";
@@ -25,7 +25,6 @@ export interface ClientModule {
 /** @hime5 plover.client-source.serve */
 const SERVE = "serve";
 
-/** @hime5 plover.client-source.options */
 const options = Schema.encodeEffect(
   Schema.fromJsonString(Schema.Struct({ browserSampleRate: Schema.Finite, dev: Schema.Boolean })),
 );
@@ -62,18 +61,17 @@ export const clientModule = ({
   );
 
 /** @internal */
-export const clientSource = (sources: Sources): Generated =>
-  Effect.gen(function* client() {
-    const config = yield* configOf(sources);
-    const linked = Option.isSome(sources.server);
-    return yield* clientModule({
-      app: asId(APP),
-      styles: pipe(
-        [THEME_SHEET],
-        Arr.filter(() => !linked),
-      ),
-      runtime: CLIENT_RUNTIME,
-      browserSampleRate: sources.browserSampleRate,
-      dev: config.command === SERVE,
-    });
+export const clientSource = Effect.fnUntraced(function* client(sources: Sources) {
+  const config = yield* configOf(sources);
+  const linked = Option.isSome(sources.server);
+  return yield* clientModule({
+    app: asId(APP),
+    styles: pipe(
+      [THEME_SHEET],
+      Arr.filter(() => !linked),
+    ),
+    runtime: CLIENT_RUNTIME,
+    browserSampleRate: sources.browserSampleRate,
+    dev: config.command === SERVE,
   });
+});

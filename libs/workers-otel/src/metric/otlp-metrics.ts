@@ -82,27 +82,43 @@ type Context = Readonly<{
   metric: typeof Metric.Type;
 }>;
 
-const numberOf = (value: typeof Int64.Type | undefined): number | undefined =>
-  pipe(Option.fromUndefinedOr(value), Option.map(Number), Option.getOrUndefined);
+const numberOf = (value: typeof Int64.Type | undefined): Option.Option<number> =>
+  pipe(Option.fromUndefinedOr(value), Option.map(Number));
+
+/** @hime5 workers-otel.otlp-metrics.times */
+type Times = Pick<typeof SummaryPoint.Type, "startTimeUnixNano" | "timeUnixNano"> &
+  Readonly<{ attributes: ReturnType<typeof flatten> }>;
+
+/** @hime5 workers-otel.otlp-metrics.summary-fields */
+type SummaryFields = Times &
+  Pick<typeof SummaryPoint.Type, "sum"> &
+  Readonly<{ count: number | undefined }>;
+
+/** @hime5 workers-otel.otlp-metrics.histogram-fields */
+type HistogramFields = SummaryFields &
+  Pick<typeof HistogramPoint.Type, "min" | "max" | "explicitBounds"> &
+  Readonly<{ bucketCounts: readonly number[] | undefined }>;
 
 const timesOf = ({
   attributes,
   startTimeUnixNano,
   timeUnixNano,
-}: typeof SummaryPoint.Type): Fields => ({
+}: typeof SummaryPoint.Type): Times => ({
   startTimeUnixNano,
   timeUnixNano,
   attributes: flatten(attributes),
 });
 
-const numberFields = (point: typeof NumberPoint.Type): Fields => ({
+const numberFields = (
+  point: typeof NumberPoint.Type,
+): Times & Readonly<{ value: number | undefined }> => ({
   ...timesOf(point),
-  value: point.asDouble ?? numberOf(point.asInt),
+  value: point.asDouble ?? Option.getOrUndefined(numberOf(point.asInt)),
 });
 
-const histogramFields = (point: typeof HistogramPoint.Type): Fields => ({
+const histogramFields = (point: typeof HistogramPoint.Type): HistogramFields => ({
   ...timesOf(point),
-  count: numberOf(point.count),
+  count: Option.getOrUndefined(numberOf(point.count)),
   sum: point.sum,
   min: point.min,
   max: point.max,
@@ -114,9 +130,9 @@ const histogramFields = (point: typeof HistogramPoint.Type): Fields => ({
   explicitBounds: point.explicitBounds,
 });
 
-const summaryFields = (point: typeof SummaryPoint.Type): Fields => ({
+const summaryFields = (point: typeof SummaryPoint.Type): SummaryFields => ({
   ...timesOf(point),
-  count: numberOf(point.count),
+  count: Option.getOrUndefined(numberOf(point.count)),
   sum: point.sum,
 });
 
@@ -179,7 +195,7 @@ const contextsOf = (resourceMetrics: typeof ResourceMetrics.Type): readonly Cont
         metrics,
         Arr.map((metric) => ({
           service: serviceOf(resourceMetrics.resource),
-          scope: scopeNameOf(scope),
+          scope: Option.getOrUndefined(scopeNameOf(scope)),
           metric,
         })),
       ),

@@ -14,7 +14,7 @@ import { Dialog as KitDialog } from "effect/ui/kit";
 
 import { clicked } from "#/describe-choices/index.ts";
 import { describePart, performs } from "#/describe-part/index.ts";
-import { flag, only } from "#/flag.ts";
+import { flags, when } from "#/flag.ts";
 
 import { AnswerQuestion } from "./answer-question.ts";
 import { AskedQuestion, Confirmer } from "./confirmer.ts";
@@ -43,12 +43,6 @@ const questions = pipe(
 /** @hime5 dorvelin.confirm.listening */
 const LISTENING = [Subscription.make("DorvelinQuestions", questions)];
 
-const askedOfPerson = ({
-  destructive = false,
-  title,
-}: typeof AskedQuestion.Type): string | undefined => only(destructive, title);
-
-/** @hime5 dorvelin.confirm.headless */
 const Headless = Html.component({
   name: "DorvelinConfirmDialog",
   model: Schema.Struct({ open: Schema.Boolean, question: AskedQuestion }),
@@ -82,7 +76,10 @@ const Headless = Html.component({
         ...dialog,
         question,
         popup: part.part(dialog.popup, (element) =>
-          element.attrs({ role: "alertdialog", "data-agent-confirm": askedOfPerson(question) }),
+          element.attrs({
+            role: "alertdialog",
+            ...when(question.destructive ?? false, { "data-agent-confirm": question.title }),
+          }),
         ),
         confirm: part.part("button", (element) =>
           element
@@ -90,7 +87,7 @@ const Headless = Html.component({
               type: "button",
               "data-agent-item": "answer",
               "data-agent-option": ANSWER.confirm,
-              "data-destructive": flag(question.destructive),
+              ...flags({ "data-destructive": question.destructive }),
             })
             .on("click", ConfirmMessage.Answered({ confirmed: true })),
         ),

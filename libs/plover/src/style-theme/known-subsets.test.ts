@@ -6,7 +6,7 @@ import { knownFaces } from "@r_masseater/plover-theme/theme-fonts";
 import { Array as Arr, Effect, HashSet, pipe } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { nodeServices } from "#/node-services.ts";
+import { nodeServices } from "#/node-files/index.ts";
 
 import { settingsOf } from "./font-settings.ts";
 import { charactersIn, fontOf } from "./font-subset.ts";
@@ -58,36 +58,33 @@ const themeWith = (body: FontName): Theme => {
   return { ...theme, fonts: { ...theme.fonts, body } };
 };
 
-const subsets = (
+const subsets = Effect.fn(function* subsets(
   name: FontName,
   text: string,
-): Effect.Effect<
+): Effect.fn.Return<
   readonly Readonly<{ weight: string; bytes: number; covers: string; stretch: string }>[],
   Effect.Error<ReturnType<ReturnType<typeof subsetsOf>>>,
   Effect.Services<ReturnType<ReturnType<typeof subsetsOf>>>
-> =>
-  Effect.gen(function* made() {
-    const characters = charactersOf([text]);
-    const subset = subsetsOf({ root: ROOT, settings: settingsOf([]), characters });
-    const files = yield* Effect.forEach(knownFaces(themeWith(name)), (face) => subset(face), {
-      concurrency: 1,
-    });
-    return yield* Effect.forEach(
-      Arr.flatten(files),
-      ({ face, font, stretch }) =>
-        fontOf(font).pipe(
-          Effect.map((written) => ({
-            weight: face.weight,
-            bytes: font.length,
-            covers: String.fromCodePoint(
-              ...HashSet.intersection(characters, charactersIn(written)),
-            ),
-            stretch,
-          })),
-        ),
-      { concurrency: 1 },
-    );
+> {
+  const characters = charactersOf([text]);
+  const subset = subsetsOf({ root: ROOT, settings: settingsOf([]), characters });
+  const files = yield* Effect.forEach(knownFaces(themeWith(name)), (face) => subset(face), {
+    concurrency: 1,
   });
+  return yield* Effect.forEach(
+    Arr.flatten(files),
+    ({ face, font, stretch }) =>
+      fontOf(font).pipe(
+        Effect.map((written) => ({
+          weight: face.weight,
+          bytes: font.length,
+          covers: String.fromCodePoint(...HashSet.intersection(characters, charactersIn(written))),
+          stretch,
+        })),
+      ),
+    { concurrency: 1 },
+  );
+});
 
 test("every font a theme can pick gives one small file per weight", { timeout: TIMEOUT }, () =>
   Effect.gen(function* every() {

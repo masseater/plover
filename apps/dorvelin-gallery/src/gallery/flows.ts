@@ -12,13 +12,12 @@ import { TrackEnd } from "@r_masseater/dorvelin/behaviors";
 import { Array as Arr, pipe } from "effect";
 import { Mount } from "effect/ui";
 
-import { ONE } from "#/numbers.ts";
-import { scene } from "#/scene.ts";
+import { PLACE_STEP } from "./numbers.ts";
+import { scene } from "./scene.ts";
 
 /** @hime5 dorvelin-gallery.pages */
 const PAGES = 12;
 
-/** @hime5 dorvelin-gallery.pagination */
 const pagination = scene({
   init: { page: 6 },
   view: (html, { page }, set) =>
@@ -49,7 +48,6 @@ const STEPS = [
   { value: "pay", label: "Pay" },
 ] as const;
 
-/** @hime5 dorvelin-gallery.stepper */
 const stepper = scene({
   init: { value: "cart" },
   view: (html, { value }, set) =>
@@ -80,7 +78,6 @@ const HAPPENINGS = [
   { value: "sent", label: "Order sent" },
 ] as const;
 
-/** @hime5 dorvelin-gallery.timeline */
 const timeline = scene({
   init: {},
   view: (html) =>
@@ -99,7 +96,6 @@ const timeline = scene({
     }),
 });
 
-/** @hime5 dorvelin-gallery.button */
 const button = scene({
   init: { pending: false },
   view: (html, { pending }, set) =>
@@ -121,7 +117,6 @@ const LINES = pipe(
 /** @hime5 dorvelin-gallery.picture-height */
 const PICTURE_HEIGHT = 400;
 
-/** @hime5 dorvelin-gallery.scroll-area */
 const scrollArea = scene({
   init: { extra: Arr.empty<string>(), grown: false },
   view: (html, { extra, grown }, set) => {
@@ -148,7 +143,6 @@ const scrollArea = scene({
   },
 });
 
-/** @hime5 dorvelin-gallery.load-more */
 const loadMore = scene({
   init: { count: 1 },
   view: (html, { count }, set) => {
@@ -159,7 +153,7 @@ const loadMore = scene({
     );
     const more = LoadMore(html, {
       props: { count },
-      onEmit: () => set({ count: count + ONE }),
+      onEmit: () => set({ count: count + PLACE_STEP }),
       view: ({ end }) => end(html.div.children("Loading more")),
     });
     return html.div
@@ -169,7 +163,6 @@ const loadMore = scene({
   },
 });
 
-/** @hime5 dorvelin-gallery.end */
 const end = scene({
   init: { near: false },
   view: (html, { near }, set) => {
@@ -191,7 +184,6 @@ const end = scene({
   },
 });
 
-/** @hime5 dorvelin-gallery.file-drop */
 const fileDrop = scene({
   init: { files: Arr.empty<File>(), reason: "" },
   view: (html, { files, reason }, set) =>

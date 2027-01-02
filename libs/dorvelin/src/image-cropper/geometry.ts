@@ -2,7 +2,15 @@ import { Array as Arr, Equal, Number as Num, Predicate, Schema, pipe } from "eff
 
 import { Box, Camera, movedBox, resizedBox } from "#/behaviors/index.ts";
 import type { Edge, Way } from "#/behaviors/index.ts";
-import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
+import {
+  BOTH_SIDES,
+  FULL_SHARE,
+  HALVES,
+  ORIGIN,
+  PERCENT_SCALE,
+  PLACE_STEP,
+  SINGLE_UNIT,
+} from "#/numbers.ts";
 
 /**
  * @hime5 dorvelin.image-cropper.crop
@@ -74,11 +82,11 @@ export const gripped = (
 /** @internal */
 export const withRatio = (crop: AnyCrop, ratio: number): AnyCrop => {
   const { x, y, width: wide, height: high } = crop.box;
-  const width = Math.min(wide, high * ratio, ONE);
+  const width = Math.min(wide, high * ratio, FULL_SHARE);
   const height = width / ratio;
   return {
     ...crop,
-    box: { x: x + (wide - width) / TWO, y: y + (high - height) / TWO, width, height },
+    box: { x: x + (wide - width) / HALVES, y: y + (high - height) / HALVES, width, height },
   };
 };
 
@@ -90,14 +98,14 @@ const SHAPE_SLACK = 0.01;
 
 /** @internal */
 export const hasShape = (box: AnySize, shape: number): boolean =>
-  Math.abs(shapeOf(box) / shape - ONE) <= SHAPE_SLACK;
+  Math.abs(shapeOf(box) / shape - PLACE_STEP) <= SHAPE_SLACK;
 
 /** @internal */
 export const panned = (
   crop: AnyCrop,
   { x, y, zoom }: Readonly<{ x: number; y: number; zoom: number }>,
 ): AnyCrop => {
-  const within = Num.clamp({ minimum: -zoom / TWO, maximum: zoom / TWO });
+  const within = Num.clamp({ minimum: -zoom / HALVES, maximum: zoom / HALVES });
   return { ...crop, x: within(x), y: within(y), zoom };
 };
 
@@ -111,13 +119,13 @@ const HALF_TURN = 180;
 export const turnedTo = (degrees: number): number =>
   ((((degrees + HALF_TURN) % FULL_TURN) + FULL_TURN) % FULL_TURN) - HALF_TURN;
 
-const side = (flips: boolean): number => ONE - TWO * Number(flips);
+const side = (flips: boolean): number => FULL_SHARE - BOTH_SIDES * Number(flips);
 
 /** @internal */
 export const imageTransform = ({ x, y, zoom, turn, flipX, flipY }: AnyCrop): string =>
   pipe(
     [
-      `translate(${x * HUNDRED}%, ${y * HUNDRED}%)`,
+      `translate(${x * PERCENT_SCALE}%, ${y * PERCENT_SCALE}%)`,
       `rotate(${turn}deg)`,
       `scale(${zoom * side(flipX)}, ${zoom * side(flipY)})`,
     ],
@@ -131,10 +139,10 @@ export const outputSize = (
   most: number,
 ): AnySize & { readonly scale: number } => {
   const natural = { width: (box.width * width) / zoom, height: (box.height * height) / zoom };
-  const shrink = Math.min(ONE, most / Math.max(natural.width, natural.height));
+  const shrink = Math.min(FULL_SHARE, most / Math.max(natural.width, natural.height));
   return {
-    width: Math.max(ONE, Math.round(natural.width * shrink)),
-    height: Math.max(ONE, Math.round(natural.height * shrink)),
+    width: Math.max(SINGLE_UNIT, Math.round(natural.width * shrink)),
+    height: Math.max(SINGLE_UNIT, Math.round(natural.height * shrink)),
     scale: shrink / zoom,
   };
 };
@@ -149,10 +157,10 @@ export const drawCrop = (
   const { box, x, y, zoom, turn, flipX, flipY } = crop;
   pen.scale(scale, scale);
   pen.translate(-box.x * width, -box.y * height);
-  pen.translate(width / TWO + x * width, height / TWO + y * height);
+  pen.translate(width / HALVES + x * width, height / HALVES + y * height);
   pen.rotate((turn * Math.PI) / HALF_TURN);
   pen.scale(zoom * side(flipX), zoom * side(flipY));
-  pen.drawImage(image, -width / TWO, -height / TWO);
+  pen.drawImage(image, -width / HALVES, -height / HALVES);
 };
 
 /** @hime5 dorvelin.image-cropper.side-slack */
@@ -168,10 +176,10 @@ export const isReached = (crop: AnyCrop): boolean =>
 
 /** @internal */
 export const isCrop = ({ box, zoom }: AnyCrop): boolean =>
-  box.x >= ZERO &&
-  box.y >= ZERO &&
-  box.width > ZERO &&
-  box.height > ZERO &&
-  box.x + box.width <= ONE &&
-  box.y + box.height <= ONE &&
-  zoom > ZERO;
+  box.x >= ORIGIN &&
+  box.y >= ORIGIN &&
+  box.width > ORIGIN &&
+  box.height > ORIGIN &&
+  box.x + box.width <= FULL_SHARE &&
+  box.y + box.height <= FULL_SHARE &&
+  zoom > ORIGIN;

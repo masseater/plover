@@ -1,14 +1,15 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Function, Array as Arr, Option, pipe } from "effect";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import type { Hsv } from "#/color/index.ts";
 import { isLocked } from "#/describe-choices/index.ts";
-import { flag, said, stateless, truth } from "#/flag.ts";
+import { flags, spoken, truth } from "#/flag.ts";
 import { ownStyle } from "#/own-style.ts";
 
 import { fromScreen, pulling } from "./mounts.ts";
 import {
+  CHANNEL,
   ColorPickerEvents,
   ColorPickerProps,
   ENGLISH,
@@ -22,7 +23,7 @@ import {
   thumbPlace,
   written,
 } from "./state.ts";
-import type { Channel, Props } from "./state.ts";
+import type { AnyChannel, Props } from "./state.ts";
 import { choosing, entered, pulled, slidTo } from "./steps.ts";
 
 type Message = typeof PickerMessage.Type;
@@ -68,7 +69,11 @@ const groupMarks = ({
   role: "group";
   "aria-label": string | undefined;
   "aria-disabled": "true" | undefined;
-}> => ({ role: "group", "aria-label": label, "aria-disabled": said(disabled) });
+}> => ({
+  role: "group",
+  "aria-label": label,
+  ...spoken({ "aria-disabled": disabled }),
+});
 
 const faceOf = (props: Props, held: Hsv): Face => {
   const color = shownColor(props, held);
@@ -77,12 +82,11 @@ const faceOf = (props: Props, held: Hsv): Face => {
 };
 
 const sliding =
-  (channel: Channel, settled: boolean) =>
+  (channel: AnyChannel, settled: boolean) =>
   ({ value: amount }: Html.ValuePayload): Message =>
     PickerMessage.Slid({ channel, amount, settled });
 
 /**
- * @hime5 dorvelin.color-picker.headless
  * @internal
  */
 export const HeadlessColorPicker = Html.component({
@@ -93,7 +97,11 @@ export const HeadlessColorPicker = Html.component({
   events: ColorPickerEvents,
   restore: false,
 }).make({
-  init: ({ props }) => ({ held: startColor(props), typed: stateless(), before: stateless() }),
+  init: ({ props }) => ({
+    held: startColor(props),
+    typed: Function.constNull(),
+    before: Function.constNull(),
+  }),
   update: {
     Pulled: (step, { point }) => pulled(step, point),
     Slid: (step, move) => slidTo(step, move),
@@ -105,7 +113,7 @@ export const HeadlessColorPicker = Html.component({
     const { props } = part;
     const { value, labels = ENGLISH, name, disabled = false, swatches = [] } = props;
     const { color, text, hue, locked } = faceOf(props, held);
-    const range = (channel: Channel): View.Part<"input", []> =>
+    const range = (channel: AnyChannel): View.Part<"input", []> =>
       part.part("input", (element) =>
         element
           .attrs({ ...RANGES[channel], "aria-label": labels[channel] })
@@ -125,14 +133,14 @@ export const HeadlessColorPicker = Html.component({
       thumb: part.part("div", (element) =>
         element.attrs(thumbMarks(color, labels.area)).forward(ownStyle(thumbPlace(color))),
       ),
-      hue: range("hue"),
-      alpha: range("alpha"),
+      hue: range(CHANNEL.hue),
+      alpha: range(CHANNEL.alpha),
       input: part.part("input", (element) =>
         element
           .attrs({ ...TEXT_MARKS, "aria-label": labels.text })
           .value(typed ?? value ?? "")
           .disabled(disabled)
-          .attr("readonly", flag(props.readOnly))
+          .attrs(flags({ readonly: props.readOnly }))
           .on("input", ({ value: given }) => PickerMessage.Typed({ text: given }))
           .on("change", PickerMessage.Entered()),
       ),

@@ -14,7 +14,7 @@ const IN_PROCESS = "http://localhost";
 
 const receiveMetrics = browserMetrics({ service });
 
-const receivedInProcess = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
+const receivedInProcess: typeof globalThis.fetch = (input, init) =>
   receiveMetrics(new Request(input, init));
 
 /**

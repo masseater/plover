@@ -68,9 +68,9 @@ export const taken = ({ answers }: Shelf, slot: string): Effect.Effect<Option.Op
 const refreshedBy = <Failure>(exit: Exit.Exit<Landed, Failure>): readonly Answered[] =>
   Exit.match(exit, { onFailure: () => [], onSuccess: ({ refreshed }) => refreshed });
 
-const clear = ({ answers, landings }: Shelf): void => {
+const clear = ({ answers, landings }: Shelf): number => {
   MutableHashMap.clear(answers);
-  MutableRef.increment(landings);
+  return MutableRef.incrementAndGet(landings);
 };
 
 /** @internal */
@@ -116,8 +116,8 @@ const wantedOf = ({ query, args }: Target): Effect.Effect<Wanted> =>
 const sameWanted = (one: Wanted, other: Wanted): boolean =>
   one.key === other.key && one.args === other.args;
 
-/** @hime5 plover.single-flight.first */
-const FIRST = 0;
+/** @hime5 plover.single-flight.start-index */
+const START_INDEX = 0;
 
 /** @hime5 plover.single-flight.header-limit */
 const HEADER_LIMIT = 8192;
@@ -125,17 +125,17 @@ const HEADER_LIMIT = 8192;
 /** @hime5 plover.single-flight.last-ascii */
 const LAST_ASCII = "~";
 
-/** @hime5 plover.single-flight.hex */
-const HEX = 16;
+/** @hime5 plover.single-flight.hex-radix */
+const HEX_RADIX = 16;
 
 /** @hime5 plover.single-flight.hex-digits */
 const HEX_DIGITS = 4;
 
 const asciiUnit = (unit: string): string =>
   pipe(
-    Str.codePointAt(FIRST)(unit),
+    Str.codePointAt(START_INDEX)(unit),
     Option.filter(() => unit > LAST_ASCII),
-    Option.map((code) => `\\u${pipe(code.toString(HEX), Str.padStart(HEX_DIGITS, "0"))}`),
+    Option.map((code) => `\\u${pipe(code.toString(HEX_RADIX), Str.padStart(HEX_DIGITS, "0"))}`),
     Option.getOrElse(() => unit),
   );
 

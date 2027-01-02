@@ -7,14 +7,15 @@ import { service } from "#/remotes/index.ts";
 import type { LogRecord } from "./log-record.ts";
 
 /** @internal */
-export const onHide = (flush: () => void): void => {
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") {
-      flush();
-    }
+export const onHide = (flush: () => void): Effect.Effect<void> =>
+  Effect.sync(() => {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        flush();
+      }
+    });
+    globalThis.addEventListener("pagehide", flush);
   });
-  globalThis.addEventListener("pagehide", flush);
-};
 
 /** @internal */
 export const effectLogs = (log: (record: LogRecord) => void, dev: boolean): Layer.Layer<never> => {
@@ -31,7 +32,7 @@ const flushedOnHide = Layer.effectDiscard(
   Effect.gen(function* flushedMetrics() {
     const { flush } = yield* OtlpExporter.Flusher;
     const context = yield* Effect.context();
-    onHide(() => {
+    yield* onHide(() => {
       Effect.runForkWith(context)(flush);
     });
   }),

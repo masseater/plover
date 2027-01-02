@@ -13,7 +13,6 @@ import { Heading } from "#/text/index.ts";
 import { tunerMessages } from "./messages.ts";
 
 /**
- * @hime5 plover.theme-tuner.specimen-page
  * @internal
  */
 export const SpecimenPage = Html.component({
@@ -48,7 +47,6 @@ const toneText =
       .children(verbatim(`${tone}: Aa あア 123`));
 
 /**
- * @hime5 plover.theme-tuner.swatches-page
  * @internal
  */
 export const SwatchesPage = Html.component({

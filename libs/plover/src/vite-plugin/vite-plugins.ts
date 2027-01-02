@@ -1,13 +1,13 @@
-import { Array as Arr, Config, Effect, Predicate, pipe } from "effect";
+import { flow, Array as Arr, Config, Effect, Predicate, pipe } from "effect";
 import type { Plugin, PluginOption, UserConfig } from "vite-plus";
 
 import { publishedMaps } from "#/check-output/index.ts";
 import { TEST_MODE, declaredIn, siteConfigPlugin } from "#/declare-site/index.ts";
 import type { SiteOptions } from "#/declare-site/index.ts";
-import { optedOutOf, removedFeatures } from "#/remove-features/index.ts";
-import type { OptOutOptions } from "#/remove-features/index.ts";
-import { actPlugins } from "#/ship-acts/index.ts";
 import { themeSheet } from "#/style-theme/index.ts";
+import { optedOutOf, removedFeatures } from "#/vite-plugin/remove-features/index.ts";
+import type { OptOutOptions } from "#/vite-plugin/remove-features/index.ts";
+import { actPlugins } from "#/vite-plugin/ship-acts/index.ts";
 
 import { gates } from "./gates.ts";
 import { clientGuard, keys, plover, splitPages } from "./plugin.ts";
@@ -42,7 +42,7 @@ const injected = Config.String(ALCHEMY_INJECTED).pipe(
   Config.withDefault(false),
 );
 
-const isPlugin = (option: unknown): option is Plugin =>
+const isPlugin: Predicate.Refinement<unknown, Plugin> = (option): option is Plugin =>
   Predicate.hasProperty(option, "name") && !Arr.isArray(option);
 
 const flattened = (option: PluginOption): Effect.Effect<readonly Plugin[]> =>
@@ -82,30 +82,32 @@ const publishedPackage = (): Plugin => ({
   config: (): UserConfig => ({ test: { server: { deps: { inline: [PACKAGE_NAME] } } } }),
 });
 
-/** @stability experimental */
-export const plugin = (options: PloverOptions = {}): Promise<Plugin[]> =>
-  Effect.runPromise(
-    Effect.gen(function* load() {
-      const alchemy = yield* injected;
-      const { sampling = ALL_SAMPLED } = options;
-      const declared = declaredIn(options);
-      const optOut = yield* optedOutOf(options);
-      const found = yield* flattened([
-        themeSheet(declared),
-        actPlugins(declared),
-        plover(sampling.browser, { declared, optOut }),
-        ...removedFeatures(declared, optOut),
-        publishedMaps(),
-        clientGuard(),
-        ...gates(),
-        ...splitPages(),
-        ...workerPlugins(options, alchemy),
-      ]);
-      return [
-        keys(),
-        publishedPackage(),
-        siteConfigPlugin(declared),
-        ...pipe(found, Arr.map(outsideTests)),
-      ];
-    }),
-  );
+const loaded = Effect.fn(function* load(options: PloverOptions = {}) {
+  const alchemy = yield* injected;
+  const { sampling = ALL_SAMPLED } = options;
+  const declared = declaredIn(options);
+  const optOut = yield* optedOutOf(options);
+  const found = yield* flattened([
+    themeSheet(declared),
+    actPlugins(declared),
+    plover(sampling.browser, { declared, optOut }),
+    ...removedFeatures(declared, optOut),
+    publishedMaps(),
+    clientGuard(),
+    ...gates(),
+    ...splitPages(),
+    ...workerPlugins(options, alchemy),
+  ]);
+  return [
+    keys(),
+    publishedPackage(),
+    siteConfigPlugin(declared),
+    ...pipe(found, Arr.map(outsideTests)),
+  ];
+});
+
+/** @internal */
+export const plugin: (options?: PloverOptions) => Promise<Plugin[]> = flow(
+  loaded,
+  Effect.runPromise,
+);

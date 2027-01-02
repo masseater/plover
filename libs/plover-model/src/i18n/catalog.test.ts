@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Order, Record as Rec, String as Str, pipe } from "effect";
+import { Effect, Array as Arr, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 
 import { defineMessages } from "./catalog.ts";
@@ -52,15 +52,13 @@ const messages = defineMessages({
 
 const inLocale =
   (locale: ShownLocale) =>
-  <Shown>(shown: () => Shown): Shown => {
-    setBrowserLocale(locale);
-    return shown();
-  };
+  <Shown>(shown: () => Shown): Shown =>
+    setBrowserLocale(locale).pipe(Effect.map(shown), Effect.runSync);
 
 type Pair = Extract<Bcp47Locale, "en" | "ja">;
 
-/** @hime5 plover.catalog.test.three */
-const THREE = 3;
+/** @hime5 plover.catalog.test.several-items */
+const SEVERAL_ITEMS = 3;
 
 /** @hime5 plover.catalog.test.twenty-two */
 const TWENTY_TWO = 22;
@@ -76,7 +74,7 @@ test("plural, ordinal and select pick the variant the locale's rules ask for", (
   const english = inLocale("en");
 
   expect(english(() => messages.text("items", { count: 1 }))).toBe("1 item");
-  expect(english(() => messages.text("items", { count: THREE }))).toBe("3 items");
+  expect(english(() => messages.text("items", { count: SEVERAL_ITEMS }))).toBe("3 items");
   expect(english(() => messages.text("place", { rank: TWENTY_TWO }))).toBe("22nd");
   expect(english(() => messages.text("pronoun", { kind: "person" }))).toBe("they");
   expect(english(() => messages.text("pronoun", { kind: "robot" }))).toBe("it");

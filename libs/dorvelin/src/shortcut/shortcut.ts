@@ -66,13 +66,16 @@ const keyName = (key: string): string =>
     Option.getOrElse(() => Str.capitalize(key)),
   );
 
-/** @stability experimental */
-export const isMac = (): boolean =>
+/**
+ * @hime5 dorvelin.shortcut.is-mac
+ * @stability experimental
+ */
+export const IS_MAC: boolean =
   Predicate.hasProperty(globalThis, "navigator") &&
   pipe(globalThis.navigator.userAgent, Str.includes("Mac"));
 
 /** @stability experimental */
-export const shortcutText = (keys: ShortcutKeys, mac: boolean = isMac()): string => {
+export const shortcutText = (keys: ShortcutKeys, mac: boolean = IS_MAC): string => {
   const held = heldIn(keys, mac);
   if (mac) {
     return `${pipe(
@@ -90,7 +93,7 @@ export const shortcutText = (keys: ShortcutKeys, mac: boolean = isMac()): string
 };
 
 /** @stability experimental */
-export const shortcutAttribute = (keys: ShortcutKeys, mac: boolean = isMac()): string =>
+export const shortcutAttribute = (keys: ShortcutKeys, mac: boolean = IS_MAC): string =>
   pipe(
     heldIn(keys, mac),
     Arr.map(({ spoken }) => spoken),

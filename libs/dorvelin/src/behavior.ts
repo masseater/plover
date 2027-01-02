@@ -11,6 +11,7 @@ export interface Attached<Args, Told> {
   readonly tell: (told: Told) => void;
   readonly whenChanged: (listener: (args: Args) => void) => void;
   readonly after: (millis: number, act: () => void) => () => void;
+  readonly run: (act: Effect.Effect<void>) => void;
 }
 
 /**
@@ -48,8 +49,19 @@ const waiter = (signal: AbortSignal): Effect.Effect<Waiting> =>
     }),
   );
 
-const attaching = <Args, Told>(
-  attach: (attached: Attached<Args, Told>) => void,
+/** @hime5 dorvelin.behaviors.runner */
+const runner = pipe(
+  Effect.context(),
+  Effect.map((context) => {
+    const runEffect = Effect.runSyncWith(context);
+    return (act: Effect.Effect<void>): void => {
+      runEffect(act);
+    };
+  }),
+);
+
+const attaching = Effect.fnUntraced(function* attaching<Args, Told>(
+  attach: (attached: Attached<Args, Told>) => Effect.Effect<void>,
   {
     node,
     first,
@@ -60,32 +72,32 @@ const attaching = <Args, Told>(
     changes: Stream.Stream<Args>;
   }>,
   tell: (told: Told) => void,
-): Effect.Effect<void, never, Scope.Scope> =>
-  Effect.gen(function* attached() {
-    const state = { args: first };
-    const listeners = new Set<(given: Args) => void>();
-    const signal = yield* stopper;
-    const after = yield* waiter(signal);
-    const latest = (): Args => state.args;
-    const whenChanged = (listener: (args: Args) => void): void => {
-      listeners.add(listener);
-    };
-    attach({ node, signal, latest, tell, whenChanged, after });
-    const change = (next: Args): void => {
-      state.args = next;
-      for (const listener of listeners) {
-        listener(next);
-      }
-    };
-    yield* pipe(
-      changes,
-      Stream.runForEach((next) =>
-        Effect.sync(() => {
-          change(next);
-        }),
-      ),
-    );
-  });
+): Effect.fn.Return<void, never, Scope.Scope> {
+  const state = { args: first };
+  const listeners = new Set<(given: Args) => void>();
+  const signal = yield* stopper;
+  const after = yield* waiter(signal);
+  const latest = (): Args => state.args;
+  const whenChanged = (listener: (args: Args) => void): void => {
+    listeners.add(listener);
+  };
+  const run = yield* runner;
+  yield* attach({ node, signal, latest, tell, whenChanged, after, run });
+  const change = (next: Args): void => {
+    state.args = next;
+    for (const listener of listeners) {
+      listener(next);
+    }
+  };
+  yield* pipe(
+    changes,
+    Stream.runForEach((next) =>
+      Effect.sync(() => {
+        change(next);
+      }),
+    ),
+  );
+});
 
 /** @internal */
 export const behavior =
@@ -93,7 +105,7 @@ export const behavior =
   <const In extends BehaviorArgs>(
     name: string,
     args: In,
-    attach: (attached: Attached<Command.ArgsOf<In>, Told>) => void,
+    attach: (attached: Attached<Command.ArgsOf<In>, Told>) => Effect.Effect<void>,
   ): Mount.Factory<Command.ArgsOf<In>, Told, HTMLElement> =>
     Mount.makeStream(name, { args }, (node: HTMLElement, first, changes) =>
       Stream.callback<Told>((queue) =>

@@ -1,10 +1,14 @@
-import { Effect, Schema, Stream } from "effect";
+import { Array as Arr, Effect, Schema, Stream } from "effect";
 import { Query } from "effect/ui";
 
-import { ONE, THREE, TWO } from "./numbers.double.ts";
+/** @hime5 plover.live.double.earliest-value */
+const EARLIEST_VALUE = 1;
+
+/** @hime5 plover.live.double.latest-value */
+const LATEST_VALUE = 3;
 
 /** @hime5 plover.live.double.live */
-export const LIVE = [ONE, TWO, THREE];
+export const LIVE = Arr.range(EARLIEST_VALUE, LATEST_VALUE);
 
 /** @stability experimental */
 export class Live extends Query.StreamService<Live>()("Live", {

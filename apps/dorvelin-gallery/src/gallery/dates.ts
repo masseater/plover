@@ -1,10 +1,10 @@
 import { Calendar, DateRangePicker, RangeCalendar } from "@r_masseater/dorvelin";
-import { DateTime } from "effect";
+import { Option, DateTime } from "effect";
 
-import { stateless } from "#/flag.ts";
 import { drawnMonths } from "#/gallery/month.ts";
-import { ZERO } from "#/numbers.ts";
-import { opening, scene } from "#/scene.ts";
+
+import { ORIGIN } from "./origin.ts";
+import { opening, scene } from "./scene.ts";
 
 /** @hime5 dorvelin-gallery.now */
 const NOW = DateTime.makeUnsafe("2026-11-26T12:00:00Z");
@@ -15,13 +15,10 @@ interface Stay {
   readonly end: DateTime.Utc;
 }
 
-const noStay = (): Stay | null => stateless();
-
 const days = (given: readonly DateTime.Utc[]): readonly DateTime.Utc[] => given;
 
-const isSunday = (day: DateTime.Utc): boolean => DateTime.getPartUtc(day, "weekDay") === ZERO;
+const isSunday = (day: DateTime.Utc): boolean => DateTime.getPartUtc(day, "weekDay") === ORIGIN;
 
-/** @hime5 dorvelin-gallery.calendar */
 const calendar = scene({
   init: { value: days([NOW]), month: NOW },
   view: (html, { value, month: shown }, set) =>
@@ -49,9 +46,8 @@ const calendar = scene({
     }),
 });
 
-/** @hime5 dorvelin-gallery.range-calendar */
 const rangeCalendar = scene({
-  init: { value: noStay(), month: NOW },
+  init: { value: Option.getOrNull(Option.none<Stay>()), month: NOW },
   view: (html, { value, month: shown }, set) =>
     RangeCalendar(html, {
       props: {
@@ -71,15 +67,14 @@ const rangeCalendar = scene({
     }),
 });
 
-/** @hime5 dorvelin-gallery.date-range-picker */
 const dateRangePicker = scene({
-  init: { value: noStay(), month: NOW, open: false },
+  init: { value: Option.getOrNull(Option.none<Stay>()), month: NOW, open: false },
   view: (html, state, set) =>
     DateRangePicker(html, {
       props: { ...state, today: NOW, locale: "en-GB", name: "stay" },
       onEmit: {
         Picked: ({ start, end }) => set({ value: { start, end }, open: false }),
-        Cleared: () => set({ value: noStay() }),
+        Cleared: () => set({ value: Option.getOrNull(Option.none<Stay>()) }),
         RequestedMonth: ({ month }) => set({ month }),
         ...opening(set),
       },

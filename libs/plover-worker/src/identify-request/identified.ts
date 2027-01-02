@@ -22,9 +22,6 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 /** @hime5 plover.identified.unknown-client */
 const UNKNOWN_CLIENT = "unknown";
 
-/** @hime5 plover.identified.request */
-type Request = HttpServerRequest.HttpServerRequest;
-
 /**
  * @hime5 plover.identified.caller
  * @internal
@@ -44,7 +41,7 @@ export interface Access {
   readonly keysOf: KeysOf;
 }
 
-const hostOf = (request: Request): string => {
+const hostOf = (request: HttpServerRequest.HttpServerRequest): string => {
   if (URL.canParse(request.originalUrl)) {
     return new URL(request.originalUrl).host;
   }
@@ -83,10 +80,10 @@ export const principalOf = (caller: Caller, access: Access): Effect.Effect<Princ
 };
 
 /** @internal */
-export const tokenOf = (request: Request): Option.Option<string> =>
+export const tokenOf = (request: HttpServerRequest.HttpServerRequest): Option.Option<string> =>
   Option.fromNullishOr(request.headers[ACCESS_HEADER]);
 
-const clientOf = (request: Request): string => {
+const clientOf = (request: HttpServerRequest.HttpServerRequest): string => {
   if (isLocal(hostOf(request))) {
     return LOCAL_CLIENT;
   }
@@ -94,21 +91,20 @@ const clientOf = (request: Request): string => {
 };
 
 /** @internal */
-export const identified = <Success, Failure, Needs>(
+export const identified = Effect.fnUntraced(function* identified<Success, Failure, Needs>(
   handle: Effect.Effect<Success, Failure, Needs>,
-): Effect.Effect<Success, Failure, Needs | HttpServerRequest.HttpServerRequest> =>
-  Effect.gen(function* identify() {
-    const request = yield* HttpServerRequest.HttpServerRequest;
-    const person = yield* Effect.cached(signedInPerson(request));
-    const caller = { host: hostOf(request), token: tokenOf(request), person };
-    const principal = yield* accessSettings.pipe(
-      Effect.flatMap((settings) => principalOf(caller, { settings, keysOf: remoteKeys })),
-      Effect.withSpan("plover.principal"),
-      Effect.cached,
-    );
-    return yield* handle.pipe(
-      Effect.provideService(CurrentPerson, person),
-      Effect.provideService(CurrentPrincipal, principal),
-      Effect.provideService(CurrentClient, clientOf(request)),
-    );
-  });
+): Effect.fn.Return<Success, Failure, Needs | HttpServerRequest.HttpServerRequest> {
+  const request = yield* HttpServerRequest.HttpServerRequest;
+  const person = yield* Effect.cached(signedInPerson(request));
+  const caller = { host: hostOf(request), token: tokenOf(request), person };
+  const principal = yield* accessSettings.pipe(
+    Effect.flatMap((settings) => principalOf(caller, { settings, keysOf: remoteKeys })),
+    Effect.withSpan("plover.principal"),
+    Effect.cached,
+  );
+  return yield* handle.pipe(
+    Effect.provideService(CurrentPerson, person),
+    Effect.provideService(CurrentPrincipal, principal),
+    Effect.provideService(CurrentClient, clientOf(request)),
+  );
+});

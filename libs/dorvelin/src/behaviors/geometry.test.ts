@@ -199,7 +199,9 @@ layer(Layer.empty)("moving rows", (it) => {
     Effect.sync(() => {
       const sizes = { leadingSize: 80, trailingSize: 80 };
 
-      expect(settledSwipe({ offset, velocity }, sizes) ?? "closed").toBe(side);
+      expect(Option.getOrElse(settledSwipe({ offset, velocity }, sizes), () => "closed")).toBe(
+        side,
+      );
     }),
   );
 

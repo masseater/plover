@@ -4,7 +4,7 @@ import { Array as Arr, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { messages } from "#/config/index.ts";
-import type { Tone } from "#/inspection/index.ts";
+import type { Tone } from "#/inspect/inspection/index.ts";
 
 import { highlighted } from "./tone.ts";
 

@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
+import { flow, Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
 
 import { SERVER_RESPONSE_HEADERS } from "#/policy/index.ts";
 
@@ -21,9 +21,10 @@ const withSecurityHeaders = (response: Response): Response =>
     Option.getOrElse(() => addMissingHeaders(new Response(response.body, response))),
   );
 
-export const securedResponse = (
-  serve: () => PromiseLike<Response> | Response,
-): Promise<Response> => {
+/** @hime5 workers-otel.secure-response.serve */
+type Serve = () => PromiseLike<Response> | Response;
+
+export const securedResponse: (serve: Serve) => Promise<Response> = flow((serve: Serve) => {
   const pending = Promise.resolve(serve());
-  return Effect.runPromise(Effect.promise(() => pending).pipe(Effect.map(withSecurityHeaders)));
-};
+  return Effect.promise(() => pending).pipe(Effect.map(withSecurityHeaders));
+}, Effect.runPromise);

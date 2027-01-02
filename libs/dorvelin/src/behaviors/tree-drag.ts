@@ -1,7 +1,7 @@
-import { Array as Arr, Option, Predicate, Schema, pipe } from "effect";
+import { Effect, Array as Arr, Option, Predicate, Schema, pipe } from "effect";
 
 import { behavior } from "#/behavior.ts";
-import { ONE } from "#/numbers.ts";
+import { FULL_SHARE, PLACE_STEP, SINGLE_UNIT } from "#/numbers.ts";
 
 import { Phase, trackPull } from "./drag.ts";
 
@@ -49,7 +49,7 @@ export const dropPlace = (fraction: number): Place => {
   if (fraction < EDGE) {
     return DropPlace.enums.before;
   }
-  if (fraction > ONE - EDGE) {
+  if (fraction > FULL_SHARE - EDGE) {
     return DropPlace.enums.after;
   }
   return DropPlace.enums.inside;
@@ -60,7 +60,7 @@ const rowsIn = (node: HTMLElement): readonly Element[] =>
 
 const idOf = (row: Element): string => row.getAttribute(ROW) ?? "";
 
-const levelOf = (row: Element): number => Number(row.getAttribute("aria-level") ?? ONE);
+const levelOf = (row: Element): number => Number(row.getAttribute("aria-level") ?? SINGLE_UNIT);
 
 const rowAt = (node: HTMLElement, at: Readonly<{ x: number; y: number }>): Option.Option<Element> =>
   pipe(
@@ -109,91 +109,100 @@ const KEY_PLACES: Readonly<
 
 const keyedPlace = (rows: Rows, at: number, key: string): Option.Option<KeyedPlace> => {
   const before = pipe(rows, Arr.take(at));
-  const after = pipe(rows, Arr.drop(at + ONE));
-  const level = pipe(Arr.get(rows, at), Option.match({ onNone: () => ONE, onSome: levelOf }));
+  const after = pipe(rows, Arr.drop(at + PLACE_STEP));
+  const level = pipe(
+    Arr.get(rows, at),
+    Option.match({ onNone: () => SINGLE_UNIT, onSome: levelOf }),
+  );
   return pipe(
     Option.fromUndefinedOr(KEY_PLACES[key]),
     Option.map((find) => find({ before, after, level })),
   );
 };
 
-const byKeys = (node: HTMLElement, signal: AbortSignal, tell: (told: AnyMove) => void): void => {
-  node.addEventListener(
-    "keydown",
-    (event) => {
-      if (!event.altKey) {
-        return;
-      }
-      const rows = rowsIn(node);
-      const active = node.getAttribute("aria-activedescendant");
-      const at = pipe(
-        rows,
-        Arr.findFirstIndex((row) => row.id === active || row === event.target),
-        Option.getOrElse(() => -ONE),
-      );
-      const aim = pipe(
-        keyedPlace(rows, at, event.key),
-        Option.flatMap(({ row, place }) =>
-          pipe(
-            row,
-            Option.map((target) => ({ target, place })),
+const byKeys = (
+  node: HTMLElement,
+  signal: AbortSignal,
+  tell: (told: AnyMove) => void,
+): Effect.Effect<void> =>
+  Effect.sync(() => {
+    node.addEventListener(
+      "keydown",
+      (event) => {
+        if (!event.altKey) {
+          return;
+        }
+        const rows = rowsIn(node);
+        const active = node.getAttribute("aria-activedescendant");
+        const at = pipe(
+          rows,
+          Arr.findFirstIndex((row) => row.id === active || row === event.target),
+          Option.getOrElse(() => -PLACE_STEP),
+        );
+        const aim = pipe(
+          keyedPlace(rows, at, event.key),
+          Option.flatMap(({ row, place }) =>
+            pipe(
+              row,
+              Option.map((target) => ({ target, place })),
+            ),
           ),
-        ),
-      );
-      pipe(
-        Option.all([Arr.get(rows, at), aim]),
-        Option.map(([moving, { target, place }]) => {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          tell({ phase: "end", id: idOf(moving), target: idOf(target), place });
-          return target;
-        }),
-      );
-    },
-    { signal, capture: true },
-  );
-};
+        );
+        pipe(
+          Option.all([Arr.get(rows, at), aim]),
+          Option.map(([moving, { target, place }]) => {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            tell({ phase: "end", id: idOf(moving), target: idOf(target), place });
+            return target;
+          }),
+        );
+      },
+      { signal, capture: true },
+    );
+  });
 
 /** @stability experimental */
 export const TrackTreeDrag = behavior<AnyMove>()(
   "DorvelinTrackTreeDrag",
   { disabled: Schema.optional(Schema.Boolean) },
-  ({ node, signal, latest, tell }) => {
-    byKeys(node, signal, (told) => {
-      if (latest().disabled !== true) {
-        tell(told);
-      }
-    });
-    trackPull(node, {
-      signal,
-      accepts: () => latest().disabled !== true,
-      pulled: ({ phase, origin, x, y }) => {
-        const row = rowAt(node, { x, y });
-        const place = pipe(
-          row,
-          Option.map((element) => {
-            const rect = element.getBoundingClientRect();
-            return dropPlace((y - rect.top) / rect.height);
-          }),
-          Option.getOrElse(() => "inside" as const),
-        );
-        pipe(
-          Option.fromNullOr(origin.closest(`[${ROW}]`)),
-          Option.map((moving) => {
-            const id = idOf(moving);
-            const target = pipe(
-              row,
-              Option.map(idOf),
-              Option.filter((other) => other !== id),
-              Option.getOrNull,
-            );
-            tell({ phase, id, target, place });
-            return id;
-          }),
-        );
-      },
-    });
-  },
+  ({ node, signal, latest, tell }) =>
+    Effect.gen(function* attach() {
+      yield* byKeys(node, signal, (told) => {
+        if (latest().disabled !== true) {
+          tell(told);
+        }
+      });
+      yield* trackPull(node, {
+        signal,
+        accepts: () => latest().disabled !== true,
+        pulled: ({ phase, origin, x, y }) => {
+          const row = rowAt(node, { x, y });
+          const place = pipe(
+            row,
+            Option.map((element) => {
+              const rect = element.getBoundingClientRect();
+              return dropPlace((y - rect.top) / rect.height);
+            }),
+            Option.getOrElse(() => "inside" as const),
+          );
+          pipe(
+            Option.fromNullOr(origin.closest(`[${ROW}]`)),
+            Option.map((moving) => {
+              const id = idOf(moving);
+              const target = pipe(
+                row,
+                Option.map(idOf),
+                Option.filter((other) => other !== id),
+                Option.getOrNull,
+              );
+              tell({ phase, id, target, place });
+              return id;
+            }),
+          );
+        },
+      });
+    }),
 );
 
 /** @stability experimental */
@@ -256,7 +265,7 @@ const placed = <Node extends TreeNode<Node>>(
       if (place === DropPlace.enums.before) {
         return [moving, node];
       }
-      if (place === "after") {
+      if (place === DropPlace.enums.after) {
         return [node, moving];
       }
       return [{ ...node, children: [...(node.children ?? []), moving] }];

@@ -51,8 +51,8 @@ const MOST_LINES = 3;
 /** @hime5 plover.og-card.nothing */
 const NOTHING = 0;
 
-/** @hime5 plover.og-card.one */
-const ONE = 1;
+/** @hime5 plover.og-card.after-head */
+const AFTER_HEAD = 1;
 
 /** @hime5 plover.og-card.ellipsis */
 const ELLIPSIS = "…";
@@ -159,7 +159,7 @@ const ended =
     if (fits(cut)) {
       return cut;
     }
-    return ended(fits)(pipe(graphemesOf(line), Arr.dropRight(ONE), Arr.join("")));
+    return ended(fits)(pipe(graphemesOf(line), Arr.dropRight(AFTER_HEAD), Arr.join("")));
   };
 
 /** @internal */

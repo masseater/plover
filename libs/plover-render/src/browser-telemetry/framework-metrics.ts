@@ -13,11 +13,11 @@ import {
 } from "effect";
 import { Router } from "effect/ui";
 
-/** @hime5 plover.framework-metrics.one */
-const ONE = 1;
+/** @hime5 plover.framework-metrics.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 plover.framework-metrics.none */
-const NONE = 0;
+/** @hime5 plover.framework-metrics.no-entries */
+const NO_ENTRIES = 0;
 
 /** @hime5 plover.framework-metrics.commands */
 const commands = Metric.counter("plover.command", {
@@ -63,7 +63,7 @@ const recorded = <Input, State>(
 ): Effect.Effect<void> => metric.pipe(Metric.withAttributes(attributes), Metric.update(value));
 
 const counted = (counter: Metric.Counter<number>, attributes: Attributes): Effect.Effect<void> =>
-  recorded(counter, attributes, ONE);
+  recorded(counter, attributes, SINGLE_UNIT);
 
 const isRolledBack = (outcome: AuditEntry["outcome"]): boolean =>
   outcome === "failed" || outcome === "died";
@@ -78,33 +78,38 @@ export interface CommandCall {
 }
 
 /** @internal */
-export const measuredCommand =
-  ({ command, optimistic }: CommandCall) =>
-  <Value, Failure>(sent: Effect.Effect<Value, Failure>): Effect.Effect<Value, Failure> =>
-    Effect.gen(function* measured() {
-      const started = yield* Clock.currentTimeMillis;
-      return yield* sent.pipe(
-        Effect.onExit((exit) =>
-          Effect.gen(function* recordedCommand() {
-            const ended = yield* Clock.currentTimeMillis;
-            const outcome = outcomeOf(exit);
-            yield* counted(commands, { "plover.command": command, "plover.outcome": outcome });
-            yield* recorded(
-              commandTime,
-              { "plover.command": command },
-              Duration.millis(ended - started),
-            );
-            if (optimistic && isRolledBack(outcome)) {
-              yield* counted(rollbacks, { "plover.command": command });
-            }
-          }),
-        ),
-      );
-    });
+export const measuredCommand = ({
+  command,
+  optimistic,
+}: CommandCall): (<Value, Failure>(
+  sent: Effect.Effect<Value, Failure>,
+) => Effect.Effect<Value, Failure>) =>
+  Effect.fnUntraced(function* measured<Value, Failure>(
+    sent: Effect.Effect<Value, Failure>,
+  ): Effect.fn.Return<Value, Failure> {
+    const started = yield* Clock.currentTimeMillis;
+    return yield* sent.pipe(
+      Effect.onExit((exit) =>
+        Effect.gen(function* recordedCommand() {
+          const ended = yield* Clock.currentTimeMillis;
+          const outcome = outcomeOf(exit);
+          yield* counted(commands, { "plover.command": command, "plover.outcome": outcome });
+          yield* recorded(
+            commandTime,
+            { "plover.command": command },
+            Duration.millis(ended - started),
+          );
+          if (optimistic && isRolledBack(outcome)) {
+            yield* counted(rollbacks, { "plover.command": command });
+          }
+        }),
+      ),
+    );
+  });
 
 /** @internal */
 export const retried = (count: number, method: string): Effect.Effect<void> => {
-  if (count <= NONE) {
+  if (count <= NO_ENTRIES) {
     return Effect.void;
   }
   return recorded(retries, { "http.request.method": method }, count);
@@ -124,12 +129,13 @@ export const waitedForPage =
 const HIT_OR_MISS = { onTrue: (): string => "hit", onFalse: (): string => "miss" };
 
 const navigated =
-  (clicked: MutableRef.MutableRef<number>) =>
-  (settled: Router.Settled): Effect.Effect<void> => {
-    const path = new URL(settled.location.url, globalThis.location.href).pathname;
-    const hit = prefetchedBefore(path, MutableRef.get(clicked));
-    return counted(navigations, { "plover.prefetch": Bool.match(hit, HIT_OR_MISS) });
-  };
+  (clicked: MutableRef.MutableRef<number>): ((settled: Router.Settled) => Effect.Effect<void>) =>
+  (settled: Router.Settled): Effect.Effect<void> =>
+    Effect.suspend(() => {
+      const path = new URL(settled.location.url, globalThis.location.href).pathname;
+      const hit = prefetchedBefore(path, MutableRef.get(clicked));
+      return counted(navigations, { "plover.prefetch": Bool.match(hit, HIT_OR_MISS) });
+    });
 
 const isNavigation = ({ from, quiet }: Router.Settled): boolean => from !== "" && !quiet;
 

@@ -4,7 +4,7 @@ import { Button, Heading, Link, Main } from "@r_masseater/plover/ui";
 import { Array as Arr, Option, Schema, pipe } from "effect";
 import { Html } from "effect/ui/html";
 
-import { BumpCount, INITIAL_COUNT, doubled } from "#/count/index.ts";
+import { BumpCount, INITIAL_COUNT, doubled } from "#/draw-pages/count/index.ts";
 import { messages } from "#/messages.ts";
 import {
   AddTodo,

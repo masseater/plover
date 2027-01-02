@@ -225,55 +225,50 @@ const pagesIn = (manifest: Manifest): Readonly<Record<string, Chunk>> =>
   );
 
 /** @internal */
-export const templateFromManifest = (
+export const templateFromManifest = Effect.fnUntraced(function* templateFromManifest(
   manifest: Manifest,
   base: string,
   sheets: readonly string[],
-): Effect.Effect<ClientOutput, Failure> =>
-  Effect.gen(function* pages() {
-    const entry = yield* entryOf(manifest);
-    const output = { manifest, base, entry };
-    const template = yield* templateOf(output, sheets);
-    const tags = Rec.map(pagesIn(manifest), pageTagsOf(output));
-    const pageTags = yield* Effect.all(tags, { concurrency: 1 });
-    const screens = pipe(
-      reachedFrom(manifest, () => true)(entry),
-      Arr.map(({ file }) => file),
-    );
-    return { template, pageTags, screens };
-  });
+): Effect.fn.Return<ClientOutput, Failure> {
+  const entry = yield* entryOf(manifest);
+  const output = { manifest, base, entry };
+  const template = yield* templateOf(output, sheets);
+  const tags = Rec.map(pagesIn(manifest), pageTagsOf(output));
+  const pageTags = yield* Effect.all(tags, { concurrency: 1 });
+  const screens = pipe(
+    reachedFrom(manifest, () => true)(entry),
+    Arr.map(({ file }) => file),
+  );
+  return { template, pageTags, screens };
+});
 
-const readManifest = (
+const readManifest = Effect.fnUntraced(function* readManifest(
   outDir: string,
-): Effect.Effect<Manifest, Failure, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* read() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const file = path.join(outDir, MANIFEST);
-    const manifest = yield* fs.readFileString(file).pipe(Effect.flatMap(decodeManifest));
-    yield* fs.remove(path.dirname(file), { recursive: true });
-    return manifest;
-  });
+): Effect.fn.Return<Manifest, Failure, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(outDir, MANIFEST);
+  const manifest = yield* fs.readFileString(file).pipe(Effect.flatMap(decodeManifest));
+  yield* fs.remove(path.dirname(file), { recursive: true });
+  return manifest;
+});
 
 /** @internal */
-export const takeTemplate = (
+export const takeTemplate = Effect.fnUntraced(function* takeTemplate(
   builder: ViteBuilder,
   declared: Declared,
-): Effect.Effect<ClientOutput, Failure, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* take() {
-    const path = yield* Path.Path;
-    const client = yield* Effect.fromNullishOr(builder.environments[CLIENT]).pipe(
-      Effect.mapError(() =>
-        BuildError.make({ message: "plover needs Vite's client environment." }),
-      ),
-    );
-    if (!(yield* exists(client.config.root, APP))) {
-      return NO_CLIENT;
-    }
-    yield* Effect.promise(() => builder.build(client));
-    const manifest = yield* readManifest(
-      path.resolve(client.config.root, client.config.build.outDir),
-    );
-    const sheets = yield* unnamedSheets(client.config.root, declared);
-    return yield* templateFromManifest(manifest, client.config.base, sheets);
-  });
+): Effect.fn.Return<ClientOutput, Failure, FileSystem.FileSystem | Path.Path> {
+  const path = yield* Path.Path;
+  const client = yield* Effect.fromNullishOr(builder.environments[CLIENT]).pipe(
+    Effect.mapError(() => BuildError.make({ message: "plover needs Vite's client environment." })),
+  );
+  if (!(yield* exists(client.config.root, APP))) {
+    return NO_CLIENT;
+  }
+  yield* Effect.promise(() => builder.build(client));
+  const manifest = yield* readManifest(
+    path.resolve(client.config.root, client.config.build.outDir),
+  );
+  const sheets = yield* unnamedSheets(client.config.root, declared);
+  return yield* templateFromManifest(manifest, client.config.base, sheets);
+});

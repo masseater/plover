@@ -32,18 +32,17 @@ export const steppedInside = (
 ): Effect.Effect<AgentStepReport> =>
   Option.match(closedDoor(part, step), {
     onNone: () => stepped(screen, part, step),
-    onSome: (door) =>
-      Effect.gen(function* inside() {
-        const opened = yield* performed(screen, part, door.open);
-        if (!isSuccess(opened)) {
-          return opened;
-        }
-        yield* rendered;
-        const report = yield* stepped(screen, latest(screen, part), step);
-        const after = latest(screen, part);
-        if (after.description.face.open === true) {
-          yield* performed(screen, after, door.close);
-        }
-        return report;
-      }),
+    onSome: Effect.fnUntraced(function* onSome(door) {
+      const opened = yield* performed(screen, part, door.open);
+      if (!isSuccess(opened)) {
+        return opened;
+      }
+      yield* rendered;
+      const report = yield* stepped(screen, latest(screen, part), step);
+      const after = latest(screen, part);
+      if (after.description.face.open === true) {
+        yield* performed(screen, after, door.close);
+      }
+      return report;
+    }),
   });

@@ -216,28 +216,27 @@ const eventsFor = (
   return [];
 };
 
-const workerAndApi = (
+const workerAndApi = Effect.fn(function* workerAndApi(
   received: Ref.Ref<Received>,
-): Effect.Effect<
+): Effect.fn.Return<
   HttpServerResponse.HttpServerResponse,
   never,
   HttpServerRequest.HttpServerRequest
-> =>
-  Effect.gen(function* answer() {
-    const request = yield* HttpServerRequest.HttpServerRequest;
-    if (request.method === "GET") {
-      const marker = Option.fromUndefinedOr(request.headers[TRACE_VERIFY_HEADER]);
-      yield* Ref.set(received, {
-        url: `http://${String(request.headers["host"])}${request.url}`,
-        marker: Option.getOrElse(marker, () => "no header"),
-      });
-      return HttpServerResponse.text("ok");
-    }
-    const { parameters } = yield* HttpServerRequest.schemaBodyJson(QueryRequest).pipe(Effect.orDie);
-    const sent = yield* Ref.get(received);
-    const events = eventsFor(parameters, sent);
-    return HttpServerResponse.jsonUnsafe({ result: { events: { events } } });
-  });
+> {
+  const request = yield* HttpServerRequest.HttpServerRequest;
+  if (request.method === "GET") {
+    const marker = Option.fromUndefinedOr(request.headers[TRACE_VERIFY_HEADER]);
+    yield* Ref.set(received, {
+      url: `http://${String(request.headers["host"])}${request.url}`,
+      marker: Option.getOrElse(marker, () => "no header"),
+    });
+    return HttpServerResponse.text("ok");
+  }
+  const { parameters } = yield* HttpServerRequest.schemaBodyJson(QueryRequest).pipe(Effect.orDie);
+  const sent = yield* Ref.get(received);
+  const events = eventsFor(parameters, sent);
+  return HttpServerResponse.jsonUnsafe({ result: { events: { events } } });
+});
 
 test("--request shows the whole trace its marked request started, native and tail-sampled", () =>
   Effect.gen(function* verified() {
@@ -265,14 +264,14 @@ test("--request shows the whole trace its marked request started, native and tai
     expect(shown).not.toContain("portfolio.logged");
   }).pipe(Effect.scoped, Effect.provide(services), Effect.runPromise));
 
-/** @hime5 workers-tracing.test.command-boundary.one-second */
-const ONE_SECOND = 1;
+/** @hime5 workers-tracing.test.command-boundary.single-unit */
+const SINGLE_UNIT = 1;
 
 /** @hime5 workers-tracing.test.command-boundary.busy */
 const BUSY = 429;
 
 /** @hime5 workers-tracing.test.command-boundary.passing-time */
-const passingTime = TestClock.adjust(Duration.seconds(ONE_SECOND)).pipe(
+const passingTime = TestClock.adjust(Duration.seconds(SINGLE_UNIT)).pipe(
   Effect.andThen(Effect.yieldNow),
   Effect.forever,
 );

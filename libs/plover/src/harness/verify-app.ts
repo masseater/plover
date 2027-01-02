@@ -1,10 +1,10 @@
 import type { App } from "@r_masseater/plover-model/app-definition";
 import type { AppGraphOf } from "@r_masseater/plover-model/app-graph";
-import { Array as Arr, Effect, Option, Random, Schema, pipe } from "effect";
+import { flow, Array as Arr, Effect, Option, Random, Schema, pipe } from "effect";
 
 import { diagnosticsText, diagnosticOf } from "#/build-error/index.ts";
 import type { Check, Diagnostic } from "#/build-error/index.ts";
-import { nodeServices } from "#/node-services.ts";
+import { nodeServices } from "#/node-files/index.ts";
 import {
   builtApp,
   graphIn,
@@ -90,27 +90,32 @@ const verdict = (
     }),
   );
 
+const verified = Effect.fnUntraced(function* verified(options: VerifyOptions) {
+  const scenario = yield* Option.match(Option.fromUndefinedOr(options.seed), {
+    onNone: () => seedOf,
+    onSome: Effect.succeed,
+  }).pipe(Effect.flatMap(scenarioOf));
+  yield* builtApp(options.root, scenario.seed);
+  const [graph, served] = yield* graphIn(options.root).pipe(
+    Effect.map((built) => servedOnly(built, options.app)),
+  );
+  const staticPages = yield* staticPagesIn(options.root);
+  const worker = yield* servedApp(options, graph.base);
+  const browser = yield* launchedBrowser;
+  const api = yield* apiFindings(worker, graph).pipe(Random.withSeed(scenario.seed));
+  const ui = yield* uiFindings(browser, worker.url, { graph, scenario, staticPages });
+  yield* verdict(
+    scenario,
+    pipe(
+      [...served, ...api, ...ui],
+      Arr.filter((finding) => !expected(options.knownDefects ?? {})(finding)),
+    ),
+  );
+}, Effect.scoped);
+
 /** @stability experimental */
-export const verifyPloverApp = (options: VerifyOptions): Promise<void> =>
-  Effect.gen(function* verified() {
-    const scenario = yield* Option.match(Option.fromUndefinedOr(options.seed), {
-      onNone: () => seedOf,
-      onSome: Effect.succeed,
-    }).pipe(Effect.flatMap(scenarioOf));
-    yield* builtApp(options.root, scenario.seed);
-    const [graph, served] = yield* graphIn(options.root).pipe(
-      Effect.map((built) => servedOnly(built, options.app)),
-    );
-    const staticPages = yield* staticPagesIn(options.root);
-    const worker = yield* servedApp(options, graph.base);
-    const browser = yield* launchedBrowser;
-    const api = yield* apiFindings(worker, graph).pipe(Random.withSeed(scenario.seed));
-    const ui = yield* uiFindings(browser, worker.url, { graph, scenario, staticPages });
-    yield* verdict(
-      scenario,
-      pipe(
-        [...served, ...api, ...ui],
-        Arr.filter((finding) => !expected(options.knownDefects ?? {})(finding)),
-      ),
-    );
-  }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise);
+export const verifyPloverApp: (options: VerifyOptions) => Promise<void> = flow(
+  verified,
+  Effect.provide(nodeServices),
+  Effect.runPromise,
+);

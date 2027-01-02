@@ -8,8 +8,8 @@ import { redactLines, redactString, redactValue } from "./redact.ts";
 /** @hime5 cloudflare-logs.redact.test.runs */
 const RUNS = 100;
 
-/** @hime5 cloudflare-logs.redact.test.one */
-const ONE = 1;
+/** @hime5 cloudflare-logs.redact.test.single-unit */
+const SINGLE_UNIT = 1;
 
 /** @hime5 cloudflare-logs.redact.test.max-parts */
 const MAX_PARTS = 4;
@@ -21,7 +21,7 @@ const MIN_STATUS = 100;
 const MAX_STATUS = 599;
 
 /** @hime5 cloudflare-logs.redact.test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 cloudflare-logs.redact.test.authority */
 const AUTHORITY = "tools/cloudflare-logs/AGENTS.md and repository#2281";
@@ -103,7 +103,7 @@ const paramPairArb = record({
 });
 
 /** @hime5 cloudflare-logs.redact.test.group-arb */
-const groupArb = array(paramPairArb, { minLength: ONE, maxLength: MAX_PARTS });
+const groupArb = array(paramPairArb, { minLength: SINGLE_UNIT, maxLength: MAX_PARTS });
 
 /** @hime5 cloudflare-logs.redact.test.string-plan-arb */
 const stringPlanArb = record({
@@ -111,7 +111,7 @@ const stringPlanArb = record({
   path: stringMatching(SAFE_TOKEN),
   querySecret: stringMatching(SAFE_TOKEN),
   queryCode: stringMatching(SAFE_TOKEN),
-  groups: array(groupArb, { minLength: ONE, maxLength: MAX_PARTS }),
+  groups: array(groupArb, { minLength: SINGLE_UNIT, maxLength: MAX_PARTS }),
 });
 
 oracleProperty({
@@ -254,7 +254,7 @@ const linesPlanArb = array(
     secret: stringMatching(SAFE_TOKEN),
     kind: constantFrom(...LINE_KINDS),
   }),
-  { minLength: ONE, maxLength: MAX_PARTS },
+  { minLength: SINGLE_UNIT, maxLength: MAX_PARTS },
 );
 
 oracleProperty({

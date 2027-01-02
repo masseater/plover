@@ -5,7 +5,6 @@ import {
   Effect,
   MutableRef,
   Option,
-  Predicate,
   Record as Rec,
   Scope,
   Stream,
@@ -76,10 +75,6 @@ const opened = (name: SceneName): Effect.Effect<void> => {
   );
 };
 
-const answers = (confirmed: boolean): void => {
-  MutableRef.set(ANSWERS, confirmed);
-};
-
 const heard = (): readonly string[] => MutableRef.get(HEARD);
 
 const tools = (): readonly string[] =>
@@ -88,37 +83,27 @@ const tools = (): readonly string[] =>
     Arr.map(({ name, annotations }) => `${name} ${String(annotations.readOnlyHint)}`),
   );
 
-const call = (name: string, input: unknown): Promise<unknown> =>
-  pipe(
-    MutableRef.get(OFFERED),
-    Arr.filter((tool) => tool.name === name),
-    Arr.map((tool) => tool.execute(input)),
-    Arr.filter(Predicate.isNotUndefined),
-    (called) => Promise.all(called),
-  );
-
 /** @hime5 dorvelin-gallery.axe-rules */
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-const violations = (): Promise<readonly string[]> => {
-  const checked = pipe(
-    Effect.promise(() => axe.run(document, { runOnly: RULES })),
-    Effect.map((found) =>
-      pipe(
-        found.violations,
-        Arr.flatMap(({ id, nodes }) =>
-          pipe(
-            nodes,
-            Arr.map(({ html }) => `${id} ${html}`),
-          ),
+/** @hime5 dorvelin-gallery.violations */
+const violations = pipe(
+  Effect.promise(() => axe.run(document, { runOnly: RULES })),
+  Effect.map((found) =>
+    pipe(
+      found.violations,
+      Arr.flatMap(({ id, nodes }) =>
+        pipe(
+          nodes,
+          Arr.map(({ html }) => `${id} ${html}`),
         ),
       ),
     ),
-  );
-  return Effect.runPromise(checked);
-};
+  ),
+);
 
-const drawIndex = (): void => {
+/** @hime5 dorvelin-gallery.draw-index */
+const drawIndex = Effect.sync(() => {
   const links = pipe(
     Rec.keys(SCENES),
     Arr.map((name) => {
@@ -133,7 +118,7 @@ const drawIndex = (): void => {
   const list = document.createElement("ul");
   list.append(...links);
   document.body.append(list);
-};
+});
 
 const isScene = (name: string): name is SceneName =>
   pipe(
@@ -141,13 +126,29 @@ const isScene = (name: string): name is SceneName =>
     Arr.some((known) => known === name),
   );
 
-Object.assign(globalThis, { stage: { answers, call, heard, tools, violations } });
+Object.assign(globalThis, {
+  stage: {
+    answers: (confirmed: boolean): void => {
+      MutableRef.set(ANSWERS, confirmed);
+    },
+    call: (name: string, input: unknown): Promise<unknown> =>
+      pipe(
+        MutableRef.get(OFFERED),
+        Arr.filter((tool) => tool.name === name),
+        Arr.map((tool) => tool.execute(input)),
+        (called) => Promise.all(called),
+      ),
+    heard,
+    tools,
+    violations: (): Promise<readonly string[]> => Effect.runPromise(violations),
+  },
+});
 
 /** @hime5 dorvelin-gallery.asked-scene */
 const askedScene = pipe(
   Option.fromNullOr(new URL(location.href).searchParams.get("scene")),
   Option.filter(isScene),
-  Option.match({ onNone: () => Effect.sync(drawIndex), onSome: opened }),
+  Option.match({ onNone: () => drawIndex, onSome: opened }),
 );
 
 Effect.runFork(askedScene);

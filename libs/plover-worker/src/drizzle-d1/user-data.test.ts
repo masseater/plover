@@ -65,7 +65,6 @@ const runWith =
       }),
     );
 
-/** @hime5 plover.drizzle-d1.user-data.test.run */
 const run = runWith(lifecycle, SIGNED_IN);
 
 const db = <Success, Failure>(

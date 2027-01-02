@@ -8,10 +8,10 @@ import { graphWritten, headersWritten, iconsWritten, withinLimits } from "#/chec
 import type { Declared } from "#/declare-site/index.ts";
 import { prerender } from "#/prerender-pages/index.ts";
 import type { BuildPlugins } from "#/prerender-pages/index.ts";
-import { featuresDecided } from "#/remove-features/index.ts";
-import type { OptOut } from "#/remove-features/index.ts";
 import { knownFontsWritten } from "#/style-theme/index.ts";
 import type { FontOutput } from "#/style-theme/index.ts";
+import { featuresDecided } from "#/vite-plugin/remove-features/index.ts";
+import type { OptOut } from "#/vite-plugin/remove-features/index.ts";
 
 /**
  * @hime5 plover.static-output.chosen
@@ -31,22 +31,21 @@ export interface BuiltApp extends FontOutput, Chosen {
 }
 
 /** @internal */
-export const staticOutput = (
+export const staticOutput = Effect.fnUntraced(function* staticOutput(
   built: BuiltApp,
   plugins: BuildPlugins,
-): Effect.Effect<
+): Effect.fn.Return<
   void,
   BuildError | PlatformError.PlatformError | Schema.SchemaError | Config.ConfigError,
   FileSystem.FileSystem | Path.Path | HttpClient.HttpClient
-> =>
-  Effect.gen(function* output() {
-    if (yield* exists(built.root, APP)) {
-      yield* iconsWritten(built.root, built.client);
-      const { page, graph } = yield* prerender(built, plugins);
-      const written = yield* graphWritten(built.root, { graph, optOut: built.optOut });
-      yield* featuresDecided(written, built.optOut);
-      yield* knownFontsWritten(built, built.declared);
-      yield* headersWritten(built.client, built.base, page);
-    }
-    yield* withinLimits(built);
-  });
+> {
+  if (yield* exists(built.root, APP)) {
+    yield* iconsWritten(built.root, built.client);
+    const { page, graph } = yield* prerender(built, plugins);
+    const written = yield* graphWritten(built.root, { graph, optOut: built.optOut });
+    yield* featuresDecided(written, built.optOut);
+    yield* knownFontsWritten(built, built.declared);
+    yield* headersWritten(built.client, built.base, page);
+  }
+  yield* withinLimits(built);
+});

@@ -15,6 +15,8 @@ export {
 export type { Target } from "./refresh.ts";
 export {
   GET_URL_LIMIT,
+  SERVICE_METHOD,
+  SERVICE_SHAPE,
   answerOf,
   cursorOf,
   itemKeyOf,

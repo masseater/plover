@@ -10,7 +10,9 @@
     "#/*": "./src/*"
   },
   "exports": {
-    "./*": "./src/*/index.ts"
+    "./*": "./src/*/index.ts",
+    "./replay/*": null,
+    "./studio/*": null
   },
   "devDependencies": {
     "@r_masseater/plover-model": "workspace:*",

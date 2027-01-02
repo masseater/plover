@@ -1,4 +1,5 @@
 import {
+  Effect,
   Array as Arr,
   Number as Num,
   Option,
@@ -12,10 +13,13 @@ import { UiSchema } from "effect/ui";
 import { behavior } from "#/behavior.ts";
 import type { Attached } from "#/behavior.ts";
 import { held } from "#/motion/index.ts";
-import { ONE, ZERO } from "#/numbers.ts";
+import { LOWEST_ALLOWED, PLACE_STEP, SINGLE_UNIT, START_INDEX } from "#/numbers.ts";
 
 import { markedBy } from "./connect.ts";
-import { arrowOf } from "./drag.ts";
+import { MAIN_BUTTON, arrowOf } from "./drag.ts";
+
+/** @hime5 dorvelin.behaviors.primary-held */
+const PRIMARY_HELD = 1;
 
 /** @hime5 dorvelin.behaviors.cell-attribute */
 const CELL = "data-cell";
@@ -75,7 +79,7 @@ const cellAt = (target: EventTarget | null): Option.Option<AnyCell> =>
   pipe(
     markedBy(target, CELL),
     Option.map((mark) => {
-      const [row, column = ZERO] = pipe(Str.split(mark, ","), Arr.map(Number));
+      const [row, column = START_INDEX] = pipe(Str.split(mark, ","), Arr.map(Number));
       return { row, column };
     }),
   );
@@ -137,16 +141,17 @@ const cellIn = (node: HTMLElement, cell: AnyCell): Option.Option<HTMLElement> =>
   return Option.liftPredicate(found, (element) => element instanceof HTMLElement);
 };
 
-const focusCell = (node: HTMLElement, cell: AnyCell): void => {
-  pipe(
-    cellIn(node, cell),
-    Option.map((element) => {
-      element.tabIndex = -ONE;
-      element.focus();
-      return element;
-    }),
-  );
-};
+const focusCell = (node: HTMLElement, cell: AnyCell): Effect.Effect<void> =>
+  Effect.sync(() => {
+    pipe(
+      cellIn(node, cell),
+      Option.map((element) => {
+        element.tabIndex = -PLACE_STEP;
+        element.focus();
+        return element;
+      }),
+    );
+  });
 
 const selecting = (
   range: AnyRange | null,
@@ -161,124 +166,129 @@ const selecting = (
   return CellsTold.Selected({ range: { anchor, focus } });
 };
 
-const byPointer = ({ node, signal, latest, tell }: AttachedCells): void => {
-  const select = (event: PointerEvent, extending: boolean): void => {
-    pipe(
-      cellAt(node.ownerDocument.elementFromPoint(event.clientX, event.clientY)),
-      Option.map((cell) => {
-        tell(selecting(latest().range, cell, extending));
-        return cell;
-      }),
+const byPointer = ({ node, signal, latest, tell, run }: AttachedCells): Effect.Effect<void> =>
+  Effect.sync(() => {
+    const select = (event: PointerEvent, extending: boolean): void => {
+      pipe(
+        cellAt(node.ownerDocument.elementFromPoint(event.clientX, event.clientY)),
+        Option.map((cell) => {
+          tell(selecting(latest().range, cell, extending));
+          return cell;
+        }),
+      );
+    };
+    node.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (event.button === MAIN_BUTTON) {
+          select(event, event.shiftKey);
+          pipe(
+            cellAt(event.target),
+            Option.map((cell) => {
+              event.preventDefault();
+              run(focusCell(node, cell));
+              return cell;
+            }),
+          );
+        }
+      },
+      { signal },
     );
-  };
-  node.addEventListener(
-    "pointerdown",
-    (event) => {
-      if (event.button === ZERO) {
-        select(event, event.shiftKey);
-        pipe(
+    node.addEventListener(
+      "pointermove",
+      (event) => {
+        if (event.buttons === PRIMARY_HELD && event.pointerType !== "touch") {
+          event.preventDefault();
+          select(event, true);
+        }
+      },
+      { signal },
+    );
+  });
+
+const byKeys = (attached: AttachedCells): Effect.Effect<void> =>
+  Effect.sync(() => {
+    const { node, signal, latest, tell, run } = attached;
+    const select = (event: KeyboardEvent, cell: AnyCell): void => {
+      event.preventDefault();
+      run(focusCell(node, cell));
+      tell(selecting(latest().range, cell, event.shiftKey));
+    };
+    const everything = (event: KeyboardEvent): void => {
+      const { rows, columns } = latest();
+      event.preventDefault();
+      const focus = { row: rows - PLACE_STEP, column: columns - PLACE_STEP };
+      const range = { anchor: { row: START_INDEX, column: START_INDEX }, focus };
+      tell(CellsTold.Selected({ range }));
+    };
+    node.addEventListener(
+      "keydown",
+      (event) => {
+        const { rows, columns, range } = latest();
+        const current = pipe(
           cellAt(event.target),
-          Option.map((cell) => {
-            event.preventDefault();
-            focusCell(node, cell);
-            return cell;
+          Option.orElse(() =>
+            pipe(
+              Option.fromNullOr(range),
+              Option.map(({ focus }) => focus),
+            ),
+          ),
+          Option.getOrElse(() => ({ row: -PLACE_STEP, column: -PLACE_STEP })),
+        );
+        if (event.key === "a" && (event.ctrlKey || event.metaKey)) {
+          everything(event);
+        }
+        pipe(
+          arrowOf(event, SINGLE_UNIT),
+          Option.map(({ dx, dy }) => {
+            select(event, {
+              row: held(current.row + Math.sign(dy), LOWEST_ALLOWED, rows - PLACE_STEP),
+              column: held(current.column + Math.sign(dx), LOWEST_ALLOWED, columns - PLACE_STEP),
+            });
+            return current;
           }),
         );
-      }
-    },
-    { signal },
-  );
-  node.addEventListener(
-    "pointermove",
-    (event) => {
-      if (event.buttons === ONE && event.pointerType !== "touch") {
-        event.preventDefault();
-        select(event, true);
-      }
-    },
-    { signal },
-  );
-};
-
-const byKeys = ({ node, signal, latest, tell }: AttachedCells): void => {
-  const select = (event: KeyboardEvent, cell: AnyCell): void => {
-    event.preventDefault();
-    focusCell(node, cell);
-    tell(selecting(latest().range, cell, event.shiftKey));
-  };
-  const everything = (event: KeyboardEvent): void => {
-    const { rows, columns } = latest();
-    event.preventDefault();
-    const focus = { row: rows - ONE, column: columns - ONE };
-    const range = { anchor: { row: ZERO, column: ZERO }, focus };
-    tell(CellsTold.Selected({ range }));
-  };
-  node.addEventListener(
-    "keydown",
-    (event) => {
-      const { rows, columns, range } = latest();
-      const current = pipe(
-        cellAt(event.target),
-        Option.orElse(() =>
-          pipe(
-            Option.fromNullOr(range),
-            Option.map(({ focus }) => focus),
-          ),
-        ),
-        Option.getOrElse(() => ({ row: -ONE, column: -ONE })),
-      );
-      if (event.key === "a" && (event.ctrlKey || event.metaKey)) {
-        everything(event);
-      }
-      pipe(
-        arrowOf(event, ONE),
-        Option.map(({ dx, dy }) => {
-          select(event, {
-            row: held(current.row + Math.sign(dy), ZERO, rows - ONE),
-            column: held(current.column + Math.sign(dx), ZERO, columns - ONE),
-          });
-          return current;
-        }),
-      );
-    },
-    { signal },
-  );
-};
-
-const copying = ({ node, signal, latest, tell }: AttachedCells): void => {
-  const textAt = (cell: AnyCell): string =>
-    pipe(
-      cellIn(node, cell),
-      Option.map(({ textContent }) => textContent),
-      Option.getOrElse(() => ""),
+      },
+      { signal },
     );
-  node.addEventListener(
-    "copy",
-    (event) => {
-      const range = Option.fromNullOr(latest().range);
+  });
+
+const copying = ({ node, signal, latest, tell }: AttachedCells): Effect.Effect<void> =>
+  Effect.sync(() => {
+    const textAt = (cell: AnyCell): string =>
       pipe(
-        Option.all([range, Option.fromNullOr(event.clipboardData)]),
-        Option.map(([copied, clipboard]) => {
-          const text = tsvOf(copied, textAt);
-          event.preventDefault();
-          clipboard.setData("text/plain", text);
-          tell(CellsTold.Copied({ text }));
-          return text;
-        }),
+        cellIn(node, cell),
+        Option.map(({ textContent }) => textContent),
+        Option.getOrElse(() => ""),
       );
-    },
-    { signal },
-  );
-};
+    node.addEventListener(
+      "copy",
+      (event) => {
+        const range = Option.fromNullOr(latest().range);
+        pipe(
+          Option.all([range, Option.fromNullOr(event.clipboardData)]),
+          Option.map(([copied, clipboard]) => {
+            const text = tsvOf(copied, textAt);
+            event.preventDefault();
+            clipboard.setData("text/plain", text);
+            tell(CellsTold.Copied({ text }));
+            return text;
+          }),
+        );
+      },
+      { signal },
+    );
+  });
 
 /** @stability experimental */
 export const TrackCells = behavior<typeof CellsTold.Type>()(
   "DorvelinTrackCells",
   CellsArgs,
-  (attached) => {
-    attached.node.style.userSelect = "none";
-    byPointer(attached);
-    byKeys(attached);
-    copying(attached);
-  },
+  (attached) =>
+    Effect.gen(function* attach() {
+      attached.node.style.userSelect = "none";
+      yield* byPointer(attached);
+      yield* byKeys(attached);
+      yield* copying(attached);
+    }),
 );

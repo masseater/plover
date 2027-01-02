@@ -80,20 +80,19 @@ export interface AuditedCall {
 
 type Ended = Omit<AuditEntry, "timestamp" | "traceId">;
 
-const entryOf = (ended: Ended): Effect.Effect<AuditEntry> =>
-  Effect.gen(function* entry() {
-    const span = yield* Effect.currentSpan.pipe(Effect.option);
-    const now = yield* DateTime.now;
-    return {
-      timestamp: DateTime.formatIso(now),
-      traceId: pipe(
-        span,
-        Option.map(({ traceId }) => traceId),
-        Option.getOrElse(() => ""),
-      ),
-      ...ended,
-    };
-  });
+const entryOf = Effect.fnUntraced(function* entryOf(ended: Ended): Effect.fn.Return<AuditEntry> {
+  const span = yield* Effect.currentSpan.pipe(Effect.option);
+  const now = yield* DateTime.now;
+  return {
+    timestamp: DateTime.formatIso(now),
+    traceId: pipe(
+      span,
+      Option.map(({ traceId }) => traceId),
+      Option.getOrElse(() => ""),
+    ),
+    ...ended,
+  };
+});
 
 /** @hime5 plover.audit-log.longest-write */
 const LONGEST_WRITE = "5 seconds";

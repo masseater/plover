@@ -15,7 +15,6 @@ const GONE = 410;
 /** @hime5 plover.redirects.cache */
 const CACHE = { "cache-control": "public, max-age=86400" };
 
-/** @hime5 plover.redirects.served */
 const served = pagePath(base);
 
 type Params = Effect.Success<typeof HttpRouter.params>;

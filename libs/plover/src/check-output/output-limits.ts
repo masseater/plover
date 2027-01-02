@@ -18,53 +18,52 @@ interface OutputDirectories {
   readonly worker: string;
 }
 
-const filesIn = (
+const filesIn = Effect.fnUntraced(function* filesIn(
   directory: string,
-): Effect.Effect<readonly Asset[], PlatformError.PlatformError, Files> =>
-  Effect.gen(function* files() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const names = yield* fs.readDirectory(directory, { recursive: true });
-    const sized = (name: string): Effect.Effect<readonly Asset[], PlatformError.PlatformError> =>
-      fs
-        .stat(path.join(directory, name))
-        .pipe(
-          Effect.map((info) =>
-            Arr.filter([{ path: name, bytes: Number(info.size) }], () => info.type === "File"),
-          ),
-        );
-    const all = yield* Effect.forEach(names, sized, { concurrency: 1 });
-    return Arr.flatten(all);
-  });
+): Effect.fn.Return<readonly Asset[], PlatformError.PlatformError, Files> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const names = yield* fs.readDirectory(directory, { recursive: true });
+  const sized = (name: string): Effect.Effect<readonly Asset[], PlatformError.PlatformError> =>
+    fs
+      .stat(path.join(directory, name))
+      .pipe(
+        Effect.map((info) =>
+          Arr.filter([{ path: name, bytes: Number(info.size) }], () => info.type === "File"),
+        ),
+      );
+  const all = yield* Effect.forEach(names, sized, { concurrency: 1 });
+  return Arr.flatten(all);
+});
 
-const headersOf = (client: string): Effect.Effect<string, PlatformError.PlatformError, Files> =>
-  Effect.gen(function* headers() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const file = path.join(client, HEADERS_FILE);
-    if (!(yield* fs.exists(file))) {
-      return "";
-    }
-    return yield* fs.readFileString(file);
-  });
+const headersOf = Effect.fnUntraced(function* headersOf(
+  client: string,
+): Effect.fn.Return<string, PlatformError.PlatformError, Files> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(client, HEADERS_FILE);
+  if (!(yield* fs.exists(file))) {
+    return "";
+  }
+  return yield* fs.readFileString(file);
+});
 
 /** @internal */
-export const withinLimits = (
+export const withinLimits = Effect.fnUntraced(function* withinLimits(
   built: OutputDirectories,
-): Effect.Effect<void, BuildError | PlatformError.PlatformError, Files> =>
-  Effect.gen(function* limits() {
-    const path = yield* Path.Path;
-    const client = yield* filesIn(built.client);
-    const worker = yield* filesIn(path.dirname(built.worker));
-    yield* measuredOutput(client, worker);
-    const isAsset = (asset: Asset): boolean => !Arr.contains(NOT_ASSETS, path.basename(asset.path));
-    const problems = limitProblems({
-      assets: pipe(client, Arr.filter(isAsset)),
-      headers: yield* headersOf(built.client),
-      worker,
-    });
-    if (Arr.isReadonlyArrayNonEmpty(problems)) {
-      return yield* BuildError.make({ message: Arr.join(problems, "\n") });
-    }
-    return yield* Effect.void;
+): Effect.fn.Return<void, BuildError | PlatformError.PlatformError, Files> {
+  const path = yield* Path.Path;
+  const client = yield* filesIn(built.client);
+  const worker = yield* filesIn(path.dirname(built.worker));
+  yield* measuredOutput(client, worker);
+  const isAsset = (asset: Asset): boolean => !Arr.contains(NOT_ASSETS, path.basename(asset.path));
+  const problems = limitProblems({
+    assets: pipe(client, Arr.filter(isAsset)),
+    headers: yield* headersOf(built.client),
+    worker,
   });
+  if (Arr.isReadonlyArrayNonEmpty(problems)) {
+    return yield* BuildError.make({ message: Arr.join(problems, "\n") });
+  }
+  return yield* Effect.void;
+});

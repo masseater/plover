@@ -18,7 +18,7 @@ export interface PaintReader {
 }
 
 /** @internal */
-export const paintReader = (): PaintReader => {
+export const paintReader = (document: Document): PaintReader => {
   const probe = document.createElement("i");
   document.body.append(probe);
   const known = new Map<string, string>();

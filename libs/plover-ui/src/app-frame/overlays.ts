@@ -22,7 +22,6 @@ const requests = Toaster.pipe(
 /** @hime5 plover.overlays.relaying */
 const RELAYING = [Subscription.make("plover/toasts", requests)];
 
-/** @hime5 plover.overlays.toast-relay */
 const ToastRelay = Html.component({
   name: "ToastRelay",
   model: NoProps,

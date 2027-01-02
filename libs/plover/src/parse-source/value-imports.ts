@@ -1,7 +1,7 @@
 import { Array as Arr, Option, pipe } from "effect";
 import type { ESTree } from "vite/rolldown/utils";
 
-import { keyName } from "./parse-source.ts";
+import { keyName } from "./key-name.ts";
 
 /**
  * @hime5 plover.value-imports.value-import

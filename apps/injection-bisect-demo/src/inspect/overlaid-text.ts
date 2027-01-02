@@ -5,8 +5,8 @@ import type { Html } from "effect/ui/html";
 import { messages } from "#/config/index.ts";
 import { InspectMessage } from "#/inspect/inspect-model.ts";
 import type { InspectMsg, InspectState } from "#/inspect/inspect-model.ts";
-import { MAX_CHARS, piecesOf, traceOf } from "#/inspection/index.ts";
-import type { Piece } from "#/inspection/index.ts";
+import { MAX_CHARS, piecesOf, traceOf } from "#/inspect/inspection/index.ts";
+import type { Piece } from "#/inspect/inspection/index.ts";
 
 import { highlighted } from "./tone.ts";
 

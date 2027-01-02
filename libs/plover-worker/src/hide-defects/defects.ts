@@ -1,5 +1,6 @@
 import { AccessDenied } from "@r_masseater/plover-model/access";
 import { LimitExceeded, isInternalLimit } from "@r_masseater/plover-model/limits";
+import type { Predicate } from "effect";
 import { Array as Arr, Cause, Effect, Option, Schema, Stream, pipe } from "effect";
 
 import { RepeatRefused } from "./repeat-refused.ts";
@@ -21,7 +22,7 @@ const died = (cause: Cause.Cause<unknown>): Effect.Effect<never> =>
  */
 export type Refusal = AccessDenied | LimitExceeded | RepeatRefused;
 
-const isRefusal = (defect: unknown): defect is Refusal =>
+const isRefusal: Predicate.Refinement<unknown, Refusal> = (defect): defect is Refusal =>
   Schema.is(AccessDenied)(defect) ||
   Schema.is(RepeatRefused)(defect) ||
   (Schema.is(LimitExceeded)(defect) && !isInternalLimit(defect));

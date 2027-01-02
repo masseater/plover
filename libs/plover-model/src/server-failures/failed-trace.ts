@@ -27,10 +27,14 @@ const objectOf = <Failure>(reason: Cause.Reason<Failure>): Option.Option<object>
     Option.filter(Predicate.isObject),
   );
 
-const remember = <Failure>(cause: Cause.Cause<Failure>, traceId: string): void => {
+const remembered = <Failure>(
+  cause: Cause.Cause<Failure>,
+  traceId: string,
+): Cause.Cause<Failure> => {
   for (const value of pipe(cause.reasons, Arr.map(objectOf), Arr.getSomes)) {
     tracedValues.set(value, traceId);
   }
+  return cause.pipe(Cause.annotate(Context.make(FailedTrace, traceId)));
 };
 
 const withTrace =
@@ -38,10 +42,7 @@ const withTrace =
   (span: Option.Option<Tracer.Span>): Cause.Cause<Failure> =>
     Option.match(span, {
       onNone: () => cause,
-      onSome: ({ traceId }) => {
-        remember(cause, traceId);
-        return cause.pipe(Cause.annotate(Context.make(FailedTrace, traceId)));
-      },
+      onSome: ({ traceId }) => remembered(cause, traceId),
     });
 
 const annotated = <Failure>(cause: Cause.Cause<Failure>): Effect.Effect<never, Failure> =>

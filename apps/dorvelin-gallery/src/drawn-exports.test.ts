@@ -9,7 +9,7 @@ import { expect } from "vite-plus/test";
 const DRAWING_NAME = /^[A-Z]/u;
 
 /** @hime5 dorvelin-gallery.drawn-exports.sources */
-const SOURCES = import.meta.glob<string>("./gallery/*.ts", {
+const SOURCES = import.meta.glob<string>("./gallery/**/*.ts", {
   query: "?raw",
   import: "default",
   eager: true,

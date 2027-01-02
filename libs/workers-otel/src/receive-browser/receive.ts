@@ -108,39 +108,39 @@ const bodyWithin = (evaluate: () => ReadableStream<unknown>): Effect.Effect<stri
     Effect.map(({ chunks }) => textOf(chunks)),
   );
 
-const textWithin = (request: Request): Effect.Effect<string, Rejected> =>
-  Effect.gen(function* readWithin() {
-    if (declaredLength(request) > MAX_BYTES) {
-      return yield* reject(TOO_LARGE, "declared body too large");
-    }
-    return yield* Option.match(Option.fromNullishOr(request.body), {
-      onNone: () => Effect.succeed(""),
-      onSome: (body) => bodyWithin(() => body),
-    });
+const textWithin = Effect.fnUntraced(function* textWithin(
+  request: Request,
+): Effect.fn.Return<string, Rejected> {
+  if (declaredLength(request) > MAX_BYTES) {
+    return yield* reject(TOO_LARGE, "declared body too large");
+  }
+  return yield* Option.match(Option.fromNullishOr(request.body), {
+    onNone: () => Effect.succeed(""),
+    onSome: (body) => bodyWithin(() => body),
   });
+});
 
-const receive = <Payload>(
+const receive = Effect.fnUntraced(function* receive<Payload>(
   signal: BrowserSignal<Payload>,
   service: string,
   request: Request,
-): Effect.Effect<Payload, Rejected> =>
-  Effect.gen(function* receiveFromBrowser() {
-    if (request.method !== "POST") {
-      return yield* reject(NOT_ALLOWED, "method not allowed");
-    }
-    if (!isSameOrigin(request)) {
-      return yield* reject(FORBIDDEN, "not a same-origin request");
-    }
-    const text = yield* textWithin(request);
-    const decoded = yield* Schema.decodeEffect(Schema.fromJsonString(signal.payload))(text).pipe(
-      Effect.mapError(() => reject(REJECTED, `not an OTLP JSON ${signal.name} request`)),
-    );
-    const kept = signal.of(service)(decoded);
-    if (signal.count(kept) > MAX_ITEMS) {
-      return yield* reject(TOO_LARGE, `too many ${signal.name}`);
-    }
-    return kept;
-  });
+): Effect.fn.Return<Payload, Rejected> {
+  if (request.method !== "POST") {
+    return yield* reject(NOT_ALLOWED, "method not allowed");
+  }
+  if (!isSameOrigin(request)) {
+    return yield* reject(FORBIDDEN, "not a same-origin request");
+  }
+  const text = yield* textWithin(request);
+  const decoded = yield* Schema.decodeEffect(Schema.fromJsonString(signal.payload))(text).pipe(
+    Effect.mapError(() => reject(REJECTED, `not an OTLP JSON ${signal.name} request`)),
+  );
+  const kept = signal.of(service)(decoded);
+  if (signal.count(kept) > MAX_ITEMS) {
+    return yield* reject(TOO_LARGE, `too many ${signal.name}`);
+  }
+  return kept;
+});
 
 /** @hime5 workers-otel.receive.runtime */
 const runtime = ManagedRuntime.make(

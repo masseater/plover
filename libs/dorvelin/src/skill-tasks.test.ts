@@ -115,8 +115,8 @@ const VISIT = [
 
 const isStored = (value: unknown): value is Stored => Predicate.isFunction(value);
 
-/** @hime5 dorvelin.test.skill-tasks.empty-basket */
-const EMPTY: State = { open: false, fruits: [] };
+/** @hime5 dorvelin.test.skill-tasks.untouched */
+const UNTOUCHED: State = { open: false, fruits: [] };
 
 const gradeStored = (value: unknown): Effect.Effect<void, GradeError> =>
   pipe(
@@ -125,7 +125,7 @@ const gradeStored = (value: unknown): Effect.Effect<void, GradeError> =>
     Effect.flatMap((stored) =>
       Effect.reduce(
         VISIT,
-        () => EMPTY,
+        () => UNTOUCHED,
         (state, { asked, event, state: wanted }) => {
           const next = stored(state, event);
           const told = `the parent did not store ${asked}`;

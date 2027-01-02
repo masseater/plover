@@ -29,42 +29,41 @@ const mapsIn = (
     Effect.map(Arr.filter(isMap)),
   );
 
-const moved = (move: Move): Effect.Effect<void, PlatformError.PlatformError, Files> =>
-  Effect.gen(function* move_() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    yield* fs.makeDirectory(path.dirname(move.to), { recursive: true });
-    yield* fs.rename(move.from, move.to);
-  });
+const moved = Effect.fnUntraced(function* moved(
+  move: Move,
+): Effect.fn.Return<void, PlatformError.PlatformError, Files> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  yield* fs.makeDirectory(path.dirname(move.to), { recursive: true });
+  yield* fs.rename(move.from, move.to);
+});
 
-const noMapsLeft = (
+const noMapsLeft = Effect.fnUntraced(function* noMapsLeft(
   client: string,
-): Effect.Effect<void, BuildError | PlatformError.PlatformError, FileSystem.FileSystem> =>
-  Effect.gen(function* left() {
-    const maps = yield* mapsIn(client);
-    if (Arr.isReadonlyArrayNonEmpty(maps)) {
-      return yield* BuildError.make({
-        message: `plover keeps source maps out of the static assets, but these are left: ${Arr.join(maps, ", ")}`,
-      });
-    }
-    return yield* Effect.void;
-  });
+): Effect.fn.Return<void, BuildError | PlatformError.PlatformError, FileSystem.FileSystem> {
+  const maps = yield* mapsIn(client);
+  if (Arr.isReadonlyArrayNonEmpty(maps)) {
+    return yield* BuildError.make({
+      message: `plover keeps source maps out of the static assets, but these are left: ${Arr.join(maps, ", ")}`,
+    });
+  }
+  return yield* Effect.void;
+});
 
 /** @internal */
-export const mapsHidden = (
+export const mapsHidden = Effect.fnUntraced(function* mapsHidden(
   client: string,
-): Effect.Effect<void, BuildError | PlatformError.PlatformError, Files> =>
-  Effect.gen(function* hidden() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const target = path.join(path.dirname(client), ...CLIENT_SOURCEMAPS);
-    yield* fs.remove(target, { recursive: true, force: true });
-    const maps = yield* mapsIn(client);
-    const moveOf = (name: string): Move => ({
-      from: path.join(client, name),
-      to: path.join(target, name),
-    });
-    const moves = Arr.map(moveOf)(maps);
-    yield* Effect.forEach(moves, moved, { concurrency: 1, discard: true });
-    yield* noMapsLeft(client);
+): Effect.fn.Return<void, BuildError | PlatformError.PlatformError, Files> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const target = path.join(path.dirname(client), ...CLIENT_SOURCEMAPS);
+  yield* fs.remove(target, { recursive: true, force: true });
+  const maps = yield* mapsIn(client);
+  const moveOf = (name: string): Move => ({
+    from: path.join(client, name),
+    to: path.join(target, name),
   });
+  const moves = Arr.map(moveOf)(maps);
+  yield* Effect.forEach(moves, moved, { concurrency: 1, discard: true });
+  yield* noMapsLeft(client);
+});

@@ -2,15 +2,17 @@ import { Array as Arr, Number as Num, Option, Predicate, Schema, pipe } from "ef
 import { UiSchema } from "effect/ui";
 import type { Component } from "effect/ui";
 
-import { ZERO } from "#/numbers.ts";
+import { truth } from "#/flag.ts";
+import { LOWEST_ALLOWED, ORIGIN, START_INDEX } from "#/numbers.ts";
 import { SubmitKey } from "#/submit-key.ts";
+import type { AnySubmitKey } from "#/submit-key.ts";
 
 import { Edited } from "./edit-tokens.ts";
 import type { TokenTold } from "./edit-tokens.ts";
 import { TextSegment } from "./segments.ts";
 
 /**
- * @hime5 dorvelin.token-input.value
+ * @hime5 dorvelin.token-input.typed-segments
  * @internal
  */
 export const Written = Schema.Array(TextSegment);
@@ -34,6 +36,14 @@ export const TokenInputProps = Schema.Struct({
 
 /** @internal */
 export type Props = typeof TokenInputProps.Type;
+
+/** @internal */
+export const submitKeyOf = ({ submitKey = SubmitKey.enums.never }: Props): AnySubmitKey =>
+  submitKey;
+
+/** @internal */
+export const holdsLines = (props: Props): ReturnType<typeof truth> =>
+  truth(submitKeyOf(props) !== SubmitKey.enums.enter);
 
 /**
  * @hime5 dorvelin.token-input.events
@@ -73,7 +83,7 @@ type Model = typeof TokenModel.Type;
  * @hime5 dorvelin.token-input.fresh
  * @internal
  */
-export const FRESH: Pick<Model, "back" | "draft"> = { back: ZERO, draft: [] };
+export const FRESH: Pick<Model, "back" | "draft"> = { back: START_INDEX, draft: [] };
 
 type Step = Component.Update<Model, typeof TokenMessage.Type, typeof TokenInputEvents.Type, Props>;
 
@@ -82,11 +92,11 @@ export const recalled = (step: Step, by: number): ReturnType<Step["emit"]> => {
   const { history = [], value } = step.props;
   const { back, draft } = step.model;
   const count = Arr.length(history);
-  const next = pipe(back + by, Num.clamp({ minimum: ZERO, maximum: count }));
+  const next = pipe(back + by, Num.clamp({ minimum: LOWEST_ALLOWED, maximum: count }));
   if (next === back) {
     return step.evolve({});
   }
-  const kept = [draft, value][Number(back === ZERO)] ?? [];
+  const kept = [draft, value][Number(back === ORIGIN)] ?? [];
   const shown = pipe(
     Arr.get(history, count - next),
     Option.getOrElse(() => kept),

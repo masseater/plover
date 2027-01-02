@@ -1,7 +1,7 @@
 import { rpcPath } from "@r_masseater/plover-model/framework-paths";
 import { RefusedCall } from "@r_masseater/plover-model/server-failures";
 import { Array as Arr, Effect, Option, Schema, Stream, String as Str, pipe } from "effect";
-import type { HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
+import type { HttpClientError, HttpClientResponse } from "effect/http";
 
 import { PROBLEM_TYPE, answerOf, posted, urlAt } from "./service-calls.ts";
 import type { Answer, Ask, Call, Service, Target } from "./service-calls.ts";
@@ -86,31 +86,24 @@ const firstLine = (
     Effect.map(Option.getOrElse(() => "")),
   );
 
-const sentOf = (
-  target: Target,
-  service: Service,
-  call: Call,
-): Effect.Effect<HttpClientRequest.HttpClientRequest> =>
-  Effect.gen(function* sent() {
-    const payload = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(call.args);
-    const message = { _tag: "Request", id: "1", tag: service.key, payload, headers: [] };
-    const line = yield* encodeText(message);
-    return posted(urlAt(target.origin, rpcPath(target.base), call.host), {
-      type: LINES_TYPE,
-      headers: call.headers,
-      body: `${line}${LINE_END}`,
-    });
-  }).pipe(Effect.orDie);
+const sentOf = Effect.fnUntraced(function* sent(target: Target, service: Service, call: Call) {
+  const payload = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(call.args);
+  const message = { _tag: "Request", id: "1", tag: service.key, payload, headers: [] };
+  const line = yield* encodeText(message);
+  return posted(urlAt(target.origin, rpcPath(target.base), call.host), {
+    type: LINES_TYPE,
+    headers: call.headers,
+    body: `${line}${LINE_END}`,
+  });
+}, Effect.orDie);
 
 /** @internal */
-export const streamedBy =
-  (target: Target): Ask =>
-  (service, call) =>
-    Effect.gen(function* streamed() {
-      const request = yield* sentOf(target, service, call);
-      const answer = yield* target.client.execute(request);
-      if (answer.status !== SUCCEEDED) {
-        return yield* answerOf(answer);
-      }
-      return yield* firstLine(answer).pipe(Effect.map(answerIn));
-    }).pipe(Effect.orDie);
+export const streamedBy = (target: Target): Ask =>
+  Effect.fnUntraced(function* streamed(service, call) {
+    const request = yield* sentOf(target, service, call);
+    const answer = yield* target.client.execute(request);
+    if (answer.status !== SUCCEEDED) {
+      return yield* answerOf(answer);
+    }
+    return yield* firstLine(answer).pipe(Effect.map(answerIn));
+  }, Effect.orDie);

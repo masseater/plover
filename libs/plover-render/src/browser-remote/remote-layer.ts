@@ -1,6 +1,11 @@
 import type { Remote } from "@r_masseater/plover-model/app-definition";
 import { rpcPath } from "@r_masseater/plover-model/framework-paths";
-import { methodOf, shapeOf, streamRpc } from "@r_masseater/plover-model/remote-service";
+import {
+  SERVICE_SHAPE,
+  methodOf,
+  shapeOf,
+  streamRpc,
+} from "@r_masseater/plover-model/remote-service";
 import type {
   Implementation,
   RemoteService,
@@ -55,7 +60,7 @@ const streamLayer = <Self, Failure>(
 const layerOf =
   <Self, Failure>(origin: string, shelf: Shelf, service: Service<Self, Failure>) =>
   (shape: Shape): Remoted<Self> => {
-    if (shape === "stream") {
+    if (shape === SERVICE_SHAPE.stream) {
       return streamLayer(shelf, service);
     }
     return restRemoteLayer({ origin, service, shape, shelf });

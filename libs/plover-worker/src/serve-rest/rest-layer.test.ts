@@ -6,11 +6,9 @@ import {
   Greeter,
   LAST_PAGE,
   Live,
-  ONE,
   Probe,
   REJECTION,
   SECRET,
-  TWO,
   fired,
   implementations,
 } from "@r_masseater/plover-model/doubles";
@@ -20,14 +18,20 @@ import { expect, test } from "vite-plus/test";
 
 import { restLayer } from "./rest-layer.ts";
 
+/** @hime5 plover.rest-layer.test.opening-page */
+const OPENING_PAGE = 1;
+
+/** @hime5 plover.rest-layer.test.following-page */
+const FOLLOWING_PAGE = 2;
+
 /** @hime5 plover.rest-layer.test.site */
 const SITE = "https://app.example";
 
 /** @hime5 plover.rest-layer.test.ok */
 const OK = 200;
 
-/** @hime5 plover.rest-layer.test.empty */
-const EMPTY = 204;
+/** @hime5 plover.rest-layer.test.no-content */
+const NO_CONTENT = 204;
 
 /** @hime5 plover.rest-layer.test.unchanged */
 const UNCHANGED = 304;
@@ -141,7 +145,7 @@ test("an infinite query answers the first page without a cursor and the page a c
     const last = yield* query(Feed.key, { args: '{"room":"r"}', cursor: String(LAST_PAGE) });
 
     expect({ first: first.body, last: last.body }).toStrictEqual({
-      first: Option.some({ items: [ONE], next: TWO }),
+      first: Option.some({ items: [OPENING_PAGE], next: FOLLOWING_PAGE }),
       last: Option.some({ items: [LAST_PAGE] }),
     });
   }).pipe(Effect.runPromise));
@@ -159,7 +163,7 @@ test("a command answers POST with its message, or 204 when it has none, and is n
         body: Option.some("MILK"),
       },
       logged: {
-        status: EMPTY,
+        status: NO_CONTENT,
         cache: Option.some("no-store"),
         tag: Option.none(),
         body: Option.none(),

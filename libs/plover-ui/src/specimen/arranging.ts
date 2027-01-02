@@ -30,8 +30,8 @@ const color: Drawing = (html, state) =>
       ),
   });
 
-/** @hime5 plover.specimen.quarter */
-const QUARTER = 90;
+/** @hime5 plover.specimen.right-angle */
+const RIGHT_ANGLE = 90;
 
 const portrait: Drawing = (html, { crop }) =>
   ImageCropper(html, {
@@ -54,7 +54,7 @@ const portrait: Drawing = (html, { crop }) =>
           parts.view(html.div).children(picture, box),
           parts.zoom(html.input),
           parts.turn(html.input),
-          parts.turnBy(html.button, QUARTER).children(verbatim("↻")),
+          parts.turnBy(html.button, RIGHT_ANGLE).children(verbatim("↻")),
           parts.flip(html.button, "x").children(verbatim("⇋")),
         );
     },
@@ -66,8 +66,8 @@ const PANELS = [
   { value: "detail", label: "Detail", min: 30, size: 60 },
 ] as const;
 
-/** @hime5 plover.specimen.first-handle */
-const FIRST = 0;
+/** @hime5 plover.specimen.start-index */
+const START_INDEX = 0;
 
 const panes: Drawing = (html, { sizes }) =>
   Resizable(html, {
@@ -80,7 +80,7 @@ const panes: Drawing = (html, { sizes }) =>
       );
       return root(html.div).children(
         panel(html.div, "list").children(list),
-        handle(html.div, FIRST),
+        handle(html.div, START_INDEX),
         panel(html.div, "detail").children(detail),
       );
     },

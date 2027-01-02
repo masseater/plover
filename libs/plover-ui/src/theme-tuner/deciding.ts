@@ -91,13 +91,17 @@ const DOC_METHODS = ["set"] as const;
 /** @hime5 plover.theme-tuner.comment-methods */
 const COMMENT_METHODS = ["canSendToClaude", "sendToClaude", "anchorFor"] as const;
 
-const isHost = (value: unknown): value is Host => hasMethods(HOST_METHODS)(value);
+const isHost: Predicate.Refinement<unknown, Host> = (value): value is Host =>
+  hasMethods(HOST_METHODS)(value);
 
-const isDb = (value: unknown): value is Db => hasMethods(DB_METHODS)(value);
+const isDb: Predicate.Refinement<unknown, Db> = (value): value is Db =>
+  hasMethods(DB_METHODS)(value);
 
-const isDoc = (value: unknown): value is Doc => hasMethods(DOC_METHODS)(value);
+const isDoc: Predicate.Refinement<unknown, Doc> = (value): value is Doc =>
+  hasMethods(DOC_METHODS)(value);
 
-const isComments = (value: unknown): value is Comments => hasMethods(COMMENT_METHODS)(value);
+const isComments: Predicate.Refinement<unknown, Comments> = (value): value is Comments =>
+  hasMethods(COMMENT_METHODS)(value);
 /** @hime5 plover.theme-tuner.byte-start */
 const BYTE_START = 0;
 
@@ -119,22 +123,24 @@ const ability = (name: string, wait: Duration.Input): Effect.Effect<Option.Optio
       promised(() => host.use(name)).pipe(Effect.timeoutOption(wait), Effect.map(Option.flatten)),
   });
 
-const saved = (id: string, decided: typeof DecidedPick.Type): Effect.Effect<boolean> =>
-  Effect.gen(function* save() {
-    const db = yield* ability("db", ABILITY_WAIT);
-    const doc = pipe(
-      db,
-      Option.filter(isDb),
-      Option.map((found) => found.doc(`picks/${id}`)),
-      Option.filter(isDoc),
-    );
-    if (Option.isNone(doc)) {
-      return false;
-    }
-    const kept = doc.value;
-    const done = yield* promised(() => kept.set(decided));
-    return Option.isSome(done);
-  });
+const saved = Effect.fnUntraced(function* saved(
+  id: string,
+  decided: typeof DecidedPick.Type,
+): Effect.fn.Return<boolean> {
+  const db = yield* ability("db", ABILITY_WAIT);
+  const doc = pipe(
+    db,
+    Option.filter(isDb),
+    Option.map((found) => found.doc(`picks/${id}`)),
+    Option.filter(isDoc),
+  );
+  if (Option.isNone(doc)) {
+    return false;
+  }
+  const kept = doc.value;
+  const done = yield* promised(() => kept.set(decided));
+  return Option.isSome(done);
+});
 
 const fits = (text: string): boolean => new TextEncoder().encode(text).length <= COMMENT_BYTES;
 
@@ -147,19 +153,21 @@ const brief = (text: string): string => {
   return `${cut}…`;
 };
 
-const sent = (comments: Comments, text: string): Effect.Effect<boolean> =>
-  Effect.gen(function* send() {
-    const open = yield* promised(() => comments.canSendToClaude());
-    if (!Option.contains(open, AVAILABLE)) {
-      return false;
-    }
-    const button = document.querySelector(`#${DECIDE_BUTTON}`);
-    const anchor = yield* promised(() => comments.anchorFor(button));
-    const posted = yield* promised(() =>
-      comments.sendToClaude({ anchor: Option.getOrUndefined(anchor), text }),
-    );
-    return Option.isSome(posted);
-  });
+const sent = Effect.fnUntraced(function* sent(
+  comments: Comments,
+  text: string,
+): Effect.fn.Return<boolean> {
+  const open = yield* promised(() => comments.canSendToClaude());
+  if (!Option.contains(open, AVAILABLE)) {
+    return false;
+  }
+  const button = document.querySelector(`#${DECIDE_BUTTON}`);
+  const anchor = yield* promised(() => comments.anchorFor(button));
+  const posted = yield* promised(() =>
+    comments.sendToClaude({ anchor: Option.getOrUndefined(anchor), text }),
+  );
+  return Option.isSome(posted);
+});
 
 const commentOf = (kept: Option.Option<string>, json: string): string => {
   const where = pipe(
@@ -169,15 +177,14 @@ const commentOf = (kept: Option.Option<string>, json: string): string => {
   return `この値に決めた${where}。theme.ts へ入れて。\n${json}`;
 };
 
-const told = (text: string): Effect.Effect<boolean> =>
-  Effect.gen(function* tell() {
-    const found = yield* ability("comments", COMMENT_WAIT);
-    const comments = pipe(found, Option.filter(isComments));
-    if (Option.isNone(comments)) {
-      return false;
-    }
-    return yield* sent(comments.value, brief(text));
-  });
+const told = Effect.fnUntraced(function* told(text: string): Effect.fn.Return<boolean> {
+  const found = yield* ability("comments", COMMENT_WAIT);
+  const comments = pipe(found, Option.filter(isComments));
+  if (Option.isNone(comments)) {
+    return false;
+  }
+  return yield* sent(comments.value, brief(text));
+});
 
 /** @hime5 plover.theme-tuner.outcome */
 interface Outcome {
@@ -195,22 +202,23 @@ const answered = (json: string, { isTold, isKept }: Outcome): TunerMsg => {
   return TunerMessage.Answered({ said: `${String(tunerMessages.text("paste"))}\n${json}` });
 };
 
-const decidedWith = (pick: TunedPick): Effect.Effect<TunerMsg> =>
-  Effect.gen(function* decided() {
-    const now = yield* DateTime.now;
-    const at = DateTime.formatIso(now);
-    const id = pipe(at, Str.replaceAll(/\D/gu, ""));
-    const dated = { at, pick };
-    const json = yield* Schema.encodeEffect(DecidedJson)(dated).pipe(Effect.orDie);
-    const isKept = yield* saved(id, dated);
-    const kept = pipe(
-      Option.some(id),
-      Option.filter(() => isKept),
-    );
-    const text = commentOf(kept, json);
-    const isSent = yield* told(text);
-    return answered(json, { isTold: isSent && (isKept || fits(text)), isKept });
-  });
+const decidedWith = Effect.fnUntraced(function* decidedWith(
+  pick: TunedPick,
+): Effect.fn.Return<TunerMsg> {
+  const now = yield* DateTime.now;
+  const at = DateTime.formatIso(now);
+  const id = pipe(at, Str.replaceAll(/\D/gu, ""));
+  const dated = { at, pick };
+  const json = yield* Schema.encodeEffect(DecidedJson)(dated).pipe(Effect.orDie);
+  const isKept = yield* saved(id, dated);
+  const kept = pipe(
+    Option.some(id),
+    Option.filter(() => isKept),
+  );
+  const text = commentOf(kept, json);
+  const isSent = yield* told(text);
+  return answered(json, { isTold: isSent && (isKept || fits(text)), isKept });
+});
 
 /**
  * @hime5 plover.theme-tuner.deciding

@@ -1,6 +1,6 @@
 import { Array as Arr, Number as Num, Option, pipe } from "effect";
 
-import { ONE, ZERO } from "#/numbers.ts";
+import { AFTER_HEAD, NO_AMOUNT, ORIGIN } from "#/numbers.ts";
 
 /** @stability experimental */
 export const mix = (from: number, to: number, amount: number): number =>
@@ -9,7 +9,7 @@ export const mix = (from: number, to: number, amount: number): number =>
 /** @stability experimental */
 export const fractionIn = (value: number, from: number, to: number): number => {
   if (from === to) {
-    return ZERO;
+    return NO_AMOUNT;
   }
   return (value - from) / (to - from);
 };
@@ -36,7 +36,7 @@ export const interpolated = (stops: Arr.NonEmptyReadonlyArray<Stop>, value: numb
   const last = Arr.lastNonEmpty(stops);
   const at = held(value, first.at, last.at);
   return pipe(
-    Arr.zip(stops, Arr.drop(stops, ONE)),
+    Arr.zip(stops, Arr.drop(stops, AFTER_HEAD)),
     Arr.findFirst(([, after]) => at <= after.at),
     Option.match({
       onNone: () => last.value,
@@ -54,8 +54,8 @@ export const rubberBanded = (
   room: number,
   stiffness: number = BAND_STIFFNESS,
 ): number => {
-  if (room <= ZERO) {
-    return ZERO;
+  if (room <= ORIGIN) {
+    return NO_AMOUNT;
   }
   const pulled = (Math.abs(over) * stiffness * room) / (room + stiffness * Math.abs(over));
   return Math.sign(over) * pulled;
@@ -79,8 +79,8 @@ export const bandedWithin = (
 const DIGITS = 10;
 
 /** @stability experimental */
-export const snapped = (value: number, step: number, from: number = ZERO): number => {
-  if (step <= ZERO) {
+export const snapped = (value: number, step: number, from: number = NO_AMOUNT): number => {
+  if (step <= ORIGIN) {
     return value;
   }
   return Number((Math.round((value - from) / step) * step + from).toFixed(DIGITS));

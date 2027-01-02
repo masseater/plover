@@ -242,24 +242,23 @@ interface RequestTree {
   readonly log: readonly ReceivedLogRecord[];
 }
 
-const requestTree = (key: string): Effect.Effect<RequestTree, WaitError> =>
-  Effect.gen(function* tree() {
-    const save = yield* oneSpan(
-      (span) => span.name === "greeting.save" && span.attributes["greeting.key"] === key,
-    );
-    const root = yield* oneSpan(
-      (span) => span.name === "fetch" && span.spanId === save.parentSpanId,
-    );
-    const put = yield* oneSpan(
-      (span) => span.name === "greeting.put" && span.parentSpanId === save.spanId,
-    );
-    const kv = yield* oneSpan((span) => span.name === "kv_put" && span.parentSpanId === put.spanId);
-    const log = yield* waitForLogs({
-      where: (record) =>
-        Predicate.isString(record.body) && pipe(record.body, String.includes(`cached ${key}`)),
-    });
-    return { root, put, kv, log };
+const requestTree = Effect.fn(function* requestTree(
+  key: string,
+): Effect.fn.Return<RequestTree, WaitError> {
+  const save = yield* oneSpan(
+    (span) => span.name === "greeting.save" && span.attributes["greeting.key"] === key,
+  );
+  const root = yield* oneSpan((span) => span.name === "fetch" && span.spanId === save.parentSpanId);
+  const put = yield* oneSpan(
+    (span) => span.name === "greeting.put" && span.parentSpanId === save.spanId,
+  );
+  const kv = yield* oneSpan((span) => span.name === "kv_put" && span.parentSpanId === put.spanId);
+  const log = yield* waitForLogs({
+    where: (record) =>
+      Predicate.isString(record.body) && pipe(record.body, String.includes(`cached ${key}`)),
   });
+  return { root, put, kv, log };
+});
 
 const laterRequest = (app: App, key: string): ReturnType<typeof waitForLogs> =>
   get(app, `/${key}`).pipe(

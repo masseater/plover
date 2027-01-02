@@ -8,14 +8,14 @@ import { securedResponse } from "./response.ts";
 /** @hime5 workers-otel.test.response.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.response.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.test.response.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 workers-otel.test.response.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.response.no-amount */
+const NO_AMOUNT = 0;
 
 /** @hime5 workers-otel.test.response.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.response.created */
 const CREATED = 201;
@@ -83,9 +83,9 @@ const expectedFrame = (kind: string): string => {
 
 const expectedCookieCount = (kind: string, withCookie: boolean): number => {
   if (kind !== "redirect" && kind !== "immutable" && withCookie) {
-    return ONE;
+    return SINGLE_UNIT;
   }
-  return ZERO;
+  return NO_AMOUNT;
 };
 
 const makeHeaders = (kind: ResponseKind, withCookie: boolean): Headers => {

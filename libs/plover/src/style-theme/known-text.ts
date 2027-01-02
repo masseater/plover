@@ -51,10 +51,10 @@ export const textsInScript = (code: string): Effect.Effect<readonly string[]> =>
     }),
   );
 
-/** @hime5 plover.known-text.first */
-const FIRST = 0;
+/** @hime5 plover.known-text.start-index */
+const START_INDEX = 0;
 
-const codeOf = Str.codePointAt(FIRST);
+const codeOf = Str.codePointAt(START_INDEX);
 
 /** @internal */
 export const charactersOf = (texts: readonly string[]): HashSet.HashSet<number> => {

@@ -3,12 +3,12 @@ import type { Html } from "effect/ui/html";
 import { LockKeyhole } from "lucide";
 
 import { messages } from "#/config/index.ts";
-import { FormatField, ModelField, RunTrigger } from "#/configure-run/index.ts";
+import { FormatField, ModelField, RunTrigger } from "#/inspect/configure-run/index.ts";
 import { InspectMessage, isReady } from "#/inspect/inspect-model.ts";
 import type { InspectMsg, InspectState } from "#/inspect/inspect-model.ts";
-import { OpenFileControl } from "#/open-file/index.ts";
-import { ExampleList } from "#/pick-example/index.ts";
-import { Note } from "#/ui/index.ts";
+import { OpenFileControl } from "#/inspect/open-file/index.ts";
+import { ExampleList } from "#/inspect/pick-example/index.ts";
+import { Note } from "#/inspect/ui/index.ts";
 
 import { OverlaidText } from "./overlaid-text.ts";
 

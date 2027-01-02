@@ -66,6 +66,7 @@ export const SidebarInset = <Out>(element: Attributed<Out>): Out =>
 const WIDTH_VARIABLE = "--ds-sidebar-width";
 
 /** @stability experimental */
-export const sizeSidebar = (node: HTMLElement, width: number): void => {
+export const sizeSidebar = (node: HTMLElement, width: number): HTMLElement => {
   node.ownerDocument.documentElement.style.setProperty(WIDTH_VARIABLE, `${String(width)}px`);
+  return node;
 };

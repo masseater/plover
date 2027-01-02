@@ -76,9 +76,9 @@ const isFirst = (page: Page, record: LogRecord): boolean => {
     return true;
   }
   const fingerprint = fingerprintOf({
-    type: Option.getOrUndefined(textAt(EXCEPTION_TYPE)(record)),
+    type: textAt(EXCEPTION_TYPE)(record).pipe(Option.getOrUndefined),
     message: message.value,
-    stacktrace: Option.getOrUndefined(textAt(EXCEPTION_STACKTRACE)(record)),
+    stacktrace: textAt(EXCEPTION_STACKTRACE)(record).pipe(Option.getOrUndefined),
   });
   if (MutableHashSet.has(page.sent, fingerprint)) {
     MutableHashMap.modifyAt(page.held, fingerprint, (count) =>
@@ -90,8 +90,8 @@ const isFirst = (page: Page, record: LogRecord): boolean => {
   return true;
 };
 
-const isSampled = ({ draw, sampleRate }: Page, traceId: string | undefined): boolean =>
-  drawOf(traceId, draw) < sampleRate;
+const isSampled = ({ draw, sampleRate }: Page, traceId: LogRecord["traceId"]): boolean =>
+  drawOf(Option.liftPredicate(traceId, Predicate.isString), draw) < sampleRate;
 
 const demoted = (record: LogRecord, type: Option.Option<string>): LogRecord => {
   if (isOneOf(DEMOTED, type)) {
@@ -99,9 +99,6 @@ const demoted = (record: LogRecord, type: Option.Option<string>): LogRecord => {
   }
   return record;
 };
-
-const traceIdOf = ({ traceId }: LogRecord): string | undefined =>
-  Option.getOrUndefined(Option.liftPredicate(traceId, Predicate.isString));
 
 /** @internal */
 export const keptLog =
@@ -114,7 +111,7 @@ export const keptLog =
     return pipe(
       Option.some(demoted(written, type)),
       Option.filter((record) => isFirst(page, record)),
-      Option.filter((record) => isSevere(record) || isSampled(page, traceIdOf(record))),
+      Option.filter((record) => isSevere(record) || isSampled(page, record.traceId)),
     );
   };
 

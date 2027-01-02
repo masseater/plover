@@ -1,7 +1,7 @@
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { FileDropProps, FileDropRejectReason } from "effect/ui/kit";
 
-import { ONE } from "#/numbers.ts";
+import { ONLY_ENTRY } from "#/numbers.ts";
 
 /**
  * @hime5 dorvelin.file-drop.turned
@@ -65,7 +65,7 @@ export const checkedFiles = (
     Arr.filter(({ size }) => size <= most),
   );
   const turned = [...turnedAway("invalid-type", odd), ...turnedAway("file-too-large", large)];
-  if (!multiple && Arr.length(sized) > ONE) {
+  if (!multiple && Arr.length(sized) > ONLY_ENTRY) {
     return { taken: [], turned: [...turned, ...turnedAway("too-many-files", sized)] };
   }
   return { taken: sized, turned };

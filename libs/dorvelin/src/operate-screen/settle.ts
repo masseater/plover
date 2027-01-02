@@ -95,17 +95,19 @@ const patienceFor = (screen: Screen, { part, action }: Settling): number => {
 };
 
 /** @internal */
-export const settled = (screen: Screen, settling: Settling): Effect.Effect<AgentStepReport> =>
-  Effect.gen(function* settle() {
-    const started = yield* Clock.currentTimeMillis;
-    const waiting = { report: settledIn(screen, settling) };
-    while (Option.isNone(waiting.report)) {
-      const now = yield* Clock.currentTimeMillis;
-      if (now - started >= patienceFor(screen, settling)) {
-        return unsettled(screen, settling);
-      }
-      yield* Effect.sleep(WAIT_MILLIS);
-      waiting.report = settledIn(screen, settling);
+export const settled = Effect.fnUntraced(function* settled(
+  screen: Screen,
+  settling: Settling,
+): Effect.fn.Return<AgentStepReport> {
+  const started = yield* Clock.currentTimeMillis;
+  const waiting = { report: settledIn(screen, settling) };
+  while (Option.isNone(waiting.report)) {
+    const now = yield* Clock.currentTimeMillis;
+    if (now - started >= patienceFor(screen, settling)) {
+      return unsettled(screen, settling);
     }
-    return waiting.report.value;
-  });
+    yield* Effect.sleep(WAIT_MILLIS);
+    waiting.report = settledIn(screen, settling);
+  }
+  return waiting.report.value;
+});

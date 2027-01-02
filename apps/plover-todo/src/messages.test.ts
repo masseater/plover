@@ -8,16 +8,15 @@ const { built, withApp, localRuntime } = ploverTodo;
 
 type Served = Effect.Success<typeof withApp>;
 
-const page = (
+const page = Effect.fn(function* page(
   { client }: Served,
   path: string,
   headers: Readonly<Record<string, string>> = {},
-): Effect.Effect<Shown> =>
-  Effect.gen(function* ask() {
-    const answer = yield* client.get(path, { headers: { accept: "text/html", ...headers } });
-    const body = yield* answer.text;
-    return { body, cookies: Cookies.toRecord(answer.cookies) };
-  }).pipe(Effect.orDie);
+) {
+  const answer = yield* client.get(path, { headers: { accept: "text/html", ...headers } });
+  const body = yield* answer.text;
+  return { body, cookies: Cookies.toRecord(answer.cookies) };
+}, Effect.orDie);
 
 const heading = (body: string): string => {
   const [, opened] = Str.split("<h1")(body);

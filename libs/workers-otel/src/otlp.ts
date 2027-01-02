@@ -35,9 +35,8 @@ export const serviceOf = (resource: typeof Resource.Type | undefined): unknown =
     Option.getOrUndefined,
   );
 
-export const scopeNameOf = (scope: typeof Scope.Type | undefined): string | undefined =>
+export const scopeNameOf = (scope: typeof Scope.Type | undefined): Option.Option<string> =>
   pipe(
     Option.fromNullishOr(scope),
     Option.flatMap(({ name }) => Option.fromNullishOr(name)),
-    Option.getOrUndefined,
   );

@@ -46,9 +46,12 @@ export interface BrowserEvent {
  */
 export type Emit = (event: BrowserEvent) => void;
 
+/** @hime5 plover.log-record.page-start */
+const PAGE_START = performance.timeOrigin;
+
 /** @internal */
 export const nanosOf = (sincePageStart: number): bigint =>
-  BigInt(Math.round((performance.timeOrigin + sincePageStart) * NANOS_PER_MILLI));
+  BigInt(Math.round((PAGE_START + sincePageStart) * NANOS_PER_MILLI));
 
 const anyValueOf = (value: unknown): OtlpResource.AnyValue => {
   if (Arr.isArray(value)) {
@@ -91,16 +94,9 @@ const spanIdsOf = (span: Option.Option<AnySpan>): Partial<LogRecord> =>
   });
 
 /** @internal */
-export const recordOf = ({
-  eventName,
-  attributes,
-  severity = SEVERITY.info,
-  severityText,
-  body,
-  at,
-  span = Option.none(),
-}: BrowserEvent): LogRecord => {
-  const now = performance.now();
+export const recordOf = (event: BrowserEvent, now: number): LogRecord => {
+  const { eventName, attributes, severityText, body, at } = event;
+  const { severity = SEVERITY.info, span = Option.none() } = event;
   return {
     eventName,
     timeUnixNano: String(nanosOf(at ?? now)),

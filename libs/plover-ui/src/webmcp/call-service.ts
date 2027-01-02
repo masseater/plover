@@ -60,13 +60,17 @@ const answerOf =
   };
 
 /** @internal */
-export const callService =
-  ({ base, key, query }: Endpoint) =>
-  (input: unknown): Effect.Effect<unknown, Failure, HttpClient.HttpClient> =>
-    Effect.gen(function* call() {
-      const text = yield* Schema.encodeEffect(JsonText)(input ?? {});
-      const client = yield* HttpClient.HttpClient;
-      const request = yield* requestOf(base, key, { query, text });
-      const response = yield* client.execute(request);
-      return yield* answerOf(key)(response);
-    });
+export const callService = ({
+  base,
+  key,
+  query,
+}: Endpoint): ((input: unknown) => Effect.Effect<unknown, Failure, HttpClient.HttpClient>) =>
+  Effect.fnUntraced(function* call(
+    input: unknown,
+  ): Effect.fn.Return<unknown, Failure, HttpClient.HttpClient> {
+    const text = yield* Schema.encodeEffect(JsonText)(input ?? {});
+    const client = yield* HttpClient.HttpClient;
+    const request = yield* requestOf(base, key, { query, text });
+    const response = yield* client.execute(request);
+    return yield* answerOf(key)(response);
+  });

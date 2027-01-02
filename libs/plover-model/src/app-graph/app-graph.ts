@@ -1,6 +1,7 @@
 import { MODES } from "@r_masseater/plover-theme/define-theme";
 import type { Mode } from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, Option, Predicate, Record as Rec, Result, Schema, pipe } from "effect";
+import type { JsonSchema as Json } from "effect";
 import type { Route } from "effect/ui";
 
 import { guardOf } from "#/access/index.ts";
@@ -9,10 +10,16 @@ import { subprocessorsOf } from "#/compliance/index.ts";
 import { dataClassesOf } from "#/data-class/index.ts";
 import { definedFlags } from "#/flags/index.ts";
 import type { Path } from "#/framework-paths/index.ts";
-import { methodOf, supportedShape } from "#/remote-service/index.ts";
+import { SERVICE_METHOD, SERVICE_SHAPE, methodOf, supportedShape } from "#/remote-service/index.ts";
 
 /** @hime5 plover.app-graph.json-schema */
 const JsonSchema = Schema.Record(Schema.String, Schema.Unknown);
+
+/**
+ * @hime5 plover.app-graph.notice-kind
+ * @internal
+ */
+export const NOTICE_KIND = { told: "told", silent: "silent" } as const;
 
 /**
  * @hime5 plover.app-graph.route-node
@@ -30,11 +37,11 @@ export const RouteNode = Schema.Struct({
  */
 export const ServiceNode = Schema.Struct({
   key: Schema.String,
-  method: Schema.Literals(["GET", "POST"]),
-  shape: Schema.Literals(["effect", "infinite", "silent", "stream"]),
+  method: Schema.Enum(SERVICE_METHOD),
+  shape: Schema.Enum(SERVICE_SHAPE),
   access: Schema.String,
   impact: Schema.optionalKey(Schema.String),
-  notice: Schema.optionalKey(Schema.Literals(["told", "silent"])),
+  notice: Schema.optionalKey(Schema.Enum(NOTICE_KIND)),
   args: Schema.optionalKey(JsonSchema),
   success: Schema.optionalKey(JsonSchema),
   dataClasses: Schema.Array(Schema.String),
@@ -88,13 +95,15 @@ export type AppGraphOf = typeof AppGraph.Type;
 /** @hime5 plover.app-graph.catch-all */
 const CATCH_ALL = "/*";
 
-const jsonOf = (schema: Schema.Top): Readonly<Record<string, unknown>> => {
+/** @hime5 plover-model.app-graph.app-graph.json-of */
+type JsonOf = Json.JsonSchema & Readonly<{ $defs: Json.Definitions }>;
+
+const jsonOf = (schema: Schema.Top): JsonOf => {
   const { schema: root, definitions } = Schema.toJsonSchemaDocument(schema);
   return { ...root, $defs: definitions };
 };
 
-const documentOf = (fields: Schema.Struct.Fields): Readonly<Record<string, unknown>> =>
-  jsonOf(Schema.Struct(fields));
+const documentOf = (fields: Schema.Struct.Fields): JsonOf => jsonOf(Schema.Struct(fields));
 
 const routeNodeOf = ([tag, route]: readonly [string, Route.Any]): typeof RouteNode.Type => ({
   tag,
@@ -145,7 +154,10 @@ const propertyOf = (value: unknown, name: string): Option.Option<unknown> =>
 const schemaIn = (service: unknown, name: string): Option.Option<Schema.Top> =>
   propertyOf(service, name).pipe(Option.filter(Schema.isSchema));
 
-const isArgsReader = (value: unknown): value is (args: unknown) => unknown =>
+/** @hime5 plover-model.app-graph.app-graph.args-reader */
+type ArgsReader = (args: unknown) => unknown;
+
+const isArgsReader: Predicate.Refinement<unknown, ArgsReader> = (value): value is ArgsReader =>
   Predicate.isFunction(value);
 
 /** @hime5 plover.app-graph.args-dependent */
@@ -189,18 +201,18 @@ const shapeIn = (service: Readonly<{ key: string }>): typeof ServiceNode.Type.sh
   if (Predicate.hasProperty(service, "success")) {
     return supportedShape(service);
   }
-  return "effect";
+  return SERVICE_SHAPE.effect;
 };
 
-const noticeIn = (options: unknown): Option.Option<"told" | "silent"> =>
+const noticeIn = (options: unknown): Option.Option<keyof typeof NOTICE_KIND> =>
   pipe(
     propertyOf(options, "notice"),
     Option.flatMap((notice) => propertyOf(notice, "success")),
     Option.map((success) => {
       if (success === "none") {
-        return "silent";
+        return NOTICE_KIND.silent;
       }
-      return "told";
+      return NOTICE_KIND.told;
     }),
   );
 

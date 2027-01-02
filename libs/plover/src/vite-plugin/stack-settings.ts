@@ -39,24 +39,23 @@ export const stackProblems = (source: string): readonly string[] => {
 };
 
 /** @internal */
-export const stackChecked = (
+export const stackChecked = Effect.fnUntraced(function* stackChecked(
   root: string,
-): Effect.Effect<
+): Effect.fn.Return<
   void,
   BuildError | PlatformError.PlatformError,
   FileSystem.FileSystem | Path.Path
-> =>
-  Effect.gen(function* checked() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const file = path.join(root, STACK);
-    if (!(yield* fs.exists(file))) {
-      return yield* Effect.void;
-    }
-    const source = yield* fs.readFileString(file);
-    const problems = stackProblems(source);
-    if (Arr.isReadonlyArrayNonEmpty(problems)) {
-      return yield* BuildError.make({ message: Arr.join(problems, "\n") });
-    }
+> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(root, STACK);
+  if (!(yield* fs.exists(file))) {
     return yield* Effect.void;
-  });
+  }
+  const source = yield* fs.readFileString(file);
+  const problems = stackProblems(source);
+  if (Arr.isReadonlyArrayNonEmpty(problems)) {
+    return yield* BuildError.make({ message: Arr.join(problems, "\n") });
+  }
+  return yield* Effect.void;
+});

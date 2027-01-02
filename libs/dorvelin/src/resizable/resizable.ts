@@ -1,11 +1,11 @@
-import { Array as Arr, Option, Result, Schema, pipe } from "effect";
+import { Function, Array as Arr, Option, Result, Schema, pipe } from "effect";
 import { Mount } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { DirectionProvider } from "effect/ui/kit";
 
 import { isRightToLeft } from "#/active-list/index.ts";
 import { describePart, sets, takes } from "#/describe-part/index.ts";
-import { flag, only, stateless } from "#/flag.ts";
+import { flags } from "#/flag.ts";
 
 import { areSizes, foldToggled, resized } from "./layout.ts";
 import { KeepSizes, TrackHandle } from "./mounts.ts";
@@ -24,7 +24,6 @@ import {
 } from "./state.ts";
 import type { Props } from "./state.ts";
 
-/** @hime5 dorvelin.resizable.headless */
 const Headless = Html.component({
   name: "Resizable",
   props: ResizableProps,
@@ -34,7 +33,7 @@ const Headless = Html.component({
   reads: { direction: { provider: DirectionProvider, optional: true } },
   restore: false,
 }).make({
-  init: () => ({ from: stateless(), before: [] }),
+  init: () => ({ from: Function.constNull(), before: [] }),
   update: {
     Pulled: (step, { handle, pull }) => {
       const from = step.model.from ?? step.props.sizes;
@@ -74,7 +73,7 @@ const Headless = Html.component({
     const { sizes, storageKey, disabled = false } = props;
     const rtl = isRightToLeft(part.reads.direction);
     return {
-      resizing: model.from !== stateless(),
+      resizing: model.from !== Function.constNull(),
       root: part.part("div", (element) =>
         element.attrs(rootMarks(props)).onMount(
           pipe(
@@ -87,7 +86,7 @@ const Headless = Html.component({
         element
           .attrs({
             id: part.id("panel", value),
-            "data-collapsed": flag(isPanelFolded(props, value)),
+            ...flags({ "data-collapsed": isPanelFolded(props, value) }),
           })
           .forward(panelStyle(props, value)),
       ),
@@ -97,12 +96,19 @@ const Headless = Html.component({
           .attrs({
             tabindex: "0",
             "aria-controls": part.id("panel", namedAt(props, handle)),
-            "aria-label": labelAt(props, handle),
-            "data-resizing": flag(model.from !== stateless()),
+            "aria-label": Option.getOrUndefined(labelAt(props, handle)),
+            ...flags({ "data-resizing": model.from !== Function.constNull() }),
           })
-          .on("keydown", ({ key }) => only(!disabled, pressedOn(props, { handle, key, rtl })), {
-            preventDefault: true,
-          })
+          .on(
+            "keydown",
+            ({ key }) =>
+              pipe(
+                pressedOn(props, { handle, key, rtl }),
+                Option.filter(() => !disabled),
+                Option.getOrUndefined,
+              ),
+            { preventDefault: true },
+          )
           .onMount(
             pipe(
               TrackHandle({ disabled, handle }),

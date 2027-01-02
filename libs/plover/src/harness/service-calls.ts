@@ -120,11 +120,9 @@ export const answerOf = (
   );
 
 /** @internal */
-export const calledBy =
-  (target: Target): Ask =>
-  (service, call) =>
-    Effect.gen(function* called() {
-      const request = yield* sentOf(target, service, call);
-      const answer = yield* target.client.execute(request);
-      return yield* answerOf(answer);
-    }).pipe(Effect.orDie);
+export const calledBy = (target: Target): Ask =>
+  Effect.fnUntraced(function* called(service, call) {
+    const request = yield* sentOf(target, service, call);
+    const answer = yield* target.client.execute(request);
+    return yield* answerOf(answer);
+  }, Effect.orDie);

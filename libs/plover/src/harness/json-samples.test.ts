@@ -12,13 +12,13 @@ const COUNT = 50;
 /** @hime5 plover.harness.json-samples.test.longest */
 const LONGEST = 20;
 
-/** @hime5 plover.harness.json-samples.test.item */
-const Item = Schema.Struct({ id: Schema.String.check(Schema.isUUID()), done: Schema.Boolean });
+/** @hime5 plover.harness.json-samples.test.todo */
+const Todo = Schema.Struct({ id: Schema.String.check(Schema.isUUID()), done: Schema.Boolean });
 
 /** @hime5 plover.harness.json-samples.test.args */
 const Args = Schema.Struct({
-  items: Schema.Array(Item.annotate({ identifier: "Item" })),
-  kind: Schema.Literals(["a", "b"]),
+  items: Schema.Array(Todo.annotate({ identifier: "Item" })),
+  kind: Schema.Literals(["brief", "full"]),
   title: Schema.NonEmptyString.check(Schema.isMaxCodePoints(LONGEST)),
   page: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 9 })),
   note: Schema.String,

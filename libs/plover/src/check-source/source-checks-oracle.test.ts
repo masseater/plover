@@ -18,7 +18,7 @@ import type { ChildProcessSpawner } from "effect/process";
 import { array, constantFrom, record } from "fast-check";
 import { build } from "vite-plus";
 
-import { nodeServices } from "#/node-services.ts";
+import { nodeServices } from "#/node-files/index.ts";
 
 import { lintSeverities } from "./lint-rules.ts";
 import { sourceGates } from "./source-gates.ts";
@@ -96,8 +96,14 @@ const SILENCES_LINES: Readonly<Record<Silence, boolean>> = {
   file: false,
 };
 
-/** @hime5 plover.source-checks-oracle.first */
-const FIRST = 1;
+/** @hime5 plover.source-checks-oracle.single-unit */
+const SINGLE_UNIT = 1;
+
+/** @hime5 plover.source-checks-oracle.place-step */
+const PLACE_STEP = 1;
+
+/** @hime5 plover.source-checks-oracle.only-entry */
+const ONLY_ENTRY = 1;
 
 /** @hime5 plover.source-checks-oracle.runs */
 const RUNS = 10;
@@ -106,7 +112,7 @@ const RUNS = 10;
 const BASES = 2;
 
 /** @hime5 plover.source-checks-oracle.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [FIRST];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 plover.source-checks-oracle.max-files */
 const MAX_FILES = 3;
@@ -218,8 +224,8 @@ const owedIn = (source: SourceFile, index: number): readonly (typeof Placed.Type
         Option.map((invariantId) => ({
           file: fileName(index),
           invariantId,
-          line: at + FIRST,
-          column: FIRST,
+          line: at + PLACE_STEP,
+          column: SINGLE_UNIT,
         })),
         Option.toArray,
       ),
@@ -246,27 +252,26 @@ const lintModel = (plan: Plan): readonly (typeof Placed.Type)[] =>
 
 const buildModel = (plan: Plan): readonly (typeof Placed.Type)[] => owedBy(plan, () => true);
 
-const appWritten = (
+const appWritten = Effect.fn(function* appWritten(
   plan: Plan,
-): Effect.Effect<
+): Effect.fn.Return<
   string,
   PlatformError.PlatformError,
   FileSystem.FileSystem | Path.Path | Scope.Scope
-> =>
-  Effect.gen(function* written() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const root = yield* fs.makeTempDirectoryScoped();
-    yield* fs.makeDirectory(path.join(root, "src"));
-    yield* fs.writeFileString(path.join(root, "package.json"), MANIFEST);
-    yield* fs.writeFileString(path.join(root, "src", "app.ts"), "");
-    yield* Effect.forEach(
-      plan.files,
-      (source, index) => fs.writeFileString(path.join(root, fileName(index)), textOf(source)),
-      { concurrency: 1, discard: true },
-    );
-    return root;
-  });
+> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fs.makeTempDirectoryScoped();
+  yield* fs.makeDirectory(path.join(root, "src"));
+  yield* fs.writeFileString(path.join(root, "package.json"), MANIFEST);
+  yield* fs.writeFileString(path.join(root, "src", "app.ts"), "");
+  yield* Effect.forEach(
+    plan.files,
+    (source, index) => fs.writeFileString(path.join(root, fileName(index)), textOf(source)),
+    { concurrency: 1, discard: true },
+  );
+  return root;
+});
 
 const placedOfLint = (diagnostic: typeof OxlintDiagnostic.Type): readonly (typeof Placed.Type)[] =>
   pipe(
@@ -274,34 +279,33 @@ const placedOfLint = (diagnostic: typeof OxlintDiagnostic.Type): readonly (typeo
     Option.filter(() => Str.startsWith(PLOVER_CODE_PREFIX)(diagnostic.code)),
     Option.map(({ span }) => ({
       file: diagnostic.filename,
-      invariantId: `plover/${Str.slice(PLOVER_CODE_PREFIX.length, -FIRST)(diagnostic.code)}`,
+      invariantId: `plover/${Str.slice(PLOVER_CODE_PREFIX.length, -PLACE_STEP)(diagnostic.code)}`,
       line: span.line,
       column: span.column,
     })),
     Option.toArray,
   );
 
-const linted = (
+const linted = Effect.fn(function* linted(
   root: string,
-): Effect.Effect<
+): Effect.fn.Return<
   readonly (typeof Placed.Type)[],
   PlatformError.PlatformError | PlatformError.BadArgument | Schema.SchemaError,
   FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner
-> =>
-  Effect.gen(function* lint() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const plugin = yield* path.fromFileUrl(LINT_PLUGIN);
-    const config = yield* encodeLintConfig({ jsPlugins: [plugin], rules: lintSeverities });
-    yield* fs.writeFileString(path.join(root, ".oxlintrc.json"), config);
-    const manifest = yield* path.fromFileUrl(VITE_PLUS_MANIFEST);
-    const oxlint = path.join(path.dirname(manifest), "..", "oxlint", "bin", "oxlint");
-    const output = yield* run(oxlint, ["-c", ".oxlintrc.json", "--format", "json", "src"], {
-      cwd: root,
-    }).pipe(Effect.catchTag("CommandFailed", (failure) => Effect.succeed(failure.output)));
-    const report = yield* decodeReport(output);
-    return pipe(report.diagnostics, Arr.flatMap(placedOfLint), sortedPlaces);
-  });
+> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const plugin = yield* path.fromFileUrl(LINT_PLUGIN);
+  const config = yield* encodeLintConfig({ jsPlugins: [plugin], rules: lintSeverities });
+  yield* fs.writeFileString(path.join(root, ".oxlintrc.json"), config);
+  const manifest = yield* path.fromFileUrl(VITE_PLUS_MANIFEST);
+  const oxlint = path.join(path.dirname(manifest), "..", "oxlint", "bin", "oxlint");
+  const output = yield* run(oxlint, ["-c", ".oxlintrc.json", "--format", "json", "src"], {
+    cwd: root,
+  }).pipe(Effect.catchTag("CommandFailed", (failure) => Effect.succeed(failure.output)));
+  const report = yield* decodeReport(output);
+  return pipe(report.diagnostics, Arr.flatMap(placedOfLint), sortedPlaces);
+});
 
 const messageOf = (cause: unknown): string =>
   Option.match(Option.liftPredicate(cause, Predicate.isError), {
@@ -322,7 +326,7 @@ const placedIn =
       Str.split("\n")(message),
       Arr.flatMap(diagnosticIn),
       Arr.map(({ invariantId, file, line, column }) => ({
-        file: Str.slice(root.length + FIRST)(file),
+        file: Str.slice(root.length + PLACE_STEP)(file),
         invariantId,
         line,
         column,
@@ -330,30 +334,29 @@ const placedIn =
       sortedPlaces,
     );
 
-const built = (
+const built = Effect.fn(function* built(
   plan: Plan,
   root: string,
-): Effect.Effect<readonly (typeof Placed.Type)[], never, Path.Path> =>
-  Effect.gen(function* buildApp() {
-    const path = yield* Path.Path;
-    const input = Arr.makeBy(plan.files.length, (index) => path.join(root, fileName(index)));
-    return yield* Effect.tryPromise({
-      try: () =>
-        build({
-          root,
-          configFile: false,
-          logLevel: "silent",
-          plugins: [...sourceGates()],
-          build: { write: false, rolldownOptions: { input } },
-        }),
-      catch: (error) => placedIn(root)(messageOf(error)),
-    }).pipe(
-      Effect.match({
-        onSuccess: (): readonly (typeof Placed.Type)[] => [],
-        onFailure: (placed) => placed,
+): Effect.fn.Return<readonly (typeof Placed.Type)[], never, Path.Path> {
+  const path = yield* Path.Path;
+  const input = Arr.makeBy(plan.files.length, (index) => path.join(root, fileName(index)));
+  return yield* Effect.tryPromise({
+    try: () =>
+      build({
+        root,
+        configFile: false,
+        logLevel: "silent",
+        plugins: [...sourceGates()],
+        build: { write: false, rolldownOptions: { input } },
       }),
-    );
-  });
+    catch: (error) => placedIn(root)(messageOf(error)),
+  }).pipe(
+    Effect.match({
+      onSuccess: (): readonly (typeof Placed.Type)[] => [],
+      onFailure: (placed) => placed,
+    }),
+  );
+});
 
 const valueAt = (observations: Trace, checkpoint: string): unknown =>
   pipe(
@@ -380,7 +383,7 @@ const reachOf = (plan: Plan): readonly string[] =>
           pipe(
             plan.files,
             Arr.filter(({ fragments }) => pipe(fragments, Arr.some(isDirty))),
-          ).length > FIRST,
+          ).length > ONLY_ENTRY,
       ),
     ),
     pipe(
@@ -428,31 +431,31 @@ const replaced =
 
 const firstOnly = (value: unknown): unknown => {
   if (Arr.isArray(value)) {
-    return Arr.take(value, FIRST);
+    return Arr.take(value, ONLY_ENTRY);
   }
   return value;
 };
 
 /** @hime5 plover.source-checks-oracle.source-file-arb */
 const sourceFileArb = record({
-  fragments: array(constantFrom(...FRAGMENTS), { minLength: FIRST, maxLength: MAX_LINES }),
+  fragments: array(constantFrom(...FRAGMENTS), { minLength: SINGLE_UNIT, maxLength: MAX_LINES }),
   silence: constantFrom(...SILENCES),
 });
 
 /** @hime5 plover.source-checks-oracle.unsilenced-arb */
 const unsilencedArb = record({
-  fragments: array(constantFrom(...FRAGMENTS), { minLength: FIRST, maxLength: MAX_LINES }),
+  fragments: array(constantFrom(...FRAGMENTS), { minLength: SINGLE_UNIT, maxLength: MAX_LINES }),
   silence: constantFrom<Silence>("none"),
 });
 
 /** @hime5 plover.source-checks-oracle.plan-arb */
 const planArb = record({
-  files: array(sourceFileArb, { minLength: FIRST, maxLength: MAX_FILES }),
+  files: array(sourceFileArb, { minLength: SINGLE_UNIT, maxLength: MAX_FILES }),
 });
 
 /** @hime5 plover.source-checks-oracle.unsilenced-plan-arb */
 const unsilencedPlanArb = record({
-  files: array(unsilencedArb, { minLength: FIRST, maxLength: MAX_FILES }),
+  files: array(unsilencedArb, { minLength: SINGLE_UNIT, maxLength: MAX_FILES }),
 });
 
 /** @hime5 plover.source-checks-oracle.two-dirty */

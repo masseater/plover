@@ -23,7 +23,7 @@ export const TextArea = operable(
   ): VoidHtmlElement<Msg, "textarea"> => {
     const { onUpdate } = options;
     const area = styled(named(html.textarea, options.label), "textarea")
-      .attrs({ name: options.name, required: flagged(options.required) })
+      .attrs({ name: options.name, required: Option.getOrUndefined(flagged(options.required)) })
       .value(options.value);
     return Option.match(Option.fromUndefinedOr(onUpdate), {
       onNone: () => area,

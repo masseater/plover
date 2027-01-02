@@ -8,8 +8,8 @@ import { expect, test } from "vite-plus/test";
 import { emptyShelf, flown, refreshHeader, slotOf, taken } from "./single-flight.ts";
 import type { Shelf } from "./single-flight.ts";
 
-/** @hime5 plover.single-flight.test.list */
-const LIST = { key: "List", args: "{}" };
+/** @hime5 plover.single-flight.test.list-call */
+const LIST_CALL = { key: "List", args: "{}" };
 
 /** @hime5 plover.single-flight.test.fewest */
 const FEWEST = 2;
@@ -43,12 +43,8 @@ const read = ({ server }: World): Effect.Effect<string> =>
     Effect.orDie,
   );
 
-const command = (
-  world: World,
-  { carries, fails }: Kind,
-  nth: number,
-): Effect.Effect<unknown, string> =>
-  Effect.gen(function* run() {
+const command = Effect.fn(
+  function* run(world: World, { carries, fails }: Kind, nth: number) {
     yield* later(world);
     MutableRef.update(world.server, Arr.append(nth));
     yield* later(world);
@@ -60,11 +56,13 @@ const command = (
     return {
       value: nth,
       refreshed: pipe(
-        [{ ...LIST, body }],
+        [{ ...LIST_CALL, body }],
         Arr.filter(() => carries),
       ),
     };
-  }).pipe(flown(world.shelf));
+  },
+  (sent, world) => flown(world.shelf)(sent),
+);
 
 const fetched = (world: World): Effect.Effect<string> =>
   later(world).pipe(
@@ -72,19 +70,18 @@ const fetched = (world: World): Effect.Effect<string> =>
     Effect.tap(() => later(world)),
   );
 
-const refetched = (world: World): Effect.Effect<void> =>
-  Effect.gen(function* refetch() {
-    const fetch = MutableRef.incrementAndGet(world.fetches);
-    const shelved = yield* taken(world.shelf, slotOf(LIST.key, LIST.args));
-    const body = yield* Option.match(shelved, {
-      onNone: () => fetched(world),
-      onSome: (kept) => Effect.succeed(kept),
-    });
-    const list = yield* Schema.decodeEffect(Written)(body).pipe(Effect.orDie);
-    if (MutableRef.get(world.fetches) === fetch) {
-      MutableRef.set(world.shown, list);
-    }
+const refetched = Effect.fn(function* refetched(world: World): Effect.fn.Return<void> {
+  const fetch = MutableRef.incrementAndGet(world.fetches);
+  const shelved = yield* taken(world.shelf, slotOf(LIST_CALL.key, LIST_CALL.args));
+  const body = yield* Option.match(shelved, {
+    onNone: () => fetched(world),
+    onSome: (kept) => Effect.succeed(kept),
   });
+  const list = yield* Schema.decodeEffect(Written)(body).pipe(Effect.orDie);
+  if (MutableRef.get(world.fetches) === fetch) {
+    MutableRef.set(world.shown, list);
+  }
+});
 
 const refetchedWhen = (world: World, due: boolean): Effect.Effect<void> => {
   if (due) {

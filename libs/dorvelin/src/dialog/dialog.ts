@@ -1,4 +1,4 @@
-import { Result, Schema } from "effect";
+import { Function, Result, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
@@ -11,7 +11,7 @@ import {
 import { NO_TRIGGER, openFace, popupDoor } from "#/describe-choices/index.ts";
 import { describeAs, describePart, sets } from "#/describe-part/index.ts";
 import type { PartDescriptor } from "#/describe-part/index.ts";
-import { flag, said, stateless } from "#/flag.ts";
+import { flags, spoken } from "#/flag.ts";
 import { SheetBelow, SheetFields } from "#/sheet/index.ts";
 
 /**
@@ -31,7 +31,6 @@ const DialogMessage = UiSchema.TaggedEnum({
   Asked: { event: KitDialogEvents },
 });
 
-/** @hime5 dorvelin.dialog.headless */
 const Headless = Html.component({
   name: "DorvelinDialog",
   props: DialogProps,
@@ -40,7 +39,7 @@ const Headless = Html.component({
   events: KitDialogEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: {
     Asked: (step, { event }) => {
       if (step.props.pending === true && KitDialogEvents.guards.RequestedClose(event)) {
@@ -58,10 +57,13 @@ const Headless = Html.component({
         ...dialog,
         pending: pending === true,
         popup: part.part(dialog.popup, (element) =>
-          element.onMount(SheetBelow({ sheet })).attr("aria-busy", said(pending)),
+          element.onMount(SheetBelow({ sheet })).attrs(spoken({ "aria-busy": pending })),
         ),
         close: part.part(dialog.close, (element) =>
-          element.attrs({ "aria-disabled": said(pending), "data-pending": flag(pending) }),
+          element.attrs({
+            ...spoken({ "aria-disabled": pending }),
+            ...flags({ "data-pending": pending }),
+          }),
         ),
       }),
     });

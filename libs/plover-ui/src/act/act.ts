@@ -7,6 +7,7 @@ import type { HtmlElement } from "#/mark-element/index.ts";
 import { duringStyle } from "#/scroll-cues/index.ts";
 import type { During } from "#/scroll-cues/index.ts";
 
+import { CLOCK_KIND } from "./act-clock.ts";
 import type { ActClock } from "./act-clock.ts";
 import { PLAY_WHEN_SEEN, liveMount } from "./act-live.ts";
 import type { Play } from "./act-live.ts";
@@ -114,7 +115,7 @@ export const Act = <Msg, Tag extends ActTag>(
   if (source.kind === "live") {
     return framed.onMount(source.mount);
   }
-  if (clock.kind === "timed") {
+  if (clock.kind === CLOCK_KIND.timed) {
     return framed.onMount(PLAY_WHEN_SEEN);
   }
   return framed;

@@ -37,32 +37,31 @@ const TOO_LONG = 65_536;
 
 const encode = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
-const posted = (
+const posted = Effect.fn(function* posted(
   payload: unknown,
-): Effect.Effect<Readonly<{ status: number; logged: readonly unknown[] }>, Schema.SchemaError> =>
-  Effect.gen(function* post() {
-    const body = yield* encode(payload);
-    const logged: unknown[] = [];
-    const capture = Logger.make(({ message, fiber }) => {
-      logged.push({ message, annotations: fiber.getRef(References.CurrentLogAnnotations) });
-    });
-    const app = Layer.mergeAll(browserReports("/_reports"), Logger.layer([capture]));
-    const status = yield* Effect.acquireUseRelease(
-      Effect.sync(() => HttpRouter.toWebHandler(app, { disableLogger: true })),
-      ({ handler }) =>
-        Effect.promise(() =>
-          handler(
-            new Request(`${SITE}/_reports`, {
-              method: "POST",
-              headers: { "content-type": "application/reports+json" },
-              body,
-            }),
-          ),
-        ).pipe(Effect.map((response) => response.status)),
-      ({ dispose }) => Effect.promise(dispose),
-    );
-    return { status, logged };
+): Effect.fn.Return<Readonly<{ status: number; logged: readonly unknown[] }>, Schema.SchemaError> {
+  const body = yield* encode(payload);
+  const logged: unknown[] = [];
+  const capture = Logger.make(({ message, fiber }) => {
+    logged.push({ message, annotations: fiber.getRef(References.CurrentLogAnnotations) });
   });
+  const app = Layer.mergeAll(browserReports("/_reports"), Logger.layer([capture]));
+  const status = yield* Effect.acquireUseRelease(
+    Effect.sync(() => HttpRouter.toWebHandler(app, { disableLogger: true })),
+    ({ handler }) =>
+      Effect.promise(() =>
+        handler(
+          new Request(`${SITE}/_reports`, {
+            method: "POST",
+            headers: { "content-type": "application/reports+json" },
+            body,
+          }),
+        ),
+      ).pipe(Effect.map((response) => response.status)),
+    ({ dispose }) => Effect.promise(dispose),
+  );
+  return { status, logged };
+});
 
 test("a report the browser sends, such as a CSP violation, is logged with its type and page", () =>
   Effect.gen(function* reported() {

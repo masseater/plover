@@ -1,8 +1,8 @@
-import { Boolean as Bool, MutableRef, Option, Schema, pipe } from "effect";
+import { Effect, Boolean as Bool, MutableRef, Option, Schema, pipe } from "effect";
 
 import { behavior } from "#/behavior.ts";
 import { KEY } from "#/keys.ts";
-import { ONE, TWO } from "#/numbers.ts";
+import { HALVES, SINGLE_UNIT } from "#/numbers.ts";
 
 import { placeAt } from "./area.ts";
 import type { Point } from "./area.ts";
@@ -45,7 +45,7 @@ const centerOf = (node: HTMLElement, target: EventTarget | null): typeof Point.T
     Option.getOrElse(() => node),
   );
   const rect = element.getBoundingClientRect();
-  return placeAt(node, { x: rect.left + rect.width / TWO, y: rect.top + rect.height / TWO });
+  return placeAt(node, { x: rect.left + rect.width / HALVES, y: rect.top + rect.height / HALVES });
 };
 
 const otherThan = (from: string, port: Option.Option<string>): Option.Option<string> =>
@@ -54,9 +54,13 @@ const otherThan = (from: string, port: Option.Option<string>): Option.Option<str
     Option.filter((other) => other !== from),
   );
 
-const byClicks = (node: HTMLElement, signal: AbortSignal, tell: (link: AnyLink) => void): void => {
-  const chosen = MutableRef.make(Option.none<string>());
-  const finish = (port: Option.Option<string>, event: MouseEvent | KeyboardEvent): void => {
+const clickFinish =
+  (
+    node: HTMLElement,
+    chosen: MutableRef.MutableRef<Option.Option<string>>,
+    tell: (link: AnyLink) => void,
+  ) =>
+  (port: Option.Option<string>, event: MouseEvent | KeyboardEvent): void => {
     pipe(
       MutableRef.getAndSet(chosen, Option.none()),
       Option.map((from) => {
@@ -70,60 +74,70 @@ const byClicks = (node: HTMLElement, signal: AbortSignal, tell: (link: AnyLink) 
       }),
     );
   };
-  node.addEventListener(
-    "click",
-    (event) => {
-      const port = markedBy(event.target, PORT);
-      if (pipe(MutableRef.get(chosen), Option.isSome)) {
-        finish(port, event);
-        return;
-      }
-      pipe(
-        port,
-        Option.map((from) => {
-          MutableRef.set(chosen, port);
-          tell({
-            phase: "start",
-            from,
-            to: Option.getOrNull(Option.none()),
-            ...centerOf(node, event.target),
-          });
-          return from;
-        }),
-      );
-    },
-    { signal },
-  );
-  node.addEventListener(
-    "keydown",
-    (event) => {
-      if (event.key === KEY.Escape) {
-        finish(Option.none(), event);
-      }
-    },
-    { signal },
-  );
-};
+
+const byClicks = (
+  node: HTMLElement,
+  signal: AbortSignal,
+  tell: (link: AnyLink) => void,
+): Effect.Effect<void> =>
+  Effect.sync(() => {
+    const chosen = MutableRef.make(Option.none<string>());
+    const finish = clickFinish(node, chosen, tell);
+    node.addEventListener(
+      "click",
+      (event) => {
+        const port = markedBy(event.target, PORT);
+        if (pipe(MutableRef.get(chosen), Option.isSome)) {
+          finish(port, event);
+          return;
+        }
+        pipe(
+          port,
+          Option.map((from) => {
+            MutableRef.set(chosen, port);
+            tell({
+              phase: "start",
+              from,
+              to: Option.getOrNull(Option.none()),
+              ...centerOf(node, event.target),
+            });
+            return from;
+          }),
+        );
+      },
+      { signal },
+    );
+    node.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key === KEY.Escape) {
+          finish(Option.none(), event);
+        }
+      },
+      { signal },
+    );
+  });
 
 /** @stability experimental */
 export const TrackConnect = behavior<AnyLink>()(
   "DorvelinTrackConnect",
   {},
-  ({ node, signal, tell }) => {
-    trackPull(node, {
-      signal,
-      accepts: ({ target }) => Option.isSome(markedBy(target, PORT)),
-      pulled: ({ phase, origin, x, y }) => {
-        const from = pipe(
-          markedBy(origin, PORT),
-          Option.getOrElse(() => ""),
-        );
-        const to = Option.getOrNull(otherThan(from, portUnder(node, { x, y })));
-        tell({ phase, from, to, ...placeAt(node, { x, y }) });
-      },
-    });
-    byClicks(node, signal, tell);
-  },
+  ({ node, signal, tell }) =>
+    Effect.gen(function* attach() {
+      yield* trackPull(node, {
+        signal,
+        accepts: ({ target }) => Option.isSome(markedBy(target, PORT)),
+        pulled: ({ phase, origin, x, y }) => {
+          const from = pipe(
+            markedBy(origin, PORT),
+            Option.getOrElse(() => ""),
+          );
+          const to = Option.getOrNull(otherThan(from, portUnder(node, { x, y })));
+          tell({ phase, from, to, ...placeAt(node, { x, y }) });
+        },
+      });
+      yield* byClicks(node, signal, tell);
+    }),
 );
 
 /** @hime5 dorvelin.behaviors.bend */
@@ -135,7 +149,7 @@ export const connectorPath = (
   to: typeof Point.Type,
   bend: number = BEND,
 ): string => {
-  const reach = Math.max(ONE, Math.abs(to.x - from.x)) * bend;
+  const reach = Math.max(SINGLE_UNIT, Math.abs(to.x - from.x)) * bend;
   const leaves = `${from.x + reach},${from.y}`;
   const arrives = `${to.x - reach},${to.y}`;
   return `M ${from.x},${from.y} C ${leaves} ${arrives} ${to.x},${to.y}`;

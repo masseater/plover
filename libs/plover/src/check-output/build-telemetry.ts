@@ -31,23 +31,22 @@ const fileSpan =
     );
 
 /** @internal */
-export const measuredOutput = (
+export const measuredOutput = Effect.fnUntraced(function* measuredOutput(
   client: readonly Asset[],
   worker: readonly Asset[],
-): Effect.Effect<void, never, Path.Path> =>
-  Effect.gen(function* measured() {
-    yield* Effect.annotateCurrentSpan({
-      "plover.build.client.files": client.length,
-      "plover.build.client.bytes": totalOf(client),
-      "plover.build.worker.files": worker.length,
-      "plover.build.worker.bytes": totalOf(worker),
-    });
-    yield* Effect.forEach(pipe(client, Arr.filter(isMeasured)), fileSpan("client"), {
-      concurrency: 1,
-      discard: true,
-    });
-    yield* Effect.forEach(pipe(worker, Arr.filter(isMeasured)), fileSpan("worker"), {
-      concurrency: 1,
-      discard: true,
-    });
+): Effect.fn.Return<void, never, Path.Path> {
+  yield* Effect.annotateCurrentSpan({
+    "plover.build.client.files": client.length,
+    "plover.build.client.bytes": totalOf(client),
+    "plover.build.worker.files": worker.length,
+    "plover.build.worker.bytes": totalOf(worker),
   });
+  yield* Effect.forEach(pipe(client, Arr.filter(isMeasured)), fileSpan("client"), {
+    concurrency: 1,
+    discard: true,
+  });
+  yield* Effect.forEach(pipe(worker, Arr.filter(isMeasured)), fileSpan("worker"), {
+    concurrency: 1,
+    discard: true,
+  });
+});

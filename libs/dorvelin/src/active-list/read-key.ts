@@ -5,7 +5,7 @@ import { ListNavigation, Typeahead } from "effect/ui/kit";
 import type { DirectionProviderDirection } from "effect/ui/kit";
 
 import { KEY } from "#/keys.ts";
-import { ONE } from "#/numbers.ts";
+import { SINGLE_UNIT } from "#/numbers.ts";
 
 /**
  * @hime5 dorvelin.active-list.key-press
@@ -51,7 +51,7 @@ const SIDE_KEYS = [KEY.ArrowLeft, KEY.ArrowRight] as const;
 const isMove = (key: string, { orientation, sideways = false }: KeyRules): boolean =>
   Arr.contains(PAGE_KEYS, key) ||
   (sideways && Arr.contains(SIDE_KEYS, key)) ||
-  Predicate.isNotUndefined(ListNavigation.target(key, { at: 0, last: ONE, orientation }));
+  Predicate.isNotUndefined(ListNavigation.target(key, { at: 0, last: SINGLE_UNIT, orientation }));
 
 const barePress = (event: Html.KeyPayload, rules: KeyRules): Option.Option<Press> => {
   const { key, shift: extend } = event;

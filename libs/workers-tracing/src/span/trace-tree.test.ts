@@ -10,11 +10,14 @@ import { missingOf, render, traceIdsOf, traceOf } from "./trace-tree.ts";
 /** @hime5 workers-tracing.test.trace-tree.runs */
 const RUNS = 100;
 
-/** @hime5 workers-tracing.test.trace-tree.one */
-const ONE = 1;
+/** @hime5 workers-tracing.test.trace-tree.single-unit */
+const SINGLE_UNIT = 1;
+
+/** @hime5 workers-tracing.test.trace-tree.place-step */
+const PLACE_STEP = 1;
 
 /** @hime5 workers-tracing.test.trace-tree.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-tracing.test.trace-tree.authority */
 const AUTHORITY = "libs/workers-tracing/AGENTS.md and masseater/masseater.dev#2310";
@@ -284,7 +287,7 @@ oracleProperty({
     const baseUrl = `https://example.com/?page=${String(plan.page)}`;
     const marker = verifyMarkerAt(plan.sentAt);
     const markedUrl = markedAt(plan.sentAt)(baseUrl);
-    const otherMarker = verifyMarkerAt(plan.sentAt + ONE);
+    const otherMarker = verifyMarkerAt(plan.sentAt + PLACE_STEP);
     const spans = buildSelectionSpans({ baseUrl, marker, otherMarker, page: plan.page });
     const selected = traceOf(markedUrl, marker)(spans);
     observe(

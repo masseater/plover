@@ -74,12 +74,12 @@ test("a repeat of a command ends the way its run ended, and is not told what a d
     });
   }).pipe(Effect.runPromise));
 
-/** @hime5 plover.command-record.test.two-million */
-const TWO_MILLION = 2_000_000;
+/** @hime5 plover.command-record.test.oversized-length */
+const OVERSIZED_LENGTH = 2_000_000;
 
 test("an answer too large to keep is not given again, and the repeat says so", () =>
   Effect.gen(function* large() {
-    const again = yield* againOf(book)(Exit.fail(Str.repeat(TWO_MILLION)("a")));
+    const again = yield* againOf(book)(Exit.fail(Str.repeat(OVERSIZED_LENGTH)("a")));
 
     expect(again).toStrictEqual(Exit.die(RepeatRefused.make({ reason: "unrepeatable" })));
   }).pipe(Effect.runPromise));

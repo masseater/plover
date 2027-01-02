@@ -8,14 +8,17 @@ import { vi } from "vite-plus/test";
 /** @hime5 workers-otel.test.workers-tracing-browser-metrics.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.workers-tracing-browser-metrics.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.test.workers-tracing-browser-metrics.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 workers-otel.test.workers-tracing-browser-metrics.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.workers-tracing-browser-metrics.place-step */
+const PLACE_STEP = 1;
+
+/** @hime5 workers-otel.test.workers-tracing-browser-metrics.no-amount */
+const NO_AMOUNT = 0;
 
 /** @hime5 workers-otel.test.workers-tracing-browser-metrics.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.workers-tracing-browser-metrics.service */
 const SERVICE = "todo-web";
@@ -93,7 +96,7 @@ const makeMetricsBody = (
   const dataPoints = pipe(
     values,
     Arr.map((asInt, index) => ({
-      timeUnixNano: String(index + ONE),
+      timeUnixNano: String(index + PLACE_STEP),
       asInt,
     })),
   );
@@ -134,9 +137,9 @@ const expectedStatus = (kind: MetricCaseKind): number =>
 
 const expectedLoggedCount = (kind: string): number => {
   if (kind === "valid" || kind === "back-to-zero") {
-    return ONE;
+    return SINGLE_UNIT;
   }
-  return ZERO;
+  return NO_AMOUNT;
 };
 
 oracleProperty({

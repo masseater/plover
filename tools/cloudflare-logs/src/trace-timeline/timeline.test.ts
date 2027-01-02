@@ -16,14 +16,23 @@ import type { Entry } from "./timeline.ts";
 /** @hime5 cloudflare-logs.trace-timeline.test.runs */
 const RUNS = 100;
 
-/** @hime5 cloudflare-logs.trace-timeline.test.one */
-const ONE = 1;
+/** @hime5 cloudflare-logs.trace-timeline.test.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 cloudflare-logs.trace-timeline.test.zero */
-const ZERO = 0;
+/** @hime5 cloudflare-logs.trace-timeline.test.lowest-allowed */
+const LOWEST_ALLOWED = 0;
+
+/** @hime5 cloudflare-logs.trace-timeline.test.no-amount */
+const NO_AMOUNT = 0;
+
+/** @hime5 cloudflare-logs.trace-timeline.test.place-step */
+const PLACE_STEP = 1;
+
+/** @hime5 cloudflare-logs.trace-timeline.test.start-index */
+const START_INDEX = 0;
 
 /** @hime5 cloudflare-logs.trace-timeline.test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 cloudflare-logs.trace-timeline.test.authority */
 const AUTHORITY = "tools/cloudflare-logs/AGENTS.md and masseater/masseater.dev#2660";
@@ -220,7 +229,7 @@ oracleProperty({
 /** @hime5 cloudflare-logs.trace-timeline.test.timeline-plan */
 const timelinePlanArb = array(
   record({
-    offset: integer({ min: ZERO, max: MAX_START_OFFSET }),
+    offset: integer({ min: LOWEST_ALLOWED, max: MAX_START_OFFSET }),
     layer: constantFrom(...LAYERS),
   }),
   { maxLength: MAX_ENTRIES },
@@ -235,7 +244,7 @@ const entriesOf = (
       layer,
       name: String(index),
       startMs: MIN_EPOCH_MS + offset,
-      durationMs: ZERO,
+      durationMs: NO_AMOUNT,
       ray: Option.none(),
     })),
   );
@@ -244,7 +253,7 @@ const expectedOrder = (
   plan: readonly { readonly offset: number; readonly layer: Entry["layer"] }[],
 ): readonly string[] => {
   const order: string[] = [];
-  for (let offset = ZERO; offset <= MAX_START_OFFSET; offset += ONE) {
+  for (let offset = NO_AMOUNT; offset <= MAX_START_OFFSET; offset += PLACE_STEP) {
     for (const [index, item] of plan.entries()) {
       if (item.offset === offset) {
         order.push(String(index));
@@ -289,7 +298,7 @@ const spanPlanArb = record({
   spanName: constantFrom("cloudflare_request", "d1_query", "fetch"),
   url: constantFrom("", "https://med-db.masseater.dev/songs/13556"),
   ms: integer({ min: MIN_EPOCH_MS, max: MAX_EPOCH_MS }),
-  durationMs: integer({ min: ZERO, max: MAX_DURATION_MS }),
+  durationMs: integer({ min: LOWEST_ALLOWED, max: MAX_DURATION_MS }),
   attributes: record(
     {
       "cloudflare.ray_id": constantFrom(...RAYS),
@@ -359,8 +368,8 @@ oracleProperty({
 const logEntryPlanArb = record({
   message: constantFrom(OTLP_SPAN, WIDE_EVENT, "request"),
   ms: integer({ min: MIN_EPOCH_MS, max: MAX_EPOCH_MS }),
-  subMsNanos: integer({ min: ZERO, max: MAX_SUB_MS_NANOS }),
-  durationMs: integer({ min: ZERO, max: MAX_DURATION_MS }),
+  subMsNanos: integer({ min: LOWEST_ALLOWED, max: MAX_SUB_MS_NANOS }),
+  durationMs: integer({ min: LOWEST_ALLOWED, max: MAX_DURATION_MS }),
   ray: constantFrom(...RAYS),
   method: constantFrom("GET", "POST"),
 });
@@ -392,7 +401,7 @@ const logRowOf = (plan: LogEntryPlan): LogRowInput => {
   if (plan.message === OTLP_SPAN) {
     return {
       message: plan.message,
-      rayId: RAYS[ZERO] ?? "",
+      rayId: RAYS[START_INDEX] ?? "",
       attributes: {
         "annotations.spanName": plan.method,
         "annotations.startTimeUnixNano": nanosOf(plan.ms, plan.subMsNanos),
@@ -504,7 +513,7 @@ oracleProperty({
         spanName: "cloudflare_request",
         serviceName: "edge_processing",
         startTime: "2026-12-24 01:18:02.381",
-        durationMs: ZERO,
+        durationMs: NO_AMOUNT,
         url: "",
         attributes,
       })),

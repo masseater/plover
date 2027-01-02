@@ -8,11 +8,11 @@ import { bundleHeaders } from "./static-page-headers.ts";
 /** @hime5 workers-otel.test.static-page-headers.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.static-page-headers.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.static-page-headers.single-unit */
+const SINGLE_UNIT = 1;
 
 /** @hime5 workers-otel.test.static-page-headers.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.static-page-headers.many-styles */
 const MANY_STYLES = 50;

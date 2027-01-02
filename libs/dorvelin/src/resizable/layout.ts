@@ -1,7 +1,17 @@
 import { Array as Arr, Number as Num, Option, Schema, pipe } from "effect";
 
 import { held, snapped } from "#/motion/index.ts";
-import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
+import {
+  HALVES,
+  LOWEST_ALLOWED,
+  NO_AMOUNT,
+  ONLY_ENTRY,
+  ORIGIN,
+  PAIR_SIZE,
+  PERCENT_SCALE,
+  PLACE_STEP,
+  START_INDEX,
+} from "#/numbers.ts";
 
 /**
  * @hime5 dorvelin.resizable.panel
@@ -28,16 +38,16 @@ export type Sizes = readonly number[];
 /** @hime5 dorvelin.resizable.finest */
 const FINEST = 0.001;
 
-const minOf = ({ min = ZERO }: Panel): number => min;
+const minOf = ({ min = LOWEST_ALLOWED }: Panel): number => min;
 
-const maxOf = ({ max = HUNDRED }: Panel): number => max;
+const maxOf = ({ max = PERCENT_SCALE }: Panel): number => max;
 
-const foldedOf = ({ collapsedSize = ZERO }: Panel): number => collapsedSize;
+const foldedOf = ({ collapsedSize = NO_AMOUNT }: Panel): number => collapsedSize;
 
 const sizeAt = (sizes: Sizes, index: number): number =>
   pipe(
     Arr.get(sizes, index),
-    Option.getOrElse(() => ZERO),
+    Option.getOrElse(() => NO_AMOUNT),
   );
 
 /** @internal */
@@ -51,7 +61,7 @@ const shrunk = (
 ): number => {
   const floor = minOf(panel);
   const folded = foldedOf(panel);
-  const folds = size - wanted < (floor + folded) / TWO;
+  const folds = size - wanted < (floor + folded) / HALVES;
   if (panel.collapsible === true && folds && size - folded < room + FINEST) {
     return folded;
   }
@@ -62,7 +72,7 @@ const grown = (panel: Panel, size: number, wanted: number): number => {
   if (!isFolded(panel, size)) {
     return Math.min(maxOf(panel), size + wanted);
   }
-  if (size + wanted < (minOf(panel) + foldedOf(panel)) / TWO) {
+  if (size + wanted < (minOf(panel) + foldedOf(panel)) / HALVES) {
     return size;
   }
   return pipe(size + wanted, (next) => held(next, minOf(panel), maxOf(panel)));
@@ -79,7 +89,7 @@ const leastOf = (panel: Panel, size: number): number => {
   if (isFolded(panel, size)) {
     return minOf(panel) - size;
   }
-  return ZERO;
+  return NO_AMOUNT;
 };
 
 const growthOf = (panel: Panel, size: number, by: number): Growth => {
@@ -94,10 +104,13 @@ interface Split {
 }
 
 const splitAt = (count: number, handle: number, by: number): Split => {
-  if (by > ZERO) {
-    return { growing: handle, shrinking: Arr.range(handle + ONE, count - ONE) };
+  if (by > ORIGIN) {
+    return { growing: handle, shrinking: Arr.range(handle + PLACE_STEP, count - PLACE_STEP) };
   }
-  return { growing: handle + ONE, shrinking: pipe(Arr.range(ZERO, handle), Arr.reverse) };
+  return {
+    growing: handle + PLACE_STEP,
+    shrinking: pipe(Arr.range(START_INDEX, handle), Arr.reverse),
+  };
 };
 
 /** @internal */
@@ -111,7 +124,7 @@ export const resized = (
   const { wanted, spare, least } = pipe(
     Arr.get(panels, growing),
     Option.map((panel) => growthOf(panel, growingSize, Math.abs(by))),
-    Option.getOrElse(() => ({ wanted: ZERO, spare: ZERO, least: ZERO })),
+    Option.getOrElse(() => ({ wanted: NO_AMOUNT, spare: NO_AMOUNT, least: NO_AMOUNT })),
   );
   const [left, taken] = Arr.mapAccum(shrinking, wanted, (rest, index) => {
     const size = sizeAt(sizes, index);
@@ -145,12 +158,12 @@ export const handleRange = (
   handle: number,
 ): { readonly now: number; readonly min: number; readonly max: number } => ({
   now: Math.round(sizeAt(sizes, handle)),
-  min: Math.round(sizeAt(resized(panels, sizes, { handle, by: -HUNDRED }), handle)),
-  max: Math.round(sizeAt(resized(panels, sizes, { handle, by: HUNDRED }), handle)),
+  min: Math.round(sizeAt(resized(panels, sizes, { handle, by: -PERCENT_SCALE }), handle)),
+  max: Math.round(sizeAt(resized(panels, sizes, { handle, by: PERCENT_SCALE }), handle)),
 });
 
 const isHandle = (panels: readonly Panel[], handle: number): boolean =>
-  pipe(handle, Num.between({ minimum: ZERO, maximum: Arr.length(panels) - TWO }));
+  pipe(handle, Num.between({ minimum: LOWEST_ALLOWED, maximum: Arr.length(panels) - PAIR_SIZE }));
 
 /** @internal */
 export const foldToggled = (
@@ -169,7 +182,7 @@ export const foldToggled = (
           const folded = isFolded(panel, size);
           const largest = Math.max(minOf(panel), sizeAt(before, index));
           const target = pipe(
-            [largest, HUNDRED / Arr.length(panels)],
+            [largest, PERCENT_SCALE / Arr.length(panels)],
             Arr.findFirst((open) => open > size),
             Option.filter(() => folded),
             Option.getOrElse(() => foldedOf(panel)),
@@ -178,7 +191,7 @@ export const foldToggled = (
           return pipe(
             [
               { handle: index, by },
-              { handle: index - ONE, by: -by },
+              { handle: index - PLACE_STEP, by: -by },
             ],
             Arr.filter(({ handle }) => isHandle(panels, handle)),
             Arr.map((pull) => resized(panels, sizes, pull)),
@@ -202,4 +215,4 @@ export const areSizes = (panels: readonly Panel[], sizes: Sizes): boolean =>
       );
     }),
   ) &&
-  Math.abs(Num.sumAll(sizes) - HUNDRED) < ONE;
+  Math.abs(Num.sumAll(sizes) - PERCENT_SCALE) < ONLY_ENTRY;

@@ -3,7 +3,6 @@ import { Effect, Option, Schema, pipe } from "effect";
 import { drawCrop, outputSize } from "./geometry.ts";
 import type { AnyCrop } from "./geometry.ts";
 
-/** @hime5 dorvelin.image-cropper.tagged-error */
 const taggedError = Schema.TaggedError;
 
 /** @stability experimental */
@@ -32,26 +31,25 @@ const attempt = <Value>(open: () => Promise<Value>): Effect.Effect<Value, Unread
   });
 
 /** @stability experimental */
-export const croppedImage = (
+export const croppedImage = Effect.fnUntraced(function* croppedImage(
   source: ImageBitmapSource,
   crop: AnyCrop,
   { maxSide = MOST, ...encoding }: CropOptions = {},
-): Effect.Effect<Blob, UnreadableImage> =>
-  Effect.gen(function* cropping() {
-    const image = yield* Effect.acquireRelease(
-      attempt(() => createImageBitmap(source)),
-      (opened) =>
-        Effect.sync(() => {
-          opened.close();
-        }),
-    );
-    const { width, height, scale } = outputSize(crop, image, maxSide);
-    const canvas = new OffscreenCanvas(width, height);
-    const pen = yield* pipe(
-      Option.fromNullOr(canvas.getContext("2d")),
-      Effect.fromOption,
-      Effect.mapError(() => UnreadableImage.make({ reason: "no canvas" })),
-    );
-    drawCrop(pen, image, { crop, scale });
-    return yield* attempt(() => canvas.convertToBlob(encoding));
-  }).pipe(Effect.scoped);
+) {
+  const image = yield* Effect.acquireRelease(
+    attempt(() => createImageBitmap(source)),
+    (opened) =>
+      Effect.sync(() => {
+        opened.close();
+      }),
+  );
+  const { width, height, scale } = outputSize(crop, image, maxSide);
+  const canvas = new OffscreenCanvas(width, height);
+  const pen = yield* pipe(
+    Option.fromNullOr(canvas.getContext("2d")),
+    Effect.fromOption,
+    Effect.mapError(() => UnreadableImage.make({ reason: "no canvas" })),
+  );
+  drawCrop(pen, image, { crop, scale });
+  return yield* attempt(() => canvas.convertToBlob(encoding));
+}, Effect.scoped);

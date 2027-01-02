@@ -105,24 +105,23 @@ const linkIn = (mail: string): string =>
     Option.getOrElse(() => "no link"),
   );
 
-const signedInAs = (email: string): Effect.Effect<string> =>
-  Effect.gen(function* signsIn() {
-    const { answer: answeredTo } = Option.getOrThrow(loginServer);
-    yield* answeredTo(
-      new Request(`${ORIGIN}/_auth/sign-in/magic-link`, {
-        method: "POST",
-        headers: { "content-type": "application/json", origin: ORIGIN },
-        body: `{"email":"${email}","callbackURL":"/"}`,
-      }),
-    );
-    const mail = pipe(MutableRef.get(mailbox), Arr.last, Option.getOrThrow);
-    const answer = yield* answeredTo(new Request(linkIn(mail))).pipe(Effect.map(Option.getOrThrow));
-    return pipe(
-      answer.headers.getSetCookie(),
-      Arr.map((cookie) => pipe(Str.split(";")(cookie), Arr.headNonEmpty)),
-      Arr.join("; "),
-    );
-  });
+const signedInAs = Effect.fn(function* signedInAs(email: string): Effect.fn.Return<string> {
+  const { answer: answeredTo } = Option.getOrThrow(loginServer);
+  yield* answeredTo(
+    new Request(`${ORIGIN}/_auth/sign-in/magic-link`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: ORIGIN },
+      body: `{"email":"${email}","callbackURL":"/"}`,
+    }),
+  );
+  const mail = pipe(MutableRef.get(mailbox), Arr.last, Option.getOrThrow);
+  const answer = yield* answeredTo(new Request(linkIn(mail))).pipe(Effect.map(Option.getOrThrow));
+  return pipe(
+    answer.headers.getSetCookie(),
+    Arr.map((cookie) => pipe(Str.split(";")(cookie), Arr.headNonEmpty)),
+    Arr.join("; "),
+  );
+});
 
 test("everyone on the list is an owner with their own user id, and a person taken off the list is a stranger at once", () =>
   Effect.gen(function* people() {

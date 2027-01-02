@@ -5,8 +5,8 @@ import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect
 import { elementsOf, hasAttribute, outerHtmlOf, shownTextsOf } from "./html-ast.ts";
 import { vitalsProblems } from "./vitals-checks.ts";
 
-/** @hime5 plover.page-checks.one */
-const ONE = 1;
+/** @hime5 plover.page-checks.only-entry */
+const ONLY_ENTRY = 1;
 
 /**
  * @hime5 plover.page-checks.checked
@@ -86,7 +86,7 @@ const landmarkProblems = (
   );
   return [
     ...problemWhen(
-      mains.length !== ONE || named !== ONE,
+      mains.length !== ONLY_ENTRY || named !== ONLY_ENTRY,
       `${page} has ${mains.length.toString()} <main> elements. A page has exactly one, <main id="main">, drawn with Main from @r_masseater/plover/ui.`,
     ),
     ...pipe(
@@ -137,7 +137,7 @@ export const checkedPage = (page: string, html: string): Checked => {
       `${page} has no description. Give the route a description in head.`,
     ),
     ...problemWhen(
-      headings !== ONE,
+      headings !== ONLY_ENTRY,
       `${page} has ${headings.toString()} <h1> elements. A page has exactly one.`,
     ),
     ...pipe(
@@ -176,7 +176,7 @@ export const duplicateTitles = (checked: readonly Checked[]): readonly string[] 
     Arr.flatMap(titledOf),
     Arr.groupBy(({ text }) => text),
     Rec.toEntries,
-    Arr.filter(([, titled]) => titled.length > ONE),
+    Arr.filter(([, titled]) => titled.length > ONLY_ENTRY),
     Arr.map(shared),
   );
 

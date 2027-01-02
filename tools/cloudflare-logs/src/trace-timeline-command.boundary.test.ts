@@ -39,21 +39,20 @@ const QueryRequest = Schema.Struct({ query: Schema.String });
 /** @hime5 cloudflare-logs.trace-timeline-command.test.logs-in-order */
 const LOGS_IN_ORDER = "ORDER BY timestamp LIMIT 2000";
 
-const answerWith = (
+const answerWith = Effect.fn(function* answerWith(
   logs: readonly unknown[],
-): Effect.Effect<
+): Effect.fn.Return<
   HttpServerResponse.HttpServerResponse,
   never,
   HttpServerRequest.HttpServerRequest
-> =>
-  Effect.gen(function* answer() {
-    const { query } = yield* HttpServerRequest.schemaBodyJson(QueryRequest).pipe(Effect.orDie);
-    const data = pipe(
-      logs,
-      Arr.filter(() => Str.endsWith(LOGS_IN_ORDER)(query)),
-    );
-    return HttpServerResponse.jsonUnsafe({ data, rows: data.length, statistics: {} });
-  });
+> {
+  const { query } = yield* HttpServerRequest.schemaBodyJson(QueryRequest).pipe(Effect.orDie);
+  const data = pipe(
+    logs,
+    Arr.filter(() => Str.endsWith(LOGS_IN_ORDER)(query)),
+  );
+  return HttpServerResponse.jsonUnsafe({ data, rows: data.length, statistics: {} });
+});
 
 const shownFor = Effect.fn(function* shownFor(logs: readonly unknown[]) {
   const server = yield* HttpServer.HttpServer;

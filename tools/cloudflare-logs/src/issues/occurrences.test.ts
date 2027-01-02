@@ -10,8 +10,8 @@ import type { Occurrence, ReadEvent } from "./occurrences.ts";
 /** @hime5 cloudflare-logs.issues.occurrences.test.runs */
 const RUNS = 100;
 
-/** @hime5 cloudflare-logs.issues.occurrences.test.one */
-const ONE = 1;
+/** @hime5 cloudflare-logs.issues.occurrences.test.single-unit */
+const SINGLE_UNIT = 1;
 
 /** @hime5 cloudflare-logs.issues.occurrences.test.max-logs */
 const MAX_LOGS = 5;
@@ -29,7 +29,7 @@ const ERROR_SEVERITY = 17;
 const WARN_SEVERITY = 13;
 
 /** @hime5 cloudflare-logs.issues.occurrences.test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 cloudflare-logs.issues.occurrences.test.event-id */
 const EVENT_ID = "event-1";
@@ -156,7 +156,7 @@ const eventOf = (plan: EventPlan): ReadEvent => {
   const source = sourceOf(plan);
   return {
     id: EVENT_ID,
-    time: ONE,
+    time: SINGLE_UNIT,
     source,
     flat: {
       ...flatten(source),

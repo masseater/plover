@@ -17,8 +17,11 @@ const FUNCTIONS: readonly string[] = [
   "ArrowFunctionExpression",
 ];
 
-/** @hime5 cloudflare-logs.issues.statement.first */
-const FIRST = 1;
+/** @hime5 cloudflare-logs.issues.statement.after-head */
+const AFTER_HEAD = 1;
+
+/** @hime5 cloudflare-logs.issues.statement.place-step */
+const PLACE_STEP = 1;
 
 /** @hime5 cloudflare-logs.issues.statement.start */
 const START = 0;
@@ -31,7 +34,7 @@ export interface AstNode {
   readonly [key: string]: unknown;
 }
 
-const isNode = (value: unknown): value is AstNode =>
+const isNode: Predicate.Refinement<unknown, AstNode> = (value): value is AstNode =>
   Predicate.isObject(value) &&
   Predicate.hasProperty(value, "type") &&
   Predicate.hasProperty(value, "start") &&
@@ -75,7 +78,7 @@ const statementIn = (inside: readonly AstNode[]): Option.Option<AstNode> =>
   pipe(
     Arr.head(inside),
     Option.filter(isBlock),
-    Option.flatMap(() => Arr.get(inside, FIRST)),
+    Option.flatMap(() => Arr.get(inside, AFTER_HEAD)),
   );
 
 /** @internal */
@@ -92,12 +95,12 @@ export const programOf = (file: string, source: string): Effect.Effect<Option.Op
 const offsetOf = (source: string, line: number, column: number): number =>
   pipe(
     Str.split(source, "\n"),
-    Arr.take(line - FIRST),
-    Arr.map((text: string) => Str.length(text) + FIRST),
+    Arr.take(line - PLACE_STEP),
+    Arr.map((text: string) => Str.length(text) + PLACE_STEP),
     Num.sumAll,
   ) +
   column -
-  FIRST;
+  PLACE_STEP;
 
 const lineOf = (source: string, offset: number): number =>
   Arr.length(Str.split(Str.slice(START, offset)(source), "\n"));
@@ -117,11 +120,11 @@ const startIn = (path: readonly AstNode[]): Option.Option<number> => {
   return Option.match(fnIndex, {
     onNone: () =>
       pipe(
-        Arr.get(path, FIRST),
+        Arr.get(path, AFTER_HEAD),
         Option.map((node) => node.start),
       ),
     onSome: (index) => {
-      const inside = Arr.drop(path, index + FIRST);
+      const inside = Arr.drop(path, index + PLACE_STEP);
       return pipe(
         statementIn(inside),
         Option.map((node) => node.start),

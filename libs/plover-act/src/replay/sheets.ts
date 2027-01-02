@@ -1,6 +1,6 @@
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 
-import { ONE } from "#/arithmetic/index.ts";
+import { SINGLE_UNIT } from "#/arithmetic/index.ts";
 
 import type { PaintReader } from "./paint.ts";
 
@@ -47,7 +47,7 @@ const tokensIn = (sheets: Iterable<CSSStyleSheet>): readonly string[] =>
 /** @hime5 plover.plover-act.replay.sheets.sentinel */
 const SENTINEL = "rgb(1, 2, 3)";
 
-const isColor = (name: string): boolean => {
+const isColor = (document: Document, name: string): boolean => {
   const outer = document.createElement("i");
   const inner = document.createElement("i");
   outer.style.color = SENTINEL;
@@ -62,7 +62,7 @@ const isColor = (name: string): boolean => {
 const scattered = (
   { step, from, over }: Readonly<{ step: number; from: number; over: number }>,
   order: number,
-): number => from + ((order * step) % ONE) * over;
+): number => from + ((order * step) % SINGLE_UNIT) * over;
 
 const markerAt = (order: number): string => {
   const light = scattered(SCATTER.light, order);
@@ -72,10 +72,13 @@ const markerAt = (order: number): string => {
 };
 
 /** @internal */
-export const markTokens = (paint: PaintReader): Readonly<Record<string, string>> =>
+export const markTokens = (
+  document: Document,
+  paint: PaintReader,
+): Readonly<Record<string, string>> =>
   pipe(
     tokensIn(document.styleSheets),
-    Arr.filter(isColor),
+    Arr.filter((name) => isColor(document, name)),
     Arr.map((name, order) => {
       const marker = markerAt(order);
       document.documentElement.style.setProperty(name, marker);
@@ -88,7 +91,7 @@ export const markTokens = (paint: PaintReader): Readonly<Record<string, string>>
 const FONT_PREFIX = "--ds-font-";
 
 /** @internal */
-export const fontTokens = (): Readonly<Record<string, string>> => {
+export const fontTokens = (document: Document): Readonly<Record<string, string>> => {
   const probe = document.createElement("i");
   document.body.append(probe);
   const found = pipe(

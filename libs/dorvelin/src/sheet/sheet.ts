@@ -20,15 +20,16 @@ const RULES = `[${SHEET}]{position:fixed!important;inset:auto 0 0 0!important;wi
 /** @hime5 dorvelin.sheet.ruled */
 const RULED = new WeakSet<Document>();
 
-const ruled = (document: Document): void => {
-  if (RULED.has(document)) {
-    return;
-  }
-  RULED.add(document);
-  const rules = new CSSStyleSheet();
-  rules.insertRule(RULES);
-  document.adoptedStyleSheets = Arr.append(document.adoptedStyleSheets, rules);
-};
+const ruled = (document: Document): Effect.Effect<void> =>
+  Effect.sync(() => {
+    if (RULED.has(document)) {
+      return;
+    }
+    RULED.add(document);
+    const rules = new CSSStyleSheet();
+    rules.insertRule(RULES);
+    document.adoptedStyleSheets = Arr.append(document.adoptedStyleSheets, rules);
+  });
 
 /** @stability experimental */
 export const SheetBelow = Mount.make(
@@ -37,12 +38,12 @@ export const SheetBelow = Mount.make(
   (node: Element, { sheet = NEVER }): Effect.Effect<Component.Noop, never, Scope.Scope> =>
     pipe(
       Effect.acquireRelease(
-        Effect.sync(() => {
+        Effect.gen(function* follow() {
           const media = matchMedia(sheet);
           const show = (): void => {
             node.toggleAttribute(SHEET, media.matches);
           };
-          ruled(node.ownerDocument);
+          yield* ruled(node.ownerDocument);
           show();
           media.addEventListener("change", show);
           return () => {

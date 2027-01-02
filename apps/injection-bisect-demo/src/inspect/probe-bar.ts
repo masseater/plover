@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html";
 
-import { toneOf } from "#/inspection/index.ts";
-import type { Answer, Row } from "#/inspection/index.ts";
+import { toneOf } from "#/inspect/inspection/index.ts";
+import type { Answer, Row } from "#/inspect/inspection/index.ts";
 
 import { barOf } from "./tone.ts";
 

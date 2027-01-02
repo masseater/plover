@@ -15,8 +15,8 @@ const UNKNOWN = "龍";
 /** @hime5 plover-todo.known-fonts.test.typed */
 const TYPED = `${UNKNOWN} Todo`;
 
-/** @hime5 plover-todo.known-fonts.test.item */
-const ITEM = "#todos li span";
+/** @hime5 plover-todo.known-fonts.test.todo-text */
+const TODO_TEXT = "#todos li span";
 
 const isUnknown = (font: string): boolean => !Str.includes("-known-")(font);
 
@@ -33,35 +33,34 @@ const requestedFonts = (page: Page): Effect.Effect<() => readonly string[]> =>
     return () => [...urls];
   });
 
-const drawnWith = (page: Page, selector: string): Effect.Effect<readonly string[]> =>
-  Effect.gen(function* drawn() {
-    const session = yield* promised(() => page.context().newCDPSession(page));
-    yield* promised(() => session.send("DOM.enable"));
-    yield* promised(() => session.send("CSS.enable"));
-    const { root } = yield* promised(() => session.send("DOM.getDocument"));
-    const { nodeId } = yield* promised(() =>
-      session.send("DOM.querySelector", { nodeId: root.nodeId, selector }),
-    );
-    const { fonts } = yield* promised(() =>
-      session.send("CSS.getPlatformFontsForNode", { nodeId }),
-    );
-    return pipe(
-      fonts,
-      Arr.map(({ familyName, isCustomFont }) => `${familyName} ${isCustomFont.toString()}`),
-      Arr.dedupe,
-    );
-  });
+const drawnWith = Effect.fn(function* drawnWith(
+  page: Page,
+  selector: string,
+): Effect.fn.Return<readonly string[]> {
+  const session = yield* promised(() => page.context().newCDPSession(page));
+  yield* promised(() => session.send("DOM.enable"));
+  yield* promised(() => session.send("CSS.enable"));
+  const { root } = yield* promised(() => session.send("DOM.getDocument"));
+  const { nodeId } = yield* promised(() =>
+    session.send("DOM.querySelector", { nodeId: root.nodeId, selector }),
+  );
+  const { fonts } = yield* promised(() => session.send("CSS.getPlatformFontsForNode", { nodeId }));
+  return pipe(
+    fonts,
+    Arr.map(({ familyName, isCustomFont }) => `${familyName} ${isCustomFont.toString()}`),
+    Arr.dedupe,
+  );
+});
 
-const added = (page: Page): Effect.Effect<string | null> =>
-  Effect.gen(function* submitted() {
-    yield* promised(() => page.fill('input[name="title"]', TYPED));
-    yield* promised(() => page.click('form button[type="submit"]'));
-    const item = page.locator(ITEM).filter({ hasText: UNKNOWN });
-    yield* promised(() => item.waitFor());
-    yield* promised(() => page.waitForLoadState("networkidle"));
-    yield* promised(() => page.evaluate(() => document.fonts.ready.then(() => true)));
-    return yield* promised(() => item.textContent());
-  });
+const added = Effect.fn(function* added(page: Page): Effect.fn.Return<string | null> {
+  yield* promised(() => page.fill('input[name="title"]', TYPED));
+  yield* promised(() => page.click('form button[type="submit"]'));
+  const item = page.locator(TODO_TEXT).filter({ hasText: UNKNOWN });
+  yield* promised(() => item.waitFor());
+  yield* promised(() => page.waitForLoadState("networkidle"));
+  yield* promised(() => page.evaluate(() => document.fonts.ready.then(() => true)));
+  return yield* promised(() => item.textContent());
+});
 
 /** @hime5 plover-todo.known-fonts.test.opened */
 const opened = Effect.gen(function* running() {
@@ -110,7 +109,7 @@ test("a character the build did not know loads one slice and is drawn in the sam
     const fonts = yield* requestedFonts(page);
     yield* promised(() => page.goto(url.href, { waitUntil: "networkidle" }));
     const text = yield* added(page);
-    const drawn = yield* drawnWith(page, ITEM);
+    const drawn = yield* drawnWith(page, TODO_TEXT);
     const slices = pipe(fonts(), Arr.filter(isUnknown), Arr.length);
 
     expect(theme.fonts.body).toBe("noto-sans-jp");

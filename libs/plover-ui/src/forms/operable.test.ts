@@ -10,7 +10,6 @@ import { NativeSelect } from "./native-controls.ts";
 /** @hime5 plover.operable.test.message */
 const Message = UiSchema.TaggedEnum({ Picked: { value: Schema.String } });
 
-/** @hime5 plover.operable.test.picker */
 const Picker = Html.component({
   name: "Picker",
   model: Schema.Struct({ value: Schema.String }),

@@ -53,11 +53,11 @@ const live: Outcome = (page) =>
 export const thrown: Outcome = (page) =>
   Effect.promise(() => page.waitForEvent("pageerror", { timeout: 0 }));
 
-/** @hime5 production-probe.browser-walk.single */
-const SINGLE = 1;
+/** @hime5 production-probe.browser-walk.single-unit */
+const SINGLE_UNIT = 1;
 
 export const answered =
-  (suffix: string, count = SINGLE): Outcome =>
+  (suffix: string, count = SINGLE_UNIT): Outcome =>
   (page) =>
     Effect.callback((resume) => {
       const seen = { count: 0 };
@@ -101,7 +101,6 @@ export const logged =
       ),
     );
 
-/** @hime5 production-probe.browser-walk.summarized */
 export const summarized: Outcome = logged(suppressedBody());
 
 export const open = (path: string, ...outcomes: readonly Outcome[]): Step => ({

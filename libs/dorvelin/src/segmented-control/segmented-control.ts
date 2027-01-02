@@ -1,4 +1,4 @@
-import { Schema, Struct, pipe } from "effect";
+import { Effect, Function, Schema, Struct, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
@@ -10,8 +10,7 @@ import {
 import { behavior } from "#/behaviors/index.ts";
 import { choiceIn, locksOf } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
-import { stateless } from "#/flag.ts";
-import { ONE } from "#/numbers.ts";
+import { SINGLE_UNIT } from "#/numbers.ts";
 
 /**
  * @hime5 dorvelin.segmented-control.props
@@ -35,32 +34,31 @@ const startOf = (node: HTMLElement, { offsetLeft, offsetWidth }: HTMLElement): n
   return offsetLeft;
 };
 
-/** @hime5 dorvelin.segmented-control.follow-segment */
 const FollowSegment = behavior<never>()(
   "DorvelinFollowSegment",
   { value: Schema.String },
-  ({ node, signal, whenChanged, after }) => {
-    const follow = (): void => {
-      const segment = node.querySelector("[role=radio][aria-checked=true]");
-      if (segment instanceof HTMLElement) {
-        node.style.setProperty("--segment-start", `${startOf(node, segment)}px`);
-        node.style.setProperty("--segment-top", `${segment.offsetTop}px`);
-        node.style.setProperty("--segment-width", `${segment.offsetWidth}px`);
-        node.style.setProperty("--segment-height", `${segment.offsetHeight}px`);
-      }
-    };
-    const observer = new ResizeObserver(follow);
-    observer.observe(node);
-    signal.addEventListener("abort", () => {
-      observer.disconnect();
-    });
-    whenChanged(() => {
-      after(ONE, follow);
-    });
-  },
+  ({ node, signal, whenChanged, after }) =>
+    Effect.sync(() => {
+      const follow = (): void => {
+        const segment = node.querySelector("[role=radio][aria-checked=true]");
+        if (segment instanceof HTMLElement) {
+          node.style.setProperty("--segment-start", `${startOf(node, segment)}px`);
+          node.style.setProperty("--segment-top", `${segment.offsetTop}px`);
+          node.style.setProperty("--segment-width", `${segment.offsetWidth}px`);
+          node.style.setProperty("--segment-height", `${segment.offsetHeight}px`);
+        }
+      };
+      const observer = new ResizeObserver(follow);
+      observer.observe(node);
+      signal.addEventListener("abort", () => {
+        observer.disconnect();
+      });
+      whenChanged(() => {
+        after(SINGLE_UNIT, follow);
+      });
+    }),
 );
 
-/** @hime5 dorvelin.segmented-control.headless */
 const Headless = Html.component({
   name: "SegmentedControl",
   props: SegmentedControlProps,
@@ -69,7 +67,7 @@ const Headless = Html.component({
   events: RadioGroupEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: {
     Picked: (step, { value }) => step.emit(RadioGroupEvents.Picked({ value })),
   },

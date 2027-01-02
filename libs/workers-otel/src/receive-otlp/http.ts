@@ -81,24 +81,26 @@ const readBytes = (request: Request): Effect.Effect<Uint8Array, MalformedExport>
     catch: (cause) => MalformedExport.make({ message: globalThis.String(cause) }),
   }).pipe(Effect.map((buffer) => new Uint8Array(buffer)));
 
-const receive =
-  (store: Store, request: Request) =>
-  (endpoint: Endpoint): Effect.Effect<Response> =>
-    Effect.gen(function* receiveExport() {
+const receive = (
+  store: Store,
+  request: Request,
+): ((endpoint: Endpoint) => Effect.Effect<Response>) =>
+  Effect.fnUntraced(
+    function* receiveExport(endpoint: Endpoint) {
       const encoding = encodingOf(request);
       const raw = yield* readBytes(request);
       const body = yield* gunzipWhen(headerStartsWith(request, "content-encoding")("gzip"))(raw);
       const decoded = yield* encoding.decode(endpoint)(body);
       yield* store(endpoint)(decoded);
       return encoding.respond(endpoint);
-    }).pipe(
-      Effect.catchTags({
-        MalformedExport: (malformed) =>
-          Effect.succeed(new Response(malformed.message, { status: HTTP_BAD_REQUEST })),
-        ForwardFailed: (unforwarded) =>
-          Effect.succeed(new Response(unforwarded.message, { status: HTTP_SERVICE_UNAVAILABLE })),
-      }),
-    );
+    },
+    Effect.catchTags({
+      MalformedExport: (malformed) =>
+        Effect.succeed(new Response(malformed.message, { status: HTTP_BAD_REQUEST })),
+      ForwardFailed: (unforwarded) =>
+        Effect.succeed(new Response(unforwarded.message, { status: HTTP_SERVICE_UNAVAILABLE })),
+    }),
+  );
 
 const pathOf = (request: Request): string => new URL(request.url).pathname;
 

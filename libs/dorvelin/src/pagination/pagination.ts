@@ -1,10 +1,19 @@
-import { Array as Arr, Number as Num, Option, Predicate, Result, Schema, pipe } from "effect";
+import {
+  Function,
+  Array as Arr,
+  Number as Num,
+  Option,
+  Predicate,
+  Result,
+  Schema,
+  pipe,
+} from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { describePart, sets } from "#/describe-part/index.ts";
-import { flag, only, said, stateless } from "#/flag.ts";
-import { ONE, TWO } from "#/numbers.ts";
+import { flags, only, spoken, when } from "#/flag.ts";
+import { BOTH_SIDES, FULL_SHARE, PAIR_SIZE, PLACE_STEP, SINGLE_UNIT } from "#/numbers.ts";
 
 /**
  * @hime5 dorvelin.pagination.page-href
@@ -61,26 +70,29 @@ const spanned = (from: number, to: number): readonly number[] => {
 export const pageItems = ({
   page,
   pages,
-  siblings = ONE,
-  boundaries = ONE,
+  siblings = SINGLE_UNIT,
+  boundaries = SINGLE_UNIT,
 }: Pick<
   typeof PaginationProps.Type,
   "page" | "pages" | "siblings" | "boundaries"
 >): readonly PageItem[] => {
-  const around = siblings * TWO + ONE;
+  const around = siblings * BOTH_SIDES + PLACE_STEP;
   const start = pipe(
     page - siblings,
-    Num.clamp({ minimum: ONE, maximum: Math.max(pages - around - boundaries, ONE) }),
+    Num.clamp({
+      minimum: SINGLE_UNIT,
+      maximum: Math.max(pages - around - boundaries, SINGLE_UNIT),
+    }),
   );
   const end = pipe(
     page + siblings,
-    Num.clamp({ minimum: Math.min(around + boundaries + ONE, pages), maximum: pages }),
+    Num.clamp({ minimum: Math.min(around + boundaries + PLACE_STEP, pages), maximum: pages }),
   );
   const shown = pipe(
     [
-      ...spanned(ONE, Math.min(boundaries, pages)),
+      ...spanned(SINGLE_UNIT, Math.min(boundaries, pages)),
       ...spanned(start, end),
-      ...spanned(Math.max(pages - boundaries + ONE, ONE), pages),
+      ...spanned(Math.max(pages - boundaries + PLACE_STEP, SINGLE_UNIT), pages),
     ],
     Arr.dedupe,
     Arr.sortBy(Num.Order),
@@ -89,15 +101,15 @@ export const pageItems = ({
     shown,
     Arr.flatMap((number, index): readonly PageItem[] => {
       const last = pipe(
-        Arr.get(shown, index - ONE),
-        Option.getOrElse(() => number - ONE),
+        Arr.get(shown, index - PLACE_STEP),
+        Option.getOrElse(() => number - PLACE_STEP),
       );
       const own: PageItem = { kind: "page", page: number };
-      if (number - last === ONE) {
+      if (number - last === FULL_SHARE) {
         return [own];
       }
-      if (number - last === TWO) {
-        return [{ kind: "page", page: last + ONE }, own];
+      if (number - last === PAIR_SIZE) {
+        return [{ kind: "page", page: last + PLACE_STEP }, own];
       }
       return [{ kind: "gap", after: last }, own];
     }),
@@ -105,17 +117,15 @@ export const pageItems = ({
 };
 
 const isPage = ({ pages }: Props, page: number): boolean =>
-  Number.isInteger(page) && pipe(page, Num.between({ minimum: ONE, maximum: pages }));
+  Number.isInteger(page) && pipe(page, Num.between({ minimum: SINGLE_UNIT, maximum: pages }));
 
-const hrefFor = (props: Props, page: number): string | undefined =>
+const hrefFor = (props: Props, page: number): Option.Option<string> =>
   pipe(
     Option.fromUndefinedOr(props.href),
     Option.filter(() => isPage(props, page) && props.disabled !== true),
     Option.map((href) => href(page)),
-    Option.getOrUndefined,
   );
 
-/** @hime5 dorvelin.pagination.headless */
 const Headless = Html.component({
   name: "Pagination",
   props: PaginationProps,
@@ -124,7 +134,7 @@ const Headless = Html.component({
   events: PaginationEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: {
     Requested: (step, { page }) => step.emit(PaginationEvents.Requested({ page })),
   },
@@ -134,33 +144,38 @@ const Headless = Html.component({
     const turnable = (page: number): boolean =>
       !disabled && isPage(props, page) && page !== current;
     const turned = (page: number): typeof PaginationEvents.Type | undefined =>
-      only(turnable(page), PaginationEvents.Requested({ page }));
+      Option.getOrUndefined(only(turnable(page), PaginationEvents.Requested({ page })));
     const link = part.part("a", (element, page: number) =>
       element
         .attrs({
-          href: hrefFor(props, page),
-          "aria-current": only(page === current, "page"),
-          "aria-disabled": said(!isPage(props, page) || disabled),
-          "data-current": flag(page === current),
+          href: Option.getOrUndefined(hrefFor(props, page)),
+          ...when(page === current, { "aria-current": "page" }),
+          ...spoken({ "aria-disabled": !isPage(props, page) || disabled }),
+          ...flags({ "data-current": page === current }),
         })
-        .on("click", ({ ctrl, meta, shift }) => only(!ctrl && !meta && !shift, turned(page)), {
-          preventDefault: true,
-        }),
+        .on(
+          "click",
+          ({ ctrl, meta, shift }) =>
+            Option.getOrUndefined(only(!ctrl && !meta && !shift, turned(page))),
+          {
+            preventDefault: true,
+          },
+        ),
     );
     const button = part.part("button", (element, page: number) =>
       element
         .attrs({
           type: "button",
-          "aria-current": only(page === current, "page"),
-          "data-current": flag(page === current),
+          ...when(page === current, { "aria-current": "page" }),
+          ...flags({ "data-current": page === current }),
         })
         .disabled(disabled || !isPage(props, page))
         .on("click", () => turned(page)),
     );
     return {
       items: pageItems(props),
-      previousPage: current - ONE,
-      nextPage: current + ONE,
+      previousPage: current - PLACE_STEP,
+      nextPage: current + PLACE_STEP,
       root: part.part("nav", (element) => element.attr("aria-label", label)),
       gap: part.part("span", (element) => element.attr("aria-hidden", "true")),
       link,

@@ -1,10 +1,11 @@
+import { BEHAVIORS } from "#/gallery/behaviors/index.ts";
+import { KIT } from "#/gallery/kit/index.ts";
+
 import { AMOUNTS } from "./amounts.ts";
-import { BEHAVIORS } from "./behaviors.ts";
 import { COMPOSITES } from "./composites.ts";
 import { DATES } from "./dates.ts";
 import { FIELDS } from "./fields.ts";
 import { FLOWS } from "./flows.ts";
-import { KIT } from "./kit.ts";
 import { LISTS } from "./lists.ts";
 import { pickers } from "./pickers.ts";
 import { WRITING } from "./writing.ts";

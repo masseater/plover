@@ -135,43 +135,39 @@ const filesIn = (directory: string, extension: string): Files<FileSystem.FileSys
   );
 };
 
-const textsIn = (
+const textsIn = Effect.fn(function* textsIn(
   directory: string,
   extension: string,
-): Effect.Effect<
+): Effect.fn.Return<
   Readonly<Record<string, string>>,
   PlatformError.PlatformError,
   FileSystem.FileSystem | Path.Path
-> =>
-  Effect.gen(function* texts() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const files = yield* filesIn(directory, extension);
-    const read = (
-      file: string,
-    ): Effect.Effect<readonly [string, string], PlatformError.PlatformError> =>
-      fs
-        .readFileString(path.join(directory, file))
-        .pipe(Effect.map((text) => [file, text] as const));
-    const entries = yield* Effect.forEach(files, read, { concurrency: 1 });
-    return Rec.fromEntries(entries);
-  });
+> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const files = yield* filesIn(directory, extension);
+  const read = (
+    file: string,
+  ): Effect.Effect<readonly [string, string], PlatformError.PlatformError> =>
+    fs.readFileString(path.join(directory, file)).pipe(Effect.map((text) => [file, text] as const));
+  const entries = yield* Effect.forEach(files, read, { concurrency: 1 });
+  return Rec.fromEntries(entries);
+});
 
-const localWorkerOf = (
+const localWorkerOf = Effect.fn(function* localWorkerOf(
   variant: Variant,
   modules: readonly string[],
-): Effect.Effect<LocalWorker, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* local() {
-    const maps = yield* textsIn(`${appRoot}/dist/ssr`, ".map");
-    const clientMaps = yield* textsIn(`${appRoot}/dist/sourcemaps/client`, ".map");
-    return {
-      scriptName: SERVICE,
-      versionId: VERSION,
-      modules,
-      maps,
-      client: { bucketName: SERVICE, base: variant.base, maps: clientMaps },
-    };
-  });
+): Effect.fn.Return<LocalWorker, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
+  const maps = yield* textsIn(`${appRoot}/dist/ssr`, ".map");
+  const clientMaps = yield* textsIn(`${appRoot}/dist/sourcemaps/client`, ".map");
+  return {
+    scriptName: SERVICE,
+    versionId: VERSION,
+    modules,
+    maps,
+    client: { bucketName: SERVICE, base: variant.base, maps: clientMaps },
+  };
+});
 
 /** @hime5 plover-todo.failures-test.admin-bindings */
 const adminBindings = [SecretsStore.admin({ binding: "SECRETS", storeId: probeSecret.storeId })];
@@ -251,19 +247,20 @@ const IN_ENGINE: readonly Step[] = [
   leave(),
 ];
 
-const failedIn = (url: (path: string) => string): Effect.Effect<void, never, Scope.Scope> =>
-  Effect.gen(function* browsers() {
-    const chrome = yield* inChrome;
-    yield* walked(chrome, url, { steps: EVERYWHERE });
-    yield* walked(chrome, url, {
-      steps: probeSteps(),
-      context: { extraHTTPHeaders: { [PROBE_HEADER]: PROBE_VALUE } },
-    });
-    const fox = yield* inFirefox;
-    yield* walked(fox, url, { steps: IN_ENGINE });
-    const safari = yield* inWebkit;
-    yield* walked(safari, url, { steps: IN_ENGINE });
+const failedIn = Effect.fn(function* failedIn(
+  url: (path: string) => string,
+): Effect.fn.Return<void, never, Scope.Scope> {
+  const chrome = yield* inChrome;
+  yield* walked(chrome, url, { steps: EVERYWHERE });
+  yield* walked(chrome, url, {
+    steps: probeSteps(),
+    context: { extraHTTPHeaders: { [PROBE_HEADER]: PROBE_VALUE } },
   });
+  const fox = yield* inFirefox;
+  yield* walked(fox, url, { steps: IN_ENGINE });
+  const safari = yield* inWebkit;
+  yield* walked(safari, url, { steps: IN_ENGINE });
+});
 
 const levelOf = (record: ReceivedLogRecord): string =>
   pipe(
@@ -314,18 +311,17 @@ interface Run {
   readonly clientMaps: readonly string[];
 }
 
-const reportOf = (
+const reportOf = Effect.fn(function* reportOf(
   variant: Variant,
   modules: readonly string[],
   records: readonly ReceivedLogRecord[],
-): Effect.Effect<Run, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* report() {
-    const events = pipe(records, Arr.map(rawEventOf), Arr.getSomes);
-    const worker = yield* localWorkerOf(variant, modules);
-    const issues = yield* localIssues(worker, SERVICE, events);
-    const clientMaps = yield* filesIn(`${appRoot}/dist/client`, ".map");
-    return { report: issues, lines: pipe(records, Arr.map(lineOf), Arr.getSomes), clientMaps };
-  });
+): Effect.fn.Return<Run, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
+  const events = pipe(records, Arr.map(rawEventOf), Arr.getSomes);
+  const worker = yield* localWorkerOf(variant, modules);
+  const issues = yield* localIssues(worker, SERVICE, events);
+  const clientMaps = yield* filesIn(`${appRoot}/dist/client`, ".map");
+  return { report: issues, lines: pipe(records, Arr.map(lineOf), Arr.getSomes), clientMaps };
+});
 
 /** @hime5 plover-todo.failures.test.run-error */
 type RunError =
@@ -333,27 +329,26 @@ type RunError =
   | Effect.Error<typeof receivedLogs>
   | Effect.Error<typeof clearTelemetry>;
 
-const runAll = (
+const runAll = Effect.fn(function* runAll(
   variant: Variant,
   expected: (run: Run) => boolean,
-): Effect.Effect<
+): Effect.fn.Return<
   Run,
   RunError,
   Effect.Services<ReturnType<typeof started>> | FileSystem.FileSystem | Path.Path
-> =>
-  Effect.gen(function* run() {
-    yield* builtWith(variant);
-    const { origin, modules } = yield* started(variant);
-    yield* clearTelemetry;
-    yield* failedIn((path) => new URL(`${variant.base}${path}`, origin).href);
-    const latest = receivedLogs.pipe(
-      Effect.flatMap((records) => reportOf(variant, modules, records)),
-    );
-    return yield* latest.pipe(
-      Effect.repeat({ schedule: POLLED, until: expected }),
-      Effect.timeoutOrElse({ duration: EXPORT, orElse: () => latest }),
-    );
-  });
+> {
+  yield* builtWith(variant);
+  const { origin, modules } = yield* started(variant);
+  yield* clearTelemetry;
+  yield* failedIn((path) => new URL(`${variant.base}${path}`, origin).href);
+  const latest = receivedLogs.pipe(
+    Effect.flatMap((records) => reportOf(variant, modules, records)),
+  );
+  return yield* latest.pipe(
+    Effect.repeat({ schedule: POLLED, until: expected }),
+    Effect.timeoutOrElse({ duration: EXPORT, orElse: () => latest }),
+  );
+});
 
 /** @hime5 plover-todo.failures.test.issue-summary */
 interface IssueSummary {
@@ -384,7 +379,6 @@ const summaryOf = (issue: Issue): IssueSummary => ({
   messages: Arr.sort(pipe(issue.messages, Arr.map(countedMessage)), Str.Order),
 });
 
-/** @hime5 plover-todo.failures.test.by-text */
 const BY_TEXT = Order.mapInput(Str.Order, textOf);
 
 /** @hime5 plover-todo.failures.test.source */

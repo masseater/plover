@@ -1,4 +1,4 @@
-import { Array as Arr, Result, Schema, pipe } from "effect";
+import { Function, Array as Arr, Result, Schema, pipe } from "effect";
 import { UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
@@ -11,7 +11,6 @@ import {
 import { OneOrMany, locksOf, opens } from "#/describe-choices/index.ts";
 import { describeAs, describePart, sets } from "#/describe-part/index.ts";
 import type { PartDescriptor } from "#/describe-part/index.ts";
-import { stateless } from "#/flag.ts";
 import type { Keyed, PickedItem } from "#/keyed-item.ts";
 import {
   allMarks,
@@ -48,7 +47,6 @@ const asked = (props: typeof SelectProps.Type, event: Event): Event => {
 const pressed = (value: string | readonly string[] | null): Event =>
   KitSelectEvents.Picked({ value, reason: "item-press" });
 
-/** @hime5 dorvelin.select.headless */
 const Headless = Html.component({
   name: "DorvelinSelect",
   props: SelectProps,
@@ -57,7 +55,7 @@ const Headless = Html.component({
   events: KitSelectEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: { Asked: (step, { event }) => step.emit(event) },
   parts: (part) => {
     const { sheet, selectAll: _all, ...props } = part.props;

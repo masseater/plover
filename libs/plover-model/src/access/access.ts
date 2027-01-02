@@ -6,9 +6,11 @@ import {
   Predicate,
   Record as Rec,
   Schema,
+  Struct,
   pipe,
 } from "effect";
 
+import { accepted } from "#/accepted.ts";
 import { holdsSecret, unredactable } from "#/data-class/index.ts";
 import type { Limits } from "#/limits/index.ts";
 
@@ -44,9 +46,16 @@ const taggedError = Schema.TaggedError;
 
 /**
  * @hime5 plover.access.verdict
- * @stability experimental
+ * @internal
  */
-export type Verdict = "allowed" | "unauthenticated" | "forbidden";
+export const VERDICT = {
+  allowed: "allowed",
+  unauthenticated: "unauthenticated",
+  forbidden: "forbidden",
+} as const;
+
+/** @stability experimental */
+export type Verdict = keyof typeof VERDICT;
 
 /**
  * @hime5 plover.access.access-policy
@@ -64,16 +73,16 @@ const whenSignedIn =
   (allows: (principal: SignedIn) => boolean) =>
   (principal: Principal): Verdict => {
     if (!signedIn(principal)) {
-      return "unauthenticated";
+      return VERDICT.unauthenticated;
     }
     if (allows(principal)) {
-      return "allowed";
+      return VERDICT.allowed;
     }
-    return "forbidden";
+    return VERDICT.forbidden;
   };
 
 /** @hime5 plover.access.public */
-const PUBLIC: AccessPolicy = { name: "public", verdict: () => "allowed" };
+const PUBLIC: AccessPolicy = { name: "public", verdict: () => VERDICT.allowed };
 
 /** @hime5 plover.access.authenticated */
 const AUTHENTICATED: AccessPolicy = {
@@ -111,7 +120,7 @@ export const accessPolicy = <Args>(
  */
 export class AccessDenied extends taggedError<AccessDenied, { readonly brand: unique symbol }>()(
   "AccessDenied",
-  { verdict: Schema.Literals(["unauthenticated", "forbidden"]) },
+  { verdict: pipe(VERDICT, Struct.omit([VERDICT.allowed]), Schema.Enum) },
   { identifier: "AccessDenied" },
 ) {}
 
@@ -220,12 +229,11 @@ export const guarded =
   <Options extends Shared>(made: (key: unknown, options: Options) => unknown) =>
   (key: unknown, options: Options & Guarded): unknown => {
     const service = made(key, options);
-    return Option.match(refusedDeclaration(options), {
-      onNone: () => rememberGuard(service, options),
-      onSome: (reason) => {
-        throw new TypeError(`${String(key)} ${reason}`);
-      },
-    });
+    const refusal = pipe(
+      refusedDeclaration(options),
+      Option.map((reason) => `${String(key)} ${reason}`),
+    );
+    return rememberGuard(accepted(service, refusal), options);
   };
 
 /** @internal */

@@ -21,20 +21,20 @@ const LINE_CHARACTERS = 2000;
 /** @hime5 plover.platform-limits.test.over */
 const OVER = 1;
 
-/** @hime5 plover.platform-limits.test.none */
-const NONE = 0;
+/** @hime5 plover.platform-limits.test.start-index */
+const START_INDEX = 0;
+
+/** @hime5 plover.platform-limits.test.after-head */
+const AFTER_HEAD = 1;
+
+/** @hime5 plover.platform-limits.test.no-amount */
+const NO_AMOUNT = 0;
 
 /** @hime5 plover.platform-limits.test.one-problem */
 const ONE_PROBLEM = 1;
 
 /** @hime5 plover.platform-limits.test.two-problems */
 const TWO_PROBLEMS = 2;
-
-/** @hime5 plover.platform-limits.test.first */
-const FIRST = 0;
-
-/** @hime5 plover.platform-limits.test.second */
-const SECOND = 1;
 
 /** @hime5 plover.platform-limits.test.fits */
 const fits = {
@@ -61,8 +61,8 @@ test("an asset over 25 MiB and a Worker over 64 MiB are named with their size", 
   });
 
   expect(problems).toHaveLength(TWO_PROBLEMS);
-  expect(problems[FIRST]).toContain("video/intro.mp4");
-  expect(problems[SECOND]).toContain("64 MiB");
+  expect(problems[START_INDEX]).toContain("video/intro.mp4");
+  expect(problems[AFTER_HEAD]).toContain("64 MiB");
 });
 
 test("more than 100,000 assets is a problem", () => {
@@ -79,8 +79,12 @@ test("_headers over 100 rules or with a line over 2,000 characters is a problem,
     headers: `/*\n  Content-Security-Policy: ${Str.repeat(LINE_CHARACTERS)("a")}\n`,
   });
 
-  expect([many.length, exact.length, long.length]).toStrictEqual([ONE_PROBLEM, NONE, ONE_PROBLEM]);
-  expect(long[FIRST]).toContain("line 2");
+  expect([many.length, exact.length, long.length]).toStrictEqual([
+    ONE_PROBLEM,
+    NO_AMOUNT,
+    ONE_PROBLEM,
+  ]);
+  expect(long[START_INDEX]).toContain("line 2");
 });
 
 test("two rules that both set Cache-Control for the same pattern are a problem, because Cloudflare joins the values", () => {
@@ -95,7 +99,7 @@ test("two rules that both set Cache-Control for the same pattern are a problem, 
       "/assets/*\n  Cache-Control: public, max-age=31536000\n/assets/*\n  ! Cache-Control\n  Cache-Control: no-cache\n",
   });
 
-  expect([joined.length, detached.length]).toStrictEqual([ONE_PROBLEM, NONE]);
+  expect([joined.length, detached.length]).toStrictEqual([ONE_PROBLEM, NO_AMOUNT]);
 });
 
 test("a placeholder rule overlaps a splat rule over the same paths, and rules under different paths do not", () => {
@@ -108,7 +112,7 @@ test("a placeholder rule overlaps a splat rule over the same paths, and rules un
     headers: "/items/*\n  Cache-Control: no-cache\n/users/:id/*\n  Cache-Control: no-store\n",
   });
 
-  expect([overlapping.length, apart.length]).toStrictEqual([ONE_PROBLEM, NONE]);
+  expect([overlapping.length, apart.length]).toStrictEqual([ONE_PROBLEM, NO_AMOUNT]);
 });
 
 test("only the Worker's modules count toward its size, not source maps or the Vite manifest", () => {

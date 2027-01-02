@@ -4,8 +4,8 @@ import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { ListOrders } from "#/draw-pages/orders/index.ts";
 import { messages } from "#/messages.ts";
-import { ListOrders } from "#/orders/index.ts";
 import { TodoRoute } from "#/routes/index.ts";
 
 const { text } = messages;

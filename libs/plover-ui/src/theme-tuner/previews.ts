@@ -10,7 +10,7 @@ import { listed } from "./controls.ts";
 import type { Choice, TunerHtml } from "./controls.ts";
 import { tunerMessages } from "./messages.ts";
 import { TunedFrame } from "./tuned-frame.ts";
-import { Looking, TunerMessage } from "./tuner-message.ts";
+import { BOTH_SCHEMES, Looking, TunerMessage } from "./tuner-message.ts";
 import type { TunerLooking, TunerMsg } from "./tuner-message.ts";
 import { tunerTabs } from "./tuner-tabs.ts";
 
@@ -45,7 +45,7 @@ const framed = (
       .key(`${file}:${scheme}`)
       .attrs({ src: file, title: `${file} ${scheme}` })
       .onMount(TunedFrame({ css: options.css, scheme }));
-  if (options.looking.scheme === "both") {
+  if (options.looking.scheme === BOTH_SCHEMES) {
     return [Grid(html.div, { columns: 2, gap: "sm" }).children(...pipe(MODES, Arr.map(shown)))];
   }
   return [shown(options.looking.scheme)];

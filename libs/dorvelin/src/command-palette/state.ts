@@ -1,11 +1,18 @@
-import type { Option } from "effect";
-import { Array as Arr, Boolean as Bool, Schema, String as Str, pipe } from "effect";
+import {
+  Function,
+  Option,
+  Array as Arr,
+  Boolean as Bool,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
 import { UiSchema } from "effect/ui";
 import type { Component } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { isClosed, shownActive } from "#/active-list/index.ts";
-import { flag, only, said, stateless, truth } from "#/flag.ts";
+import { flags, only, spoken, truth } from "#/flag.ts";
 import { KEY } from "#/keys.ts";
 import { shortcutOf } from "#/shortcut/index.ts";
 
@@ -118,7 +125,7 @@ export const picking = (step: Step, value: string): ReturnType<Step["emit"]> => 
   if (CommandPaletteEvents.guards.Picked(event)) {
     return step.emit(event);
   }
-  return step.evolve({ query: "", active: stateless() }).emit(event);
+  return step.evolve({ query: "", active: Function.constNull() }).emit(event);
 };
 
 const MOVE_KEYS = [KEY.ArrowDown, KEY.ArrowUp, KEY.PageDown, KEY.PageUp] as const;
@@ -128,15 +135,15 @@ export const pressedKey = (
   { path = [] }: Props,
   { query }: Model,
   { key, composing }: Html.KeyPayload,
-): Message | undefined => {
+): Option.Option<Message> => {
   if (composing) {
-    return only(false, PaletteMessage.Entered());
+    return Option.none();
   }
   if (Arr.contains(MOVE_KEYS, key)) {
-    return PaletteMessage.Moved({ key });
+    return Option.some(PaletteMessage.Moved({ key }));
   }
   if (key === KEY.Enter) {
-    return PaletteMessage.Entered();
+    return Option.some(PaletteMessage.Entered());
   }
   const backs = key === KEY.Escape || (key === KEY.Backspace && query === "");
   return only(backs && Arr.isReadonlyArrayNonEmpty(path), PaletteMessage.Backed());
@@ -164,8 +171,7 @@ export const itemMarks = (
 > => ({
   role: "option",
   "aria-selected": truth(value === active),
-  "aria-disabled": said(isClosed(props.items, value)),
+  ...spoken({ "aria-disabled": isClosed(props.items, value) }),
   "aria-keyshortcuts": shortcutOf(props.items, value).attribute,
-  "data-active": flag(value === active),
-  "data-page": flag(hasPage(props.items, value)),
+  ...flags({ "data-active": value === active, "data-page": hasPage(props.items, value) }),
 });

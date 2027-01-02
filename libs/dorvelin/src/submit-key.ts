@@ -7,7 +7,14 @@ import { KEY } from "#/keys.ts";
  * @hime5 dorvelin.submit-key.key
  * @internal
  */
-export const SubmitKey = Schema.Literals(["enter", "mod+enter", "never"]);
+export const SubmitKey = Schema.Enum({
+  enter: "enter",
+  modEnter: "mod+enter",
+  never: "never",
+} as const);
+
+/** @stability experimental */
+export const submitKeySchema = (): typeof SubmitKey => SubmitKey;
 
 /** @internal */
 export type AnySubmitKey = typeof SubmitKey.Type;

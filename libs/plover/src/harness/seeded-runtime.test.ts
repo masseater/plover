@@ -51,7 +51,7 @@ test("the faulty client answers some calls with 429 and 503 and cuts others, by 
       () =>
         client.execute(HttpClientRequest.get("http://upstream.invalid/")).pipe(
           Effect.map((response) => response.status.toString()),
-          Effect.orElseSucceed(() => "cut"),
+          Effect.catchReason("HttpClientError", "TransportError", () => Effect.succeed("cut")),
         ),
       { concurrency: "unbounded" },
     );

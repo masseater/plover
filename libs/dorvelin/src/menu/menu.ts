@@ -1,4 +1,4 @@
-import { Array as Arr, Schema, pipe } from "effect";
+import { Function, Array as Arr, Schema, pipe } from "effect";
 import { UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
@@ -10,13 +10,13 @@ import {
 
 import { NO_TRIGGER, choiceIn, openFace, opens, popupDoor } from "#/describe-choices/index.ts";
 import { describePart, takes } from "#/describe-part/index.ts";
-import { flag, said, stateless, truth } from "#/flag.ts";
+import { flags, spoken, truth } from "#/flag.ts";
 import type { Keyed, PickedItem } from "#/keyed-item.ts";
 import { SheetBelow, SheetFields } from "#/sheet/index.ts";
 import { Shortcut, shortcutOf } from "#/shortcut/index.ts";
 
 /**
- * @hime5 dorvelin.menu.item
+ * @hime5 dorvelin.menu.menu-entry
  * @stability experimental
  */
 export const MenuItem = Schema.Struct({
@@ -62,9 +62,9 @@ const itemAttributes = (
     Arr.some((item) => item.value === value && item.pending === true),
   );
   return {
-    "aria-busy": said(pending),
+    ...spoken({ "aria-busy": pending }),
     "aria-keyshortcuts": shortcutOf(items, value).attribute,
-    "data-pending": flag(pending),
+    ...flags({ "data-pending": pending }),
   };
 };
 
@@ -79,7 +79,6 @@ const kitItems = (items: readonly Item[]): readonly KitMenuItem[] =>
     })),
   );
 
-/** @hime5 dorvelin.menu.headless */
 const Headless = Html.component({
   name: "DorvelinMenu",
   props: MenuProps,
@@ -88,7 +87,7 @@ const Headless = Html.component({
   events: KitMenuEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: { Asked: (step, { event }) => step.emit(event) },
   parts: (part) => {
     const { items, sheet, ...props } = part.props;

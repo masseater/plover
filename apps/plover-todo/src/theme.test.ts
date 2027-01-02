@@ -41,14 +41,17 @@ const READ = (): Painted => {
   };
 };
 
-const paintedIn = (browser: Browser, url: URL, colorScheme: Mode): Effect.Effect<Painted> =>
-  Effect.gen(function* paint() {
-    const page = yield* Effect.promise(() => browser.newPage({ colorScheme }));
-    yield* Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }));
-    const painted = yield* Effect.promise(() => page.evaluate(READ));
-    yield* Effect.promise(() => page.close());
-    return painted;
-  });
+const paintedIn = Effect.fn(function* paintedIn(
+  browser: Browser,
+  url: URL,
+  colorScheme: Mode,
+): Effect.fn.Return<Painted> {
+  const page = yield* Effect.promise(() => browser.newPage({ colorScheme }));
+  yield* Effect.promise(() => page.goto(url.href, { waitUntil: "networkidle" }));
+  const painted = yield* Effect.promise(() => page.evaluate(READ));
+  yield* Effect.promise(() => page.close());
+  return painted;
+});
 
 test("the page is painted only with the parts and the theme plover generates, in light and in dark", () =>
   Effect.gen(function* painted() {

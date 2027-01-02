@@ -41,7 +41,7 @@ import {
 } from "#/describe-choices/index.ts";
 import { describeAs, describePart, performs, sets, takes } from "#/describe-part/index.ts";
 import type { AgentDoor, AgentOption, PartDescriptor } from "#/describe-part/index.ts";
-import { ONE, ZERO } from "#/numbers.ts";
+import { LOWEST_ALLOWED, ONLY_ENTRY, PLACE_STEP } from "#/numbers.ts";
 
 /** @hime5 dorvelin.selection.strings */
 const Strings = Schema.Array(Schema.String);
@@ -79,7 +79,7 @@ const settable = <Made>(
   if (multiple || Arr.isReadonlyArrayEmpty(wanted)) {
     return togglesIn(options, { held, wanted }, made);
   }
-  if (Arr.length(wanted) > ONE) {
+  if (Arr.length(wanted) > ONLY_ENTRY) {
     return Result.fail("it takes one value at most");
   }
   return choicesIn(options, { held, wanted }, made);
@@ -315,7 +315,10 @@ export const SortableList = describePart(KitSortableList, {
       Schema.Struct({ from: Schema.Int, to: Schema.Int }),
       ({ items }, move) =>
         pipe(
-          inLimits([move.from, move.to], { min: ZERO, max: Arr.length(items) - ONE }),
+          inLimits([move.from, move.to], {
+            min: LOWEST_ALLOWED,
+            max: Arr.length(items) - PLACE_STEP,
+          }),
           Result.map(() => KitSortableListEvents.Reordered(move)),
         ),
     ),
@@ -347,7 +350,7 @@ const placeIn = (
 ): Result.Result<{ readonly list: string; readonly index: number }, string> => {
   const others = withoutValue(items, id);
   return pipe(
-    inLimits(index, { min: ZERO, max: Arr.length(others) }),
+    inLimits(index, { min: LOWEST_ALLOWED, max: Arr.length(others) }),
     Result.map((place) => ({ list, index: place })),
   );
 };

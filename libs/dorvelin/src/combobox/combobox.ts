@@ -1,4 +1,13 @@
-import { Array as Arr, Option, Predicate, Result, Schema, String as Str, pipe } from "effect";
+import {
+  Function,
+  Array as Arr,
+  Option,
+  Predicate,
+  Result,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
 import { UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
@@ -12,7 +21,7 @@ import type { ComboboxItem as KitComboboxItem } from "effect/ui/kit";
 import { OneOrMany, faceOfPicker, opens } from "#/describe-choices/index.ts";
 import { describeAs, describePart, sets, writes } from "#/describe-part/index.ts";
 import type { PartAction, PartDescriptor } from "#/describe-part/index.ts";
-import { flag, said, stateless } from "#/flag.ts";
+import { flags, spoken } from "#/flag.ts";
 import type { Keyed, PickedItem } from "#/keyed-item.ts";
 import {
   allMarks,
@@ -106,7 +115,6 @@ const asked = (props: Props, event: typeof KitComboboxEvents.Type): Event =>
     (): Event => event,
   );
 
-/** @hime5 dorvelin.combobox.headless */
 const Headless = Html.component({
   name: "DorvelinCombobox",
   props: ComboboxProps,
@@ -115,7 +123,7 @@ const Headless = Html.component({
   events: ComboboxEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: { Asked: (step, { event }) => step.emit(asked(step.props, event)) },
   parts: (part) => {
     const { busy, filteredItems, sheet, ...given } = part.props;
@@ -144,9 +152,9 @@ const Headless = Html.component({
         everything: allState(part.props),
         full: isFull(part.props),
         popup: part.part(combobox.popup, (element) => element.onMount(SheetBelow({ sheet }))),
-        list: part.part(combobox.list, (element) => element.attr("aria-busy", said(busy))),
+        list: part.part(combobox.list, (element) => element.attrs(spoken({ "aria-busy": busy }))),
         busy: part.part("div", (element) =>
-          element.attrs({ role: "status", "data-busy": flag(busy) }),
+          element.attrs({ role: "status", ...flags({ "data-busy": busy }) }),
         ),
       }),
     });

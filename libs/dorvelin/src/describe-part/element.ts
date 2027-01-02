@@ -2,7 +2,7 @@ import { Option, Predicate, pipe } from "effect";
 
 import { tagOf } from "./descriptor.ts";
 import type { PartDescriptor } from "./descriptor.ts";
-import { heard } from "./exchange.ts";
+import { EXCHANGE } from "./exchange.ts";
 import { anchored, answererOf, isCallable, partsWith } from "./wrap.ts";
 import type { Answerer } from "./wrap.ts";
 
@@ -47,7 +47,7 @@ const heardOptions = (
       onSome: (given) => ({
         ...options,
         [handler]: (event: unknown): unknown => {
-          heard({ by: "person", kind, event: tagOf(event) });
+          EXCHANGE.tell({ by: "person", kind, event: tagOf(event) });
           return given(event);
         },
       }),

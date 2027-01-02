@@ -11,14 +11,17 @@ import type { PageHeaders } from "./static.ts";
 /** @hime5 workers-otel.test.static.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.static.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.test.static.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 workers-otel.test.static.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.static.no-entries */
+const NO_ENTRIES = 0;
+
+/** @hime5 workers-otel.test.static.count-start */
+const COUNT_START = 1;
 
 /** @hime5 workers-otel.test.static.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.static.most-pages */
 const MOST_PAGES = 98;
@@ -55,11 +58,11 @@ const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Ve
   differs(checkpoint, law, observedAt(observations, checkpoint), expected) ?? pass;
 
 const pagesOf = (count: number): readonly PageHeaders[] => {
-  if (count === ZERO) {
+  if (count === NO_ENTRIES) {
     return [];
   }
   return pipe(
-    Arr.range(ONE, count),
+    Arr.range(COUNT_START, count),
     Arr.map((index) => ({
       path: `/page/${index}/`,
       headers: { "Content-Security-Policy": `sha256-${index}` },
@@ -90,8 +93,8 @@ oracleProperty({
   model: ({ pageCount }) => ({
     indented: ["  X-Frame-Options: DENY"],
     accepted: pageCount <= MOST_PAGES,
-    scriptHashCount: ONE,
-    styleHashCount: ONE,
+    scriptHashCount: SINGLE_UNIT,
+    styleHashCount: SINGLE_UNIT,
     slug: "work/",
   }),
   driver: ({ pageCount, scriptBody, styleBody }, observe) =>

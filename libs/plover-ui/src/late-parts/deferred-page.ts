@@ -31,6 +31,8 @@ export interface Deferred<Part extends Component.Mountable.Any> {
   readonly component: Lazy<Part>;
 }
 
+const promised: <Part>(load: Effect.Effect<Part>) => Promise<Part> = Effect.runPromise;
+
 /** @internal */
 export const deferred = <Part extends Component.Mountable.Any>(
   name: string,
@@ -39,7 +41,7 @@ export const deferred = <Part extends Component.Mountable.Any>(
   const arrived = MutableRef.make(false);
   const isHere = (): boolean => MutableRef.get(arrived);
   const noted = load.pipe(Effect.tap(() => Effect.sync(() => MutableRef.set(arrived, true))));
-  const component = Component.lazy<Part>(name, () => Effect.runPromise(noted));
+  const component = Component.lazy<Part>(name, () => promised(noted));
   const arrive = Effect.promise(() => component.preload()).pipe(Effect.map(isHere));
   return { component, chunk: { name, arrived: isHere, arrive } };
 };
@@ -60,5 +62,6 @@ export const deferredPage = (name: string, load: () => Promise<EagerPage>): Defe
 };
 
 /** @internal */
-export const isDeferred = (page: unknown): page is DeferredPage =>
-  Predicate.hasProperty(page, DeferredTypeId);
+export const isDeferred: Predicate.Refinement<unknown, DeferredPage> = (
+  page,
+): page is DeferredPage => Predicate.hasProperty(page, DeferredTypeId);

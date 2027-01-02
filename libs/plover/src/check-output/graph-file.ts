@@ -38,44 +38,42 @@ const encodeGraph = Schema.encodeEffect(Schema.fromJsonString(AppGraph));
 
 const decodeGraph = Schema.decodeUnknownEffect(AppGraph);
 
-const latestSnapshot = (
+const latestSnapshot = Effect.fnUntraced(function* latestSnapshot(
   root: string,
-): Effect.Effect<Option.Option<string>, PlatformError.PlatformError, Files> =>
-  Effect.gen(function* latest() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const directory = path.join(root, MIGRATIONS);
-    if (!(yield* fs.exists(directory))) {
-      return Option.none();
-    }
-    const names = yield* fs.readDirectory(directory);
-    const found = pipe(
-      Arr.sort(names, Str.Order),
-      Arr.last,
-      Option.map((name) => path.join(directory, name, SNAPSHOT)),
-    );
-    if (Option.isNone(found) || !(yield* fs.exists(found.value))) {
-      return Option.none();
-    }
-    return found;
-  });
+): Effect.fn.Return<Option.Option<string>, PlatformError.PlatformError, Files> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const directory = path.join(root, MIGRATIONS);
+  if (!(yield* fs.exists(directory))) {
+    return Option.none();
+  }
+  const names = yield* fs.readDirectory(directory);
+  const found = pipe(
+    Arr.sort(names, Str.Order),
+    Arr.last,
+    Option.map((name) => path.join(directory, name, SNAPSHOT)),
+  );
+  if (Option.isNone(found) || !(yield* fs.exists(found.value))) {
+    return Option.none();
+  }
+  return found;
+});
 
-const tablesIn = (
+const tablesIn = Effect.fnUntraced(function* tablesIn(
   root: string,
-): Effect.Effect<readonly string[], PlatformError.PlatformError | Schema.SchemaError, Files> =>
-  Effect.gen(function* tables() {
-    const fs = yield* FileSystem.FileSystem;
-    const latest = yield* latestSnapshot(root);
-    if (Option.isNone(latest)) {
-      return [];
-    }
-    const snapshot = yield* fs.readFileString(latest.value).pipe(Effect.flatMap(decodeSnapshot));
-    return pipe(
-      snapshot.ddl,
-      Arr.filter(({ entityType }) => entityType === "tables"),
-      Arr.map(({ name }) => name),
-    );
-  });
+): Effect.fn.Return<readonly string[], PlatformError.PlatformError | Schema.SchemaError, Files> {
+  const fs = yield* FileSystem.FileSystem;
+  const latest = yield* latestSnapshot(root);
+  if (Option.isNone(latest)) {
+    return [];
+  }
+  const snapshot = yield* fs.readFileString(latest.value).pipe(Effect.flatMap(decodeSnapshot));
+  return pipe(
+    snapshot.ddl,
+    Arr.filter(({ entityType }) => entityType === "tables"),
+    Arr.map(({ name }) => name),
+  );
+});
 
 /**
  * @hime5 plover.graph-file.undrawn
@@ -87,17 +85,16 @@ export interface Undrawn {
 }
 
 /** @internal */
-export const graphWritten = (
+export const graphWritten = Effect.fnUntraced(function* graphWritten(
   root: string,
   { graph, optOut }: Undrawn,
-): Effect.Effect<AppGraphOf, PlatformError.PlatformError | Schema.SchemaError, Files> =>
-  Effect.gen(function* written() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const decoded = yield* decodeGraph(graph);
-    const tables = yield* tablesIn(root);
-    const drawn = { ...decoded, tables, optOut };
-    const text = yield* encodeGraph(drawn);
-    yield* fs.writeFileString(path.join(root, DIST, GRAPH_FILE), text);
-    return drawn;
-  });
+): Effect.fn.Return<AppGraphOf, PlatformError.PlatformError | Schema.SchemaError, Files> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const decoded = yield* decodeGraph(graph);
+  const tables = yield* tablesIn(root);
+  const drawn = { ...decoded, tables, optOut };
+  const text = yield* encodeGraph(drawn);
+  yield* fs.writeFileString(path.join(root, DIST, GRAPH_FILE), text);
+  return drawn;
+});

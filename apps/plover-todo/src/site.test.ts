@@ -25,20 +25,13 @@ const iconFiles = Effect.gen(function* icons() {
   );
 });
 
-const asked = (
-  { client }: Served,
-  path: string,
-  accept: string,
-): Effect.Effect<Readonly<{ status: number; type: string | undefined; body: string }>> =>
-  Effect.gen(function* ask() {
-    const answer = yield* client.get(path, { headers: { accept } });
-    const body = yield* answer.text;
-    return { status: answer.status, type: answer.headers["content-type"], body };
-  }).pipe(Effect.orDie);
+const asked = Effect.fn(function* asked({ client }: Served, path: string, accept: string) {
+  const answer = yield* client.get(path, { headers: { accept } });
+  const body = yield* answer.text;
+  return { status: answer.status, type: answer.headers["content-type"], body };
+}, Effect.orDie);
 
-const siteAnswers = (
-  served: Served,
-): Effect.Effect<
+const siteAnswers = Effect.fn(function* siteAnswers(served: Served): Effect.fn.Return<
   Readonly<{
     icons: readonly boolean[];
     problem: Readonly<{ status: number; type: string | undefined }>;
@@ -50,55 +43,51 @@ const siteAnswers = (
   }>,
   PlatformError.PlatformError,
   FileSystem.FileSystem | Path.Path
-> =>
-  Effect.gen(function* site() {
-    const icons = yield* iconFiles;
-    const problem = yield* asked(served, "/nope", "application/json");
-    const broken = yield* asked(served, "/broken", "text/html");
-    const health = yield* asked(served, "/_health", "application/json");
-    const robots = yield* asked(served, "/robots.txt", "text/plain");
-    const manifest = yield* asked(served, "/manifest.webmanifest", "*/*");
-    const about = yield* asked(served, "/about", "text/html");
-    const head = pipe(
-      [
-        `<title data-eui>About | ${app.site.name}</title>`,
-        '<meta name="description" content="What the plover sample app proves."',
-        `<html lang="${app.i18n.defaultLocale}"`,
-        '<meta name="robots" content="noindex, nofollow"',
-        '<link rel="manifest" href="/manifest.webmanifest"',
-      ],
-      Arr.map((part) => pipe(about.body, Str.includes(part))),
-    );
-    return {
-      icons,
-      problem: { status: problem.status, type: problem.type },
-      broken: {
-        status: broken.status,
-        page: pipe(broken.body, Str.includes(">This page could not be shown</h1>")),
-      },
-      health: health.status,
-      robots: robots.body,
-      manifest: manifest.type,
-      head,
-    };
-  });
+> {
+  const icons = yield* iconFiles;
+  const problem = yield* asked(served, "/nope", "application/json");
+  const broken = yield* asked(served, "/broken", "text/html");
+  const health = yield* asked(served, "/_health", "application/json");
+  const robots = yield* asked(served, "/robots.txt", "text/plain");
+  const manifest = yield* asked(served, "/manifest.webmanifest", "*/*");
+  const about = yield* asked(served, "/about", "text/html");
+  const head = pipe(
+    [
+      `<title data-eui>About | ${app.site.name}</title>`,
+      '<meta name="description" content="What the plover sample app proves."',
+      `<html lang="${app.i18n.defaultLocale}"`,
+      '<meta name="robots" content="noindex, nofollow"',
+      '<link rel="manifest" href="/manifest.webmanifest"',
+    ],
+    Arr.map((part) => pipe(about.body, Str.includes(part))),
+  );
+  return {
+    icons,
+    problem: { status: problem.status, type: problem.type },
+    broken: {
+      status: broken.status,
+      page: pipe(broken.body, Str.includes(">This page could not be shown</h1>")),
+    },
+    health: health.status,
+    robots: robots.body,
+    manifest: manifest.type,
+    head,
+  };
+});
 
-const operationsAnswers = (
-  served: Served,
-): Effect.Effect<
+const operationsAnswers = Effect.fn(function* operationsAnswers(served: Served): Effect.fn.Return<
   Readonly<{
     ready: Readonly<{ status: number; ready: boolean }>;
     subprocessors: Readonly<{ status: number; type: string | undefined }>;
   }>
-> =>
-  Effect.gen(function* operations() {
-    const ready = yield* asked(served, "/_ready", "application/json");
-    const subprocessors = yield* asked(served, "/_subprocessors.json", "application/json");
-    return {
-      ready: { status: ready.status, ready: pipe(ready.body, Str.includes('"status":"ready"')) },
-      subprocessors: { status: subprocessors.status, type: subprocessors.type },
-    };
-  });
+> {
+  const ready = yield* asked(served, "/_ready", "application/json");
+  const subprocessors = yield* asked(served, "/_subprocessors.json", "application/json");
+  return {
+    ready: { status: ready.status, ready: pipe(ready.body, Str.includes('"status":"ready"')) },
+    subprocessors: { status: subprocessors.status, type: subprocessors.type },
+  };
+});
 
 /** @hime5 plover-todo.site.test.burst-targets */
 const BURST_TARGETS: readonly HttpClientRequest.HttpClientRequest[] = [

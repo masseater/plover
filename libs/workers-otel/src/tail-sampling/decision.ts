@@ -14,8 +14,11 @@ export const DEFAULT_SLOW_THRESHOLD_MS = 1000;
 /** @hime5 workers-otel.tail-sampling.error-status-threshold */
 const ERROR_STATUS_THRESHOLD = 400;
 
-/** @hime5 workers-otel.tail-sampling.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.tail-sampling.origin */
+const ORIGIN = 0;
+
+/** @hime5 workers-otel.tail-sampling.lowest-allowed */
+const LOWEST_ALLOWED = 0;
 
 /** @hime5 workers-otel.tail-sampling.tail-sample-decision-input */
 export interface TailSampleDecisionInput {
@@ -134,7 +137,7 @@ const optionalCount = (key: string, count: number | undefined): Readonly<Record<
     key,
     pipe(
       Option.fromUndefinedOr(count),
-      Option.filter((value) => value > ZERO),
+      Option.filter((value) => value > ORIGIN),
       Option.getOrUndefined,
     ),
   );
@@ -145,7 +148,7 @@ export const formatWideEvent = (input: WideEventInput): WideEvent => ({
   ...optionalField("route", input.route),
   ...optionalField("method", input.method),
   ...optionalField("statusCode", input.statusCode),
-  durationMs: Math.max(ZERO, input.durationMs),
+  durationMs: Math.max(LOWEST_ALLOWED, input.durationMs),
   ...optionalField("streamMs", input.streamMs),
   hasError: input.hasError,
   ...optionalField("verifyMarker", input.verifyMarker),

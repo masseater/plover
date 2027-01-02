@@ -1,11 +1,11 @@
-import { Boolean as Bool, Predicate, Redacted, Schema, String as Str, pipe } from "effect";
+import { Effect, Boolean as Bool, Predicate, Redacted, Schema, String as Str, pipe } from "effect";
 import { Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { behavior } from "#/behaviors/index.ts";
 import { locksOf } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
-import { flag, said, truth } from "#/flag.ts";
+import { flags, spoken, truth } from "#/flag.ts";
 
 /** @hime5 dorvelin.password-input.secret-text */
 const SecretText = Schema.Redacted(Schema.String);
@@ -40,25 +40,25 @@ const PasswordMessage = UiSchema.TaggedEnum({
   FoundCaps: { on: Schema.Boolean },
 });
 
-/** @hime5 dorvelin.password-input.watch-caps */
-const WatchCaps = behavior<boolean>()("DorvelinWatchCaps", {}, ({ node, signal, tell }) => {
-  const told = { on: false };
-  const read = (event: KeyboardEvent | PointerEvent): void => {
-    if (!Predicate.isFunction(event.getModifierState)) {
-      return;
-    }
-    const on = event.getModifierState("CapsLock");
-    if (on !== told.on) {
-      told.on = on;
-      tell(on);
-    }
-  };
-  node.addEventListener("keydown", read, { signal });
-  node.addEventListener("keyup", read, { signal });
-  node.addEventListener("pointerdown", read, { signal });
-});
+const WatchCaps = behavior<boolean>()("DorvelinWatchCaps", {}, ({ node, signal, tell }) =>
+  Effect.sync(() => {
+    const told = { on: false };
+    const read = (event: KeyboardEvent | PointerEvent): void => {
+      if (!Predicate.isFunction(event.getModifierState)) {
+        return;
+      }
+      const on = event.getModifierState("CapsLock");
+      if (on !== told.on) {
+        told.on = on;
+        tell(on);
+      }
+    };
+    node.addEventListener("keydown", read, { signal });
+    node.addEventListener("keyup", read, { signal });
+    node.addEventListener("pointerdown", read, { signal });
+  }),
+);
 
-/** @hime5 dorvelin.password-input.headless */
 const Headless = Html.component({
   name: "PasswordInput",
   props: PasswordInputProps,
@@ -92,10 +92,9 @@ const Headless = Html.component({
             autocomplete,
             autocapitalize: "none",
             spellcheck: truth(false),
-            readonly: flag(readOnly),
-            required: flag(required),
-            "aria-invalid": said(invalid),
-            "data-caps-lock": flag(caps),
+            ...flags({ readonly: readOnly, required }),
+            ...spoken({ "aria-invalid": invalid }),
+            ...flags({ "data-caps-lock": caps }),
           })
           .disabled(disabled)
           .value(text)

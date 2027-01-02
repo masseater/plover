@@ -1,8 +1,7 @@
 import { Array as Arr, Effect, pipe } from "effect";
 
+import type { Seek, Theater } from "#/replay/theater/index.ts";
 import type { Problem } from "#/take/index.ts";
-
-import type { Seek, Theater } from "./theater.ts";
 
 /**
  * @hime5 plover.plover-act.replay.watched.sighting
