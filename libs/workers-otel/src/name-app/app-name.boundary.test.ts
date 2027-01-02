@@ -4,7 +4,7 @@ import { Resource } from "alchemy/Resource";
 import { Stage } from "alchemy/Stage";
 import { inMemoryState } from "alchemy/State";
 import { Effect, Exit, Layer, Match, String as Str } from "effect";
-import { assert, asyncProperty, constantFrom, record } from "fast-check";
+import { assert, property, constantFrom, record } from "fast-check";
 import { expect, test } from "vite-plus/test";
 
 import { appNamed } from "./app-name.ts";
@@ -85,7 +85,7 @@ const expectDeploy =
 
 test("appNamed enforces stack and resource prefixes across Alchemy Cloudflare resources", () =>
   assert(
-    asyncProperty(caseArb, ({ stackName, kind, resourceName }) => {
+    property(caseArb, ({ stackName, kind, resourceName }) => {
       const { prefix, requireAppPrefix } = appNamed(APP_NAME);
       const expected = expectedDeploys(stackName, kind, resourceName);
 
