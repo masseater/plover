@@ -12,9 +12,9 @@ export interface FoundManifest {
 }
 
 /** @internal */
-export const manifestOf = (file: string): Option.Option<FoundManifest> =>
+export const manifestOf = (file: string, wanted = file): Option.Option<FoundManifest> =>
   pipe(
-    Option.liftThrowable(() => findPackageJSON(file, file))(),
+    Option.liftThrowable(() => findPackageJSON(wanted, file))(),
     Option.flatMap(Option.fromUndefinedOr),
     Option.flatMap(
       Option.liftThrowable((found): FoundManifest => {

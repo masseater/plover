@@ -85,14 +85,3 @@ export const lintRulesIn = (
     ),
   );
 };
-
-/**
- * @hime5 plover.lint-rules.lint-severities
- * @internal
- */
-export const lintSeverities: Readonly<Record<string, "error">> = Rec.fromEntries(
-  pipe(
-    GATES,
-    Arr.map((gate): [string, "error"] => [`plover/${ruleName(gate)}`, "error"]),
-  ),
-);

@@ -4,6 +4,7 @@ import type { BuildEnvironment, ViteBuilder } from "vite-plus";
 import { BuildError } from "#/build-error/index.ts";
 import { CLIENT, WORKER } from "#/build-files/index.ts";
 import { mapsHidden } from "#/check-output/index.ts";
+import { lintChecked } from "#/check-source/index.ts";
 import { buildTelemetry, run } from "#/run-build/index.ts";
 import { takeTemplate } from "#/write-modules/index.ts";
 import type { BuiltPages } from "#/write-modules/index.ts";
@@ -33,7 +34,7 @@ export const buildBoth = (
       const path = yield* Path.Path;
       const worker = yield* environmentOf(builder, WORKER);
       const client = yield* environmentOf(builder, CLIENT);
-      yield* stackChecked(worker.config.root);
+      yield* lintChecked(worker.config.root).pipe(Effect.andThen(stackChecked(worker.config.root)));
       const { screens, ...pages } = yield* takeTemplate(builder, chosen.declared);
       MutableRef.set(built, Option.some(pages));
       yield* Effect.promise(() => builder.build(worker));
