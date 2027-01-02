@@ -16,3 +16,4 @@ export {
   presentIds,
   rootFile,
 } from "./app-files.ts";
+export { moduleId, viteId } from "./vite-id.ts";
