@@ -27,7 +27,7 @@ export const Collapsible = kitComponent("collapsible", KitCollapsible);
 export const Resizable = kitComponent("resizable", DorvelinResizable);
 
 /** @stability experimental */
-export const Stepper = kitComponent("stepper", DorvelinStepper);
+export const Stepper: typeof DorvelinStepper = kitComponent("stepper", DorvelinStepper);
 
 /** @stability experimental */
 export const Tabs = kitComponent("tabs", KitTabs);

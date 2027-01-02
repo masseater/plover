@@ -14,16 +14,19 @@ import { kitComponent } from "#/kit-slots/index.ts";
 export const Autocomplete = kitComponent("autocomplete", KitAutocomplete);
 
 /** @stability experimental */
-export const Combobox = kitComponent("combobox", KitCombobox);
+export const Combobox: typeof KitCombobox = kitComponent("combobox", KitCombobox);
 
 /** @stability experimental */
-export const Listbox = kitComponent("listbox", DorvelinListbox);
+export const Listbox: typeof DorvelinListbox = kitComponent("listbox", DorvelinListbox);
 
 /** @stability experimental */
-export const SearchSelect = kitComponent("search-select", DorvelinSearchSelect);
+export const SearchSelect: typeof DorvelinSearchSelect = kitComponent(
+  "search-select",
+  DorvelinSearchSelect,
+);
 
 /** @stability experimental */
-export const Select = kitComponent("select", KitSelect);
+export const Select: typeof KitSelect = kitComponent("select", KitSelect);
 
 /** @stability experimental */
 export const makeCombobox: typeof KitmakeCombobox = (options) =>

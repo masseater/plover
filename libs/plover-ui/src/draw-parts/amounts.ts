@@ -21,4 +21,4 @@ export const Progress = kitComponent("progress", KitProgress);
 export const Rating = kitComponent("rating", DorvelinRating);
 
 /** @stability experimental */
-export const Slider = kitComponent("slider", KitSlider);
+export const Slider: typeof KitSlider = kitComponent("slider", KitSlider);

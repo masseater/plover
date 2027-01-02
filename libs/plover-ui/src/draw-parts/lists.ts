@@ -16,10 +16,10 @@ import { kitComponent } from "#/kit-slots/index.ts";
 export const LoadMore = kitComponent("load-more", DorvelinLoadMore);
 
 /** @stability experimental */
-export const Pagination = kitComponent("pagination", DorvelinPagination);
+export const Pagination: typeof DorvelinPagination = kitComponent("pagination", DorvelinPagination);
 
 /** @stability experimental */
-export const ScrollArea = kitComponent("scroll-area", KitScrollArea);
+export const ScrollArea: typeof KitScrollArea = kitComponent("scroll-area", KitScrollArea);
 
 /** @stability experimental */
 export const SortableGroup = kitComponent("sortable-group", KitSortableGroup);
@@ -28,7 +28,7 @@ export const SortableGroup = kitComponent("sortable-group", KitSortableGroup);
 export const SortableList = kitComponent("sortable-list", KitSortableList);
 
 /** @stability experimental */
-export const Tree = kitComponent("tree", DorvelinTree);
+export const Tree: typeof DorvelinTree = kitComponent("tree", DorvelinTree);
 
 /** @stability experimental */
 export const VirtualGrid = kitComponent("virtual-grid", KitVirtualGrid);
@@ -37,4 +37,4 @@ export const VirtualGrid = kitComponent("virtual-grid", KitVirtualGrid);
 export const VirtualList = kitComponent("virtual-list", KitVirtualList);
 
 /** @stability experimental */
-export const Waterfall = kitComponent("waterfall", DorvelinWaterfall);
+export const Waterfall: typeof DorvelinWaterfall = kitComponent("waterfall", DorvelinWaterfall);
