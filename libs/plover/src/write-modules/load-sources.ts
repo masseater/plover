@@ -1,5 +1,4 @@
-import { fileURLToPath } from "node:url";
-
+import { moduleId } from "#/app-files/index.ts";
 import { run } from "#/run-build/index.ts";
 
 import { clientSource } from "./client-source.ts";
@@ -24,13 +23,13 @@ export const CLIENT_ID = "\u0000plover:client";
  * @hime5 plover.load-sources.remotes
  * @internal
  */
-export const REMOTES = fileURLToPath(import.meta.resolve("#/remotes/index.ts"));
+export const REMOTES = moduleId(import.meta.resolve("#/remotes/index.ts"));
 
 /**
  * @hime5 plover.load-sources.implementations
  * @internal
  */
-export const IMPLEMENTATIONS = fileURLToPath(import.meta.resolve("#/implementations/index.ts"));
+export const IMPLEMENTATIONS = moduleId(import.meta.resolve("#/implementations/index.ts"));
 
 /**
  * @hime5 plover.load-sources.generated

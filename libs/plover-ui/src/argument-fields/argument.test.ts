@@ -91,7 +91,7 @@ test("a form that passes sends values its command accepts", () => {
 
 test("an enum is a choice of its values, as a union of literals is", () => {
   const choice = pipe(
-    Schema.Enum({ waiting: "waiting", shipped: "shipped" }),
+    Schema.Enum({ matte: "matte", glossy: "glossy" }),
     Schema.optionalKey,
     argumentOf,
   );
@@ -101,5 +101,5 @@ test("an enum is a choice of its values, as a union of literals is", () => {
       choice,
       Option.map(({ kind, choices }) => ({ kind, choices })),
     ),
-  ).toStrictEqual(Option.some({ kind: "choice", choices: ["waiting", "shipped"] }));
+  ).toStrictEqual(Option.some({ kind: "choice", choices: ["matte", "glossy"] }));
 });

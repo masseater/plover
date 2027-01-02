@@ -1,17 +1,16 @@
-import { fileURLToPath } from "node:url";
-
 import { VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import { exactRegex } from "@rolldown/pluginutils";
 import { Option, Predicate } from "effect";
 import type { Plugin } from "vite-plus";
 
+import { moduleId } from "#/app-files/index.ts";
 import { BuildError } from "#/build-error/index.ts";
 import type { Declared } from "#/declare-site/index.ts";
 
 import type { OptOut } from "./opt-out.ts";
 
 /** @hime5 plover.removed-features.login-server */
-const LOGIN_SERVER = fileURLToPath(import.meta.resolve("#/serve-login/index.ts"));
+const LOGIN_SERVER = moduleId(import.meta.resolve("#/serve-login/index.ts"));
 
 /** @hime5 plover.removed-features.login-parts */
 const LOGIN_PARTS = "@r_masseater/plover/login";

@@ -1,6 +1,7 @@
 import { Array as Arr, Effect, Option, Path, String as Str, pipe } from "effect";
 import type { FileSystem, PlatformError, Schema } from "effect";
 
+import { viteId } from "#/app-files/index.ts";
 import type { BuildError } from "#/build-error/index.ts";
 import { formatted, writeChanged } from "#/write-files/index.ts";
 
@@ -27,7 +28,7 @@ export const layersOf = (files: readonly ServerFile[]): readonly LayerExport[] =
 const specifier =
   (path: Path.Path, directory: string) =>
   (to: string): string =>
-    `#/${path.relative(directory, to)}`;
+    `#/${viteId(path.relative(directory, to))}`;
 
 const typeSource =
   (internal: (to: string) => string) =>

@@ -16,3 +16,4 @@ export {
   rootFile,
 } from "./app-files.ts";
 export { THEME } from "./theme-file.ts";
+export { moduleId, viteId } from "./vite-id.ts";
