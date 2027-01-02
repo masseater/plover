@@ -1,5 +1,5 @@
-import { Effect } from "effect";
-import type { FileSystem, Option, Path, PlatformError, Schema } from "effect";
+import { Effect, String as Str } from "effect";
+import type { Option, PlatformError, Schema } from "effect";
 import type { ResolvedConfig, ViteDevServer } from "vite-plus";
 
 import { BuildError } from "#/build-error/index.ts";
@@ -36,12 +36,6 @@ export type Failure =
   | PlatformError.PlatformError
   | Schema.SchemaError;
 
-/**
- * @hime5 plover.source-context.generated
- * @internal
- */
-export type Generated = Effect.Effect<string, Failure, FileSystem.FileSystem | Path.Path>;
-
 /** @internal */
 export const configOf = (sources: Sources): Effect.Effect<ResolvedConfig, BuildError> =>
   Effect.fromOption(sources.config).pipe(
@@ -49,3 +43,13 @@ export const configOf = (sources: Sources): Effect.Effect<ResolvedConfig, BuildE
       BuildError.make({ message: "plover ran before Vite resolved its config." }),
     ),
   );
+
+/** @internal */
+export const absoluteBase = (base: string): Effect.Effect<string, BuildError> => {
+  if (Str.startsWith("/")(base)) {
+    return Effect.succeed(base);
+  }
+  return Effect.fail(
+    BuildError.make({ message: `plover needs an absolute Vite base, not ${base}.` }),
+  );
+};

@@ -14,11 +14,11 @@ const home = checkedPage("/", page("Home"));
 /** @hime5 plover.split-build.page-checks.test.bare */
 const bare = checkedPage("/bare", "<html><body></body></html>");
 
-/** @hime5 plover.split-build.page-checks.test.first */
-const first = checkedPage("/a", page("Same"));
+/** @hime5 plover.split-build.page-checks.test.page-a */
+const pageA = checkedPage("/a", page("Same"));
 
-/** @hime5 plover.split-build.page-checks.test.second */
-const second = checkedPage("/b", page("Same"));
+/** @hime5 plover.split-build.page-checks.test.page-with-same-title */
+const pageWithSameTitle = checkedPage("/b", page("Same"));
 
 test("a page with a title, a description and one heading has no problem", () => {
   expect(pageProblems([home])).toStrictEqual([]);
@@ -43,7 +43,7 @@ test("a page with two main landmarks or a fixed width wider than a phone fails t
 });
 
 test("two pages that share a title are named together", () => {
-  expect(pageProblems([first, second])).toStrictEqual([
+  expect(pageProblems([pageA, pageWithSameTitle])).toStrictEqual([
     '/a, /b share the title "Same". Give each page its own title.',
   ]);
 });

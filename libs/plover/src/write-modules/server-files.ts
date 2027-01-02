@@ -1,3 +1,4 @@
+import { NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
 import {
   Array as Arr,
   Effect,
@@ -16,18 +17,9 @@ import type { ESTree } from "vite/rolldown/utils";
 import { viteId } from "#/app-files/index.ts";
 import { parseSource } from "#/parse-source/index.ts";
 
-/**
- * @hime5 plover.server-files.server-file-globs
- * @internal
- */
-export const SERVER_FILE_GLOBS: readonly string[] = ["**/*.server.ts", "**/*.server.tsx"];
-
 /** @internal */
 export const isServerFilePath = (file: string): boolean =>
   Str.endsWith(".server.ts")(file) || Str.endsWith(".server.tsx")(file);
-
-/** @hime5 plover.server-files.node-modules */
-const NODE_MODULES = "node_modules";
 
 /**
  * @hime5 plover.server-files.service-import
@@ -220,32 +212,32 @@ export const parseServerFile = ({
   );
 
 const isServerFile = (relative: string): boolean =>
-  isServerFilePath(relative) && !pipe(relative, Str.split("/"), Arr.contains(NODE_MODULES));
+  isServerFilePath(relative) &&
+  !pipe(relative, Str.split("/"), Arr.contains(NODE_MODULES_DIRECTORY));
 
 /** @internal */
-export const scanServerFiles = ({
+export const scanServerFiles = Effect.fnUntraced(function* scanServerFiles({
   directory,
   entry,
-}: Readonly<{ directory: string; entry: string }>): Effect.Effect<
+}: Readonly<{ directory: string; entry: string }>): Effect.fn.Return<
   readonly ServerFile[],
   ServerFileError | PlatformError.PlatformError,
   FileSystem.FileSystem | Path.Path
-> =>
-  Effect.gen(function* scan() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const entries = yield* fs.readDirectory(directory, { recursive: true });
-    const found = pipe(
-      entries,
-      Arr.map(viteId),
-      Arr.filter(isServerFile),
-      Arr.map((relative) => viteId(path.join(directory, relative))),
-      Arr.filter((file) => file !== viteId(entry)),
-    );
-    return yield* Effect.forEach(
-      Arr.sort(found, Order.String),
-      (file) =>
-        fs.readFileString(file).pipe(Effect.flatMap((code) => parseServerFile({ file, code }))),
-      { concurrency: 1 },
-    );
-  });
+> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const entries = yield* fs.readDirectory(directory, { recursive: true });
+  const found = pipe(
+    entries,
+    Arr.map(viteId),
+    Arr.filter(isServerFile),
+    Arr.map((relative) => viteId(path.join(directory, relative))),
+    Arr.filter((file) => file !== viteId(entry)),
+  );
+  return yield* Effect.forEach(
+    Arr.sort(found, Order.String),
+    (file) =>
+      fs.readFileString(file).pipe(Effect.flatMap((code) => parseServerFile({ file, code }))),
+    { concurrency: 1 },
+  );
+});

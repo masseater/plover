@@ -40,12 +40,6 @@ export const WORKER_ENTRY = "virtual:plover/worker";
 export const APP = "src/app.ts";
 
 /**
- * @hime5 plover.app-files.theme
- * @internal
- */
-export const THEME = "src/theme.ts";
-
-/**
  * @hime5 plover.app-files.theme-sheet
  * @internal
  */
@@ -76,15 +70,14 @@ export const rootFile =
     viteId(path.join(root, file));
 
 /** @internal */
-export const exists = (
+export const exists = Effect.fnUntraced(function* exists(
   root: string,
   file: string,
-): Effect.Effect<boolean, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* found() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    return yield* fs.exists(rootFile(root, file)(path));
-  });
+): Effect.fn.Return<boolean, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  return yield* fs.exists(rootFile(root, file)(path));
+});
 
 /** @internal */
 export const asId = (file: string): string => `/${file}`;

@@ -13,7 +13,6 @@ const HTML = new TextEncoder().encode("<script>alert(1)</script>");
 /** @hime5 plover.upload.test.short-html */
 const SHORT_HTML = new TextEncoder().encode("<html>");
 
-/** @hime5 plover.upload.test.images */
 const images = verifyUpload({ accept: ["image/png", "image/jpeg"], maxBytes: 16 });
 
 test("an upload passes only when it fits and its first bytes match an accepted type", () => {

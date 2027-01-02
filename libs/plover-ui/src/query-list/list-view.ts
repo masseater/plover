@@ -12,7 +12,6 @@ import { ListSpecSchema } from "./list-spec.ts";
 import { filterPatch, searched } from "./search-patch.ts";
 
 /**
- * @hime5 plover.query-list.list-view
  * @internal
  */
 export const ListView = Html.component({

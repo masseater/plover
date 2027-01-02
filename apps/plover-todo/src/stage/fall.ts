@@ -1,5 +1,3 @@
-import { Array as Arr, pipe } from "effect";
-
 /** @hime5 plover-todo.stage.fall.block */
 interface Block {
   readonly x: number;
@@ -25,7 +23,8 @@ const START = { left: 12, gap: 13, height: -30, step: -26, turn: 38 };
 /** @hime5 plover-todo.stage.fall.ground */
 const GROUND = "calc(78vh - 10vw";
 
-const startAt = (order: number): Block => ({
+/** @stability experimental */
+export const startAt = (order: number): Block => ({
   x: START.left + order * START.gap,
   y: START.height + order * START.step,
   speed: 0,
@@ -40,7 +39,16 @@ const landed = (block: Block): Block => {
   return { ...block, y: 0, speed };
 };
 
-const moved = (block: Block, passed: number): Block => {
+/** @stability experimental */
+export const passedOf = (now: number, before: number): number =>
+  Math.min(WORLD.frame, (now - before) / WORLD.second);
+
+/** @stability experimental */
+export const placeOf = ({ x, y, turn }: Block): string =>
+  `translate(${x}vw, ${GROUND} + ${y}vh)) rotate(${turn}deg)`;
+
+/** @stability experimental */
+export const moved = (block: Block, passed: number): Block => {
   const speed = block.speed + WORLD.gravity * passed;
   const y = block.y + speed * passed;
   if (y > WORLD.floor) {
@@ -48,31 +56,4 @@ const moved = (block: Block, passed: number): Block => {
     return landed({ ...block, speed, turn });
   }
   return { ...block, speed, y };
-};
-
-const placed = (element: HTMLElement, { x, y, turn }: Block): void => {
-  element.style.transform = `translate(${x}vw, ${GROUND} + ${y}vh)) rotate(${turn}deg)`;
-};
-
-/** @internal */
-export const fall = (root: HTMLElement): void => {
-  const elements = [...root.querySelectorAll<HTMLElement>(".block")];
-  let blocks = pipe(
-    elements,
-    Arr.map((_element, order) => startAt(order)),
-  );
-  let before = performance.now();
-  const step = (now: number): void => {
-    const passed = Math.min(WORLD.frame, (now - before) / WORLD.second);
-    before = now;
-    blocks = pipe(
-      blocks,
-      Arr.map((block) => moved(block, passed)),
-    );
-    for (const [order, element] of elements.entries()) {
-      placed(element, blocks[order] ?? startAt(order));
-    }
-    requestAnimationFrame(step);
-  };
-  step(before);
 };

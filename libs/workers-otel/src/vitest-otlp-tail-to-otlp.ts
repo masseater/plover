@@ -24,7 +24,11 @@ const post = <Desc extends DescMessage>(
   url: string,
   schema: Desc,
   message: MessageShape<Desc>,
-): Effect.Effect<unknown, HttpClientError.HttpClientError, HttpClient.HttpClient> => {
+): Effect.Effect<
+  HttpClientResponse.HttpClientResponse,
+  HttpClientError.HttpClientError,
+  HttpClient.HttpClient
+> => {
   const body = toBinary(schema, message);
   return HttpClient.execute(
     HttpClientRequest.post(url).pipe(HttpClientRequest.bodyUint8Array(body, PROTOBUF_CONTENT_TYPE)),
@@ -59,7 +63,12 @@ const tailStream = (onset: TailEvent, env: Env): ((event: TailEvent) => Promise<
   };
 };
 
+/** @hime5 workers-otel.vitest-otlp-tail-to-otlp.called-by-workerd */
+type CalledByWorkerd = Readonly<
+  Record<"tailStream", (onset: never, env: never) => (event: never) => Promise<void>>
+>;
+
 /** @hime5 workers-otel.vitest-otlp-tail-to-otlp.tail-worker */
-const tailWorker: Readonly<Record<string, unknown>> = { tailStream };
+const tailWorker: CalledByWorkerd = { tailStream };
 
 export default tailWorker;

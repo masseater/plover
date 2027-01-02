@@ -10,6 +10,7 @@ import {
 } from "@effect/platform-node-shared";
 import type { Scope } from "effect";
 import {
+  flow,
   Array,
   Duration,
   Effect,
@@ -96,7 +97,9 @@ const decodeAdvice = Schema.decodeUnknownEffect(Advice);
 const checkFailed = (cause: unknown): SemconvCheckFailed =>
   SemconvCheckFailed.make({ message: globalThis.String(cause) });
 
-const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
+const isList: Predicate.Refinement<unknown, readonly unknown[]> = (
+  value,
+): value is readonly unknown[] => Array.isArray(value);
 
 const childrenOf = (json: unknown): readonly (readonly [string, unknown])[] =>
   pipe(
@@ -201,48 +204,46 @@ const liveCheck = (semconv: ResolvedSemconv, ports: Ports): ChildProcess.Command
     "http",
   ]);
 
-const startWeaver = (
+const startWeaver = Effect.fnUntraced(function* startWeaver(
   semconv: ResolvedSemconv,
-): Effect.Effect<
+): Effect.fn.Return<
   Weaver,
   SemconvCheckFailed,
   Scope.Scope | ChildProcessSpawner.ChildProcessSpawner | HttpClient.HttpClient
-> =>
-  Effect.gen(function* weaverStart() {
-    const ports = yield* freePorts;
-    const weaver: Weaver = { grpc: urlOf(ports.grpc), admin: urlOf(ports.admin) };
-    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const handle = yield* spawner
-      .spawn(liveCheck(semconv, ports))
-      .pipe(Effect.mapError(checkFailed));
-    const log = MutableRef.make("");
-    yield* handle.stderr.pipe(
-      Stream.decodeText,
-      Stream.runForEach((text) => Effect.sync(() => MutableRef.update(log, String.concat(text)))),
-      Effect.forkScoped,
-    );
-    const exited = handle.exitCode.pipe(Effect.flatMap((code) => Effect.fail(code)));
-    yield* HttpClient.get(`${weaver.admin}/health`).pipe(
-      Effect.flatMap(HttpClientResponse.filterStatusOk),
-      Effect.retry(READY_POLL),
-      Effect.timeout(READY_TIMEOUT),
-      Effect.raceFirst(exited),
-      Effect.mapError(() => checkFailed(`weaver did not start:\n${MutableRef.get(log)}`)),
-    );
-    return weaver;
-  }).pipe(Effect.withSpan("vitest-otlp.semconv.start"));
+> {
+  const ports = yield* freePorts;
+  const weaver: Weaver = { grpc: urlOf(ports.grpc), admin: urlOf(ports.admin) };
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const handle = yield* spawner.spawn(liveCheck(semconv, ports)).pipe(Effect.mapError(checkFailed));
+  const log = MutableRef.make("");
+  yield* handle.stderr.pipe(
+    Stream.decodeText,
+    Stream.runForEach((text) => Effect.sync(() => MutableRef.update(log, String.concat(text)))),
+    Effect.forkScoped,
+  );
+  const exited = handle.exitCode.pipe(Effect.flatMap((code) => Effect.fail(code)));
+  yield* HttpClient.get(`${weaver.admin}/health`).pipe(
+    Effect.flatMap(HttpClientResponse.filterStatusOk),
+    Effect.retry(READY_POLL),
+    Effect.timeout(READY_TIMEOUT),
+    Effect.raceFirst(exited),
+    Effect.mapError(() => checkFailed(`weaver did not start:\n${MutableRef.get(log)}`)),
+  );
+  return weaver;
+}, Effect.withSpan("vitest-otlp.semconv.start"));
 
-const reportOf = (
-  weaver: Weaver,
-): Effect.Effect<unknown, SemconvCheckFailed, HttpClient.HttpClient> =>
-  Effect.gen(function* weaverReport() {
+const reportOf = Effect.fnUntraced(
+  function* reportOf(weaver: Weaver) {
     const client = yield* HttpClient.HttpClient.pipe(Effect.map(HttpClient.filterStatusOk));
     yield* client.post(`${weaver.admin}/stop`);
     const response = yield* client.get(`${weaver.admin}/report`);
     const body = yield* response.json;
     yield* HttpClient.post(`${weaver.admin}/shutdown`);
     return body;
-  }).pipe(Effect.mapError(checkFailed), Effect.withSpan("vitest-otlp.semconv.report"));
+  },
+  Effect.mapError(checkFailed),
+  Effect.withSpan("vitest-otlp.semconv.report"),
+);
 
 const judge =
   (semconv: ResolvedSemconv) =>
@@ -275,8 +276,6 @@ const runtime = ManagedRuntime.make(Layer.mergeAll(nodeServices, FetchHttpClient
 
 /** @hime5 workers-otel.vitest-otlp-semconv.teardown */
 type Teardown = () => Promise<void>;
-
-const noTeardown: Teardown = () => runtime.runPromise(Effect.void);
 
 const checkedRun = (
   project: TestProject,
@@ -311,10 +310,14 @@ const checkedRun = (
 const semconvOf = (project: TestProject): Option.Option<ResolvedSemconv> =>
   Option.fromNullishOr(project.getProvidedContext()[SEMCONV_KEY]);
 
-export const setup = (project: TestProject): Promise<() => Promise<void>> =>
-  runtime.runPromise(
-    Option.match(semconvOf(project), {
-      onNone: () => Effect.succeed(noTeardown),
-      onSome: (semconv) => checkedRun(project, semconv),
-    }),
-  );
+const prepared = (
+  project: TestProject,
+): Effect.Effect<Teardown, SemconvCheckFailed, Effect.Services<ReturnType<typeof checkedRun>>> =>
+  Option.match(semconvOf(project), {
+    onNone: () => Effect.succeed<Teardown>(() => Promise.resolve()),
+    onSome: (semconv) => checkedRun(project, semconv),
+  });
+
+export const setup: (project: TestProject) => Promise<Teardown> = flow(prepared, (effect) =>
+  runtime.runPromise(effect),
+);

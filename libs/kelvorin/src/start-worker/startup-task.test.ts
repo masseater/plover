@@ -45,39 +45,39 @@ const failedWith =
 /** @hime5 kelvorin.startup-task.test.services */
 type Services = FileSystem.FileSystem | Path.Path | Scope.Scope;
 
-const workerOf = (source: string): Effect.Effect<URL, PlatformError.PlatformError, Services> =>
-  Effect.gen(function* written() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const directory = yield* fs.makeTempDirectoryScoped();
-    const main = path.join(directory, "worker.ts");
-    yield* fs.writeFileString(main, source);
-    return pathToFileURL(main);
-  });
+const workerOf = Effect.fn(function* workerOf(
+  source: string,
+): Effect.fn.Return<URL, PlatformError.PlatformError, Services> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const directory = yield* fs.makeTempDirectoryScoped();
+  const main = path.join(directory, "worker.ts");
+  yield* fs.writeFileString(main, source);
+  return pathToFileURL(main);
+});
 
-const grade = (
+const grade = Effect.fn(function* grade(
   startup: Startup,
-): Effect.Effect<void, GradeError | PlatformError.PlatformError, Services> =>
-  Effect.gen(function* graded() {
-    const starts = yield* workerOf(STARTS);
-    yield* Effect.tryPromise({
-      try: () => startup(starts),
-      catch: failedWith("a Worker that starts was refused"),
-    });
-    const throws = yield* workerOf(THROWS);
-    const refused = yield* Effect.tryPromise({
-      try: () => startup(throws),
-      catch: failedWith("refused"),
-    }).pipe(
-      Effect.as("the Worker that throws was accepted"),
-      Effect.catchTag("GradeError", ({ message }) => Effect.succeed(message)),
-    );
-    yield* Effect.filterOrFail(
-      Effect.succeed(refused),
-      Str.includes(REASON),
-      failedWith("the error of the runtime is missing"),
-    );
+): Effect.fn.Return<void, GradeError | PlatformError.PlatformError, Services> {
+  const starts = yield* workerOf(STARTS);
+  yield* Effect.tryPromise({
+    try: () => startup(starts),
+    catch: failedWith("a Worker that starts was refused"),
   });
+  const throws = yield* workerOf(THROWS);
+  const refused = yield* Effect.tryPromise({
+    try: () => startup(throws),
+    catch: failedWith("refused"),
+  }).pipe(
+    Effect.as("the Worker that throws was accepted"),
+    Effect.catchTag("GradeError", ({ message }) => Effect.succeed(message)),
+  );
+  yield* Effect.filterOrFail(
+    Effect.succeed(refused),
+    Str.includes(REASON),
+    failedWith("the error of the runtime is missing"),
+  );
+});
 
 const isStartup = (value: unknown): value is Startup => Predicate.isFunction(value);
 

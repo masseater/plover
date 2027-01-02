@@ -13,11 +13,14 @@ import {
 /** @hime5 workers-otel.test.headers.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.headers.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.headers.single-unit */
+const SINGLE_UNIT = 1;
+
+/** @hime5 workers-otel.test.headers.place-step */
+const PLACE_STEP = 1;
 
 /** @hime5 workers-otel.test.headers.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.headers.authority */
 const AUTHORITY =
@@ -205,10 +208,10 @@ oracleProperty({
     authority: "Cloudflare _headers: a line has at most 2,000 characters.",
     limits: "One page header.",
   },
-  histories: { enumerated: [ONE, LONGEST_LINE, LONGEST_LINE + ONE] },
+  histories: { enumerated: [SINGLE_UNIT, LONGEST_LINE, LONGEST_LINE + PLACE_STEP] },
   model: (length) => length <= LONGEST_LINE,
   driver: (length, observe) => {
-    const page = { NEL: Str.repeat("x", Math.max(ONE, length - "  NEL: ".length)) };
+    const page = { NEL: Str.repeat("x", Math.max(SINGLE_UNIT, length - "  NEL: ".length)) };
     const written = Effect.try({ try: () => assetHeaders({ page }), catch: () => "refused" });
     return Effect.isSuccess(written).pipe(
       Effect.tap((isWritten) =>

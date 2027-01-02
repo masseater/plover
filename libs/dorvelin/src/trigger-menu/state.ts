@@ -1,13 +1,13 @@
-import { Array as Arr, Option, Predicate, Schema, Struct, pipe } from "effect";
+import { Function, Array as Arr, Option, Predicate, Schema, Struct, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 import type { Component } from "effect/ui";
 import { Positioning } from "effect/ui/kit";
 
 import { shownActive, steppedTo, isClosed } from "#/active-list/index.ts";
 import { CommandItem, matchedCommands } from "#/command-palette/index.ts";
-import { flag, said, stateless, truth } from "#/flag.ts";
+import { flags, spoken, truth } from "#/flag.ts";
 import { KEY } from "#/keys.ts";
-import { ONE } from "#/numbers.ts";
+import { PLACE_STEP } from "#/numbers.ts";
 
 import { Writing } from "./watch-trigger.ts";
 import type { TriggerTold } from "./watch-trigger.ts";
@@ -126,7 +126,11 @@ export const picking = (step: Step, value: string): Stepped => {
   }
   const at = pipe(writing, Struct.pick(["start", "end"]));
   return step
-    .evolve({ writing: stateless(), active: stateless(), picks: picks + ONE })
+    .evolve({
+      writing: Function.constNull(),
+      active: Function.constNull(),
+      picks: picks + PLACE_STEP,
+    })
     .emit(TriggerMenuEvents.Picked({ mark: writing.mark, value, at }));
 };
 
@@ -134,7 +138,7 @@ export const picking = (step: Step, value: string): Stepped => {
 export const wrote = (step: Step, writing: typeof Writing.Type | null): Stepped => {
   const { model } = step;
   if (Predicate.isNull(writing)) {
-    return step.evolve({ writing, closed: false, active: stateless() });
+    return step.evolve({ writing, closed: false, active: Function.constNull() });
   }
   const { mark, query, start } = writing;
   const before = model.writing;
@@ -143,7 +147,7 @@ export const wrote = (step: Step, writing: typeof Writing.Type | null): Stepped 
     return step.evolve({ writing });
   }
   return step
-    .evolve({ writing, closed: isSame && model.closed, active: stateless() })
+    .evolve({ writing, closed: isSame && model.closed, active: Function.constNull() })
     .emit(TriggerMenuEvents.Searched({ mark, query }));
 };
 
@@ -192,6 +196,6 @@ export const itemMarks = (
 }> => ({
   role: "option",
   "aria-selected": truth(value === active),
-  "aria-disabled": said(isClosed(rows, value)),
-  "data-active": flag(value === active),
+  ...spoken({ "aria-disabled": isClosed(rows, value) }),
+  ...flags({ "data-active": value === active }),
 });

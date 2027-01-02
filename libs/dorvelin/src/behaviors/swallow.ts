@@ -1,4 +1,4 @@
-import { MutableRef } from "effect";
+import { Effect, MutableRef } from "effect";
 
 /** @hime5 dorvelin.behaviors.swallow */
 interface Swallow {
@@ -11,18 +11,19 @@ export const swallow = (
   node: HTMLElement,
   name: "click" | "contextmenu",
   { signal, drops }: Swallow,
-): void => {
-  node.ownerDocument.addEventListener(
-    name,
-    (event) => {
-      if (event.composedPath().includes(node) && drops(event)) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    },
-    { signal, capture: true },
-  );
-};
+): Effect.Effect<void> =>
+  Effect.sync(() => {
+    node.ownerDocument.addEventListener(
+      name,
+      (event) => {
+        if (event.composedPath().includes(node) && drops(event)) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      },
+      { signal, capture: true },
+    );
+  });
 
 /** @hime5 dorvelin.behaviors.click-wait */
 const CLICK_WAIT = 300;
@@ -38,10 +39,10 @@ export interface ClickLatch {
 }
 
 /** @internal */
-export const clickLatch = (
+export const clickLatch = Effect.fnUntraced(function* clickLatch(
   node: HTMLElement,
   { signal, endings }: Readonly<{ signal: AbortSignal; endings: readonly string[] }>,
-): ClickLatch => {
+): Effect.fn.Return<ClickLatch> {
   const until = MutableRef.make(Number.NEGATIVE_INFINITY);
   const open = (): void => {
     MutableRef.set(until, Number.NEGATIVE_INFINITY);
@@ -64,7 +65,7 @@ export const clickLatch = (
     }
     return dropped;
   };
-  swallow(node, "click", { signal, drops });
+  yield* swallow(node, "click", { signal, drops });
   return {
     open,
     isClosed,
@@ -72,4 +73,4 @@ export const clickLatch = (
       MutableRef.set(until, Number.POSITIVE_INFINITY);
     },
   };
-};
+});

@@ -52,21 +52,19 @@ const pressed = (page: Page, name: string): Effect.Effect<void> =>
 const led = (page: Page, lead: string): Effect.Effect<void> =>
   promised(() => page.getByRole("rowheader", { name: lead, exact: true }).waitFor());
 
-const filtered = (page: Page): Effect.Effect<void> =>
-  Effect.gen(function* filters() {
-    yield* promised(() => page.getByRole("combobox", { name: "State" }).selectOption("waiting"));
-    yield* promised(() => page.getByRole("spinbutton").fill("1000"));
-    yield* pressed(page, "Filter");
-    yield* counted(page, "All 9 shown");
-  });
+const filtered = Effect.fn(function* filtered(page: Page): Effect.fn.Return<void> {
+  yield* promised(() => page.getByRole("combobox", { name: "State" }).selectOption("waiting"));
+  yield* promised(() => page.getByRole("spinbutton").fill("1000"));
+  yield* pressed(page, "Filter");
+  yield* counted(page, "All 9 shown");
+});
 
-const sortedByTotal = (page: Page): Effect.Effect<void> =>
-  Effect.gen(function* sorts() {
-    yield* pressed(page, TOTAL);
-    yield* led(page, "Notebook 0");
-    yield* pressed(page, TOTAL);
-    yield* led(page, "Eraser 44");
-  });
+const sortedByTotal = Effect.fn(function* sortedByTotal(page: Page): Effect.fn.Return<void> {
+  yield* pressed(page, TOTAL);
+  yield* led(page, "Notebook 0");
+  yield* pressed(page, TOTAL);
+  yield* led(page, "Eraser 44");
+});
 
 test("a list keeps its order and filters in the URL, so opening the URL again shows the same rows", () =>
   Effect.gen(function* listed() {

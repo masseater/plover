@@ -35,9 +35,6 @@ const decodeJson = Schema.decodeUnknownEffect(Json);
 
 const encodeJson = Schema.encodeEffect(Json);
 
-/** @hime5 plover.dev-telemetry.request */
-type Request = Connect.IncomingMessage;
-
 /** @hime5 plover.dev-telemetry.response */
 type Response = Connect.NextHandleFunction extends (
   request: never,
@@ -49,7 +46,7 @@ type Response = Connect.NextHandleFunction extends (
 
 /** @hime5 plover.dev-telemetry.exchange */
 interface Exchange {
-  readonly request: Request;
+  readonly request: Connect.IncomingMessage;
   readonly response: Response;
 }
 
@@ -93,35 +90,35 @@ export const signalOf = (base: UrlPath, request: Sent): Option.Option<Signal> =>
   );
 
 /** @internal */
-export const appended = (
+export const appended = Effect.fnUntraced(function* appended(
   root: string,
   signal: Signal,
   body: string,
-): Effect.Effect<
+): Effect.fn.Return<
   void,
   PlatformError.PlatformError | Schema.SchemaError | SqlError.SqlError,
   FileSystem.FileSystem | Path.Path
-> =>
-  Effect.gen(function* append() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const directory = path.join(root, DIRECTORY);
-    yield* fs.makeDirectory(directory, { recursive: true });
-    yield* fs.writeFileString(path.join(directory, ".gitignore"), IGNORE_ALL);
-    const line = yield* decodeJson(body).pipe(Effect.flatMap(encodeJson));
-    const inserted = Effect.gen(function* insert() {
-      const sql = yield* SqlClient.SqlClient;
-      yield* sql`CREATE TABLE IF NOT EXISTS telemetry (signal TEXT NOT NULL, body TEXT NOT NULL)`;
-      yield* sql`INSERT INTO telemetry ${sql.insert({ signal: signal.name, body: line })}`;
-    });
-    yield* inserted.pipe(Effect.provide([localStore({ in: directory, name: "telemetry" })]));
+> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const directory = path.join(root, DIRECTORY);
+  yield* fs.makeDirectory(directory, { recursive: true });
+  yield* fs.writeFileString(path.join(directory, ".gitignore"), IGNORE_ALL);
+  const line = yield* decodeJson(body).pipe(Effect.flatMap(encodeJson));
+  const inserted = Effect.gen(function* insert() {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`CREATE TABLE IF NOT EXISTS telemetry (signal TEXT NOT NULL, body TEXT NOT NULL)`;
+    yield* sql`INSERT INTO telemetry ${sql.insert({ signal: signal.name, body: line })}`;
   });
+  yield* inserted.pipe(Effect.provide([localStore({ in: directory, name: "telemetry" })]));
+});
 
-const answered = (response: Response, status: number): void => {
-  response.statusCode = status;
-  response.setHeader("content-type", "application/json");
-  response.end("{}");
-};
+const answered = (response: Response, status: number): Effect.Effect<void> =>
+  Effect.sync(() => {
+    response.statusCode = status;
+    response.setHeader("content-type", "application/json");
+    response.end("{}");
+  });
 
 const kept = (
   root: string,
@@ -130,13 +127,9 @@ const kept = (
 ): Effect.Effect<void, never, FileSystem.FileSystem | Path.Path> =>
   Effect.promise(() => text(request)).pipe(
     Effect.flatMap((body) => appended(root, signal, body)),
-    Effect.match({
-      onFailure: () => {
-        answered(response, BAD_REQUEST);
-      },
-      onSuccess: () => {
-        answered(response, OK);
-      },
+    Effect.matchEffect({
+      onFailure: () => answered(response, BAD_REQUEST),
+      onSuccess: () => answered(response, OK),
     }),
   );
 

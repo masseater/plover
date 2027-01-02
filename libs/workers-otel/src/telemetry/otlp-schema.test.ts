@@ -8,11 +8,11 @@ import { decodeLogs, decodeMetrics, decodeSpans } from "./otlp-schema.ts";
 /** @hime5 workers-otel.test.otlp-schema.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.otlp-schema.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.otlp-schema.single-unit */
+const SINGLE_UNIT = 1;
 
 /** @hime5 workers-otel.test.otlp-schema.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.otlp-schema.authority */
 const AUTHORITY =

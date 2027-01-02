@@ -1,11 +1,9 @@
-import { sha256Of } from "@r_masseater/quinvaro";
-import { Array as Arr, Effect, MutableRef, Option, Schema, pipe } from "effect";
-import { randomHexUnsafe } from "effect/crypto/SecureRandom";
+import { Effect, MutableRef, Option, Schema } from "effect";
 
 import { D1Binding, workerEnv } from "#/worker-env/index.ts";
 
 import { d1Marks } from "./d1-marks.ts";
-import type { Mark, Marks } from "./marks.ts";
+import type { Marks } from "./marks.ts";
 import { memoryMarks } from "./memory-marks.ts";
 
 /** @hime5 plover.run-marks.state */
@@ -38,18 +36,3 @@ export const currentMarks: Effect.Effect<Marks> = Effect.suspend(() =>
     onSome: ({ PLOVER_STATE }) => Effect.succeed(d1Marks(PLOVER_STATE)),
   }),
 );
-
-/** @hime5 plover.run-marks.holder-bytes */
-const HOLDER_BYTES = 16;
-
-/** @internal */
-export const markOf = (kind: string, parts: readonly string[]): Effect.Effect<Mark> =>
-  sha256Of(
-    pipe(
-      parts,
-      Arr.map((part) => `${part.length} ${part}`),
-      Arr.join(" "),
-    ),
-  ).pipe(
-    Effect.map((digest) => ({ name: `${kind} ${digest}`, holder: randomHexUnsafe(HOLDER_BYTES) })),
-  );

@@ -5,8 +5,8 @@ import { Array as Arr, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { messages } from "#/config/index.ts";
-import { count, dollars, millis } from "#/inspection/index.ts";
-import type { Answer, Phase, Row, Trace } from "#/inspection/index.ts";
+import { count, dollars, millis } from "#/inspect/inspection/index.ts";
+import type { Answer, Phase, Row, Trace } from "#/inspect/inspection/index.ts";
 
 import { PhaseNotes } from "./phase-notes.ts";
 

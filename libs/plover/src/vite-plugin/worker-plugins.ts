@@ -2,7 +2,7 @@ import cloudflare from "@alchemy.run/cloudflare-runtime/vite";
 import type { CloudflareVitePluginOptions } from "@alchemy.run/cloudflare-runtime/vite";
 import type { PluginOption } from "vite-plus";
 
-import { toolingCompatibility } from "#/compatibility.ts";
+import { toolingCompatibility } from "#/compatibility/index.ts";
 
 import { rootNamed } from "./worker-name.ts";
 

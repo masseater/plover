@@ -1,3 +1,4 @@
+import { NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
 import { contextOf, firstLine } from "@r_masseater/plover/sourcemaps";
 import {
   Array as Arr,
@@ -22,14 +23,11 @@ type Frame = Parameters<typeof contextOf>[1];
 /** @hime5 cloudflare-logs.issues.group.most-messages */
 const MOST_MESSAGES = 5;
 
-/** @hime5 cloudflare-logs.issues.group.hex */
-const HEX = 16;
+/** @hime5 cloudflare-logs.issues.group.hex-radix */
+const HEX_RADIX = 16;
 
 /** @hime5 cloudflare-logs.issues.group.hash-range */
 const HASH_RANGE = 4_294_967_296;
-
-/** @hime5 cloudflare-logs.issues.group.node-modules */
-const NODE_MODULES = "node_modules";
 
 /** @hime5 cloudflare-logs.issues.group.separator */
 const SEPARATOR = "\n";
@@ -70,14 +68,13 @@ export interface Grouped {
   readonly unmatchedSuppressed: number;
 }
 
-/** @hime5 cloudflare-logs.issues.group.by-count */
 const BY_COUNT = Order.flip(
   Order.mapInput(Order.Number, ({ count }: { readonly count: number }) => count),
 );
 
 /** @internal */
 export const issueIdOf = (key: string): string =>
-  ((Hash.string(key) + HASH_RANGE) % HASH_RANGE).toString(HEX);
+  ((Hash.string(key) + HASH_RANGE) % HASH_RANGE).toString(HEX_RADIX);
 
 const suppressedKey = (scriptName: string, fingerprint: string): string =>
   `${scriptName}${SEPARATOR}${fingerprint}`;
@@ -125,7 +122,7 @@ const contextIn = (
     Arr.findFirst((entry: Traced) =>
       pipe(
         Option.all({ frame: Result.getSuccess(entry.original), mapId: entry.mapId }),
-        Option.filter(({ frame }) => !Str.includes(NODE_MODULES)(frame.file)),
+        Option.filter(({ frame }) => !Str.includes(NODE_MODULES_DIRECTORY)(frame.file)),
         Option.filter(({ frame }) => Option.getOrElse(placeFile, () => frame.file) === frame.file),
         Option.flatMap(({ frame, mapId }) =>
           pipe(

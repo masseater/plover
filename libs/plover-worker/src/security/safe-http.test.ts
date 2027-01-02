@@ -91,15 +91,15 @@ const UNDECLARED = Effect.sync(
 /** @hime5 plover.safe-http.test.stalled */
 const STALLED = Effect.sync(() => new Response(new ReadableStream()));
 
-/** @hime5 plover.safe-http.test.empty */
-const EMPTY = Effect.sync(() => new Response());
+/** @hime5 plover.safe-http.test.empty-response */
+const EMPTY_RESPONSE = Effect.sync(() => new Response());
 
 test("an answer that is too large without saying so, or stops in the middle, is refused while it is read", () =>
   Effect.gen(function* reads() {
     const answers = {
       undeclared: yield* fetched("https://example.com/a", UNDECLARED),
       stalled: yield* fetched("https://example.com/a", STALLED),
-      empty: yield* fetched("https://example.com/a", EMPTY),
+      empty: yield* fetched("https://example.com/a", EMPTY_RESPONSE),
       read: yield* bodyOf("https://example.com/a", OK),
     };
 
@@ -155,13 +155,15 @@ const TRIPS_AFTER = 5;
 /** @hime5 plover.safe-http.test.broken */
 const BROKEN = Effect.sync(() => new Response("", { status: 503 }));
 
-const tripped = (host: string, answer: Answer): Effect.Effect<Record<string, unknown>> =>
-  Effect.gen(function* trips() {
-    const url = `https://${host}/a`;
-    const failing = (): Effect.Effect<string> => fetched(url, answer);
-    const failures = yield* Effect.all(Arr.makeBy(TRIPS_AFTER, failing), { concurrency: 1 });
-    return { failures: Arr.dedupe(failures), next: yield* fetched(url, OK) };
-  });
+const tripped = Effect.fn(function* tripped(
+  host: string,
+  answer: Answer,
+): Effect.fn.Return<Record<string, unknown>> {
+  const url = `https://${host}/a`;
+  const failing = (): Effect.Effect<string> => fetched(url, answer);
+  const failures = yield* Effect.all(Arr.makeBy(TRIPS_AFTER, failing), { concurrency: 1 });
+  return { failures: Arr.dedupe(failures), next: yield* fetched(url, OK) };
+});
 
 test("a host that keeps failing, moving or staying silent is not called again until its cooldown passes", () =>
   Effect.gen(function* everyFailure() {

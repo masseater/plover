@@ -1,4 +1,4 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 import { OtlpResource } from "effect/observability";
 import type { OtlpTracer } from "effect/observability";
 
@@ -61,25 +61,32 @@ const encodedSpans = (spans: readonly OtlpTracer.OtlpSpan[]): string =>
   });
 
 /** @internal */
-export const signalsOf = (page: Page, posts: Posts): Signals => {
-  const logs = senderOf({ encode: encodedLogs, post: posts.logs, delay: DELAYS.logs });
-  const spans = senderOf({ encode: encodedSpans, post: posts.traces, delay: DELAYS.spans });
+export const signalsOf = Effect.fnUntraced(function* signals(
+  page: Page,
+  posts: Posts,
+): Effect.fn.Return<Signals> {
+  const logs = yield* senderOf({ encode: encodedLogs, post: posts.logs, delay: DELAYS.logs });
+  const spans = yield* senderOf({ encode: encodedSpans, post: posts.traces, delay: DELAYS.spans });
   const kept = keptLog(page);
   const written = (scope: string, record: LogRecord): void => {
-    const attributes = [...record.attributes, ...keyValuesOf(environmentAttributes())];
+    const attributes = [
+      ...record.attributes,
+      ...keyValuesOf(environmentAttributes(globalThis.window)),
+    ];
     Option.map(kept({ ...record, attributes }), (sent) => {
       logs.push({ scope, record: sent });
     });
   };
   const emit: Emit = (event) => {
-    written("plover", recordOf(event));
+    written("plover", recordOf(event, performance.now()));
   };
+  const tracing = yield* pageTracer((span) => {
+    if (isKeptSpan(page, span)) {
+      spans.push(span);
+    }
+  });
   return {
-    ...pageTracer((span) => {
-      if (isKeptSpan(page, span)) {
-        spans.push(span);
-      }
-    }),
+    ...tracing,
     emit,
     log: (record): void => {
       written("effect", record);
@@ -92,4 +99,4 @@ export const signalsOf = (page: Page, posts: Posts): Signals => {
       spans.flush();
     },
   };
-};
+});

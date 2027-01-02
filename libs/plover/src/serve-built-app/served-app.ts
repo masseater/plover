@@ -20,7 +20,7 @@ import { createBuilder } from "vite-plus";
 import { CLIENT, DIST, WORKER } from "#/build-files/index.ts";
 import type { Files } from "#/build-files/index.ts";
 import { GRAPH_FILE } from "#/check-output/index.ts";
-import { toolingCompatibility } from "#/compatibility.ts";
+import { toolingCompatibility } from "#/compatibility/index.ts";
 import { sampleBuild } from "#/prerender-pages/index.ts";
 
 /**
@@ -89,15 +89,14 @@ export const launchedBrowser: Effect.Effect<Browser, never, Scope.Scope> = pipe(
 const decodeGraph = Schema.decodeUnknownEffect(Schema.fromJsonString(AppGraph));
 
 /** @internal */
-export const graphIn = (
+export const graphIn = Effect.fnUntraced(function* graphIn(
   root: string,
-): Effect.Effect<AppGraphOf, PlatformError.PlatformError | Schema.SchemaError, Files> =>
-  Effect.gen(function* graph() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const text = yield* fs.readFileString(path.join(root, DIST, GRAPH_FILE));
-    return yield* decodeGraph(text);
-  });
+): Effect.fn.Return<AppGraphOf, PlatformError.PlatformError | Schema.SchemaError, Files> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const text = yield* fs.readFileString(path.join(root, DIST, GRAPH_FILE));
+  return yield* decodeGraph(text);
+});
 
 /** @hime5 plover.served-app.html-suffix */
 const HTML_SUFFIX = ".html";
@@ -123,14 +122,13 @@ const pageOf = (file: string): string => {
 };
 
 /** @internal */
-export const staticPagesIn = (
+export const staticPagesIn = Effect.fnUntraced(function* staticPagesIn(
   root: string,
-): Effect.Effect<ReadonlySet<string>, PlatformError.PlatformError, Files> =>
-  Effect.gen(function* listed() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const client = path.join(root, DIST, CLIENT);
-    const files = yield* fs.readDirectory(client, { recursive: true });
-    const pages = pipe(files, Arr.filter(Str.endsWith(HTML_SUFFIX)), Arr.map(pageOf));
-    return new Set(pages);
-  });
+): Effect.fn.Return<ReadonlySet<string>, PlatformError.PlatformError, Files> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const client = path.join(root, DIST, CLIENT);
+  const files = yield* fs.readDirectory(client, { recursive: true });
+  const pages = pipe(files, Arr.filter(Str.endsWith(HTML_SUFFIX)), Arr.map(pageOf));
+  return new Set(pages);
+});

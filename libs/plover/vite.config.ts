@@ -4,9 +4,7 @@ import { String as Str } from "effect";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  msch: {
-    publish: { installSize: "230 MB" },
-  },
+  presets: { "published-library": { installSize: "230 MB" } },
   pack: await library({
     directory: import.meta.dirname,
     unbundle: true,

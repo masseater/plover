@@ -16,14 +16,18 @@ export const MINIMUM = { text: 4.5, boundary: 3 } as const;
 const DIGITS = 2;
 
 /** @hime5 plover.theme.contrast-pair */
-interface Pair {
+interface ContrastPair {
   readonly name: string;
   readonly front: OklchColor;
   readonly back: OklchColor;
   readonly minimum: number;
 }
 
-const tonePairs = (name: string, tone: TonePair, page: SemanticPalette): readonly Pair[] => [
+const tonePairs = (
+  name: string,
+  tone: TonePair,
+  page: SemanticPalette,
+): readonly ContrastPair[] => [
   { name: `${name} text`, front: tone.foreground, back: tone.surface, minimum: MINIMUM.text },
   ...pipe(
     Option.fromUndefinedOr(tone.border),
@@ -50,7 +54,7 @@ const tonePairs = (name: string, tone: TonePair, page: SemanticPalette): readonl
   ),
 ];
 
-const palettePairs = (palette: SemanticPalette): readonly Pair[] => [
+const palettePairs = (palette: SemanticPalette): readonly ContrastPair[] => [
   {
     name: "foreground",
     front: palette.foreground,
@@ -77,7 +81,7 @@ const palettePairs = (palette: SemanticPalette): readonly Pair[] => [
   ),
 ];
 
-const modePairs = (theme: Theme, mode: Mode, palette: SemanticPalette): readonly Pair[] => [
+const modePairs = (theme: Theme, mode: Mode, palette: SemanticPalette): readonly ContrastPair[] => [
   ...palettePairs(palette),
   ...pipe(
     Rec.toEntries(theme.tones),

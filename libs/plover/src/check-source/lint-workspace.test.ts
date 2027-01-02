@@ -2,7 +2,7 @@ import { Array as Arr, Effect, FileSystem, Path, Record as Rec, pipe } from "eff
 import type { PlatformError, Scope } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { nodeServices } from "#/node-services.ts";
+import { nodeServices } from "#/node-files/index.ts";
 
 import { designGate } from "./design-system-only.ts";
 import { lintsIn, workspacesUnder } from "./lint-workspace.ts";

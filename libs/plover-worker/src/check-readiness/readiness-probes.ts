@@ -22,13 +22,13 @@ const hasMethods =
 
 const isService = hasMethods(["fetch"]);
 
-const isD1 = (binding: unknown): binding is D1Database =>
+const isD1: Predicate.Refinement<unknown, D1Database> = (binding): binding is D1Database =>
   hasMethods(["prepare", "batch", "exec"])(binding);
 
-const isKv = (binding: unknown): binding is KVNamespace =>
+const isKv: Predicate.Refinement<unknown, KVNamespace> = (binding): binding is KVNamespace =>
   hasMethods(["get", "put", "list", "getWithMetadata"])(binding);
 
-const isR2 = (binding: unknown): binding is R2Bucket =>
+const isR2: Predicate.Refinement<unknown, R2Bucket> = (binding): binding is R2Bucket =>
   hasMethods(["head", "put", "list", "createMultipartUpload"])(binding);
 
 /** @internal */

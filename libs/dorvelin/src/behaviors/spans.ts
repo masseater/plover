@@ -1,8 +1,8 @@
-import { Option, Schema, Struct, pipe } from "effect";
+import { Effect, Option, Schema, Struct, pipe } from "effect";
 
 import { behavior } from "#/behavior.ts";
 import { held, snapped } from "#/motion/index.ts";
-import { HUNDRED, ONE, ZERO } from "#/numbers.ts";
+import { FULL_SHARE, LOWEST_ALLOWED, NO_AMOUNT, ORIGIN, PERCENT_SCALE } from "#/numbers.ts";
 import { ownGestures } from "#/own-gestures.ts";
 
 import { markedBy } from "./connect.ts";
@@ -40,19 +40,19 @@ export interface SpanLimits {
 const pulledStart = (
   { start, end }: AnySpan,
   by: number,
-  { min = ZERO, step = ZERO, shortest = ZERO }: SpanLimits,
+  { min = LOWEST_ALLOWED, step = NO_AMOUNT, shortest = NO_AMOUNT }: SpanLimits,
 ): AnySpan => ({ start: held(snapped(start + by, step, min), min, end - shortest), end });
 
 const pulledEnd = (
   { start, end }: AnySpan,
   by: number,
-  { min = ZERO, max = ONE, step = ZERO, shortest = ZERO }: SpanLimits,
+  { min = LOWEST_ALLOWED, max = FULL_SHARE, step = NO_AMOUNT, shortest = NO_AMOUNT }: SpanLimits,
 ): AnySpan => ({ start, end: held(snapped(end + by, step, min), start + shortest, max) });
 
 const pulledBody = (
   { start, end }: AnySpan,
   by: number,
-  { min = ZERO, max = ONE, step = ZERO }: SpanLimits,
+  { min = LOWEST_ALLOWED, max = FULL_SHARE, step = NO_AMOUNT }: SpanLimits,
 ): AnySpan => {
   const length = end - start;
   const next = held(snapped(start + by, step, min), min, max - length);
@@ -93,34 +93,36 @@ const gripOf = (target: EventTarget | null): typeof SpanGrip.Type =>
 export const TrackSpans = behavior<typeof SpanPull.Type>()(
   "DorvelinTrackSpans",
   { step: Schema.optional(Schema.Finite) },
-  ({ node, signal, latest, tell }) => {
-    ownGestures(node);
-    trackPull(node, {
-      signal,
-      accepts: ({ target }) => Option.isSome(markedBy(target, SPAN)),
-      pulled: ({ phase, origin, dx }) => {
+  (attached) =>
+    Effect.gen(function* attach() {
+      const { node, signal, latest, tell } = attached;
+      yield* ownGestures(node);
+      yield* trackPull(node, {
+        signal,
+        accepts: ({ target }) => Option.isSome(markedBy(target, SPAN)),
+        pulled: ({ phase, origin, dx }) => {
+          pipe(
+            markedBy(origin, SPAN),
+            Option.map((id) => {
+              tell({ phase, id, grip: gripOf(origin), by: dx / node.clientWidth });
+              return id;
+            }),
+          );
+        },
+      });
+      const step = (): number => latest().step ?? FULL_SHARE / PERCENT_SCALE;
+      yield* onArrows(node, { signal, step }, ({ dx }, { target }) =>
         pipe(
-          markedBy(origin, SPAN),
+          markedBy(target, SPAN),
+          Option.filter(() => dx !== ORIGIN),
           Option.map((id) => {
-            tell({ phase, id, grip: gripOf(origin), by: dx / node.clientWidth });
+            tell({ phase: "end", id, grip: gripOf(target), by: dx });
             return id;
           }),
-        );
-      },
-    });
-    const step = (): number => latest().step ?? ONE / HUNDRED;
-    onArrows(node, { signal, step }, ({ dx }, { target }) =>
-      pipe(
-        markedBy(target, SPAN),
-        Option.filter(() => dx !== ZERO),
-        Option.map((id) => {
-          tell({ phase: "end", id, grip: gripOf(target), by: dx });
-          return id;
-        }),
-        Option.isSome,
-      ),
-    );
-  },
+          Option.isSome,
+        ),
+      );
+    }),
 );
 
 /** @stability experimental */

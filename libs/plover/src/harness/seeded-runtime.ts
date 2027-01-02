@@ -84,12 +84,14 @@ export const seedOf: Effect.Effect<number> = Config.Int("PLOVER_SEED").pipe(
 );
 
 /** @stability experimental */
-export const scenarioOf = (seed: number): Effect.Effect<Scenario> =>
-  Effect.gen(function* scenario() {
+export const scenarioOf = Effect.fnUntraced(
+  function* scenario(seed: number) {
     const instant = yield* Random.choice(EDGE_INSTANTS);
     const timeZone = yield* Random.choice(TIME_ZONES);
     return { seed, instant, timeZone };
-  }).pipe(Random.withSeed(seed));
+  },
+  (made, seed) => Random.withSeed(made, seed),
+);
 
 const shiftedBy = (live: Clock.Clock, offset: number): Clock.Clock => ({
   currentTimeMillisUnsafe: () => live.currentTimeMillisUnsafe() + offset,

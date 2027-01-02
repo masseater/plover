@@ -7,7 +7,6 @@ import { Brand } from "effect";
 export type LocalizedText = string & Brand.Brand<"plover/LocalizedText">;
 
 /**
- * @hime5 plover.localized-text.localized-text-of
  * @internal
  */
 export const localizedText = Brand.nominal<LocalizedText>();

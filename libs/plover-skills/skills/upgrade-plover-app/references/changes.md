@@ -6,6 +6,24 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## `settledSwipe` answers an `Option`
+
+`settledSwipe` of `@r_masseater/dorvelin/behaviors` returns `Option.none()` when the row goes back, where it returned `null`.
+
+Old form:
+
+```ts no-check
+const opened = settledSwipe({ offset, velocity }, sizes);
+```
+
+New form:
+
+```ts no-check
+const opened = pipe(settledSwipe({ offset, velocity }, sizes), Option.getOrNull);
+```
+
+Find it: search for `settledSwipe`.
+
 ## Tests run the Worker in cloudflare-runtime, without Miniflare
 
 `verifyPloverApp` and `buildThemeTuner` start the built Worker with `@alchemy.run/cloudflare-runtime`, so plover has no `miniflare` peer. The `worker` and `prepare` options of `verifyPloverApp` take the values of `@r_masseater/kelvorin/worker`.

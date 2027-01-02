@@ -1,5 +1,5 @@
 import { flagged, styled } from "#/mark-element/index.ts";
-import type { Attributed, Size } from "#/mark-element/index.ts";
+import type { Attributed, Edge, Size } from "#/mark-element/index.ts";
 
 import type { PageWidth } from "./layout.ts";
 
@@ -28,7 +28,7 @@ export const Rail = <Out>(
 /** @stability experimental */
 export const Band = <Out>(
   element: Attributed<Out>,
-  options: Readonly<{ width?: PageWidth | undefined; edge?: "start" | "end" | undefined }> = {},
+  options: Readonly<{ width?: PageWidth | undefined; edge?: Edge | undefined }> = {},
 ): Out =>
   styled(element, "band", {
     "data-width": options.width ?? "xl",

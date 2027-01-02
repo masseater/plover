@@ -33,20 +33,22 @@ const answeringAfter = (wait: Duration.Input, status: number): HttpClient.HttpCl
     );
   });
 
-const sent = (wait: Duration.Input, answered = UNAVAILABLE): Effect.Effect<unknown> =>
-  Effect.gen(function* sends() {
-    MutableRef.set(asked, []);
-    const answer = yield* executed(answeringAfter(wait, answered), COMMAND, {
-      key: "add",
-      reads: false,
-    }).pipe(Effect.exit, Effect.forkChild({ startImmediately: true }));
-    yield* TestClock.adjust(LONGER_THAN_EVERY_RETRY);
-    const exit = yield* Fiber.join(answer);
-    return {
-      asked: MutableRef.get(asked).length,
-      status: Exit.match(exit, { onFailure: () => "lost", onSuccess: ({ status }) => status }),
-    };
-  });
+const sent = Effect.fn(function* sent(
+  wait: Duration.Input,
+  answered: number = UNAVAILABLE,
+): Effect.fn.Return<unknown> {
+  MutableRef.set(asked, []);
+  const answer = yield* executed(answeringAfter(wait, answered), COMMAND, {
+    key: "add",
+    reads: false,
+  }).pipe(Effect.exit, Effect.forkChild({ startImmediately: true }));
+  yield* TestClock.adjust(LONGER_THAN_EVERY_RETRY);
+  const exit = yield* Fiber.join(answer);
+  return {
+    asked: MutableRef.get(asked).length,
+    status: Exit.match(exit, { onFailure: () => "lost", onSuccess: ({ status }) => status }),
+  };
+});
 
 test("a command is sent again while the server still knows its key, and no longer once that may be forgotten", () =>
   Effect.gen(function* sends() {

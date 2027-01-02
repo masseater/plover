@@ -6,9 +6,8 @@ import { base } from "#/remotes/index.ts";
 
 import { leavingPage } from "./leaving-page.ts";
 
-const pathOf = (url: string): string => new URL(url, globalThis.location.href).pathname;
-
-const onThisPage = (url: string): boolean => pathOf(url) === globalThis.location.pathname;
+const onThisPage = ({ location }: Window, url: string): boolean =>
+  new URL(url, location.href).pathname === location.pathname;
 
 const thisPage = (routes: Route.AnyUnion): Route.AnyUnion => {
   const page: Route.AnyUnion = {
@@ -16,12 +15,12 @@ const thisPage = (routes: Route.AnyUnion): Route.AnyUnion => {
     parse: (url) =>
       pipe(
         routes.parse(url),
-        Option.filter(() => onThisPage(url)),
+        Option.filter(() => onThisPage(globalThis.window, url)),
       ),
     resolve: (url) =>
       pipe(
         routes.resolve(url),
-        Option.filter(() => onThisPage(url)),
+        Option.filter(() => onThisPage(globalThis.window, url)),
       ),
   };
   Object.setPrototypeOf(page, routes);

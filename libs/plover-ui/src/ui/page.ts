@@ -6,7 +6,7 @@ import type {
   PageHead,
   PageServices,
 } from "@r_masseater/plover-model/app-definition";
-import { Effect, Function as Fn, Option } from "effect";
+import { pipe, Effect, Function as Fn, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Component } from "effect/ui";
 import { Router, View } from "effect/ui";
@@ -58,11 +58,7 @@ const partsOf = (given: EagerPage | DeferredPage): PageParts => {
   return { component: given, chunk: Option.none() };
 };
 
-const requested = (chunk: Option.Option<PageChunk>): void => {
-  for (const { arrive } of Option.toArray(chunk)) {
-    Effect.runFork(arrive);
-  }
-};
+const forked: (arrive: PageChunk["arrive"]) => unknown = Effect.runFork;
 
 /** @stability experimental */
 export function page<
@@ -105,11 +101,7 @@ export function page(
       onNone: () => ({}),
       onSome: (props) => props(route),
     });
-  const keyOf = (route: unknown): string =>
-    Option.match(Option.fromUndefinedOr(options.key), {
-      onNone: () => PAGE_KEY,
-      onSome: (key) => key(route),
-    });
+  const { key = (): string => PAGE_KEY } = options;
   const found = (route: unknown): boolean =>
     Option.match(Option.fromUndefinedOr(options.found), {
       onNone: () => true,
@@ -120,7 +112,10 @@ export function page(
       return NOTHING;
     }
     if (options.prefetch === false) {
-      requested(chunk);
+      pipe(
+        chunk,
+        Option.map(({ arrive }) => forked(arrive)),
+      );
       return NOTHING;
     }
     return [Router.page(component, propsOf(route))];
@@ -129,7 +124,7 @@ export function page(
     [PageTypeId]: Fn.constVoid,
     mount: (html, route, { onFailure, fallback }) =>
       component(html, {
-        key: keyOf(route),
+        key: key(route),
         props: propsOf(route),
         onFailure,
         fallback: (result) => {

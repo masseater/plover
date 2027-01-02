@@ -32,17 +32,14 @@ const LINKED_ATTRIBUTES: ReadonlySet<string> = new Set(["src", "href", "poster"]
 /** @hime5 plover.tune-theme.policy */
 const POLICY = "content-security-policy";
 
-/** @hime5 plover.tune-theme.snapshot.element */
-type Element = DefaultTreeAdapterTypes.Element;
-
-const relsOf = (element: Element): readonly string[] =>
+const relsOf = (element: DefaultTreeAdapterTypes.Element): readonly string[] =>
   pipe(
     attributeOf("rel")(element),
     Option.map((rel) => pipe(rel, Str.toLowerCase, Str.split(" "))),
     Option.getOrElse((): readonly string[] => []),
   );
 
-const isDropped = (element: Element): boolean => {
+const isDropped = (element: DefaultTreeAdapterTypes.Element): boolean => {
   if (element.tagName === "script") {
     return true;
   }
@@ -63,7 +60,7 @@ const isDropped = (element: Element): boolean => {
 
 const relinked =
   (base: string) =>
-  (element: Element): void => {
+  (element: DefaultTreeAdapterTypes.Element): void => {
     for (const attribute of element.attrs) {
       const absolute =
         LINKED_ATTRIBUTES.has(attribute.name) &&
@@ -75,7 +72,7 @@ const relinked =
     }
   };
 
-const sheetLink = (): Element =>
+const sheetLink = (): DefaultTreeAdapterTypes.Element =>
   defaultTreeAdapter.createElement("link", namespaces.NS.HTML, [
     { name: "rel", value: "stylesheet" },
     { name: "href", value: APP_SHEET },

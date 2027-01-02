@@ -12,20 +12,20 @@ export const ASKED_HEADER = "x-asked-under-test";
 /** @hime5 kelvorin.edge.url-header */
 const URL_HEADER = "x-url-under-test";
 
-/** @hime5 kelvorin.edge.next */
-const NEXT = "NEXT";
+/** @hime5 kelvorin.edge.upstream */
+const UPSTREAM = "NEXT";
 
 /** @hime5 kelvorin.edge.incoming */
 const INCOMING = `export default {
   fetch(request, env) {
     const asked = request.headers.get("${ASKED_HEADER}");
     if (asked === null) {
-      return env.${NEXT}.fetch(request);
+      return env.${UPSTREAM}.fetch(request);
     }
     const { url, headers } = JSON.parse(decodeURIComponent(asked));
     const own = new Headers(headers);
     own.set("host", new URL(url).host);
-    return env.${NEXT}.fetch(new Request(new Request(url, request), { headers: own }));
+    return env.${UPSTREAM}.fetch(new Request(new Request(url, request), { headers: own }));
   },
 };`;
 
@@ -34,7 +34,7 @@ const OUTGOING = `export default {
   fetch(request, env) {
     const headers = new Headers(request.headers);
     headers.set("${URL_HEADER}", request.url);
-    return env.${NEXT}.fetch(new Request(request, { headers }));
+    return env.${UPSTREAM}.fetch(new Request(request, { headers }));
   },
 };`;
 
@@ -79,7 +79,7 @@ const outgoingTo = Effect.fn(function* outgoingTo(answer: Answer) {
     services: [
       {
         name: NAMES.outgoing,
-        worker: { ...workerOf(OUTGOING), bindings: [{ name: NEXT, service }] },
+        worker: { ...workerOf(OUTGOING), bindings: [{ name: UPSTREAM, service }] },
       },
     ],
     userWorker: { globalOutbound: { name: NAMES.outgoing } },
@@ -88,7 +88,7 @@ const outgoingTo = Effect.fn(function* outgoingTo(answer: Answer) {
 
 export const edgeOf = ({ answer, services = {} }: EdgeOf): Edge["Service"] => ({
   middlewares: [
-    { name: NAMES.incoming, order: -3, worker: workerOf(INCOMING), upstreamBindingName: NEXT },
+    { name: NAMES.incoming, order: -3, worker: workerOf(INCOMING), upstreamBindingName: UPSTREAM },
   ],
   services: pipe(
     Rec.toEntries(services),

@@ -1,6 +1,16 @@
 import { Array as Arr, Option, Schema, pipe } from "effect";
 
-import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
+import {
+  BOTH_SIDES,
+  COUNT_START,
+  FULL_SHARE,
+  LOWEST_ALLOWED,
+  NO_AMOUNT,
+  PERCENT_SCALE,
+  PLACE_STEP,
+  SINGLE_UNIT,
+  START_INDEX,
+} from "#/numbers.ts";
 
 import { held } from "./range.ts";
 
@@ -63,10 +73,10 @@ const MILLIS = 1000;
 const rates = ({
   stiffness = STIFFNESS,
   damping = DAMPING,
-  mass = ONE,
+  mass = SINGLE_UNIT,
 }: SpringConfig): { readonly natural: number; readonly ratio: number } => ({
   natural: Math.sqrt(stiffness / mass),
-  ratio: damping / (TWO * Math.sqrt(stiffness * mass)),
+  ratio: damping / (BOTH_SIDES * Math.sqrt(stiffness * mass)),
 });
 
 /** @hime5 dorvelin.motion.release */
@@ -80,7 +90,7 @@ interface Release {
 
 const bouncing = ({ natural, ratio, away, velocity, seconds }: Release): Moment => {
   const decay = ratio * natural;
-  const turn = natural * Math.sqrt(ONE - ratio * ratio);
+  const turn = natural * Math.sqrt(FULL_SHARE - ratio * ratio);
   const swing = (velocity + decay * away) / turn;
   const fade = Math.exp(-decay * seconds);
   const cos = Math.cos(turn * seconds);
@@ -97,7 +107,7 @@ const critical = ({ natural, away, velocity, seconds }: Release): Moment => {
 };
 
 const creeping = ({ natural, ratio, away, velocity, seconds }: Release): Moment => {
-  const spread = natural * Math.sqrt(ratio * ratio - ONE);
+  const spread = natural * Math.sqrt(ratio * ratio - PLACE_STEP);
   const slow = -ratio * natural + spread;
   const fast = -ratio * natural - spread;
   const second = (velocity - slow * away) / (fast - slow);
@@ -107,10 +117,10 @@ const creeping = ({ natural, ratio, away, velocity, seconds }: Release): Moment 
 };
 
 const releasedAt = (release: Release): Moment => {
-  if (release.ratio < ONE) {
+  if (release.ratio < FULL_SHARE) {
     return bouncing(release);
   }
-  if (release.ratio === ONE) {
+  if (release.ratio === FULL_SHARE) {
     return critical(release);
   }
   return creeping(release);
@@ -121,8 +131,8 @@ export const springAt = (spring: SpringConfig, travel: Travel, seconds: number):
   const { value, velocity } = releasedAt({
     ...rates(spring),
     away: travel.from - travel.to,
-    velocity: travel.velocity ?? ZERO,
-    seconds: Math.max(ZERO, seconds),
+    velocity: travel.velocity ?? NO_AMOUNT,
+    seconds: Math.max(LOWEST_ALLOWED, seconds),
   });
   return { value: travel.to + value, velocity };
 };
@@ -134,22 +144,23 @@ const TRIES = 12;
 const STRETCH = 0.25;
 
 const isStill = (spring: SpringConfig, seconds: number): boolean => {
-  const { value, velocity } = springAt(spring, { from: ONE, to: ZERO }, seconds);
+  const { value, velocity } = springAt(spring, { from: SINGLE_UNIT, to: NO_AMOUNT }, seconds);
   return Math.hypot(value, velocity / rates(spring).natural) <= SETTLED;
 };
 
 /** @stability experimental */
 export const settleSeconds = (spring: SpringConfig): number => {
   const { natural, ratio } = rates(spring);
-  const slowest = ratio * natural - natural * Math.sqrt(Math.max(ZERO, ratio * ratio - ONE));
+  const slowest =
+    ratio * natural - natural * Math.sqrt(Math.max(LOWEST_ALLOWED, ratio * ratio - PLACE_STEP));
   const envelope = -Math.log(SETTLED) / slowest;
   const seconds = pipe(
-    Arr.range(ZERO, TRIES),
-    Arr.map((tried) => envelope * (ONE + tried * STRETCH)),
+    Arr.range(START_INDEX, TRIES),
+    Arr.map((tried) => envelope * (PLACE_STEP + tried * STRETCH)),
     Arr.findFirst((tried) => isStill(spring, tried)),
     Option.getOrElse(() => LONGEST),
   );
-  return held(seconds, ONE / HUNDRED, LONGEST);
+  return held(seconds, FULL_SHARE / PERCENT_SCALE, LONGEST);
 };
 
 /** @stability experimental */
@@ -158,10 +169,10 @@ export const springEasing = (
 ): { readonly easing: string; readonly millis: number } => {
   const seconds = settleSeconds(spring);
   const stops = pipe(
-    Arr.range(ONE, EASING_STOPS - ONE),
+    Arr.range(COUNT_START, EASING_STOPS - PLACE_STEP),
     Arr.map((stop) => {
       const at = (stop / EASING_STOPS) * seconds;
-      const { value } = springAt(spring, { from: ZERO, to: ONE }, at);
+      const { value } = springAt(spring, { from: START_INDEX, to: FULL_SHARE }, at);
       return String(Number(value.toFixed(EASING_DIGITS)));
     }),
     Arr.join(", "),

@@ -1,4 +1,5 @@
 import {
+  Effect,
   Array as Arr,
   Boolean as Bool,
   Option,
@@ -12,7 +13,7 @@ import { behavior } from "#/behaviors/index.ts";
 import { isOnEdge, putCaret, readCaret } from "#/caret/index.ts";
 import type { Caret } from "#/caret/index.ts";
 import { KEY } from "#/keys.ts";
-import { ONE, ZERO } from "#/numbers.ts";
+import { AFTER_HEAD, NO_AMOUNT, PLACE_STEP, SINGLE_UNIT, START_INDEX } from "#/numbers.ts";
 import { SubmitKey, isSubmit } from "#/submit-key.ts";
 import type { AnySubmitKey } from "#/submit-key.ts";
 
@@ -71,11 +72,12 @@ const readSegments = (node: HTMLElement): readonly Segment[] => {
     Arr.last(segments),
     Option.map((last) =>
       TextSegment.match(last, {
-        Words: ({ text }): Segment => TextSegment.Words({ text: Str.slice(ZERO, -ONE)(text) }),
+        Words: ({ text }): Segment =>
+          TextSegment.Words({ text: Str.slice(START_INDEX, -PLACE_STEP)(text) }),
         Token: (token): Segment => token,
       }),
     ),
-    Option.map((last) => tidied([...Arr.dropRight(segments, ONE), last])),
+    Option.map((last) => tidied([...Arr.dropRight(segments, AFTER_HEAD), last])),
     Option.getOrElse(() => segments),
   );
 };
@@ -88,7 +90,10 @@ const drawn = (segments: readonly Segment[]): readonly Segment[] => [
   ),
 ];
 
-const write = (node: HTMLElement, segments: readonly Segment[]): void => {
+const write = Effect.fnUntraced(function* write(
+  node: HTMLElement,
+  segments: readonly Segment[],
+): Effect.fn.Return<void> {
   const before = pipe(
     readCaret(node),
     Option.filter(() => node.matches(":focus")),
@@ -99,19 +104,16 @@ const write = (node: HTMLElement, segments: readonly Segment[]): void => {
       Arr.map((segment) => written(node.ownerDocument, segment)),
     ),
   );
-  pipe(
-    before,
-    Option.map(({ text, end }) => {
-      const after = Str.length(text) - end;
-      const all = pipe(
-        readCaret(node),
-        Option.map((caret) => Str.length(caret.text)),
-      );
-      putCaret(node, Option.getOrElse(all, () => ZERO) - after);
-      return after;
-    }),
-  );
-};
+  if (Option.isSome(before)) {
+    const { text, end } = before.value;
+    const all = pipe(
+      readCaret(node),
+      Option.map((caret) => Str.length(caret.text)),
+      Option.getOrElse(() => NO_AMOUNT),
+    );
+    yield* putCaret(node, all - Str.length(text) + end);
+  }
+});
 
 /**
  * @hime5 dorvelin.token-input.edited
@@ -135,7 +137,9 @@ const recallBy = (caret: Option.Option<Caret>, key: string): Option.Option<numbe
   pipe(
     caret,
     Option.filter((given) => isOnEdge(given, key)),
-    Option.map(() => Bool.match(key === KEY.ArrowUp, { onTrue: () => ONE, onFalse: () => -ONE })),
+    Option.map(() =>
+      Bool.match(key === KEY.ArrowUp, { onTrue: () => SINGLE_UNIT, onFalse: () => -PLACE_STEP }),
+    ),
   );
 
 const submits = (
@@ -151,7 +155,6 @@ const submits = (
   });
 
 /**
- * @hime5 dorvelin.token-input.edit-tokens
  * @internal
  */
 export const EditTokens = behavior<TokenTold>()(
@@ -163,46 +166,47 @@ export const EditTokens = behavior<TokenTold>()(
     locked: Schema.Boolean,
     recalls: Schema.Boolean,
   },
-  ({ node, signal, latest, tell, whenChanged }) => {
-    const state = { revision: latest().revision };
-    write(node, latest().value);
-    const edited = (): void => {
-      state.revision += ONE;
-      tell({ edited: { value: readSegments(node), revision: state.revision } });
-    };
-    node.addEventListener(
-      "input",
-      (event) => {
-        if (!(event instanceof InputEvent && event.isComposing)) {
-          edited();
+  ({ node, signal, latest, tell, whenChanged, run }) =>
+    Effect.gen(function* attach() {
+      const state = { revision: latest().revision };
+      yield* write(node, latest().value);
+      const edited = (): void => {
+        state.revision += PLACE_STEP;
+        tell({ edited: { value: readSegments(node), revision: state.revision } });
+      };
+      node.addEventListener(
+        "input",
+        (event) => {
+          if (!(event instanceof InputEvent && event.isComposing)) {
+            edited();
+          }
+        },
+        { signal },
+      );
+      node.addEventListener("compositionend", edited, { signal });
+      node.addEventListener(
+        "keydown",
+        (event) => {
+          if (latest().locked || event.isComposing) {
+            return;
+          }
+          if (submits(event, latest().submitKey)) {
+            event.preventDefault();
+            tell({ submitted: true });
+          }
+          const isPlain = !event.shiftKey && !event.ctrlKey && !event.metaKey;
+          const recalled = recallBy(readCaret(node), event.key);
+          if (latest().recalls && isPlain && Option.isSome(recalled)) {
+            event.preventDefault();
+            tell({ recalled: recalled.value });
+          }
+        },
+        { signal },
+      );
+      whenChanged(({ value, revision }) => {
+        if (revision >= state.revision && !isSameText(readSegments(node), value)) {
+          run(write(node, value));
         }
-      },
-      { signal },
-    );
-    node.addEventListener("compositionend", edited, { signal });
-    node.addEventListener(
-      "keydown",
-      (event) => {
-        if (latest().locked || event.isComposing) {
-          return;
-        }
-        if (submits(event, latest().submitKey)) {
-          event.preventDefault();
-          tell({ submitted: true });
-        }
-        const isPlain = !event.shiftKey && !event.ctrlKey && !event.metaKey;
-        const recalled = recallBy(readCaret(node), event.key);
-        if (latest().recalls && isPlain && Option.isSome(recalled)) {
-          event.preventDefault();
-          tell({ recalled: recalled.value });
-        }
-      },
-      { signal },
-    );
-    whenChanged(({ value, revision }) => {
-      if (revision >= state.revision && !isSameText(readSegments(node), value)) {
-        write(node, value);
-      }
-    });
-  },
+      });
+    }),
 );

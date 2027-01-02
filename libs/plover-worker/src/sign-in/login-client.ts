@@ -19,11 +19,8 @@ type LoginClient = ReturnType<
   typeof createAuthClient<{ baseURL: string; plugins: ReturnType<typeof plugins> }>
 >;
 
-const clientOf = (): LoginClient =>
-  createAuthClient({
-    baseURL: `${globalThis.location.origin}${authPath(base)}`,
-    plugins: plugins(),
-  });
+const clientAt = (origin: string): LoginClient =>
+  createAuthClient({ baseURL: `${origin}${authPath(base)}`, plugins: plugins() });
 
 const succeeded = ({ error }: Readonly<{ error: Failure }>): Effect.Effect<void, "failed"> =>
   Option.match(Option.fromNullishOr(error), {
@@ -32,13 +29,13 @@ const succeeded = ({ error }: Readonly<{ error: Failure }>): Effect.Effect<void,
   });
 
 const called = (
-  call: () => Promise<Readonly<{ error: Failure }>>,
+  call: (login: LoginClient) => Promise<Readonly<{ error: Failure }>>,
   name: string,
 ): Effect.Effect<void, "failed"> =>
-  Effect.tryPromise({ try: call, catch: () => "failed" as const }).pipe(
-    Effect.flatMap(succeeded),
-    Effect.withSpan(name),
-  );
+  Effect.tryPromise({
+    try: () => call(clientAt(globalThis.location.origin)),
+    catch: () => "failed" as const,
+  }).pipe(Effect.flatMap(succeeded), Effect.withSpan(name));
 
 /** @hime5 plover.login-client.reloaded */
 const reloaded = Effect.sync(() => {
@@ -48,8 +45,8 @@ const reloaded = Effect.sync(() => {
 /** @internal */
 export const sendLink = (email: string): Effect.Effect<void, "failed"> =>
   called(
-    () =>
-      clientOf().signIn.magicLink({
+    (login) =>
+      login.signIn.magicLink({
         email,
         callbackURL: nextPage(globalThis.location.href),
       }),
@@ -61,7 +58,7 @@ export const sendLink = (email: string): Effect.Effect<void, "failed"> =>
  * @internal
  */
 export const signInWithPasskey: Effect.Effect<void, "failed"> = called(
-  () => clientOf().signIn.passkey(),
+  (login) => login.signIn.passkey(),
   "plover.login.passkey",
 ).pipe(Effect.andThen(reloaded));
 
@@ -70,7 +67,7 @@ export const signInWithPasskey: Effect.Effect<void, "failed"> = called(
  * @internal
  */
 export const addPasskey: Effect.Effect<void, "failed"> = called(
-  () => clientOf().passkey.addPasskey(),
+  (login) => login.passkey.addPasskey(),
   "plover.login.add-passkey",
 );
 
@@ -79,6 +76,6 @@ export const addPasskey: Effect.Effect<void, "failed"> = called(
  * @internal
  */
 export const signOut: Effect.Effect<void, "failed"> = called(
-  () => clientOf().signOut(),
+  (login) => login.signOut(),
   "plover.login.sign-out",
 ).pipe(Effect.andThen(reloaded));

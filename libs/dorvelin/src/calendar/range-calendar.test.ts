@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import { DateTime, Effect, Layer } from "effect";
+import { Option, DateTime, Effect, Layer } from "effect";
 import { expect } from "vite-plus/test";
 
 import { rangeText, shownRange } from "./range-calendar.ts";
@@ -16,7 +16,7 @@ layer(Layer.empty)("range calendar", (it) => {
       };
       const shown = shownRange({ value, timeZone: ZONE, locale: "en-GB" });
 
-      expect([shown, rangeText({ value, timeZone: ZONE })]).toStrictEqual([
+      expect([shown, Option.getOrNull(rangeText({ value, timeZone: ZONE }))]).toStrictEqual([
         "1\u2009–\u20093 May 2026",
         { start: "2026-05-01", end: "2026-05-03" },
       ]);

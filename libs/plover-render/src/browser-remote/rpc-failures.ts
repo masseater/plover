@@ -17,11 +17,8 @@ const HTTP_ERROR = "HttpError";
 /** @hime5 plover.rpc-failures.rpc-client-error */
 const RPC_CLIENT_ERROR = "RpcClientError";
 
-/** @hime5 plover.rpc-failures.answer */
-type Answer = HttpClientResponse.HttpClientResponse;
-
 const statusError =
-  (answer: Answer) =>
+  (answer: HttpClientResponse.HttpClientResponse) =>
   (body: string): HttpClientError.HttpClientError => {
     const reason = new HttpClientError.StatusCodeError({
       request: answer.request,
@@ -31,10 +28,14 @@ const statusError =
     return new HttpClientError.HttpClientError({ reason });
   };
 
-const statusFailure = (answer: Answer): Effect.Effect<Answer, HttpClientError.HttpClientError> =>
+const statusFailure = (
+  answer: HttpClientResponse.HttpClientResponse,
+): Effect.Effect<HttpClientResponse.HttpClientResponse, HttpClientError.HttpClientError> =>
   answer.text.pipe(Effect.map(statusError(answer)), Effect.flatMap(Effect.fail));
 
-const checked = (answer: Answer): Effect.Effect<Answer, HttpClientError.HttpClientError> => {
+const checked = (
+  answer: HttpClientResponse.HttpClientResponse,
+): Effect.Effect<HttpClientResponse.HttpClientResponse, HttpClientError.HttpClientError> => {
   if (isSuccess(answer.status)) {
     return Effect.succeed(answer);
   }
@@ -47,7 +48,12 @@ export const statusChecked = (client: HttpClient.HttpClient): HttpClient.HttpCli
 
 const failureOf =
   (key: string) =>
-  (error: RpcClientError.RpcClientError): unknown => {
+  (
+    error: RpcClientError.RpcClientError,
+  ):
+    | RpcClientError.RpcClientError
+    | ReturnType<typeof transportFailure>
+    | ReturnType<typeof serverFailure> => {
     const { reason } = error;
     if (!Predicate.isTagged(reason, HTTP_ERROR)) {
       return error;
@@ -62,8 +68,9 @@ const failureOf =
     return error;
   };
 
-const isClientError = (cause: unknown): cause is RpcClientError.RpcClientError =>
-  Predicate.isTagged(cause, RPC_CLIENT_ERROR);
+const isClientError: Predicate.Refinement<unknown, RpcClientError.RpcClientError> = (
+  cause,
+): cause is RpcClientError.RpcClientError => Predicate.isTagged(cause, RPC_CLIENT_ERROR);
 
 /** @internal */
 export const classified =

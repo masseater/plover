@@ -26,8 +26,11 @@ const LINE_CHARACTERS = 2000;
 /** @hime5 plover.platform-limits.detach */
 const DETACH = "! ";
 
-/** @hime5 plover.platform-limits.next */
-const NEXT = 1;
+/** @hime5 plover.platform-limits.place-step */
+const PLACE_STEP = 1;
+
+/** @hime5 plover.platform-limits.after-head */
+const AFTER_HEAD = 1;
 
 /** @hime5 plover.platform-limits.decimals */
 const DECIMALS = 1;
@@ -153,7 +156,7 @@ const workerProblems = (bytes: number): readonly string[] => {
 const linesOf = (headers: string): readonly Line[] =>
   pipe(
     Str.split(headers, "\n"),
-    Arr.map((text, index) => ({ text, number: index + NEXT })),
+    Arr.map((text, index) => ({ text, number: index + PLACE_STEP })),
   );
 
 const isContent = (line: Line): boolean => {
@@ -180,7 +183,7 @@ const added = (rules: readonly Rule[], line: Line): readonly Rule[] => {
   }
   return Option.match(Arr.last(rules), {
     onNone: () => rules,
-    onSome: (rule) => [...Arr.dropRight(rules, NEXT), withHeader(rule, text)],
+    onSome: (rule) => [...Arr.dropRight(rules, AFTER_HEAD), withHeader(rule, text)],
   });
 };
 
@@ -198,7 +201,10 @@ const lexedWith =
     if (char === SPLAT) {
       return { parts: [...lexed.parts, Parts.Wildcard({ crossesSegments: true })], naming: false };
     }
-    if (char === PLACEHOLDER_START && Option.exists(Arr.get(chars, index + NEXT), isIn(LETTERS))) {
+    if (
+      char === PLACEHOLDER_START &&
+      Option.exists(Arr.get(chars, index + PLACE_STEP), isIn(LETTERS))
+    ) {
       return { parts: [...lexed.parts, Parts.Wildcard({ crossesSegments: false })], naming: true };
     }
     return { parts: [...lexed.parts, Parts.Literal({ text: char })], naming: false };
@@ -216,19 +222,19 @@ const matchesParts = (parts: readonly Part[], path: string): boolean =>
   Option.match(Arr.head(parts), {
     onNone: () => path === "",
     onSome: (part) => {
-      const rest = Arr.drop(parts, NEXT);
+      const rest = Arr.drop(parts, AFTER_HEAD);
       const restMatches = (taken: number): boolean => matchesParts(rest, Str.slice(taken)(path));
       return Parts.$match(part, {
         Literal: ({ text }) => Str.startsWith(text)(path) && restMatches(text.length),
         Wildcard: ({ crossesSegments }) => {
           if (crossesSegments) {
             return pipe(
-              Arr.makeBy(path.length + NEXT, (taken) => taken),
+              Arr.makeBy(path.length + PLACE_STEP, (taken) => taken),
               Arr.some(restMatches),
             );
           }
           return pipe(
-            Arr.makeBy(segmentLengthOf(path), (skipped) => skipped + NEXT),
+            Arr.makeBy(segmentLengthOf(path), (skipped) => skipped + PLACE_STEP),
             Arr.some(restMatches),
           );
         },

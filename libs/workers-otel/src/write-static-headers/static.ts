@@ -99,13 +99,9 @@ export const sourceHash = (body: string): Effect.Effect<string> =>
     Effect.map((digest) => `'sha256-${Base64.encode(new Uint8Array(digest))}'`),
   );
 
-/** @hime5 workers-otel.static.node */
-type Node = DefaultTreeAdapterTypes.Node;
-
-/** @hime5 workers-otel.static.element */
-type Element = DefaultTreeAdapterTypes.Element;
-
-const childrenOf = (node: Node): readonly Node[] => {
+const childrenOf = (
+  node: DefaultTreeAdapterTypes.Node,
+): readonly DefaultTreeAdapterTypes.Node[] => {
   if ("content" in node) {
     return node.content.childNodes;
   }
@@ -115,7 +111,10 @@ const childrenOf = (node: Node): readonly Node[] => {
   return [];
 };
 
-const collectElements = (node: Node, tagName: string): readonly Element[] => [
+const collectElements = (
+  node: DefaultTreeAdapterTypes.Node,
+  tagName: string,
+): readonly DefaultTreeAdapterTypes.Element[] => [
   ...pipe(
     [node],
     Arr.filter((self) => defaultTreeAdapter.isElementNode(self)),
@@ -127,7 +126,7 @@ const collectElements = (node: Node, tagName: string): readonly Element[] => [
   ),
 ];
 
-const isCheckedScript = (script: Element): boolean =>
+const isCheckedScript = (script: DefaultTreeAdapterTypes.Element): boolean =>
   Option.isNone(attributeOf(SRC_ATTRIBUTE)(script)) &&
   pipe(
     attributeOf(TYPE_ATTRIBUTE)(script),
@@ -138,7 +137,7 @@ const isCheckedScript = (script: Element): boolean =>
   );
 
 const inlineHashes =
-  (tagName: string, keep: (element: Element) => boolean) =>
+  (tagName: string, keep: (element: DefaultTreeAdapterTypes.Element) => boolean) =>
   (html: string): Effect.Effect<readonly string[]> =>
     pipe(
       collectElements(parse(html, { scriptingEnabled: false }), tagName),

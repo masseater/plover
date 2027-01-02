@@ -13,5 +13,8 @@ export const forward =
     HttpServerRequest.toWeb(request).pipe(
       Effect.flatMap((web) => Effect.promise(() => receive(web))),
       Effect.map(HttpServerResponse.fromWeb),
-      Effect.orElseSucceed(() => HttpServerResponse.empty({ status: BAD_REQUEST })),
+      Effect.catchTag("RequestParseError", () =>
+        Effect.succeed(HttpServerResponse.empty({ status: BAD_REQUEST })),
+      ),
+      Effect.orDie,
     );

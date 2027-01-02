@@ -15,14 +15,20 @@ import {
 import type { TailSampleLogEntry, WideEvent } from "./decision.ts";
 import { withTailSampling } from "./index.ts";
 
-/** @hime5 workers-otel.test.outcome.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.test.outcome.no-amount */
+const NO_AMOUNT = 0;
 
-/** @hime5 workers-otel.test.outcome.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.outcome.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 workers-otel.test.outcome.two */
-const TWO = 2;
+/** @hime5 workers-otel.test.outcome.count-start */
+const COUNT_START = 1;
+
+/** @hime5 workers-otel.test.outcome.pair-size */
+const PAIR_SIZE = 2;
+
+/** @hime5 workers-otel.test.outcome.origin */
+const ORIGIN = 0;
 
 /** @hime5 workers-otel.test.outcome.authority */
 const AUTHORITY = "masseater/masseater.dev#2385 4 Worker 側の失敗を必ず残す";
@@ -102,11 +108,11 @@ const UNFLUSHED: Summary = {
   flushed: false,
   hasError: false,
   statusCode: "none",
-  errorLogsWithException: ZERO,
-  repeatedLogs: ZERO,
+  errorLogsWithException: NO_AMOUNT,
+  repeatedLogs: NO_AMOUNT,
   droppedSpans: false,
   droppedLogs: false,
-  failedSpans: ZERO,
+  failedSpans: NO_AMOUNT,
 };
 
 /** @hime5 workers-otel.test.outcome.failing */
@@ -114,26 +120,30 @@ const FAILING: Summary = {
   flushed: true,
   hasError: true,
   statusCode: SERVER_ERROR,
-  errorLogsWithException: ONE,
-  repeatedLogs: ZERO,
+  errorLogsWithException: SINGLE_UNIT,
+  repeatedLogs: NO_AMOUNT,
   droppedSpans: false,
   droppedLogs: false,
-  failedSpans: ZERO,
+  failedSpans: NO_AMOUNT,
 };
 
 /** @hime5 workers-otel.test.outcome.many-spans-effect */
 const manySpans = Effect.forEach(
-  Arr.range(ONE, MANY_SPANS),
+  Arr.range(COUNT_START, MANY_SPANS),
   (index) =>
     Effect.void.pipe(Effect.withSpan(`span-${String(index)}-${Str.repeat("x", SPAN_PADDING)}`)),
   { concurrency: 1, discard: true },
 );
 
 const errorsLogged = (count: number): Request =>
-  Effect.forEach(Arr.range(ONE, count), () => Effect.logError(Str.repeat("x", ERROR_LENGTH)), {
-    concurrency: 1,
-    discard: true,
-  }).pipe(Effect.andThen(answered(OK)));
+  Effect.forEach(
+    Arr.range(COUNT_START, count),
+    () => Effect.logError(Str.repeat("x", ERROR_LENGTH)),
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  ).pipe(Effect.andThen(answered(OK)));
 
 const dieLogged = (): Request =>
   Effect.die(broken("logged")).pipe(
@@ -197,7 +207,7 @@ const CASES: Readonly<Record<string, Case>> = {
         Effect.withSpan("service"),
         Effect.catchTag("Broken", () => answered(UNPROCESSABLE)),
       ),
-    expected: { ...UNFLUSHED, flushed: true, statusCode: UNPROCESSABLE, failedSpans: ONE },
+    expected: { ...UNFLUSHED, flushed: true, statusCode: UNPROCESSABLE, failedSpans: SINGLE_UNIT },
   },
   "fn-failure-handled": {
     request: () => handledFn().pipe(Effect.catchTag("Broken", () => answered(OK))),
@@ -212,11 +222,11 @@ const CASES: Readonly<Record<string, Case>> = {
   "logged-die-returned": { request: dieLogged, expected: FAILING },
   "fn-failure-logged-then-orDie": {
     request: failureLoggedThenOrDie,
-    expected: { ...FAILING, repeatedLogs: ONE, failedSpans: ONE },
+    expected: { ...FAILING, repeatedLogs: SINGLE_UNIT, failedSpans: SINGLE_UNIT },
   },
   "recovered-then-unlogged-die": {
     request: recoveredThenDie,
-    expected: { ...FAILING, errorLogsWithException: TWO },
+    expected: { ...FAILING, errorLogsWithException: PAIR_SIZE },
   },
   "warned-then-die": { request: warnedThenDie, expected: FAILING },
   "many-spans-then-die": {
@@ -253,8 +263,8 @@ const summaryOf = (event: WideEvent): Summary => ({
     (entry) => entry.level === "Error" && hasAllExceptionFields(entry),
   ),
   repeatedLogs: countOf(event.logs, (entry) => entry["exception.repeated"] === true),
-  droppedSpans: (event.droppedSpans ?? ZERO) > ZERO,
-  droppedLogs: (event.droppedLogs ?? ZERO) > ZERO,
+  droppedSpans: (event.droppedSpans ?? NO_AMOUNT) > ORIGIN,
+  droppedLogs: (event.droppedLogs ?? NO_AMOUNT) > ORIGIN,
   failedSpans: pipe(
     event.spans,
     Arr.filter(({ status }) => status === "error"),
@@ -300,8 +310,8 @@ oracleProperty({
       .pipe(
         withTailSampling({
           service: "svc",
-          tailSampleRate: ZERO,
-          sampleRoll: () => ONE,
+          tailSampleRate: NO_AMOUNT,
+          sampleRoll: () => SINGLE_UNIT,
           onFlush: (event) => {
             events.push(event);
           },

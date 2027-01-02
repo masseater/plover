@@ -1,13 +1,23 @@
-import { Array as Arr, DateTime, Option, Predicate, Result, Schema, Struct, pipe } from "effect";
+import {
+  Function,
+  Array as Arr,
+  DateTime,
+  Option,
+  Predicate,
+  Result,
+  Schema,
+  Struct,
+  pipe,
+} from "effect";
 import { UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Calendar as KitCalendar, CalendarProps as KitCalendarProps } from "effect/ui/kit";
 
-import { DayText, dayOf, dayText } from "#/describe-choices/index.ts";
+import { DayText, dayOf } from "#/describe-choices/index.ts";
 import { describePart, sets, takes } from "#/describe-part/index.ts";
-import { flag, said, stateless, truth } from "#/flag.ts";
+import { flags, spoken, truth } from "#/flag.ts";
 import type { Keyed } from "#/keyed-item.ts";
-import { ONE } from "#/numbers.ts";
+import { ONLY_ENTRY, SINGLE_UNIT } from "#/numbers.ts";
 
 import {
   LimitFields,
@@ -84,7 +94,7 @@ const withoutDay = (
   day: DateTime.Utc,
   least: number,
 ): Result.Result<readonly DateTime.Utc[], string> => {
-  if (least > ONE && Arr.length(days) <= least) {
+  if (least > ONLY_ENTRY && Arr.length(days) <= least) {
     return Result.fail(`at least ${least} days must be picked`);
   }
   return Result.succeed(
@@ -104,7 +114,7 @@ const toggled = (
     return Result.succeed([day]);
   }
   if (holdsDay(days, day)) {
-    return withoutDay(days, day, props.minDays ?? ONE);
+    return withoutDay(days, day, props.minDays ?? SINGLE_UNIT);
   }
   if (isFull(props)) {
     return Result.fail(`at most ${String(props.maxDays)} days can be picked`);
@@ -135,7 +145,6 @@ export const gridOf = (props: Grid): Omit<KitCalendarProps, "value"> => {
   return { ...gridDates(props), months, firstDayOfWeek, locale, disabled, readOnly };
 };
 
-/** @hime5 dorvelin.calendar.headless */
 const Headless = Html.component({
   name: "DorvelinCalendar",
   props: CalendarProps,
@@ -144,7 +153,7 @@ const Headless = Html.component({
   events: CalendarEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: {
     Picked: (step, { date }) =>
       Result.match(toggled(step.props, date), {
@@ -159,7 +168,7 @@ const Headless = Html.component({
     const { multiple = false } = props;
     const days = pickedDays(props);
     const dayPart = part.part("button", (element, day: DateTime.Utc) =>
-      element.attr("data-selected", flag(holdsDay(days, day))),
+      element.attrs(flags({ "data-selected": holdsDay(days, day) })),
     );
     const cellPart = part.part("td", (element, day: DateTime.Utc) =>
       element.attr("aria-selected", truth(holdsDay(days, day))),
@@ -179,7 +188,7 @@ const Headless = Html.component({
             return Struct.assign(month, {
               weeks: weeksShown(month.weeks, props.fixedWeeks === true),
               grid: part.part(month.grid, (element) =>
-                element.attr("aria-multiselectable", said(multiple)),
+                element.attrs(spoken({ "aria-multiselectable": multiple })),
               ),
               cell: View.wrapPart(
                 cellPart,
@@ -225,12 +234,12 @@ const daysWanted = (
   props: Props,
   texts: readonly string[],
 ): Result.Result<readonly DateTime.Utc[], string> => {
-  const { minDays = ONE, maxDays = Number.POSITIVE_INFINITY, multiple = false } = props;
+  const { minDays = SINGLE_UNIT, maxDays = Number.POSITIVE_INFINITY, multiple = false } = props;
   const count = Arr.length(texts);
-  if (!multiple && count > ONE) {
+  if (!multiple && count > ONLY_ENTRY) {
     return Result.fail("this calendar takes one day");
   }
-  if (multiple && (count > maxDays || (minDays > ONE && count < minDays))) {
+  if (multiple && (count > maxDays || (minDays > ONLY_ENTRY && count < minDays))) {
     return Result.fail(`pick ${minDays} to ${maxDays} days`);
   }
   return pipe(
@@ -256,10 +265,7 @@ export const Calendar = describePart(Headless, {
   kind: "calendar",
   anchors: ["root"],
   face: (props) => ({
-    value: pipe(
-      pickedDays(props),
-      Arr.map((day) => dayText(day)),
-    ),
+    value: pipe(pickedDays(props), Arr.map(DateTime.formatIsoDate)),
     disabled: props.disabled,
     readOnly: props.readOnly,
   }),

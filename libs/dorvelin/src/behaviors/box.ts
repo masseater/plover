@@ -2,7 +2,7 @@ import { Boolean as Bool, Option, Schema, Struct, pipe } from "effect";
 
 import type { AnyBox } from "#/box.ts";
 import { held } from "#/motion/index.ts";
-import { ONE, ZERO } from "#/numbers.ts";
+import { ORIGIN, SINGLE_UNIT } from "#/numbers.ts";
 
 import type { Way } from "./drag.ts";
 
@@ -141,23 +141,23 @@ interface Pulls {
 
 const pullsOf = (
   { edge, dx, dy }: EdgePull,
-  { minWidth = ONE, minHeight = ONE, ...limits }: ResizeLimits,
+  { minWidth = SINGLE_UNIT, minHeight = SINGLE_UNIT, ...limits }: ResizeLimits,
 ): Pulls => {
   const area = Option.fromUndefinedOr(limits.within);
   const side = EDGES[edge];
   return {
     wide: {
       by: dx,
-      before: side.across < ZERO,
-      after: side.across > ZERO,
+      before: side.across < ORIGIN,
+      after: side.across > ORIGIN,
       min: minWidth,
       most: limits.maxWidth ?? UNLIMITED,
       area: pipe(area, Option.map(across)),
     },
     high: {
       by: dy,
-      before: side.along < ZERO,
-      after: side.along > ZERO,
+      before: side.along < ORIGIN,
+      after: side.along > ORIGIN,
       min: minHeight,
       most: limits.maxHeight ?? UNLIMITED,
       area: pipe(area, Option.map(along)),

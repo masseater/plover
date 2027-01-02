@@ -6,7 +6,6 @@ const MAP_EXTENSION = ".map";
 /** @hime5 plover.source-maps.absolute-url */
 const ABSOLUTE_URL = /^[a-z][\d+.a-z-]*:/iu;
 
-/** @hime5 plover.source-maps.by-length */
 const BY_LENGTH = Order.mapInput(Order.Number, Str.length);
 
 const pathOf = (location: string): string => {

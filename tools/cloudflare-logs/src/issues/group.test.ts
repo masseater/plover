@@ -12,11 +12,20 @@ import type { Suppressed } from "./occurrences.ts";
 /** @hime5 cloudflare-logs.issues.group.test.runs */
 const RUNS = 100;
 
-/** @hime5 cloudflare-logs.issues.group.test.one */
-const ONE = 1;
+/** @hime5 cloudflare-logs.issues.group.test.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 cloudflare-logs.issues.group.test.none */
-const NONE = 0;
+/** @hime5 cloudflare-logs.issues.group.test.no-amount */
+const NO_AMOUNT = 0;
+
+/** @hime5 cloudflare-logs.issues.group.test.lowest-allowed */
+const LOWEST_ALLOWED = 0;
+
+/** @hime5 cloudflare-logs.issues.group.test.start-index */
+const START_INDEX = 0;
+
+/** @hime5 cloudflare-logs.issues.group.test.place-step */
+const PLACE_STEP = 1;
 
 /** @hime5 cloudflare-logs.issues.group.test.max-items */
 const MAX_ITEMS = 8;
@@ -25,7 +34,7 @@ const MAX_ITEMS = 8;
 const MAX_COUNT = 5;
 
 /** @hime5 cloudflare-logs.issues.group.test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 cloudflare-logs.issues.group.test.keys */
 const KEYS: readonly string[] = ["a", "b", "c"];
@@ -39,8 +48,8 @@ const FINGERPRINTS: readonly string[] = ["", "f1", "f2"];
 /** @hime5 cloudflare-logs.issues.group.test.messages */
 const MESSAGES: readonly string[] = ["x is undefined", "y is null\nbody"];
 
-/** @hime5 cloudflare-logs.issues.group.test.item */
-interface Item {
+/** @hime5 cloudflare-logs.issues.group.test.logged-error */
+interface LoggedError {
   readonly key: string;
   readonly script: string;
   readonly fingerprint: string;
@@ -51,7 +60,7 @@ interface Item {
 
 /** @hime5 cloudflare-logs.issues.group.test.plan */
 interface Plan {
-  readonly items: readonly Item[];
+  readonly items: readonly LoggedError[];
   readonly suppressed: readonly Suppressed[];
 }
 
@@ -65,11 +74,11 @@ interface Shown {
   readonly last: number;
 }
 
-const groupKey = (item: Item): string => `${item.script}\n${item.key}`;
+const groupKey = (item: LoggedError): string => `${item.script}\n${item.key}`;
 
 const fingerprintKey = (script: string, fingerprint: string): string => `${script}\n${fingerprint}`;
 
-const fingerprintsOf = (items: readonly Item[]): readonly string[] =>
+const fingerprintsOf = (items: readonly LoggedError[]): readonly string[] =>
   pipe(
     items,
     Arr.filter(({ fingerprint }) => fingerprint !== ""),
@@ -93,7 +102,7 @@ const suppressedSum = (
 const expectedIssues = (plan: Plan): readonly Shown[] => {
   const issues = pipe(
     plan.items,
-    Arr.filter(({ probe }: Item) => !probe),
+    Arr.filter(({ probe }: LoggedError) => !probe),
   );
   const keys = pipe(issues, Arr.map(groupKey), Arr.dedupe);
   const shown = pipe(
@@ -101,20 +110,26 @@ const expectedIssues = (plan: Plan): readonly Shown[] => {
     Arr.map((key: string): Shown => {
       const group = pipe(
         issues,
-        Arr.filter((item: Item) => groupKey(item) === key),
+        Arr.filter((item: LoggedError) => groupKey(item) === key),
       );
       const added = suppressedSum(plan.suppressed, fingerprintsOf(group), true);
       const times = pipe(
         group,
-        Arr.map(({ time }: Item) => time),
+        Arr.map(({ time }: LoggedError) => time),
       );
       return {
         id: key,
         count: group.length + added,
         occurrences: group.length,
         suppressed: added,
-        first: pipe(times, Arr.match({ onEmpty: () => NONE, onNonEmpty: Arr.min(Order.Number) })),
-        last: pipe(times, Arr.match({ onEmpty: () => NONE, onNonEmpty: Arr.max(Order.Number) })),
+        first: pipe(
+          times,
+          Arr.match({ onEmpty: () => NO_AMOUNT, onNonEmpty: Arr.min(Order.Number) }),
+        ),
+        last: pipe(
+          times,
+          Arr.match({ onEmpty: () => NO_AMOUNT, onNonEmpty: Arr.max(Order.Number) }),
+        ),
       };
     }),
   );
@@ -124,7 +139,7 @@ const expectedIssues = (plan: Plan): readonly Shown[] => {
   );
 };
 
-const analysedOf = (item: Item, index: number): Analysed => ({
+const analysedOf = (item: LoggedError, index: number): Analysed => ({
   occurrence: {
     id: String(index),
     eventId: String(index),
@@ -188,20 +203,20 @@ const itemArb = record({
   fingerprint: constantFrom(...FINGERPRINTS),
   probe: boolean(),
   message: constantFrom(...MESSAGES),
-  time: integer({ min: ONE, max: MAX_ITEMS }),
+  time: integer({ min: SINGLE_UNIT, max: MAX_ITEMS }),
 });
 
 /** @hime5 cloudflare-logs.issues.group.test.suppressed-arb */
 const suppressedArb = record({
   scriptName: constantFrom(...SCRIPTS),
   fingerprint: constantFrom(...FINGERPRINTS),
-  count: integer({ min: ONE, max: MAX_COUNT }),
+  count: integer({ min: SINGLE_UNIT, max: MAX_COUNT }),
 });
 
 /** @hime5 cloudflare-logs.issues.group.test.plan-arb */
 const planArb = record({
-  items: array(itemArb, { minLength: NONE, maxLength: MAX_ITEMS }),
-  suppressed: array(suppressedArb, { minLength: NONE, maxLength: MAX_ITEMS }),
+  items: array(itemArb, { minLength: LOWEST_ALLOWED, maxLength: MAX_ITEMS }),
+  suppressed: array(suppressedArb, { minLength: LOWEST_ALLOWED, maxLength: MAX_ITEMS }),
 });
 
 oracleProperty({
@@ -219,7 +234,7 @@ oracleProperty({
     issues: expectedIssues(plan),
     probes: pipe(
       plan.items,
-      Arr.filter(({ probe }: Item) => probe),
+      Arr.filter(({ probe }: LoggedError) => probe),
       Arr.length,
     ),
     unmatched: suppressedSum(plan.suppressed, fingerprintsOf(plan.items), false),
@@ -240,7 +255,7 @@ oracleProperty({
           ...shown,
           id: pipe(
             plan.items,
-            Arr.findFirst((item: Item) => issueIdOf(groupKey(item)) === shown.id),
+            Arr.findFirst((item: LoggedError) => issueIdOf(groupKey(item)) === shown.id),
             Option.match({ onNone: () => shown.id, onSome: groupKey }),
           ),
         })),
@@ -265,7 +280,8 @@ oracleProperty({
       pipe(
         counts,
         Arr.every(
-          (count: number, index) => index === NONE || count <= (counts[index - ONE] ?? count),
+          (count: number, index) =>
+            index === START_INDEX || count <= (counts[index - PLACE_STEP] ?? count),
         ),
       ),
     );
@@ -327,7 +343,7 @@ const MAPS = {
 const OUTSIDE = "node_modules/effect/src/Effect.ts";
 
 const tracedAt = (file: string): Analysed["traced"][number] => {
-  const frame = { file, line: ONE, column: ONE, name: "" };
+  const frame = { file, line: SINGLE_UNIT, column: SINGLE_UNIT, name: "" };
   return { generated: frame, original: Result.succeed(frame), mapId: Option.some(MAP_ID) };
 };
 
@@ -339,7 +355,7 @@ interface PlacedPlan {
 
 /** @hime5 cloudflare-logs.issues.group.test.placed-plan-arb */
 const placedPlanArb = record({
-  files: array(constantFrom(...FILES), { minLength: NONE, maxLength: MAX_COUNT }),
+  files: array(constantFrom(...FILES), { minLength: LOWEST_ALLOWED, maxLength: MAX_COUNT }),
   placed: boolean(),
 });
 
@@ -352,11 +368,11 @@ const placeFileOf = ({ files, placed }: PlacedPlan): Option.Option<string> =>
 
 const issueWith = (plan: PlacedPlan): readonly Issue[] => {
   const analysed = analysedOf(
-    { key: "a", script: "web", fingerprint: "", probe: false, message: "", time: ONE },
-    NONE,
+    { key: "a", script: "web", fingerprint: "", probe: false, message: "", time: SINGLE_UNIT },
+    NO_AMOUNT,
   );
   const place = placeFileOf(plan).pipe(
-    Option.map((file) => ({ file, line: ONE, unresolved: Option.none() })),
+    Option.map((file) => ({ file, line: SINGLE_UNIT, unresolved: Option.none() })),
   );
   return groupAll(MAPS, [{ ...analysed, place, traced: pipe(plan.files, Arr.map(tracedAt)) }], [])
     .issues;

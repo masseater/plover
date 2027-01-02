@@ -1,10 +1,8 @@
 import { pathToFileURL } from "node:url";
 
+import { NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
 import { String as Str } from "effect";
 import { searchForWorkspaceRoot } from "vite-plus";
-
-/** @hime5 plover.source-map-paths.node-modules */
-const NODE_MODULES = "node_modules";
 
 const absoluteOf = (relativeSourcePath: string, sourcemapPath: string): string =>
   decodeURIComponent(
@@ -17,7 +15,7 @@ const rootPrefix = (repositoryRoot: string): string =>
 const repositoryPaths =
   (repositoryRoot: string) =>
   (relativeSourcePath: string, sourcemapPath: string): string => {
-    if (Str.includes(NODE_MODULES)(relativeSourcePath)) {
+    if (Str.includes(NODE_MODULES_DIRECTORY)(relativeSourcePath)) {
       return relativeSourcePath;
     }
     const absolute = absoluteOf(relativeSourcePath, sourcemapPath);

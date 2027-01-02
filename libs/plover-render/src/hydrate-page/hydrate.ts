@@ -1,7 +1,7 @@
 import type { App } from "@r_masseater/plover-model/app-definition";
 import { registryLayer } from "@r_masseater/plover-model/atom";
 import type { UnsupportedService } from "@r_masseater/plover-model/remote-service";
-import { Effect, Layer, pipe } from "effect";
+import { flow, Effect, Layer, pipe } from "effect";
 import type { Cause, Fiber, Schema } from "effect";
 
 import { remoteLayer } from "#/browser-remote/index.ts";
@@ -35,7 +35,7 @@ export const hydrate = <Shown extends Readonly<{ _tag: string }>>(
 };
 
 /** @internal */
-export const start = <Shown extends Readonly<{ _tag: string }>>(
+export const start: <Shown extends Readonly<{ _tag: string }>>(
   definition: App<Shown>,
   options: BrowserOptions,
-): Fiber.Fiber<never, StartFailure> => Effect.runFork(hydrate(definition, options));
+) => Fiber.Fiber<never, StartFailure> = flow(hydrate, Effect.runFork);

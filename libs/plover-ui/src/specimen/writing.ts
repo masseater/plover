@@ -1,4 +1,5 @@
 import {
+  submitKeySchema,
   plainText,
   textInputEvents,
   tokenInputEvents,
@@ -6,11 +7,11 @@ import {
   triggerMenuEvents,
 } from "@r_masseater/dorvelin";
 import { verbatim } from "@r_masseater/plover-model/i18n";
-import { Array as Arr, pipe } from "effect";
+import { Function, Array as Arr, pipe } from "effect";
 
 import { PasswordInput, TextInput, TokenInput, TriggerMenu } from "#/draw-parts/index.ts";
 
-import { set, unheard } from "./part-state.ts";
+import { set } from "./part-state.ts";
 import type { Drawing } from "./part-state.ts";
 
 /** @hime5 plover.specimen.mentioned */
@@ -21,12 +22,12 @@ const MENTIONED = [
 
 const note: Drawing = (html, state) =>
   TextInput(html, {
-    props: { value: state.note, submitKey: "enter" },
+    props: { value: state.note, submitKey: submitKeySchema().enums.enter },
     onEmit: (event) =>
       textInputEvents().matchOrElse(
         event,
         { Updated: ({ value }) => set({ note: value }) },
-        unheard,
+        Function.constUndefined,
       ),
     view: ({ input, clear }) => {
       const emptying = clear(html.button.children(verbatim("Clear")));
@@ -65,7 +66,7 @@ const reply: Drawing = (html, state) =>
                 return set({ reply: tokenPut(state.reply, at, token) });
               },
             },
-            unheard,
+            Function.constUndefined,
           ),
         view: (menu) => {
           const items = pipe(

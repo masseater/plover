@@ -3,7 +3,7 @@ import { Option, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
 import type { InspectMsg, RunState } from "#/inspect/inspect-model.ts";
-import { traceOf } from "#/inspection/index.ts";
+import { traceOf } from "#/inspect/inspection/index.ts";
 
 import { EventLog } from "./event-log.ts";
 import { RunSummary } from "./run-summary.ts";

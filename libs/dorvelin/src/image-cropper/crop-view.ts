@@ -1,12 +1,12 @@
-import { Option, Schema, pipe } from "effect";
+import { Function, Option, Schema, pipe } from "effect";
 import { Mount, UiSchema } from "effect/ui";
 import type { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Moved, isSettled } from "#/behaviors/index.ts";
 import type { Edge } from "#/behaviors/index.ts";
-import { flag, stateless, truth } from "#/flag.ts";
-import { HUNDRED } from "#/numbers.ts";
+import { flags, truth } from "#/flag.ts";
+import { PERCENT_SCALE } from "#/numbers.ts";
 import { ownStyle } from "#/own-style.ts";
 
 import { Crop, Size, gripped, imageTransform, panned, ratioInView, withRatio } from "./geometry.ts";
@@ -86,11 +86,10 @@ export const LEAST = 1;
  */
 export const MOST = 5;
 
-const viewRatio = ({ ratio }: Props, { size }: Model): number | undefined =>
+const viewRatio = ({ ratio }: Props, { size }: Model): Option.Option<number> =>
   pipe(
     Option.all([Option.fromUndefinedOr(ratio), Option.fromNullOr(size)]),
     Option.map(([wanted, natural]) => ratioInView(wanted, natural)),
-    Option.getOrUndefined,
   );
 
 /** @internal */
@@ -100,7 +99,7 @@ export const changed = (value: AnyCrop, settled: boolean): typeof ImageCropperEv
 const measured = (step: Step, size: typeof Size.Type): ReturnType<Step["emit"]> => {
   const next = step.evolve({ size });
   return pipe(
-    Option.fromUndefinedOr(viewRatio(step.props, next.model)),
+    viewRatio(step.props, next.model),
     Option.match({
       onNone: () => next,
       onSome: (ratio) => next.emit(changed(withRatio(step.props.value, ratio), true)),
@@ -119,7 +118,7 @@ const pulled = (step: Step, pull: typeof Pulled.Type): ReturnType<Step["emit"]> 
   if (pull.phase === "cancel") {
     return step.evolve({ from: held }).emit(changed(from, settled));
   }
-  const value = gripped(from, pull, viewRatio(props, model));
+  const value = gripped(from, pull, Option.getOrUndefined(viewRatio(props, model)));
   return step.evolve({ from: held }).emit(changed(value, settled));
 };
 
@@ -168,10 +167,10 @@ const boxPlace = ({
   box,
 }: AnyCrop): Readonly<Record<"position" | "left" | "top" | "width" | "height", string>> => ({
   position: "absolute",
-  left: `${box.x * HUNDRED}%`,
-  top: `${box.y * HUNDRED}%`,
-  width: `${box.width * HUNDRED}%`,
-  height: `${box.height * HUNDRED}%`,
+  left: `${box.x * PERCENT_SCALE}%`,
+  top: `${box.y * PERCENT_SCALE}%`,
+  width: `${box.width * PERCENT_SCALE}%`,
+  height: `${box.height * PERCENT_SCALE}%`,
 });
 
 const aspectOf = ({ size }: Model): string =>
@@ -184,7 +183,6 @@ const aspectOf = ({ size }: Model): string =>
   );
 
 /**
- * @hime5 dorvelin.image-cropper.crop-view
  * @internal
  */
 export const CropView = Html.component({
@@ -195,7 +193,7 @@ export const CropView = Html.component({
   events: ImageCropperEvents,
   restore: false,
 }).make({
-  init: () => ({ size: stateless(), from: stateless() }),
+  init: () => ({ size: Function.constNull(), from: Function.constNull() }),
   update: {
     Measured: (step, { size }) => measured(step, size),
     Pulled: (step, { pull }) => pulled(step, pull),
@@ -223,7 +221,10 @@ export const CropView = Html.component({
       box: part.part("div", (element) =>
         element
           .attrs({ role: "group", tabindex: "0", "data-viewport-item": "" })
-          .attrs({ "aria-label": labels.box, "data-pulling": flag(model.from !== stateless()) })
+          .attrs({
+            "aria-label": labels.box,
+            ...flags({ "data-pulling": model.from !== Function.constNull() }),
+          })
           .forward(ownStyle(boxPlace(value)))
           .onMount(gripping(props)),
       ),

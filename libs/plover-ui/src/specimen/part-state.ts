@@ -126,12 +126,3 @@ export const opened = (
   RequestedOpen: () => set({ open: part }),
   RequestedClose: () => set({ open: "" }),
 });
-
-/** @hime5 plover.specimen.silence */
-const SILENCE: { readonly message?: undefined } = {};
-
-/** @internal */
-export const unheard = (): undefined => {
-  const { message } = SILENCE;
-  return message;
-};

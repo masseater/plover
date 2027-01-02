@@ -1,14 +1,24 @@
-import { Array as Arr, Boolean as Bool, DateTime, Option, Result, Schema, pipe } from "effect";
+import {
+  Effect,
+  Function,
+  Array as Arr,
+  Boolean as Bool,
+  DateTime,
+  Option,
+  Result,
+  Schema,
+  pipe,
+} from "effect";
 import { Html } from "effect/ui/html";
 
 import { behavior } from "#/behaviors/index.ts";
 import { describeAs, itemNamed, performs } from "#/describe-part/index.ts";
-import { only, said, stateless } from "#/flag.ts";
+import { spoken, when } from "#/flag.ts";
 import { KEY } from "#/keys.ts";
-import { ONE } from "#/numbers.ts";
+import { PLACE_STEP, SINGLE_UNIT } from "#/numbers.ts";
 
 /**
- * @hime5 dorvelin.timeline.item
+ * @hime5 dorvelin.timeline.event-span
  * @stability experimental
  */
 export const TimelineItem = Schema.Struct({
@@ -40,34 +50,35 @@ type Props = typeof TimelineProps.Type;
 
 /** @hime5 dorvelin.timeline.page-keys */
 const PAGE_KEYS = new Map<string, number>([
-  [KEY.PageDown, ONE],
-  [KEY.PageUp, -ONE],
+  [KEY.PageDown, SINGLE_UNIT],
+  [KEY.PageUp, -PLACE_STEP],
 ]);
 
-/** @hime5 dorvelin.timeline.move-articles */
-const MoveArticles = behavior<never>()("DorvelinMoveArticles", {}, ({ node, signal }) => {
-  node.addEventListener(
-    "keydown",
-    (event) => {
-      const articles = Arr.fromIterable(node.querySelectorAll<HTMLElement>("[role=article]"));
-      const { activeElement } = node.ownerDocument;
-      const at = pipe(
-        articles,
-        Arr.findFirstIndex((article) => article.contains(activeElement)),
-      );
-      const by = Option.fromUndefinedOr(PAGE_KEYS.get(event.key));
-      const next = pipe(
-        Option.all([by, at]),
-        Option.flatMap(([step, place]) => Arr.get(articles, place + step)),
-      );
-      if (Option.isSome(next)) {
-        event.preventDefault();
-        next.value.focus();
-      }
-    },
-    { signal },
-  );
-});
+const MoveArticles = behavior<never>()("DorvelinMoveArticles", {}, ({ node, signal }) =>
+  Effect.sync(() => {
+    node.addEventListener(
+      "keydown",
+      (event) => {
+        const articles = Arr.fromIterable(node.querySelectorAll<HTMLElement>("[role=article]"));
+        const { activeElement } = node.ownerDocument;
+        const at = pipe(
+          articles,
+          Arr.findFirstIndex((article) => article.contains(activeElement)),
+        );
+        const by = Option.fromUndefinedOr(PAGE_KEYS.get(event.key));
+        const next = pipe(
+          Option.all([by, at]),
+          Option.flatMap(([step, place]) => Arr.get(articles, place + step)),
+        );
+        if (Option.isSome(next)) {
+          event.preventDefault();
+          next.value.focus();
+        }
+      },
+      { signal },
+    );
+  }),
+);
 
 const itemIn = (props: Props, value: string): Option.Option<typeof TimelineItem.Type> =>
   pipe(
@@ -79,7 +90,7 @@ const placeOf = ({ items }: Props, value: string): string =>
   pipe(
     items,
     Arr.findFirstIndex((item) => item.value === value),
-    Option.map((index) => String(index + ONE)),
+    Option.map((index) => String(index + PLACE_STEP)),
     Option.getOrElse(() => ""),
   );
 
@@ -102,7 +113,6 @@ const timeShown = (props: Props, value: string): string => {
   );
 };
 
-/** @hime5 dorvelin.timeline.headless */
 const Headless = Html.component({
   name: "Timeline",
   props: TimelineProps,
@@ -110,7 +120,7 @@ const Headless = Html.component({
   message: Schema.Never,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: {},
   parts: (part) => {
     const { props } = part;
@@ -125,7 +135,7 @@ const Headless = Html.component({
               onTrue: () => "feed" as const,
             }),
             "aria-label": label,
-            "aria-busy": said(loading),
+            ...spoken({ "aria-busy": loading }),
           })
           .onMount(MoveArticles({})),
       ),
@@ -135,8 +145,8 @@ const Headless = Html.component({
             onFalse: () => "listitem" as const,
             onTrue: () => "article" as const,
           }),
-          tabindex: only(feed, "0"),
-          "aria-labelledby": only(feed, part.id("label", value)),
+          ...when(feed, { tabindex: "0" }),
+          ...when(feed, { "aria-labelledby": part.id("label", value) }),
           "aria-posinset": placeOf(props, value),
           "aria-setsize": String(total),
         }),

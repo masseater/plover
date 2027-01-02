@@ -45,14 +45,16 @@ export interface IssuesReport {
   readonly byEvent: Readonly<Record<string, readonly EventFailure[]>>;
 }
 
-const frameJson = (frame: Frame): Readonly<Record<string, unknown>> => ({
+type FrameJson = Pick<Frame, "file" | "line" | "column" | "name">;
+
+const frameJson = (frame: Frame): FrameJson => ({
   file: frame.file,
   line: frame.line,
   column: frame.column,
   name: frame.name,
 });
 
-const tracedJson = (traced: Traced): Readonly<Record<string, unknown>> =>
+const tracedJson = (traced: Traced): FrameJson | (FrameJson & Readonly<{ unresolved: string }>) =>
   Result.match(traced.original, {
     onSuccess: frameJson,
     onFailure: (reason) => ({ ...frameJson(traced.generated), unresolved: reason }),

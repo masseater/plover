@@ -3,7 +3,7 @@ import { assert, property, string } from "fast-check";
 import type { Font } from "fontkitten";
 import { expect, test } from "vite-plus/test";
 
-import { nodeServices } from "#/node-services.ts";
+import { nodeServices } from "#/node-files/index.ts";
 
 import { cardFont, linesOf, widthOf } from "./og-card.ts";
 

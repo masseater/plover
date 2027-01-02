@@ -31,20 +31,20 @@ const EDGE_STRINGS = [
   pipe("あ", Str.repeat(LONG_TEXT)),
 ] as const;
 
-/** @hime5 plover.harness.json-samples.zero */
-const ZERO = 0;
+/** @hime5 plover.harness.json-samples.no-amount */
+const NO_AMOUNT = 0;
+
+/** @hime5 plover.harness.json-samples.midway */
+const MIDWAY = 0.5;
 
 /** @hime5 plover.harness.json-samples.minus-one */
 const MINUS_ONE = -1;
 
-/** @hime5 plover.harness.json-samples.half */
-const HALF = 0.5;
-
 /** @hime5 plover.harness.json-samples.edge-numbers */
 const EDGE_NUMBERS = [
-  ZERO,
+  NO_AMOUNT,
   MINUS_ONE,
-  HALF,
+  MIDWAY,
   Number.MAX_SAFE_INTEGER,
   Number.MIN_SAFE_INTEGER,
   Number.EPSILON,
@@ -141,15 +141,14 @@ const edged = (value: unknown, accepts: Accepts): Effect.Effect<unknown> => {
 };
 
 /** @internal */
-export const jsonSamplesOf = (
+export const jsonSamplesOf = Effect.fnUntraced(function* jsonSamplesOf(
   given: JsonSchema,
   count: number,
-): Effect.Effect<readonly unknown[]> =>
-  Effect.gen(function* samples() {
-    const schema = schemaOf(given);
-    const seed = yield* Random.nextInt;
-    const plain = yield* Arbitrary.sampleEffect(Arbitrary.schema(schema), { count, seed });
-    return yield* Effect.forEach(plain, (value) => edged(value, Schema.is(schema)), {
-      concurrency: 1,
-    });
-  }).pipe(Effect.orDie);
+) {
+  const schema = schemaOf(given);
+  const seed = yield* Random.nextInt;
+  const plain = yield* Arbitrary.sampleEffect(Arbitrary.schema(schema), { count, seed });
+  return yield* Effect.forEach(plain, (value) => edged(value, Schema.is(schema)), {
+    concurrency: 1,
+  });
+}, Effect.orDie);

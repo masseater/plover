@@ -1,7 +1,7 @@
 import { Array as Arr, Equal, Option, Schema, String as Str, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 
-import { ONE, ZERO } from "#/numbers.ts";
+import { AFTER_HEAD, LOWEST_ALLOWED, ORIGIN, SINGLE_UNIT, START_INDEX } from "#/numbers.ts";
 
 /**
  * @hime5 dorvelin.token-input.token
@@ -42,7 +42,7 @@ const joined = (segments: readonly Segment[], next: Segment): readonly Segment[]
     TextSegment.guards.Words(next)
   ) {
     const text = last.value.text + next.text;
-    return [...Arr.dropRight(segments, ONE), TextSegment.Words({ text })];
+    return [...Arr.dropRight(segments, AFTER_HEAD), TextSegment.Words({ text })];
   }
   return [...segments, next];
 };
@@ -82,7 +82,7 @@ export const plainText = (segments: readonly Segment[]): string =>
 const sizeOf = (segment: Segment): number =>
   TextSegment.match(segment, {
     Words: ({ text }) => Str.length(text),
-    Token: () => ONE,
+    Token: () => SINGLE_UNIT,
   });
 
 /**
@@ -97,19 +97,19 @@ export interface Stretch {
 const cut = (segment: Segment, { start, end }: Stretch): readonly Segment[] =>
   TextSegment.match(segment, {
     Words: ({ text }): readonly Segment[] => {
-      const from = Math.max(start, ZERO);
-      const to = Math.max(end, ZERO);
+      const from = Math.max(start, LOWEST_ALLOWED);
+      const to = Math.max(end, LOWEST_ALLOWED);
       return [TextSegment.Words({ text: pipe(text, Str.slice(from, to)) })];
     },
     Token: (): readonly Segment[] =>
       pipe(
         [segment],
-        Arr.filter(() => start <= ZERO && end > ZERO),
+        Arr.filter(() => start <= ORIGIN && end > ORIGIN),
       ),
   });
 
 const between = (segments: readonly Segment[], { start, end }: Stretch): readonly Segment[] => {
-  const [, parts] = Arr.mapAccum(segments, ZERO, (from, segment) => [
+  const [, parts] = Arr.mapAccum(segments, START_INDEX, (from, segment) => [
     from + sizeOf(segment),
     cut(segment, { start: start - from, end: end - from }),
   ]);
@@ -138,7 +138,7 @@ const segmentPut = (
   const after = between(segments, { start: end, end: ENDLESS });
   const gap = pipe(after, plainText, gapBefore);
   return tidied([
-    ...between(segments, { start: ZERO, end: start }),
+    ...between(segments, { start: START_INDEX, end: start }),
     put,
     TextSegment.Words({ text: gap }),
     ...after,
@@ -163,5 +163,5 @@ export const wordsPut = (
 export const textPut = (text: string, at: Stretch | null, put: string): string => {
   const { start, end } = at ?? TEXT_END;
   const after = pipe(text, Str.slice(end));
-  return `${pipe(text, Str.slice(ZERO, start))}${put}${gapBefore(after)}${after}`;
+  return `${pipe(text, Str.slice(START_INDEX, start))}${put}${gapBefore(after)}${after}`;
 };

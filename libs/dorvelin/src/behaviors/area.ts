@@ -1,8 +1,8 @@
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { behavior } from "#/behavior.ts";
 import { held } from "#/motion/index.ts";
-import { HUNDRED, ONE, ZERO } from "#/numbers.ts";
+import { FULL_SHARE, LOWEST_ALLOWED, NO_AMOUNT, PERCENT_SCALE } from "#/numbers.ts";
 import { ownGestures } from "#/own-gestures.ts";
 
 import { Phase, StepArgs, onArrows, trackPull } from "./drag.ts";
@@ -29,7 +29,7 @@ export const areaPointSchema = (): typeof AreaPoint => AreaPoint;
 /** @internal */
 export type AnyPoint = typeof Point.Type;
 
-const unit = (value: number): number => held(value, ZERO, ONE);
+const unit = (value: number): number => held(value, LOWEST_ALLOWED, FULL_SHARE);
 
 /** @internal */
 export const fractionAt = (node: Element, { x, y }: AnyPoint): AnyPoint => {
@@ -47,20 +47,27 @@ export const placeAt = (node: Element, { x, y }: AnyPoint): AnyPoint => {
 export const TrackArea = behavior<typeof AreaPoint.Type>()(
   "DorvelinTrackArea",
   { ...Point.fields, ...StepArgs },
-  ({ node, signal, latest, tell }) => {
-    const pulled = (pull: Pull): void => {
-      tell({ ...fractionAt(node, pull), phase: pull.phase });
-    };
-    ownGestures(node);
-    trackPull(node, { signal, slack: ZERO, accepts: () => latest().disabled !== true, pulled });
-    const step = (): number => latest().step ?? ONE / HUNDRED;
-    onArrows(node, { signal, step }, ({ dx, dy }) => {
-      const { x, y, disabled } = latest();
-      if (disabled === true) {
-        return false;
-      }
-      tell({ x: unit(x + dx), y: unit(y + dy), phase: "end" });
-      return true;
-    });
-  },
+  (attached) =>
+    Effect.gen(function* attach() {
+      const { node, signal, latest, tell } = attached;
+      const pulled = (pull: Pull): void => {
+        tell({ ...fractionAt(node, pull), phase: pull.phase });
+      };
+      yield* ownGestures(node);
+      yield* trackPull(node, {
+        signal,
+        slack: NO_AMOUNT,
+        accepts: () => latest().disabled !== true,
+        pulled,
+      });
+      const step = (): number => latest().step ?? FULL_SHARE / PERCENT_SCALE;
+      yield* onArrows(node, { signal, step }, ({ dx, dy }) => {
+        const { x, y, disabled } = latest();
+        if (disabled === true) {
+          return false;
+        }
+        tell({ x: unit(x + dx), y: unit(y + dy), phase: "end" });
+        return true;
+      });
+    }),
 );

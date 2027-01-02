@@ -1,10 +1,10 @@
-import { Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 
 import { behavior } from "#/behavior.ts";
-import { ONE, ZERO } from "#/numbers.ts";
+import { SINGLE_UNIT } from "#/numbers.ts";
 import { ownGestures } from "#/own-gestures.ts";
 
-import { Phase, StepArgs, onArrows, trackPull } from "./drag.ts";
+import { AT_REST, Phase, StepArgs, onArrows, trackPull } from "./drag.ts";
 import type { Pull, Way } from "./drag.ts";
 
 /**
@@ -41,31 +41,31 @@ export const nudgeOf = ({ dx, dy }: Way): AnyDrag => ({
   phase: "end",
   dx,
   dy,
-  velocityX: ZERO,
-  velocityY: ZERO,
+  velocityX: AT_REST,
+  velocityY: AT_REST,
   by: "keyboard",
 });
 
 /** @stability experimental */
-export const TrackMove = behavior<AnyDrag>()(
-  "DorvelinTrackMove",
-  StepArgs,
-  ({ node, signal, latest, tell }) => {
-    ownGestures(node);
-    trackPull(node, {
+export const TrackMove = behavior<AnyDrag>()("DorvelinTrackMove", StepArgs, (attached) =>
+  Effect.gen(function* attach() {
+    const { node, signal, latest, tell } = attached;
+    yield* ownGestures(node);
+    yield* trackPull(node, {
       signal,
       accepts: () => latest().disabled !== true,
       pulled: (pull) => {
         tell(dragOf(pull));
       },
     });
-    const step = (): number => Option.getOrElse(Option.fromUndefinedOr(latest().step), () => ONE);
-    onArrows(node, { signal, step }, (way, event) => {
+    const step = (): number =>
+      Option.getOrElse(Option.fromUndefinedOr(latest().step), () => SINGLE_UNIT);
+    yield* onArrows(node, { signal, step }, (way, event) => {
       if (latest().disabled === true || event.target !== node) {
         return false;
       }
       tell(nudgeOf(way));
       return true;
     });
-  },
+  }),
 );

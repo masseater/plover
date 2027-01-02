@@ -5,7 +5,7 @@ export type { PartAction, PartDescriptor } from "./descriptor.ts";
 export {
   OPTION_ATTRIBUTE,
   eventOf,
-  exchange,
+  EXCHANGE,
   heardBy,
   itemNamed,
   itemsIn,

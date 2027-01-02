@@ -23,7 +23,9 @@ interface ModelContext {
   readonly registerTool: (tool: unknown, options: Readonly<{ signal: AbortSignal }>) => unknown;
 }
 
-const isModelContext = (value: unknown): value is ModelContext =>
+const isModelContext: Predicate.Refinement<unknown, ModelContext> = (
+  value,
+): value is ModelContext =>
   Predicate.hasProperty(value, "registerTool") && Predicate.isFunction(value.registerTool);
 
 const modelContext = (): Option.Option<ModelContext> => {
@@ -60,17 +62,16 @@ const heldController = Effect.acquireRelease(
     }),
 );
 
-const offeredTo = <Failure>(
+const offeredTo = Effect.fnUntraced(function* offeredTo<Failure>(
   context: ModelContext,
   tools: readonly AgentTool<Failure>[],
-): Effect.Effect<void, never, Scope.Scope> =>
-  Effect.gen(function* register() {
-    const { signal } = yield* heldController;
-    yield* Effect.forEach(tools, (tool) => registered(context, tool, signal), {
-      discard: true,
-      concurrency: "unbounded",
-    });
+): Effect.fn.Return<void, never, Scope.Scope> {
+  const { signal } = yield* heldController;
+  yield* Effect.forEach(tools, (tool) => registered(context, tool, signal), {
+    discard: true,
+    concurrency: "unbounded",
   });
+});
 
 /** @stability experimental */
 export const offerTools = <Failure>(

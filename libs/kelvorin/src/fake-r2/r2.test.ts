@@ -9,8 +9,8 @@ const MORE_THAN_A_PAGE = 1001;
 /** @hime5 kelvorin.r2.test.long-ms */
 const LONG_MS = 60_000;
 
-/** @hime5 kelvorin.r2.test.none */
-const NONE = 0;
+/** @hime5 kelvorin.r2.test.no-amount */
+const NO_AMOUNT = 0;
 
 /** @hime5 kelvorin.r2.test.r2 */
 const r2 = makeR2();
@@ -29,7 +29,7 @@ test(
       yield* r2.resetBucket;
       const left = yield* r2.objectCount;
 
-      expect([put, left]).toStrictEqual([MORE_THAN_A_PAGE, NONE]);
+      expect([put, left]).toStrictEqual([MORE_THAN_A_PAGE, NO_AMOUNT]);
     }).pipe(Effect.runPromise),
   LONG_MS,
 );

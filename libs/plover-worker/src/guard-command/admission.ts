@@ -1,10 +1,10 @@
-import { AccessDenied, CurrentPrincipal, guardOf } from "@r_masseater/plover-model/access";
+import { VERDICT, AccessDenied, CurrentPrincipal, guardOf } from "@r_masseater/plover-model/access";
 import type { AccessPolicy, Guarded, Principal } from "@r_masseater/plover-model/access";
 import type { Remote } from "@r_masseater/plover-model/app-definition";
 import type { RemoteService } from "@r_masseater/plover-model/remote-service";
 import { Effect, Option } from "effect";
 
-import { rateLimited } from "./limited.ts";
+import { rateLimited } from "./rate-limited.ts";
 import { refusalRecorded } from "./refusals.ts";
 
 /** @hime5 plover.admission.no-policy */
@@ -24,7 +24,7 @@ const judged =
   (policy: AccessPolicy, args: unknown) =>
   (principal: Principal): Effect.Effect<Option.Option<Principal>> => {
     const verdict = policy.verdict(principal, args);
-    if (verdict === "allowed") {
+    if (verdict === VERDICT.allowed) {
       return Effect.succeedSome(principal);
     }
     return Effect.die(AccessDenied.make({ verdict }));

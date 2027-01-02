@@ -45,9 +45,19 @@ const wrap = <Target extends Settable>(node: Target): DomElement<Target> => {
   return element;
 };
 
+/** @hime5 plover.design-system.dom.svg-namespace */
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+
+/** @hime5 plover.design-system.dom.made */
+const MADE = {
+  element: <Tag extends keyof HTMLElementTagNameMap>(tag: Tag): HTMLElementTagNameMap[Tag] =>
+    document.createElement(tag),
+  drawing: (tag: string): SVGElement => document.createElementNS(SVG_NAMESPACE, tag),
+};
+
 const created = <Tag extends keyof HTMLElementTagNameMap>(
   tag: Tag,
-): DomElement<HTMLElementTagNameMap[Tag]> => wrap(document.createElement(tag));
+): DomElement<HTMLElementTagNameMap[Tag]> => wrap(MADE.element(tag));
 
 /** @stability experimental */
 export const dom = <Tag extends PlainTag>(tag: Tag): DomElement<HTMLElementTagNameMap[Tag]> =>
@@ -90,9 +100,10 @@ export const DomToggle = (
   });
 
 /** @stability experimental */
-export const pressToggle = (node: Element, pressed: boolean): void => {
+export const pressToggle = <Target extends Element>(node: Target, pressed: boolean): Target => {
   node.setAttribute("aria-pressed", String(pressed));
   node.toggleAttribute("data-pressed", pressed);
+  return node;
 };
 
 /** @stability experimental */
@@ -163,14 +174,11 @@ export const DomProgress = (
   };
 };
 
-/** @hime5 plover.design-system.dom.svg-namespace */
-const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-
 const svgOf = (
   tag: string,
   attributes: Readonly<Record<string, string | number | undefined>>,
 ): SVGElement =>
-  wrap(document.createElementNS(SVG_NAMESPACE, tag)).attrs(
+  wrap(MADE.drawing(tag)).attrs(
     pipe(
       attributes,
       Rec.map((value) =>
@@ -184,7 +192,7 @@ export const DomIcon = (
   node: IconNode,
   options: Readonly<{ size?: Extract<Size, "sm" | "md" | "lg"> }> = {},
 ): SVGElement =>
-  wrap(document.createElementNS(SVG_NAMESPACE, "svg"))
+  wrap(MADE.drawing("svg"))
     .attrs({ ...SVG_ATTRIBUTES, "data-size": options.size })
     .children(
       ...pipe(
@@ -210,7 +218,7 @@ const PIXEL_DECIMALS = 2;
 const pixels = (value: number): string => `${value.toFixed(PIXEL_DECIMALS)}px`;
 
 /** @stability experimental */
-export const place = (node: HTMLElement | SVGElement, box: Box): void => {
+export const place = <Target extends HTMLElement | SVGElement>(node: Target, box: Box): Target => {
   const { style } = node;
   if (Predicate.isNotUndefined(box.inlineSize)) {
     style.inlineSize = pixels(box.inlineSize);
@@ -224,9 +232,14 @@ export const place = (node: HTMLElement | SVGElement, box: Box): void => {
   if (Predicate.isNotUndefined(box.shiftInline)) {
     style.transform = `translateX(${pixels(box.shiftInline)})`;
   }
+  return node;
 };
 
 /** @stability experimental */
-export const paintSeries = (node: HTMLElement | SVGElement, color: string): void => {
+export const paintSeries = <Target extends HTMLElement | SVGElement>(
+  node: Target,
+  color: string,
+): Target => {
   node.style.setProperty("--series", color);
+  return node;
 };

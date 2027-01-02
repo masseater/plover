@@ -26,14 +26,26 @@ import { withTailSampling } from "./effect.ts";
 /** @hime5 workers-otel.test.tail-sampling.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.tail-sampling.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.test.tail-sampling.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 workers-otel.test.tail-sampling.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.tail-sampling.no-entries */
+const NO_ENTRIES = 0;
+
+/** @hime5 workers-otel.test.tail-sampling.origin */
+const ORIGIN = 0;
+
+/** @hime5 workers-otel.test.tail-sampling.no-amount */
+const NO_AMOUNT = 0;
+
+/** @hime5 workers-otel.test.tail-sampling.start-index */
+const START_INDEX = 0;
+
+/** @hime5 workers-otel.test.tail-sampling.place-step */
+const PLACE_STEP = 1;
 
 /** @hime5 workers-otel.test.tail-sampling.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.tail-sampling.error-status */
 const ERROR_STATUS = 400;
@@ -76,12 +88,12 @@ const markerPresent = (marker: Option.Option<string | boolean>): boolean =>
     if (Predicate.isBoolean(value)) {
       return value;
     }
-    return Str.trim(value).length > ZERO;
+    return Str.trim(value).length > NO_ENTRIES;
   });
 
 const clampZero = (value: number): number => {
-  if (value < ZERO) {
-    return ZERO;
+  if (value < ORIGIN) {
+    return NO_AMOUNT;
   }
   return value;
 };
@@ -217,13 +229,13 @@ oracleProperty({
 });
 
 const makeClock = (durationMs: number): (() => number) => {
-  let tick = ZERO;
+  let tick = NO_AMOUNT;
   return () => {
-    if (tick === ZERO) {
-      tick += ONE;
+    if (tick === START_INDEX) {
+      tick += PLACE_STEP;
       return EXPECTED_SLOW_MS;
     }
-    tick += ONE;
+    tick += PLACE_STEP;
     return EXPECTED_SLOW_MS + durationMs;
   };
 };
@@ -252,12 +264,16 @@ oracleProperty({
       markerPresent(plan.verifyMarker) ||
       plan.sampleRoll < plan.tailSampleRate;
     if (!shouldFlush) {
-      return { flushedCount: ZERO, spanCount: ZERO, logCount: ZERO };
+      return { flushedCount: NO_AMOUNT, spanCount: NO_AMOUNT, logCount: NO_AMOUNT };
     }
     if (plan.fail) {
-      return { flushedCount: ONE, spanCount: plan.spanNames.length, logCount: ONE + ONE };
+      return {
+        flushedCount: SINGLE_UNIT,
+        spanCount: plan.spanNames.length,
+        logCount: PLACE_STEP + PLACE_STEP,
+      };
     }
-    return { flushedCount: ONE, spanCount: plan.spanNames.length, logCount: ONE };
+    return { flushedCount: SINGLE_UNIT, spanCount: plan.spanNames.length, logCount: SINGLE_UNIT };
   },
   driver: (plan, observe) => {
     const emitted: WideEvent[] = [];
@@ -291,12 +307,12 @@ oracleProperty({
             spanCount: pipe(
               first,
               Option.map((event) => event.spans.length),
-              Option.getOrElse(() => ZERO),
+              Option.getOrElse(() => NO_AMOUNT),
             ),
             logCount: pipe(
               first,
               Option.map((event) => event.logs.length),
-              Option.getOrElse(() => ZERO),
+              Option.getOrElse(() => NO_AMOUNT),
             ),
           });
         }),

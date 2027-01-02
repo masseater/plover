@@ -42,7 +42,7 @@ export interface ListSpec {
   readonly filtered: boolean;
 }
 
-const isListSpec = (value: unknown): value is ListSpec =>
+const isListSpec: Predicate.Refinement<unknown, ListSpec> = (value): value is ListSpec =>
   Predicate.hasProperty(value, "result") && Predicate.hasProperty(value, "columns");
 
 /**

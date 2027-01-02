@@ -1,5 +1,7 @@
 import type { serverPageHeaders } from "@r_masseater/workers-otel/security-headers";
 import {
+  flow,
+  Effect,
   Array as Arr,
   MutableHashSet,
   MutableRef,
@@ -19,15 +21,20 @@ const destinations = MutableHashSet.empty<string>();
 const userSupplied = MutableRef.make(false);
 
 /** @internal */
-export const declareDestinations = (hosts: readonly string[] | "user-supplied"): void => {
-  if (hosts === "user-supplied") {
-    MutableRef.set(userSupplied, true);
-    return;
-  }
-  for (const host of hosts) {
-    MutableHashSet.add(destinations, Str.toLowerCase(host));
-  }
-};
+export const declareDestinations = flow(
+  (hosts: readonly string[] | "user-supplied"): Effect.Effect<number> =>
+    Effect.sync(() => {
+      if (hosts === "user-supplied") {
+        MutableRef.set(userSupplied, true);
+        return MutableHashSet.size(destinations);
+      }
+      for (const host of hosts) {
+        MutableHashSet.add(destinations, Str.toLowerCase(host));
+      }
+      return MutableHashSet.size(destinations);
+    }),
+  Effect.runSync,
+);
 
 /**
  * @hime5 plover.subprocessors.subprocessors

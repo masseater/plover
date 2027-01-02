@@ -29,7 +29,6 @@ interface ReadObjectOptions {
 /** @hime5 cloudflare-logs.archive.r2-reader.fetch-concurrency */
 const FETCH_CONCURRENCY = 4;
 
-/** @hime5 cloudflare-logs.archive.r2-reader.list-keys-for-prefix */
 const listKeysForPrefix = Effect.fn(function* listKeys(
   accountId: string,
   bucketName: string,
@@ -48,7 +47,6 @@ const listKeysForPrefix = Effect.fn(function* listKeys(
   );
 });
 
-/** @hime5 cloudflare-logs.archive.r2-reader.read-object-events */
 const readObjectEvents = Effect.fn(function* readObject({
   accountId,
   bucketName,
@@ -62,7 +60,6 @@ const readObjectEvents = Effect.fn(function* readObject({
   return { events: pipe(events, Arr.filter(matchesEventFilter(filter))), skipped };
 });
 
-/** @hime5 cloudflare-logs.archive.r2-reader.read-archive-effect */
 const readArchiveEffect = Effect.fn(function* readArchive({
   accountId,
   bucketName,
@@ -96,7 +93,6 @@ const readArchiveEffect = Effect.fn(function* readArchive({
 });
 
 /**
- * @hime5 cloudflare-logs.archive.r2-reader.read-archive-events
  * @internal
  */
 export const readArchiveEvents = readArchiveEffect;

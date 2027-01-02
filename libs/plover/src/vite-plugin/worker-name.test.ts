@@ -2,7 +2,7 @@ import { Effect, FileSystem, Path } from "effect";
 import { resolveConfig } from "vite-plus";
 import { expect, test } from "vite-plus/test";
 
-import { nodeServices } from "#/node-services.ts";
+import { nodeServices } from "#/node-files/index.ts";
 
 import { rootNamed } from "./worker-name.ts";
 

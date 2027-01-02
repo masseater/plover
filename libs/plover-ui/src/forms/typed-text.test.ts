@@ -11,7 +11,6 @@ const GIVEN = "plover";
 /** @hime5 plover.design-system.typed-text.test.typed */
 const TYPED = "effect";
 
-/** @hime5 plover.design-system.typed-text.test.keyword */
 const Keyword = Html.component({
   name: "Keyword",
   props: Schema.Struct({}),

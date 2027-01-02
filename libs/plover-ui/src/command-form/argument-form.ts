@@ -42,7 +42,6 @@ const endings = (key: string): Stream.Stream<typeof FormMessage.Type> =>
   );
 
 /**
- * @hime5 plover.command-form.argument-form
  * @internal
  */
 export const ArgumentForm = Html.component({
@@ -95,7 +94,7 @@ export const ArgumentForm = Html.component({
       onEmit: ({ fields: texts }) => FormMessage.Submitted({ texts }),
       view: (form) =>
         Stack(form.root(html.form), { gap: "md" })
-          .attr("data-busy", flagged(busy))
+          .attr("data-busy", Option.getOrUndefined(flagged(busy)))
           .attr("data-command", spec.key)
           .attrs(spec.marks)
           .children(

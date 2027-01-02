@@ -30,19 +30,21 @@ const clearedOnSignOut =
     return response;
   };
 
-const answeredBy =
-  ({ answer }: LoginServer) =>
-  (
+const answeredBy = ({
+  answer,
+}: LoginServer): ((
+  request: HttpServerRequest.HttpServerRequest,
+) => Effect.Effect<HttpServerResponse.HttpServerResponse>) =>
+  Effect.fn(function* answered(
     request: HttpServerRequest.HttpServerRequest,
-  ): Effect.Effect<HttpServerResponse.HttpServerResponse> =>
-    Effect.gen(function* answered() {
-      const web = yield* HttpServerRequest.toWeb(request).pipe(Effect.orDie);
-      const response = yield* answer(web);
-      return Option.match(response, {
-        onNone: () => HttpServerResponse.text(NO_LOGIN_BINDINGS, { status: UNAVAILABLE }),
-        onSome: (found) => pipe(found, HttpServerResponse.fromWeb, clearedOnSignOut(web)),
-      });
-    }).pipe(Effect.withSpan("plover.login"));
+  ): Effect.fn.Return<HttpServerResponse.HttpServerResponse> {
+    const web = yield* HttpServerRequest.toWeb(request).pipe(Effect.orDie);
+    const response = yield* answer(web);
+    return Option.match(response, {
+      onNone: () => HttpServerResponse.text(NO_LOGIN_BINDINGS, { status: UNAVAILABLE }),
+      onSome: (found) => pipe(found, HttpServerResponse.fromWeb, clearedOnSignOut(web)),
+    });
+  }, Effect.withSpan("plover.login"));
 
 /** @internal */
 export const loginRoutes = (enabled: boolean): Layer.Layer<never, never, HttpRouter.HttpRouter> =>

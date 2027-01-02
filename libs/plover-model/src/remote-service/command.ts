@@ -2,6 +2,7 @@ import { Array as Arr, Duration, Option, Predicate, Schema, pipe } from "effect"
 import { Command as EffectCommand } from "effect/ui";
 import type { Component } from "effect/ui";
 
+import { accepted } from "#/accepted.ts";
 import { guarded } from "#/access/index.ts";
 import type { AccessPolicy } from "#/access/index.ts";
 import { unboundedIn } from "#/bounded-text/index.ts";
@@ -66,17 +67,19 @@ const unboundedArgument = (service: unknown): Option.Option<string> =>
   );
 
 const withBoundedText = (key: unknown, service: unknown): unknown =>
-  Option.match(unboundedArgument(service), {
-    onNone: () => service,
-    onSome: (name) => {
-      throw new TypeError(
-        `${String(key)} takes a text of any length in its argument ${name}. Declare it as lineSchema({ max }) for one line or linesSchema({ max }) for several, so the form, the browser and the Worker refuse the same texts.`,
-      );
-    },
-  });
+  accepted(
+    service,
+    pipe(
+      unboundedArgument(service),
+      Option.map(
+        (name) =>
+          `${String(key)} takes a text of any length in its argument ${name}. Declare it as lineSchema({ max }) for one line or linesSchema({ max }) for several, so the form, the browser and the Worker refuse the same texts.`,
+      ),
+    ),
+  );
 
 function withoutRefusal<Options>(options: Lasting & Options): Options;
-function withoutRefusal(options: Lasting): unknown {
+function withoutRefusal(options: Lasting): Lasting {
   if (options.optimistic === false) {
     return { ...options, optimistic: Arr.empty };
   }
@@ -92,12 +95,12 @@ const finishing =
       stream !== true &&
       Predicate.isNotUndefined(limits) &&
       Duration.isGreaterThan(timeoutOf(limits), LONGEST_COMMAND);
-    if (isTooLong) {
-      throw new TypeError(
-        `${String(key)} is a command with a timeout over 30 seconds. Cloudflare stops a Worker 30 seconds after the browser leaves, so the command could end halfway. Start a workflow or send a queue message in the command, and let a query show how far it is.`,
-      );
-    }
-    return withBoundedText(key, withNotice(String(key), service, notice));
+    const refusal = pipe(
+      `${String(key)} is a command with a timeout over 30 seconds. Cloudflare stops a Worker 30 seconds after the browser leaves, so the command could end halfway. Start a workflow or send a queue message in the command, and let a query show how far it is.`,
+      Option.liftPredicate(() => isTooLong),
+    );
+    const noticed = withNotice(String(key), accepted(service, refusal), notice);
+    return withBoundedText(key, noticed);
   };
 
 /** @stability experimental */

@@ -10,11 +10,11 @@ import type { Traced } from "./trace.ts";
 /** @hime5 cloudflare-logs.issues.analyse.test.runs */
 const RUNS = 100;
 
-/** @hime5 cloudflare-logs.issues.analyse.test.one */
-const ONE = 1;
+/** @hime5 cloudflare-logs.issues.analyse.test.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 cloudflare-logs.issues.analyse.test.none */
-const NONE = 0;
+/** @hime5 cloudflare-logs.issues.analyse.test.lowest-allowed */
+const LOWEST_ALLOWED = 0;
 
 /** @hime5 cloudflare-logs.issues.analyse.test.max-frames */
 const MAX_FRAMES = 4;
@@ -23,7 +23,7 @@ const MAX_FRAMES = 4;
 const MAX_LINE = 40;
 
 /** @hime5 cloudflare-logs.issues.analyse.test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 cloudflare-logs.issues.analyse.test.types */
 const TYPES: readonly string[] = [
@@ -119,7 +119,7 @@ const expectedOf = (plan: Plan): { readonly key: string; readonly probe: boolean
 const occurrenceOf = (plan: Plan): Occurrence => ({
   id: "event#0",
   eventId: "event",
-  time: ONE,
+  time: SINGLE_UNIT,
   scriptName: "web",
   versionId: Option.none(),
   side: "browser",
@@ -130,8 +130,13 @@ const occurrenceOf = (plan: Plan): Occurrence => ({
 });
 
 const tracedOf = ({ file, line }: FramePlan): Traced => ({
-  generated: { file: "https://a.dev/assets/index.js", line: ONE, column: ONE, name: "run" },
-  original: Result.succeed({ file, line, column: ONE, name: "run" }),
+  generated: {
+    file: "https://a.dev/assets/index.js",
+    line: SINGLE_UNIT,
+    column: SINGLE_UNIT,
+    name: "run",
+  },
+  original: Result.succeed({ file, line, column: SINGLE_UNIT, name: "run" }),
   mapId: Option.some("client\nbucket\nassets/index.js.map"),
 });
 
@@ -167,14 +172,14 @@ const combineVerdicts = (verdicts: readonly Verdict[]): Verdict => {
 /** @hime5 cloudflare-logs.issues.analyse.test.frame-arb */
 const frameArb = record({
   file: constantFrom(...FILES),
-  line: integer({ min: ONE, max: MAX_LINE }),
+  line: integer({ min: SINGLE_UNIT, max: MAX_LINE }),
 });
 
 /** @hime5 cloudflare-logs.issues.analyse.test.plan-arb */
 const planArb = record({
   type: constantFrom(...TYPES),
   message: constantFrom(...MESSAGES),
-  frames: array(frameArb, { minLength: NONE, maxLength: MAX_FRAMES }),
+  frames: array(frameArb, { minLength: LOWEST_ALLOWED, maxLength: MAX_FRAMES }),
 });
 
 oracleProperty({

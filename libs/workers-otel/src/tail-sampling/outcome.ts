@@ -32,8 +32,8 @@ const DEFAULT_OK_STATUS = 200;
 /** @hime5 workers-otel.tail-sampling.outcome.default-error-status */
 const DEFAULT_ERROR_STATUS = 500;
 
-/** @hime5 workers-otel.tail-sampling.outcome.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.tail-sampling.outcome.no-entries */
+const NO_ENTRIES = 0;
 
 /** @hime5 workers-otel.tail-sampling.outcome.status-carrier */
 const StatusCarrier = Schema.Struct({ status: Schema.Finite });
@@ -56,14 +56,16 @@ const fieldsOf = (cause: Cause.Cause<unknown>): Partial<TailSampleLogEntry> =>
     Option.getOrElse(() => ({})),
   );
 
-const rememberAll = (seen: WeakSet<object>, values: readonly unknown[]): void => {
-  for (const value of values) {
+const newlySeen = (seen: WeakSet<object>, values: readonly unknown[]): readonly unknown[] => {
+  const fresh = pipe(
+    values,
+    Arr.filter((value) => !isRemembered(seen)(value)),
+  );
+  for (const value of fresh) {
     remember(seen)(value);
   }
+  return fresh;
 };
-
-const isAllRemembered = (seen: WeakSet<object>, values: readonly unknown[]): boolean =>
-  pipe(values, Arr.every(isRemembered(seen)));
 
 const exceptionEntry = (
   cause: Cause.Cause<unknown>,
@@ -77,17 +79,16 @@ const exceptionEntry = (
   if (!isError) {
     return fieldsOf(cause);
   }
-  if (isAllRemembered(seen, values)) {
+  if (Arr.isReadonlyArrayEmpty(newlySeen(seen, values))) {
     return { [EXCEPTION_REPEATED]: true };
   }
-  rememberAll(seen, values);
   return fieldsOf(cause);
 };
 
 const annotationsField = (
   annotations: Readonly<Record<string, unknown>>,
 ): Readonly<{ annotations?: Readonly<Record<string, unknown>> }> => {
-  if (Rec.keys(annotations).length > ZERO) {
+  if (Rec.keys(annotations).length > NO_ENTRIES) {
     return { annotations };
   }
   return {};
@@ -149,22 +150,20 @@ interface FailureRecorder {
   readonly now: () => number;
 }
 
-const recordUnloggedFailure = (
-  { buffer, seen, now }: FailureRecorder,
+const unloggedFailure = (
+  { seen, now }: FailureRecorder,
   failed: Cause.Cause<unknown>,
-): void => {
-  const values = failed.pipe(failedValues);
-  if (isAllRemembered(seen, values)) {
-    return;
-  }
-  rememberAll(seen, values);
-  buffer.recordLog({
-    level: "Error",
-    message: "request failed",
-    timestampMs: now(),
-    ...fieldsOf(failed),
-  });
-};
+): Option.Option<TailSampleLogEntry> =>
+  pipe(
+    newlySeen(seen, failedValues(failed)),
+    Option.liftPredicate(Arr.isReadonlyArrayNonEmpty),
+    Option.map(() => ({
+      level: "Error",
+      message: "request failed",
+      timestampMs: now(),
+      ...fieldsOf(failed),
+    })),
+  );
 
 /** @hime5 workers-otel.tail-sampling.outcome.outcome-snapshot */
 export interface OutcomeSnapshot {
@@ -232,7 +231,9 @@ const failureRecorder =
         Option.orElse(() => current.statusCode),
       ),
     }));
-    recordUnloggedFailure(recorder, failedCause.value);
+    for (const entry of Option.toArray(unloggedFailure(recorder, failedCause.value))) {
+      recorder.buffer.recordLog(entry);
+    }
   };
 
 const successRecorder =

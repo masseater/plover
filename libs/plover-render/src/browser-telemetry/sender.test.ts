@@ -26,13 +26,14 @@ const itemsOf = (body: string): readonly string[] => Str.split(body, ",");
 /** @hime5 plover.sender.test.bodies */
 type Bodies = MutableRef.MutableRef<readonly string[]>;
 
-const opened = (bodies: Bodies): Sender<string> =>
+const opened = (bodies: Bodies): Effect.Effect<Sender<string>> =>
   senderOf<string>({
     encode: joined,
     delay: "1 millis",
-    post: (body) => {
-      MutableRef.update(bodies, Arr.append(body));
-    },
+    post: (body) =>
+      Effect.sync(() => {
+        MutableRef.update(bodies, Arr.append(body));
+      }),
   });
 
 test("続けて送る 2 回が keepalive の 60 KiB に一緒に収まるよう、1 回を 30 KiB までに分ける", () => {
@@ -65,23 +66,22 @@ test("1 件だけで大きすぎるものは分けずにそのまま送る", () 
   expect(bodiesOf([LARGE], joined)).toStrictEqual([LARGE]);
 });
 
-const left = ({ push, flush }: Sender<string>): Effect.Effect<void> =>
-  Effect.gen(function* leaves() {
-    push("timer");
-    yield* Effect.sleep("20 millis");
-    push("pagehide");
-    flush();
-    push("visibilitychange");
-    push("same turn");
-    flush();
-    push(LARGE);
-    flush();
-  });
+const left = Effect.fn(function* left({ push, flush }: Sender<string>): Effect.fn.Return<void> {
+  push("timer");
+  yield* Effect.sleep("20 millis");
+  push("pagehide");
+  flush();
+  push("visibilitychange");
+  push("same turn");
+  flush();
+  push(LARGE);
+  flush();
+});
 
 test("間を置いて書いたログは時間が来たら送り、ページが隠れたらその場で送り出す", () =>
   Effect.gen(function* leaves() {
     const bodies: Bodies = MutableRef.make<readonly string[]>([]);
-    yield* bodies.pipe(opened, left);
+    yield* opened(bodies).pipe(Effect.flatMap(left));
 
     expect(MutableRef.get(bodies)).toStrictEqual([
       "timer",

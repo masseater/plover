@@ -63,51 +63,52 @@ const keyOf = (base: string, name: string): string => {
   return Option.getOrElse(clientMapKey(base, script), () => location);
 };
 
-const hashedIn =
-  (directory: string, base: string) =>
-  (name: string): Effect.Effect<Listed, PlatformError.PlatformError, Files> =>
-    Effect.gen(function* hashed() {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const digest = yield* Digest.Digest;
-      const file = path.join(directory, name);
-      const bytes = yield* fs.readFile(file);
-      const hash = yield* digest.digestHex(Digest.sha256, bytes);
-      return { key: keyOf(base, name), hash, file };
-    });
-
-const listedIn = (
+const hashedIn = (
   directory: string,
   base: string,
-): Effect.Effect<readonly Listed[], PlatformError.PlatformError, Files> =>
-  Effect.gen(function* listed() {
+): ((name: string) => Effect.Effect<Listed, PlatformError.PlatformError, Files>) =>
+  Effect.fnUntraced(function* hashed(
+    name: string,
+  ): Effect.fn.Return<Listed, PlatformError.PlatformError, Files> {
     const fs = yield* FileSystem.FileSystem;
-    const present = yield* fs.exists(directory);
-    if (!present) {
-      return [];
-    }
-    const names = yield* fs.readDirectory(directory, { recursive: true });
-    const maps = Arr.filter<string>(Str.endsWith(MAP_EXTENSION))(names);
-    return yield* Effect.forEach(maps, hashedIn(directory, base), { concurrency: CONCURRENCY });
+    const path = yield* Path.Path;
+    const digest = yield* Digest.Digest;
+    const file = path.join(directory, name);
+    const bytes = yield* fs.readFile(file);
+    const hash = yield* digest.digestHex(Digest.sha256, bytes);
+    return { key: keyOf(base, name), hash, file };
   });
 
+const listedIn = Effect.fnUntraced(function* listedIn(
+  directory: string,
+  base: string,
+): Effect.fn.Return<readonly Listed[], PlatformError.PlatformError, Files> {
+  const fs = yield* FileSystem.FileSystem;
+  const present = yield* fs.exists(directory);
+  if (!present) {
+    return [];
+  }
+  const names = yield* fs.readDirectory(directory, { recursive: true });
+  const maps = Arr.filter<string>(Str.endsWith(MAP_EXTENSION))(names);
+  return yield* Effect.forEach(maps, hashedIn(directory, base), { concurrency: CONCURRENCY });
+});
+
 /** @internal */
-export const foundIn = (
+export const foundIn = Effect.fnUntraced(function* foundIn(
   input: ClientSourceMapsProps,
-): Effect.Effect<Found, PlatformError.PlatformError, Files> =>
-  Effect.gen(function* found() {
-    const path = yield* Path.Path;
-    const directory = path.resolve(rootOf(input), DIST, ...CLIENT_SOURCEMAPS);
-    const listed = yield* listedIn(directory, input.base);
-    return {
-      listed: Rec.fromEntries(
-        Arr.map(({ key, hash }: Listed): [string, string] => [key, hash])(listed),
-      ),
-      files: Rec.fromEntries(
-        Arr.map(({ key, file }: Listed): [string, string] => [key, file])(listed),
-      ),
-    };
-  });
+): Effect.fn.Return<Found, PlatformError.PlatformError, Files> {
+  const path = yield* Path.Path;
+  const directory = path.resolve(rootOf(input), DIST, ...CLIENT_SOURCEMAPS);
+  const listed = yield* listedIn(directory, input.base);
+  return {
+    listed: Rec.fromEntries(
+      Arr.map(({ key, hash }: Listed): [string, string] => [key, hash])(listed),
+    ),
+    files: Rec.fromEntries(
+      Arr.map(({ key, file }: Listed): [string, string] => [key, file])(listed),
+    ),
+  };
+});
 
 /** @internal */
 export const rebuiltFound = (

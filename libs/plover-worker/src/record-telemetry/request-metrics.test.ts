@@ -120,27 +120,26 @@ test("records 100% population Analytics Engine stats while discarding unsampled 
     expect(statusDouble).toStrictEqual(Option.some(HTTP_OK));
   }).pipe(Effect.runPromise));
 
-const runForcedRequests = (
+const runForcedRequests = Effect.fn(function* runForcedRequests(
   runWith: ReturnType<typeof makeRecorder>["runWith"],
-): Effect.Effect<void> =>
-  Effect.gen(function* executeBoth() {
-    const tracedOk = Effect.void.pipe(
-      Effect.withSpan("speculation.build"),
-      Effect.as(HttpServerResponse.text("{}", { status: HTTP_OK })),
-    );
-    const errorResponse = Effect.succeed(
-      HttpServerResponse.text("boom", { status: HTTP_INTERNAL_ERROR }),
-    );
-    yield* Effect.promise(() =>
-      runWith(
-        tracedOk,
-        new Request("https://masseater.dev/_speculation-rules", {
-          headers: { "x-trace-verify": "verify-123" },
-        }),
-      ),
-    );
-    yield* Effect.promise(() => runWith(errorResponse, new Request("https://masseater.dev/fail")));
-  });
+): Effect.fn.Return<void> {
+  const tracedOk = Effect.void.pipe(
+    Effect.withSpan("speculation.build"),
+    Effect.as(HttpServerResponse.text("{}", { status: HTTP_OK })),
+  );
+  const errorResponse = Effect.succeed(
+    HttpServerResponse.text("boom", { status: HTTP_INTERNAL_ERROR }),
+  );
+  yield* Effect.promise(() =>
+    runWith(
+      tracedOk,
+      new Request("https://masseater.dev/_speculation-rules", {
+        headers: { "x-trace-verify": "verify-123" },
+      }),
+    ),
+  );
+  yield* Effect.promise(() => runWith(errorResponse, new Request("https://masseater.dev/fail")));
+});
 
 test("force-flushes wide_event with child spans on x-trace-verify header or 500 error", () =>
   Effect.gen(function* verifiesForcedFlush() {

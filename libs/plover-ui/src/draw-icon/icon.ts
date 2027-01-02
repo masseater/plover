@@ -1,4 +1,4 @@
-import { Array as Arr, Match, Record as Rec, Result, pipe } from "effect";
+import { Option, Array as Arr, Match, Record as Rec, Result, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 import type { IconNode } from "lucide";
 
@@ -50,7 +50,7 @@ export const Icon = <Msg>(
     .attrs({
       ...SVG_ATTRIBUTES,
       "data-size": options.size,
-      "data-directional": flagged(options.directional),
+      "data-directional": Option.getOrUndefined(flagged(options.directional)),
     })
     .children(
       pipe(

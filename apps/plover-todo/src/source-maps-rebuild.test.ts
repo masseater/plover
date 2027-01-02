@@ -62,7 +62,6 @@ const deployBuild = Effect.gen(function* deploy() {
   );
 }).pipe(withFreshArtifacts);
 
-/** @hime5 plover-todo.source-maps-rebuild.is-map */
 const isMap = Str.endsWith(".map");
 
 /** @hime5 plover-todo.source-maps-rebuild-test.map-keys */

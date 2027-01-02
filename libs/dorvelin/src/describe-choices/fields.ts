@@ -16,11 +16,10 @@ export const FormFields = {
 };
 
 /** @internal */
-export const dayText = (value: DateTime.DateTime | null | undefined): string | null =>
+export const dayText = (value: DateTime.DateTime | null | undefined): Option.Option<string> =>
   pipe(
     Option.fromNullishOr(value),
     Option.map((date) => DateTime.formatIsoDate(date)),
-    Option.getOrNull,
   );
 
 /** @internal */

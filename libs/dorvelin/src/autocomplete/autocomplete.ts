@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Function, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
@@ -9,7 +9,6 @@ import {
 
 import { choiceIn, locksOf, opens } from "#/describe-choices/index.ts";
 import { describePart, sets, takes } from "#/describe-part/index.ts";
-import { stateless } from "#/flag.ts";
 import { SheetBelow, SheetFields } from "#/sheet/index.ts";
 
 /**
@@ -21,7 +20,6 @@ export const AutocompleteProps = Schema.Struct({ ...KitAutocompleteProps.fields,
 /** @hime5 dorvelin.autocomplete.message */
 const AutocompleteMessage = UiSchema.TaggedEnum({ Asked: { event: KitAutocompleteEvents } });
 
-/** @hime5 dorvelin.autocomplete.headless */
 const Headless = Html.component({
   name: "DorvelinAutocomplete",
   props: AutocompleteProps,
@@ -30,7 +28,7 @@ const Headless = Html.component({
   events: KitAutocompleteEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: { Asked: (step, { event }) => step.emit(event) },
   parts: (part) => {
     const { sheet, ...props } = part.props;

@@ -15,7 +15,16 @@ import {
   rgbToP3,
 } from "#/color/index.ts";
 import type { Hsv, Rgb } from "#/color/index.ts";
-import { HUNDRED, ONE } from "#/numbers.ts";
+import { FULL_SHARE, PERCENT_SCALE, SINGLE_UNIT } from "#/numbers.ts";
+
+/**
+ * @hime5 dorvelin.color-picker.channel
+ * @internal
+ */
+export const CHANNEL = { hue: "hue", alpha: "alpha" } as const;
+
+/** @internal */
+export type AnyChannel = keyof typeof CHANNEL;
 
 /**
  * @hime5 dorvelin.color-picker.swatch
@@ -85,7 +94,7 @@ export type Model = typeof PickerModel.Type;
 export const PickerMessage = UiSchema.TaggedEnum({
   Pulled: { point: AreaPoint },
   Slid: {
-    channel: Schema.Literals(["hue", "alpha"]),
+    channel: Schema.Enum(CHANNEL),
     amount: Schema.String,
     settled: Schema.Boolean,
   },
@@ -108,7 +117,7 @@ export const ENGLISH = {
 /** @hime5 dorvelin.color-picker.black */
 const BLACK: Hsv = { hue: 0, saturation: 0, value: 0, alpha: 1 };
 
-const asRgb = ({ gamut = "srgb" }: Props, color: Hsv): Rgb => {
+const asRgb = ({ gamut = Gamut.enums.srgb }: Props, color: Hsv): Rgb => {
   const rgb = hsvToRgb(color);
   if (gamut === Gamut.enums.p3) {
     return p3ToRgb(rgb);
@@ -116,7 +125,7 @@ const asRgb = ({ gamut = "srgb" }: Props, color: Hsv): Rgb => {
   return rgb;
 };
 
-const asHsv = ({ gamut = "srgb" }: Props, color: Rgb): Hsv => {
+const asHsv = ({ gamut = Gamut.enums.srgb }: Props, color: Rgb): Hsv => {
   const fitted = fittedIn(color, gamut);
   if (gamut === Gamut.enums.p3) {
     return rgbToHsv(rgbToP3(fitted));
@@ -126,9 +135,12 @@ const asHsv = ({ gamut = "srgb" }: Props, color: Rgb): Hsv => {
 
 /** @internal */
 export const written = (props: Props, color: Hsv): string => {
-  const { format = "hex", alpha = false } = props;
+  const { format = ColorFormat.enums.hex, alpha = false } = props;
   const rgb = asRgb(props, color);
-  return colorText({ ...rgb, alpha: [ONE, rgb.alpha][Number(alpha)] ?? ONE }, format);
+  return colorText(
+    { ...rgb, alpha: [SINGLE_UNIT, rgb.alpha][Number(alpha)] ?? SINGLE_UNIT },
+    format,
+  );
 };
 
 /** @internal */
@@ -175,7 +187,7 @@ export const pureHue = (props: Props, { hue }: Hsv): string => {
 const areaText = ({ saturation, value }: Hsv): string =>
   pipe(
     [saturation, value],
-    Arr.map((part) => `${Math.round(part * HUNDRED)}%`),
+    Arr.map((part) => `${Math.round(part * PERCENT_SCALE)}%`),
     Arr.join(", "),
   );
 
@@ -186,14 +198,8 @@ export const isSameColor = (props: Props, first: string, second: string): boolea
     Option.exists(([one, other]) => one === other),
   );
 
-/**
- * @hime5 dorvelin.color-picker.channel
- * @internal
- */
-export type Channel = "hue" | "alpha";
-
 /** @internal */
-export const slid = (color: Hsv, channel: Channel, amount: string): Hsv =>
+export const slid = (color: Hsv, channel: AnyChannel, amount: string): Hsv =>
   ({
     hue: { ...color, hue: Number(amount) },
     alpha: { ...color, alpha: Number(amount) },
@@ -217,7 +223,7 @@ export const thumbMarks = (
   "aria-label": label,
   "aria-valuemin": "0",
   "aria-valuemax": "100",
-  "aria-valuenow": String(Math.round(color.saturation * HUNDRED)),
+  "aria-valuenow": String(Math.round(color.saturation * PERCENT_SCALE)),
   "aria-valuetext": areaText(color),
 });
 
@@ -227,6 +233,6 @@ export const thumbPlace = ({
   value,
 }: Hsv): Readonly<{ position: "absolute"; left: string; top: string }> => ({
   position: "absolute",
-  left: `${saturation * HUNDRED}%`,
-  top: `${(ONE - value) * HUNDRED}%`,
+  left: `${saturation * PERCENT_SCALE}%`,
+  top: `${(FULL_SHARE - value) * PERCENT_SCALE}%`,
 });

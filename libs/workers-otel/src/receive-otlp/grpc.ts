@@ -7,7 +7,7 @@ import type {
 } from "node:http2";
 
 import type { Scope } from "effect";
-import { Array, Effect, Exit, Option, Predicate } from "effect";
+import { Array, Effect, Option, Predicate } from "effect";
 
 import type { Endpoint, Store } from "./protocol.ts";
 import {
@@ -98,11 +98,15 @@ const readBody = (request: Http2ServerRequest): Effect.Effect<Uint8Array, Malfor
     });
   });
 
-const writeGrpc = (response: Http2ServerResponse, reply: GrpcReply): void => {
-  response.writeHead(HTTP_OK, { "content-type": "application/grpc" });
-  response.addTrailers({ "grpc-status": reply.status });
-  response.end(reply.body);
-};
+const writeGrpc = (response: Http2ServerResponse, reply: GrpcReply): Effect.Effect<void> =>
+  Effect.sync(() => {
+    response.writeHead(HTTP_OK, { "content-type": "application/grpc" });
+    response.addTrailers({ "grpc-status": reply.status });
+    response.end(reply.body);
+  });
+
+/** @hime5 workers-otel.grpc.unavailable */
+const UNAVAILABLE: GrpcReply = { status: GrpcStatus.unavailable, body: new Uint8Array() };
 
 const rejected = (status: string) => (): GrpcReply => ({
   status,
@@ -190,15 +194,11 @@ export const serveGrpc = (store: Store): Effect.Effect<string, never, Scope.Scop
     Effect.sync(() => {
       const sessions = new Set<ServerHttp2Session>();
       const server = createServer((request, response) => {
-        Effect.runCallback(exportCall(store, request), {
-          onExit: (exit) => {
-            if (Exit.isSuccess(exit)) {
-              writeGrpc(response, exit.value);
-            } else {
-              writeGrpc(response, { status: GrpcStatus.unavailable, body: new Uint8Array() });
-            }
-          },
-        });
+        exportCall(store, request).pipe(
+          Effect.catchCause(() => Effect.succeed(UNAVAILABLE)),
+          Effect.flatMap((reply) => writeGrpc(response, reply)),
+          Effect.runCallback,
+        );
       });
       server.on("session", (session) => {
         sessions.add(session);

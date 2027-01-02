@@ -20,33 +20,32 @@ export interface Receiver {
 /** @hime5 workers-otel.receiver.nothing-received */
 const NOTHING_RECEIVED: Requests = { traces: [], logs: [], metrics: [] };
 
-export const startReceiver = (
+export const startReceiver = Effect.fnUntraced(function* startReceiver(
   forwardOrigins: readonly string[],
-): Effect.Effect<Receiver, never, Scope.Scope> =>
-  Effect.gen(function* receiverStart() {
-    const received = MutableRef.make(NOTHING_RECEIVED);
-    const forward = forwardTo(forwardOrigins);
-    const save =
-      (key: SignalKey) =>
-      (request: JsonValue): Effect.Effect<void> =>
-        Effect.sync(() => {
-          MutableRef.update(received, (requests) => ({
-            ...requests,
-            [key]: [...requests[key], request],
-          }));
-        });
-    const store: Store = (endpoint) => (message) =>
-      forward(endpoint)(encoded(endpoint)(message)).pipe(
-        Effect.andThen(normalized(endpoint)(message)),
-        Effect.flatMap(save(endpoint.key)),
-      );
-    const httpEndpoint = yield* serveHttp(store);
-    const grpcEndpoint = yield* serveGrpc(store);
-    return {
-      address: { httpEndpoint, grpcEndpoint },
-      requests: Effect.sync(() => MutableRef.get(received)),
-      clear: Effect.sync(() => {
-        MutableRef.set(received, NOTHING_RECEIVED);
-      }),
-    };
-  }).pipe(Effect.withSpan("vitest-otlp.receiver.start"));
+): Effect.fn.Return<Receiver, never, Scope.Scope> {
+  const received = MutableRef.make(NOTHING_RECEIVED);
+  const forward = forwardTo(forwardOrigins);
+  const save =
+    (key: SignalKey) =>
+    (request: JsonValue): Effect.Effect<void> =>
+      Effect.sync(() => {
+        MutableRef.update(received, (requests) => ({
+          ...requests,
+          [key]: [...requests[key], request],
+        }));
+      });
+  const store: Store = (endpoint) => (message) =>
+    forward(endpoint)(encoded(endpoint)(message)).pipe(
+      Effect.andThen(normalized(endpoint)(message)),
+      Effect.flatMap(save(endpoint.key)),
+    );
+  const httpEndpoint = yield* serveHttp(store);
+  const grpcEndpoint = yield* serveGrpc(store);
+  return {
+    address: { httpEndpoint, grpcEndpoint },
+    requests: Effect.sync(() => MutableRef.get(received)),
+    clear: Effect.sync(() => {
+      MutableRef.set(received, NOTHING_RECEIVED);
+    }),
+  };
+}, Effect.withSpan("vitest-otlp.receiver.start"));

@@ -21,7 +21,6 @@ const OPTIONS = 1;
 /** @hime5 plover.design-system.field.test.label */
 const LABEL = verbatim("Title");
 
-/** @hime5 plover.design-system.field.test.invalid */
 const Invalid = stateless.make({
   init: () => ({}),
   update: (step) => step.model,

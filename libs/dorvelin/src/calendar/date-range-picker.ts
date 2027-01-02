@@ -1,4 +1,4 @@
-import { Boolean as Bool, Option, Result, Schema, Struct, pipe } from "effect";
+import { Effect, Function, Boolean as Bool, Option, Result, Schema, Struct, pipe } from "effect";
 import { UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Popover as KitPopover, PopoverProps as KitPopoverProps } from "effect/ui/kit";
@@ -6,8 +6,7 @@ import { Popover as KitPopover, PopoverProps as KitPopoverProps } from "effect/u
 import { behavior } from "#/behavior.ts";
 import { locksOf, openDoor, opens } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
-import { stateless } from "#/flag.ts";
-import { ONE } from "#/numbers.ts";
+import { SINGLE_UNIT } from "#/numbers.ts";
 
 import {
   RangeCalendarHeadless,
@@ -55,21 +54,21 @@ const PickerMessage = UiSchema.TaggedEnum({
   Passed: {},
 });
 
-/** @hime5 dorvelin.calendar.focus-grid */
-const FocusGrid = behavior<never>()("DorvelinFocusGrid", {}, ({ node, after }) => {
-  after(ONE, () => {
-    const day = node.querySelector("[role=grid] [tabindex='0']");
-    if (day instanceof HTMLElement) {
-      day.focus();
-    }
-  });
-});
+const FocusGrid = behavior<never>()("DorvelinFocusGrid", {}, ({ node, after }) =>
+  Effect.sync(() => {
+    after(SINGLE_UNIT, () => {
+      const day = node.querySelector("[role=grid] [tabindex='0']");
+      if (day instanceof HTMLElement) {
+        day.focus();
+      }
+    });
+  }),
+);
 
-type End = keyof NonNullable<ReturnType<typeof rangeText>>;
+type End = keyof Option.Option.Value<ReturnType<typeof rangeText>>;
 
 const asked = (event: Event): typeof PickerMessage.Type => PickerMessage.Heard({ event });
 
-/** @hime5 dorvelin.calendar.picker-headless */
 const Headless = Html.component({
   name: "DateRangePicker",
   props: DateRangePickerProps,
@@ -78,7 +77,7 @@ const Headless = Html.component({
   events: DateRangePickerEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: {
     Heard: (step, { event }) => step.emit(event),
     PickedRange: (step, range) =>
@@ -87,7 +86,7 @@ const Headless = Html.component({
   },
   parts: (part) => {
     const { open, side, align, sideOffset, name, form, ...calendar } = part.props;
-    const days = rangeText(part.props) ?? { start: "", end: "" };
+    const days = Option.getOrElse(rangeText(part.props), () => ({ start: "", end: "" }));
     const popupPart = part.part("div", (element) =>
       Bool.match(open, {
         onFalse: () => element,
@@ -126,7 +125,7 @@ const Headless = Html.component({
               ): ReturnType<Element["attr"]> => popover.popup(popupPart(element)),
             ),
             field: part.part("input", (element, end: End) =>
-              element.attrs({ type: "hidden", name, form, value: days[end] ?? "" }),
+              element.attrs({ type: "hidden", name, form, value: days[end] }),
             ),
             text: shownRange(part.props),
             open,
@@ -140,7 +139,11 @@ const Headless = Html.component({
 export const DateRangePicker = describePart(Headless, {
   kind: "date-range-picker",
   anchors: ["trigger"],
-  face: (props) => ({ ...locksOf(props), value: rangeText(props), open: props.open }),
+  face: (props) => ({
+    ...locksOf(props),
+    value: Option.getOrNull(rangeText(props)),
+    open: props.open,
+  }),
   actions: {
     set: sets(
       "Pick the first and the last day, or null to empty it.",

@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Predicate, Result, Schema, pipe } from "effect";
+import { Function, Array as Arr, Option, Predicate, Result, Schema, pipe } from "effect";
 import { UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
@@ -9,8 +9,7 @@ import {
 } from "effect/ui/kit";
 
 import { describePart, sets } from "#/describe-part/index.ts";
-import { stateless } from "#/flag.ts";
-import { ZERO } from "#/numbers.ts";
+import { START_INDEX } from "#/numbers.ts";
 
 import { reachable } from "./reachable.ts";
 
@@ -31,8 +30,9 @@ type Props = typeof SliderProps.Type;
 
 const valuesOf = ({ value }: Props): readonly number[] => Arr.ensure(value);
 
-const isFormat = (format: unknown): format is Intl.NumberFormatOptions =>
-  Predicate.isObject(format);
+const isFormat: Predicate.Refinement<unknown, Intl.NumberFormatOptions> = (
+  format,
+): format is Intl.NumberFormatOptions => Predicate.isObject(format);
 
 const numberFormat = ({ locale = [], format }: Props): Intl.NumberFormat => {
   const options = Option.getOrElse(Option.liftPredicate(format, isFormat), () => ({}));
@@ -46,7 +46,6 @@ export interface Thumb<Element, Input> {
   readonly index?: number | undefined;
 }
 
-/** @hime5 dorvelin.slider.headless */
 const Headless = Html.component({
   name: "DorvelinSlider",
   props: SliderProps,
@@ -55,7 +54,7 @@ const Headless = Html.component({
   events: KitSliderEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: { Asked: (step, { event }) => step.emit(event) },
   parts: (part) => {
     const { format: _format, locale: _locale, ...props } = part.props;
@@ -77,7 +76,7 @@ const Headless = Html.component({
           slider.thumb,
           <Element extends View.PartTarget<string>, Input extends View.PartTarget<"input">>({
             element,
-            index = ZERO,
+            index = START_INDEX,
             input,
           }: Thumb<Element, Input>): ReturnType<typeof slider.thumb<Element, Input>> =>
             slider.thumb({ element, index, input: spoken(input, index) }),

@@ -27,8 +27,8 @@ export const KEYS = {
   suppressed: `annotations.attributes.${suppressedCount()}`,
 } as const;
 
-/** @hime5 cloudflare-logs.issues.values */
-export const VALUES = {
+/** @hime5 cloudflare-logs.issues.logged-values */
+export const LOGGED_VALUES = {
   worker: "cf-worker",
   exception: "exception",
   wideEvent: "wide_event",
@@ -40,7 +40,7 @@ export const serviceKey = (): typeof KEYS.service => KEYS.service;
 
 export const routeKey = (): typeof KEYS.route => KEYS.route;
 
-export const isWideEvent = (message: string): boolean => message === VALUES.wideEvent;
+export const isWideEvent = (message: string): boolean => message === LOGGED_VALUES.wideEvent;
 
 /** @hime5 cloudflare-logs.issues.error-severity */
 export const ERROR_SEVERITY = 17;
@@ -83,22 +83,30 @@ const any = (...filters: readonly Filter[]): Group => ({
 
 /** @hime5 cloudflare-logs.issues.branches */
 export const BRANCHES = {
-  wide: all(eq(KEYS.type, VALUES.worker), eq(KEYS.event, VALUES.wideEvent), isTrue(KEYS.hasError)),
+  wide: all(
+    eq(KEYS.type, LOGGED_VALUES.worker),
+    eq(KEYS.event, LOGGED_VALUES.wideEvent),
+    isTrue(KEYS.hasError),
+  ),
   browser: all(
-    eq(KEYS.type, VALUES.worker),
+    eq(KEYS.type, LOGGED_VALUES.worker),
     any(
       { key: KEYS.severity, operation: "gte", type: "number", value: ERROR_SEVERITY },
       exists(KEYS.browserMessage),
     ),
   ),
-  exception: all(eq(KEYS.type, VALUES.exception), {
+  exception: all(eq(KEYS.type, LOGGED_VALUES.exception), {
     key: KEYS.origin,
     operation: "neq",
     type: "string",
-    value: VALUES.httpStatus,
+    value: LOGGED_VALUES.httpStatus,
   }),
-  runner: all(eq(KEYS.type, VALUES.worker), eq(KEYS.level, VALUES.error), exists(KEYS.runnerStack)),
-  suppressed: all(eq(KEYS.type, VALUES.worker), exists(KEYS.suppressed)),
+  runner: all(
+    eq(KEYS.type, LOGGED_VALUES.worker),
+    eq(KEYS.level, LOGGED_VALUES.error),
+    exists(KEYS.runnerStack),
+  ),
+  suppressed: all(eq(KEYS.type, LOGGED_VALUES.worker), exists(KEYS.suppressed)),
 } as const;
 
 export type Branch = keyof typeof BRANCHES;
@@ -110,5 +118,5 @@ export const issuesFilters = (service: string): readonly Filter[] => [
 
 export const exceptionFilters = (service: string): readonly Filter[] => [
   { key: KEYS.service, operation: "includes", type: "string", value: service },
-  eq(KEYS.type, VALUES.exception),
+  eq(KEYS.type, LOGGED_VALUES.exception),
 ];

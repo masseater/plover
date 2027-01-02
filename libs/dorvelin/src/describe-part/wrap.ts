@@ -3,13 +3,11 @@ import { Array as Arr, Option, Predicate, Result, pipe } from "effect";
 import { actionsOf, tagOf } from "./descriptor.ts";
 import type { PartDescriptor } from "./descriptor.ts";
 import {
+  EXCHANGE,
   ITEM_ATTRIBUTE,
   OPTION_ATTRIBUTE,
   actor,
-  byAgent,
   eventOf,
-  exchange,
-  heard,
   markerOf,
 } from "./exchange.ts";
 import type { AgentAsk, AgentDoor, Reply } from "./exchange.ts";
@@ -27,9 +25,10 @@ interface Markable {
 export type Callable = (...args: readonly unknown[]) => unknown;
 
 /** @internal */
-export const isCallable = (value: unknown): value is Callable => Predicate.isFunction(value);
+export const isCallable: Predicate.Refinement<unknown, Callable> = (value): value is Callable =>
+  Predicate.isFunction(value);
 
-const isMarkable = (value: unknown): value is Markable =>
+const isMarkable: Predicate.Refinement<unknown, Markable> = (value): value is Markable =>
   Predicate.hasProperty(value, "attr") &&
   Predicate.isFunction(value.attr) &&
   Predicate.hasProperty(value, "on") &&
@@ -52,7 +51,7 @@ export interface Answerer {
 const NO_MESSAGE = Option.getOrUndefined(Option.none<unknown>());
 
 const answered = (answerer: Answerer): unknown =>
-  Option.match(exchange().asked, {
+  Option.match(EXCHANGE.asked, {
     onNone: () => NO_MESSAGE,
     onSome: ({ ask, answer, element }) =>
       Option.match(ask, {
@@ -70,7 +69,7 @@ const answered = (answerer: Answerer): unknown =>
 
 /** @internal */
 export const anchored = (answerer: Answerer, element: unknown): unknown => {
-  exchange().kinds.add(answerer.kind);
+  EXCHANGE.offered(answerer.kind);
   if (isMarkable(element)) {
     return element
       .attr(markerOf(answerer.kind), "")
@@ -136,7 +135,7 @@ export const sentBy = (
   if (Predicate.isUndefined(message)) {
     return { reply: { tag: "unheard" }, message };
   }
-  heard({ by: "agent", kind, event: tagOf(event) });
+  EXCHANGE.tell({ by: "agent", kind, event: tagOf(event) });
   return { reply: { tag: "sent", event: tagOf(event) }, message };
 };
 
@@ -150,7 +149,7 @@ export const requested = <Props, Event>(
     Option.fromUndefinedOr(descriptor.actions[ask.action]),
     Result.fromOption(() => `no action named ${ask.action}`),
     Result.flatMap((action) =>
-      byAgent(() => action.request(state.props, ask.value, state.element)),
+      EXCHANGE.performed(() => action.request(state.props, ask.value, state.element)),
     ),
     Result.match({
       onFailure: (reason) => ({ reply: { tag: "invalid" as const, reason }, message: NO_MESSAGE }),
@@ -158,7 +157,7 @@ export const requested = <Props, Event>(
         if (made.tag === "event") {
           return sentBy(descriptor.kind, made.event, state.send(made.event));
         }
-        heard({ by: "agent", kind: descriptor.kind, event: ask.action });
+        EXCHANGE.tell({ by: "agent", kind: descriptor.kind, event: ask.action });
         return { reply: { tag: "sent" as const, event: ask.action }, message: NO_MESSAGE };
       },
     }),
@@ -246,10 +245,10 @@ export interface Describable {
   readonly events: { readonly Type: unknown };
 }
 
-const isPropsOf = <Props, Event>(
-  _descriptor: PartDescriptor<Props, Event>,
-  props: unknown,
-): props is Props => Predicate.isObject(props);
+const isPropsOf =
+  <Props, Event>(_descriptor: PartDescriptor<Props, Event>): Predicate.Refinement<unknown, Props> =>
+  (props): props is Props =>
+    Predicate.isObject(props);
 
 const propsIn = (options: object): unknown => {
   if (Predicate.hasProperty(options, "props") && Predicate.isNotUndefined(options.props)) {
@@ -266,7 +265,7 @@ const described = <Props, Event>(
     return options;
   }
   const props = propsIn(options);
-  if (!isPropsOf(descriptor, props)) {
+  if (!isPropsOf(descriptor)(props)) {
     return options;
   }
   const { view } = options;
@@ -295,7 +294,7 @@ const described = <Props, Event>(
   return {
     ...options,
     onEmit: (event: unknown): unknown => {
-      heard({ by: actor(), kind: descriptor.kind, event: tagOf(event) });
+      EXCHANGE.tell({ by: actor(), kind: descriptor.kind, event: tagOf(event) });
       return emitted(onEmit, event);
     },
     view: (parts: object): unknown => view(partsWith(answerer, names, parts)),

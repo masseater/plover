@@ -70,26 +70,28 @@ const oneByOne: ReplaceNote = (database, from, to) =>
     withDrizzleD1(NotesDb, database, {}),
   );
 
-const idsAfter = (replaceNote: ReplaceNote, to: Note): Effect.Effect<string> =>
-  Effect.gen(function* after() {
-    const database = yield* testD1.database;
-    const connected = withDrizzleD1(NotesDb, database, {});
-    const seeded = NotesDb.pipe(
-      Effect.flatMap(({ db }) => db.insert(notes).values([{ id: REMOVED, title: "old" }, TAKEN])),
-    );
-    yield* testD1.resetDatabase;
-    yield* connected(seeded).pipe(Effect.orDie);
-    const outcome = yield* replaceNote(database, REMOVED, to).pipe(
-      Effect.match({ onFailure: () => "failure", onSuccess: () => "success" }),
-    );
-    const rows = yield* connected(listed).pipe(Effect.orDie);
-    const ids = pipe(
-      rows,
-      Arr.map(({ id }) => String(id)),
-      Arr.join(","),
-    );
-    return `${outcome} with ${ids}`;
-  });
+const idsAfter = Effect.fn(function* idsAfter(
+  replaceNote: ReplaceNote,
+  to: Note,
+): Effect.fn.Return<string> {
+  const database = yield* testD1.database;
+  const connected = withDrizzleD1(NotesDb, database, {});
+  const seeded = NotesDb.pipe(
+    Effect.flatMap(({ db }) => db.insert(notes).values([{ id: REMOVED, title: "old" }, TAKEN])),
+  );
+  yield* testD1.resetDatabase;
+  yield* connected(seeded).pipe(Effect.orDie);
+  const outcome = yield* replaceNote(database, REMOVED, to).pipe(
+    Effect.match({ onFailure: () => "failure", onSuccess: () => "success" }),
+  );
+  const rows = yield* connected(listed).pipe(Effect.orDie);
+  const ids = pipe(
+    rows,
+    Arr.map(({ id }) => String(id)),
+    Arr.join(","),
+  );
+  return `${outcome} with ${ids}`;
+});
 
 const problemOf =
   (replaceNote: ReplaceNote) =>

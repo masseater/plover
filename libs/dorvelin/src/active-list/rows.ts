@@ -2,7 +2,7 @@ import { Array as Arr, Option, Schema, pipe } from "effect";
 import { ListNavigation, Typeahead } from "effect/ui/kit";
 import type { SelectItem } from "effect/ui/kit";
 
-import { ONE, ZERO } from "#/numbers.ts";
+import { LOWEST_ALLOWED, PLACE_STEP, START_INDEX } from "#/numbers.ts";
 
 /** @internal */
 export type Row = typeof SelectItem.Type;
@@ -20,15 +20,13 @@ export const ActiveModel = Schema.Struct({
 /** @internal */
 export type Active = typeof ActiveModel.Type;
 
-const nothing = (): string | null => Option.getOrNull(Option.none<string>());
-
 /**
  * @hime5 dorvelin.active-list.resting
  * @internal
  */
 export const RESTING: Active = {
-  active: nothing(),
-  anchor: nothing(),
+  active: Option.getOrNull(Option.none<string>()),
+  anchor: Option.getOrNull(Option.none<string>()),
   typing: Typeahead.initial,
 };
 
@@ -53,7 +51,7 @@ const placeOf = (rows: readonly Row[], value: string | null): number =>
   pipe(
     rows,
     Arr.findFirstIndex((row) => row.value === value),
-    Option.getOrElse(() => -ONE),
+    Option.getOrElse(() => -PLACE_STEP),
   );
 
 /** @internal */
@@ -97,10 +95,10 @@ export const steppedTo = (
 ): Option.Option<string> => {
   const enabled = enabledRows(rows);
   const at = placeOf(enabled, from);
-  const last = Arr.length(enabled) - ONE;
+  const last = Arr.length(enabled) - PLACE_STEP;
   const pages: Readonly<Record<string, number>> = {
     PageDown: Math.min(at + PAGE, last),
-    PageUp: Math.max(at - PAGE, ZERO),
+    PageUp: Math.max(at - PAGE, LOWEST_ALLOWED),
   };
   return pipe(
     Option.fromUndefinedOr(pages[key]),
@@ -138,12 +136,12 @@ export const between = (
   const end = placeOf(rows, to);
   const start = pipe(
     Option.some(placeOf(rows, from)),
-    Option.filter((place) => place >= ZERO),
+    Option.filter((place) => place >= START_INDEX),
     Option.getOrElse(() => end),
   );
   return pipe(
     rows,
-    Arr.take(Math.max(start, end) + ONE),
+    Arr.take(Math.max(start, end) + PLACE_STEP),
     Arr.drop(Math.min(start, end)),
     enabledRows,
     Arr.map(({ value }) => value),

@@ -1,9 +1,18 @@
-import { Array as Arr, Function, MutableRef, Number as Num, Option, Schema, pipe } from "effect";
+import {
+  Effect,
+  Array as Arr,
+  Function,
+  MutableRef,
+  Number as Num,
+  Option,
+  Schema,
+  pipe,
+} from "effect";
 
 import { behavior } from "#/behavior.ts";
 import type { Attached } from "#/behavior.ts";
 import { held } from "#/motion/index.ts";
-import { ONE, TWO, ZERO } from "#/numbers.ts";
+import { AFTER_HEAD, HALVES, NO_ENTRIES, SINGLE_UNIT } from "#/numbers.ts";
 import { ownGestures } from "#/own-gestures.ts";
 
 import { placeAt } from "./area.ts";
@@ -51,7 +60,7 @@ const KEY_ZOOM_OUT = 0.8;
 const KEY_PAN = 40;
 
 /** @hime5 dorvelin.behaviors.viewport-item */
-const ITEM = "[data-viewport-item]";
+const VIEWPORT_ITEM = "[data-viewport-item]";
 
 /** @stability experimental */
 export const zoomedAt = (camera: AnyCamera, point: AnyPoint, zoom: number): AnyCamera => {
@@ -114,7 +123,7 @@ const zooming =
   };
 
 const middle = (points: readonly AnyPoint[]): AnyPoint => {
-  const count = Math.max(ONE, Arr.length(points));
+  const count = Math.max(SINGLE_UNIT, Arr.length(points));
   const across = pipe(
     points,
     Arr.map(({ x }) => x),
@@ -130,9 +139,9 @@ const middle = (points: readonly AnyPoint[]): AnyPoint => {
 
 const spread = (points: readonly AnyPoint[]): number =>
   pipe(
-    Option.all([Arr.head(points), Arr.get(points, ONE)]),
+    Option.all([Arr.head(points), Arr.get(points, AFTER_HEAD)]),
     Option.match({
-      onNone: () => ONE,
+      onNone: () => SINGLE_UNIT,
       onSome: ([first, second]) => Math.hypot(first.x - second.x, first.y - second.y),
     }),
   );
@@ -149,40 +158,44 @@ const pinched = (
   return zoomedAt(panned, to, zoom);
 };
 
-const trackFingers = ({ node, signal, latest, move, rest }: Gesture): void => {
-  const fingers = new Map<number, AnyPoint>();
-  const lift = (event: PointerEvent): void => {
-    if (fingers.delete(event.pointerId) && fingers.size === ZERO) {
-      rest();
-    }
-  };
-  node.addEventListener(
-    "pointerdown",
-    (event) => {
-      const { target } = event;
-      if (target instanceof Element && Option.isNone(Option.fromNullOr(target.closest(ITEM)))) {
+const trackFingers = ({ node, signal, latest, move, rest }: Gesture): Effect.Effect<void> =>
+  Effect.sync(() => {
+    const fingers = new Map<number, AnyPoint>();
+    const lift = (event: PointerEvent): void => {
+      if (fingers.delete(event.pointerId) && fingers.size === NO_ENTRIES) {
+        rest();
+      }
+    };
+    node.addEventListener(
+      "pointerdown",
+      (event) => {
+        const { target } = event;
+        if (
+          target instanceof Element &&
+          Option.isNone(Option.fromNullOr(target.closest(VIEWPORT_ITEM)))
+        ) {
+          fingers.set(event.pointerId, placeAt(node, { x: event.clientX, y: event.clientY }));
+          node.setPointerCapture(event.pointerId);
+        }
+      },
+      { signal },
+    );
+    node.addEventListener(
+      "pointermove",
+      (event) => {
+        if (!fingers.has(event.pointerId)) {
+          return;
+        }
+        const before = Arr.fromIterable(fingers.values());
         fingers.set(event.pointerId, placeAt(node, { x: event.clientX, y: event.clientY }));
-        node.setPointerCapture(event.pointerId);
-      }
-    },
-    { signal },
-  );
-  node.addEventListener(
-    "pointermove",
-    (event) => {
-      if (!fingers.has(event.pointerId)) {
-        return;
-      }
-      const before = Arr.fromIterable(fingers.values());
-      fingers.set(event.pointerId, placeAt(node, { x: event.clientX, y: event.clientY }));
-      const now = Arr.fromIterable(fingers.values());
-      move(pinched(latest(), before, now));
-    },
-    { signal },
-  );
-  node.addEventListener("pointerup", lift, { signal });
-  node.addEventListener("pointercancel", lift, { signal });
-};
+        const now = Arr.fromIterable(fingers.values());
+        move(pinched(latest(), before, now));
+      },
+      { signal },
+    );
+    node.addEventListener("pointerup", lift, { signal });
+    node.addEventListener("pointercancel", lift, { signal });
+  });
 
 /** @hime5 dorvelin.behaviors.zoom-keys */
 const ZOOM_KEYS: Readonly<Record<string, number>> = {
@@ -191,11 +204,14 @@ const ZOOM_KEYS: Readonly<Record<string, number>> = {
   "-": KEY_ZOOM_OUT,
 };
 
-const trackKeys = (gesture: Gesture): void => {
+const trackKeys = Effect.fnUntraced(function* trackKeys(gesture: Gesture): Effect.fn.Return<void> {
   const { node, signal, latest, move, rest } = gesture;
   const zoom = zooming(gesture);
-  const middleOf = (): AnyPoint => ({ x: node.clientWidth / TWO, y: node.clientHeight / TWO });
-  onArrows(node, { signal, step: () => KEY_PAN }, ({ dx, dy }, event) => {
+  const middleOf = (): AnyPoint => ({
+    x: node.clientWidth / HALVES,
+    y: node.clientHeight / HALVES,
+  });
+  yield* onArrows(node, { signal, step: () => KEY_PAN }, ({ dx, dy }, event) => {
     if (event.target !== node) {
       return false;
     }
@@ -211,7 +227,7 @@ const trackKeys = (gesture: Gesture): void => {
         return;
       }
       if (event.key === "0") {
-        move(zoomedAt(latest(), middleOf(), ONE));
+        move(zoomedAt(latest(), middleOf(), SINGLE_UNIT));
       }
       pipe(
         Option.fromUndefinedOr(ZOOM_KEYS[event.key]),
@@ -224,17 +240,19 @@ const trackKeys = (gesture: Gesture): void => {
     },
     { signal },
   );
-};
+});
 
 /** @internal */
-export const attachViewport = (attached: AttachedViewport): void => {
+export const attachViewport = Effect.fnUntraced(function* attachViewport(
+  attached: AttachedViewport,
+): Effect.fn.Return<void> {
   const { node, signal, latest, after } = attached;
   const gesture = gestureOf(attached);
   const zoom = zooming(gesture);
   const resting = MutableRef.make(Function.constVoid);
-  ownGestures(node);
-  trackFingers(gesture);
-  trackKeys(gesture);
+  yield* ownGestures(node);
+  yield* trackFingers(gesture);
+  yield* trackKeys(gesture);
   node.addEventListener(
     "wheel",
     (event) => {
@@ -251,21 +269,22 @@ export const attachViewport = (attached: AttachedViewport): void => {
     },
     { signal, passive: false },
   );
-};
+});
 
 /** @stability experimental */
 export const TrackViewport = behavior<AnyCamera>()(
   "DorvelinTrackViewport",
   ViewportArgs,
-  (attached) => {
-    const { tell } = attached;
-    attachViewport({
-      ...attached,
-      tell: ({ settled, ...camera }) => {
-        if (!settled) {
-          tell(camera);
-        }
-      },
-    });
-  },
+  (attached) =>
+    Effect.gen(function* attach() {
+      const { tell } = attached;
+      yield* attachViewport({
+        ...attached,
+        tell: ({ settled, ...camera }) => {
+          if (!settled) {
+            tell(camera);
+          }
+        },
+      });
+    }),
 );

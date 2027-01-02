@@ -1,8 +1,7 @@
 import { Array as Arr, Effect, FileSystem, Path } from "effect";
-import type { PlatformError } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { nodeServices } from "#/node-services.ts";
+import { nodeServices } from "#/node-files/index.ts";
 
 import { designGate, paintsItself } from "./design-system-only.ts";
 import { handWrittenSheets } from "./hand-written-sheets.ts";
@@ -138,18 +137,15 @@ test("a hand-written style sheet under src is found unless it belongs to an act"
     expect(found).resolves.toStrictEqual(["src/ui/card.css"]),
   ));
 
-const widgetFile = (
-  manifest: string,
-): Effect.Effect<boolean, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* widget() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const root = yield* fs.makeTempDirectoryScoped();
-    yield* fs.makeDirectory(path.join(root, "src"), { recursive: true });
-    yield* fs.writeFileString(path.join(root, "package.json"), manifest);
-    yield* fs.writeFileString(path.join(root, "src", "mount.ts"), "");
-    return paintsItself(path.join(root, "src", "mount.ts"));
-  }).pipe(Effect.scoped);
+const widgetFile = Effect.fn(function* widget(manifest: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fs.makeTempDirectoryScoped();
+  yield* fs.makeDirectory(path.join(root, "src"), { recursive: true });
+  yield* fs.writeFileString(path.join(root, "package.json"), manifest);
+  yield* fs.writeFileString(path.join(root, "src", "mount.ts"), "");
+  return paintsItself(path.join(root, "src", "mount.ts"));
+}, Effect.scoped);
 
 test("only a workspace that declares itself a widget may import its own style sheet", () =>
   Effect.gen(function* painted() {

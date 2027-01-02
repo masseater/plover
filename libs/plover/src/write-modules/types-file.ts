@@ -40,7 +40,7 @@ const typeSource =
   };
 
 /** @internal */
-export const writeTypes = ({
+export const writeTypes = Effect.fnUntraced(function* writeTypes({
   types,
   directory,
   services,
@@ -54,35 +54,34 @@ export const writeTypes = ({
   files: readonly ServerFile[];
   entry: boolean;
   root: string;
-}>): Effect.Effect<
+}>): Effect.fn.Return<
   void,
   BuildError | PlatformError.PlatformError | Schema.SchemaError,
   FileSystem.FileSystem | Path.Path
-> =>
-  Effect.gen(function* write() {
-    const path = yield* Path.Path;
-    const internal = specifier(path, directory);
-    const internalLayer = ({ file, name }: LayerExport): LayerExport => ({
-      file: internal(file),
-      name,
-    });
-    const typed = typeSource(internal);
-    const routes = yield* appRoutes(root);
-    const code = yield* typesModule({
-      services: pipe(services, Arr.map(typed)),
-      layers: pipe(layersOf(files), Arr.map(internalLayer)),
-      register: REGISTER_MODULE,
-      entry,
-      routes: pipe(
-        routes,
-        Option.map((found) =>
-          pipe(
-            Option.some(found),
-            Option.filter(({ file }) => path.isAbsolute(file)),
-            Option.match({ onNone: () => found, onSome: internalLayer }),
-          ),
+> {
+  const path = yield* Path.Path;
+  const internal = specifier(path, directory);
+  const internalLayer = ({ file, name }: LayerExport): LayerExport => ({
+    file: internal(file),
+    name,
+  });
+  const typed = typeSource(internal);
+  const routes = yield* appRoutes(root);
+  const code = yield* typesModule({
+    services: pipe(services, Arr.map(typed)),
+    layers: pipe(layersOf(files), Arr.map(internalLayer)),
+    register: REGISTER_MODULE,
+    entry,
+    routes: pipe(
+      routes,
+      Option.map((found) =>
+        pipe(
+          Option.some(found),
+          Option.filter(({ file }) => path.isAbsolute(file)),
+          Option.match({ onNone: () => found, onSome: internalLayer }),
         ),
       ),
-    }).pipe(Effect.flatMap((text) => formatted(types, text)));
-    yield* writeChanged(types, code);
-  });
+    ),
+  }).pipe(Effect.flatMap((text) => formatted(types, text)));
+  yield* writeChanged(types, code);
+});

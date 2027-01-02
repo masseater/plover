@@ -1,5 +1,5 @@
 import type { D1Client } from "@effect/sql-d1";
-import { MutableRef, Schema } from "effect";
+import { Effect, flow, MutableRef, Schema } from "effect";
 
 /**
  * @hime5 plover.worker-env.bindings
@@ -11,9 +11,14 @@ export type WorkerBindings = Readonly<Record<string, unknown>>;
 const installed = MutableRef.make<WorkerBindings>({});
 
 /** @internal */
-export const installWorkerEnv = (env: WorkerBindings): void => {
-  MutableRef.set(installed, env);
-};
+export const installWorkerEnv = flow(
+  (env: WorkerBindings): Effect.Effect<WorkerBindings> =>
+    Effect.sync(() => {
+      MutableRef.set(installed, env);
+      return env;
+    }),
+  Effect.runSync,
+);
 
 /** @internal */
 export const workerEnv = (): WorkerBindings => MutableRef.get(installed);

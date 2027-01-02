@@ -49,14 +49,14 @@ const V4: Family = { separator: ".", radix: 10, groups: 4, groupBits: 8 };
 /** @hime5 plover.private-host.v6-start */
 const V6_START: Family = { separator: ":", radix: 16, groups: 2, groupBits: 16 };
 
-/** @hime5 plover.private-host.none */
-const NONE = 0;
+/** @hime5 plover.private-host.no-amount */
+const NO_AMOUNT = 0;
 
-/** @hime5 plover.private-host.next */
-const NEXT = 1;
+/** @hime5 plover.private-host.squared */
+const SQUARED = 2;
 
-/** @hime5 plover.private-host.two */
-const TWO = 2;
+/** @hime5 plover.private-host.place-step */
+const PLACE_STEP = 1;
 
 const placeOf = ({ separator, radix, groups, groupBits }: Family, address: string): number =>
   pipe(
@@ -64,8 +64,8 @@ const placeOf = ({ separator, radix, groups, groupBits }: Family, address: strin
     Str.split(separator),
     Arr.map((group) => Number.parseInt(group, radix)),
     Arr.takeWhile((group) => !Number.isNaN(group)),
-    Arr.pad(groups, NONE),
-    Arr.map((group, nth) => group / TWO ** (groupBits * (nth + NEXT))),
+    Arr.pad(groups, NO_AMOUNT),
+    Arr.map((group, nth) => group / SQUARED ** (groupBits * (nth + PLACE_STEP))),
     Num.sumAll,
   );
 
@@ -73,7 +73,7 @@ const isIn =
   (family: Family, address: string) =>
   (block: string): boolean => {
     const [network, bits] = Str.split("/")(block);
-    const blocks = TWO ** Number(bits);
+    const blocks = SQUARED ** Number(bits);
     const blockOf = (of: string): number => Math.floor(placeOf(family, of) * blocks);
     return blockOf(address) === blockOf(network);
   };

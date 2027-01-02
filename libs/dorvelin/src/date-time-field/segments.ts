@@ -12,7 +12,7 @@ import {
   pipe,
 } from "effect";
 
-import { ONE, ZERO } from "#/numbers.ts";
+import { NO_AMOUNT, ONLY_ENTRY, ORIGIN, PLACE_STEP } from "#/numbers.ts";
 
 /**
  * @hime5 dorvelin.date-time-field.reach
@@ -85,7 +85,7 @@ const shownUnits = ({ granularity = "minute" }: ClockOptions): readonly TimeUnit
     Arr.findFirstIndex(UNITS, (unit) => unit === granularity),
     Option.getOrElse(() => Arr.length(UNITS)),
   );
-  return pipe(UNITS, Arr.take(last + ONE));
+  return pipe(UNITS, Arr.take(last + PLACE_STEP));
 };
 
 /**
@@ -125,7 +125,7 @@ const formatOf = (options: ClockOptions): Intl.DateTimeFormatOptions => {
 /** @internal */
 export const segmentsOf = (options: ClockOptions): readonly DateTimeSegment[] =>
   pipe(
-    new Intl.DateTimeFormat(options.locale, formatOf(options)).formatToParts(ZERO),
+    new Intl.DateTimeFormat(options.locale, formatOf(options)).formatToParts(NO_AMOUNT),
     Arr.map(({ type, value }): DateTimeSegment => {
       if (type === "dayPeriod") {
         return { kind: "period" };
@@ -160,7 +160,7 @@ export const reachOf = (unit: TimeUnit, twelve: boolean): Reach => {
 
 const spokenHour = (hour: number): number => {
   const shown = hour % NOON;
-  if (shown === ZERO) {
+  if (shown === ORIGIN) {
     return NOON;
   }
   return shown;
@@ -190,7 +190,7 @@ export const isAfternoon = (draft: Drafted): Option.Option<boolean> =>
 export const withPeriod = (draft: Drafted, afternoon: boolean): Drafted => {
   const hour = pipe(
     Rec.get(draft, "hour"),
-    Option.getOrElse(() => ZERO),
+    Option.getOrElse(() => NO_AMOUNT),
   );
   return Rec.set(draft, "hour", (hour % NOON) + NOON * Number(afternoon));
 };
@@ -217,9 +217,9 @@ export const stepped = (reach: Reach, held: Option.Option<number>, by: number): 
     held,
     Option.match({
       onNone: () =>
-        Bool.match(by > ZERO, { onFalse: () => reach.maximum, onTrue: () => reach.minimum }),
+        Bool.match(by > ORIGIN, { onFalse: () => reach.maximum, onTrue: () => reach.minimum }),
       onSome: (digits) => {
-        const count = reach.maximum - reach.minimum + ONE;
+        const count = reach.maximum - reach.minimum + PLACE_STEP;
         const place = Num.remainder(digits - reach.minimum + by, count);
         return Num.remainder(place + count, count) + reach.minimum;
       },
@@ -247,7 +247,7 @@ export const typedDigits = (
   const whole = Number(pipe(written, Str.takeRight(width)));
   const digits = Bool.match(whole > maximum, {
     onFalse: () => whole,
-    onTrue: () => Number(pipe(written, Str.takeRight(ONE))),
+    onTrue: () => Number(pipe(written, Str.takeRight(ONLY_ENTRY))),
   });
   return Option.some({ digits, isDone: digits * BASE > maximum });
 };
@@ -264,7 +264,7 @@ export const digitText = (held: Option.Option<number>, { width }: Reach): string
 export const digitHint = ({ width }: Reach): string => Str.repeat(width)("-");
 
 /** @hime5 dorvelin.date-time-field.greenwich */
-const GREENWICH = DateTime.zoneMakeOffset(ZERO);
+const GREENWICH = DateTime.zoneMakeOffset(NO_AMOUNT);
 
 /** @internal */
 export const zoneOf = (timeZone: string | undefined): DateTime.TimeZone =>

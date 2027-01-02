@@ -4,7 +4,7 @@ import type { Providers } from "@alchemy.run/cloudflare";
 import { RemovalPolicy } from "alchemy";
 import type { Effect } from "effect";
 
-import { PACKAGE_URL } from "#/package-url.ts";
+import { PACKAGE_URL } from "#/node-files/index.ts";
 
 import { Bucket, Database } from "./alchemy-resources.ts";
 

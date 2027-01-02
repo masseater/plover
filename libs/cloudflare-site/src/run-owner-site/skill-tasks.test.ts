@@ -119,15 +119,14 @@ const commandOf = (exported: unknown): Effect.Effect<string, GradeError> =>
     Effect.mapError(() => failed(`run.tasks has no ${DEPLOY_TASK} command`)),
   );
 
-const writeExecutable = (
+const writeExecutable = Effect.fn(function* writeExecutable(
   file: string,
   script: string,
-): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem> =>
-  Effect.gen(function* writeExecutableScript() {
-    const fs = yield* FileSystem.FileSystem;
-    yield* fs.writeFileString(file, script);
-    yield* fs.chmod(file, EXECUTABLE);
-  });
+): Effect.fn.Return<void, PlatformError.PlatformError, FileSystem.FileSystem> {
+  const fs = yield* FileSystem.FileSystem;
+  yield* fs.writeFileString(file, script);
+  yield* fs.chmod(file, EXECUTABLE);
+});
 
 /** @hime5 cloudflare-site.skill-tasks.test.fake-bin */
 const fakeBin = Effect.gen(function* fakeBin() {
@@ -145,32 +144,29 @@ const inheritedPath = Config.String("PATH").pipe(Effect.orElseSucceed(() => ""))
 /** @hime5 cloudflare-site.skill-tasks.test.outcome */
 type Outcome = Readonly<{ passed: boolean; deployArguments: string }>;
 
-const deployIn =
-  (command: string) =>
-  ({
-    deployExit,
-    status,
-  }: Scenario): Effect.Effect<Outcome, PlatformError.PlatformError, Services> =>
-    Effect.gen(function* deployScenario() {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const bin = yield* fakeBin;
-      const passed = yield* run("sh", ["-c", command], {
-        env: {
-          PATH: `${bin}:${yield* inheritedPath}`,
-          FAKE_BIN: bin,
-          FAKE_DEPLOY_EXIT: deployExit,
-          FAKE_STATUS: status,
-        },
-      }).pipe(
-        Effect.as(true),
-        Effect.orElseSucceed(() => false),
-      );
-      const deployArguments = yield* fs
-        .readFileString(path.join(bin, "alchemy-arguments"))
-        .pipe(Effect.orElseSucceed(() => ""));
-      return { passed, deployArguments };
-    }).pipe(Effect.scoped);
+const deployIn = (
+  command: string,
+): ((scenario: Scenario) => Effect.Effect<Outcome, PlatformError.PlatformError, Services>) =>
+  Effect.fn(function* deployScenario({ deployExit, status }: Scenario) {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const bin = yield* fakeBin;
+    const passed = yield* run("sh", ["-c", command], {
+      env: {
+        PATH: `${bin}:${yield* inheritedPath}`,
+        FAKE_BIN: bin,
+        FAKE_DEPLOY_EXIT: deployExit,
+        FAKE_STATUS: status,
+      },
+    }).pipe(
+      Effect.as(true),
+      Effect.orElseSucceed(() => false),
+    );
+    const deployArguments = yield* fs
+      .readFileString(path.join(bin, "alchemy-arguments"))
+      .pipe(Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed("")));
+    return { passed, deployArguments };
+  }, Effect.scoped);
 
 /** @hime5 cloudflare-site.skill-tasks.test.expectation */
 type Expectation = Readonly<{ scenario: Scenario; passes: boolean; otherwise: string }>;

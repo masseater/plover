@@ -9,14 +9,14 @@ import { securityHeadersFor } from "./security-headers.ts";
 /** @hime5 workers-otel.test.security-headers.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.security-headers.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.test.security-headers.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 workers-otel.test.security-headers.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.security-headers.no-entries */
+const NO_ENTRIES = 0;
 
 /** @hime5 workers-otel.test.security-headers.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.security-headers.own-policy */
 const OWN_POLICY = "default-src 'self'";
@@ -112,7 +112,7 @@ oracleProperty({
                 xContentTypeOptions: response.headers.get("x-content-type-options"),
                 xFrameOptions: response.headers.get("x-frame-options"),
                 corp: response.headers.get("cross-origin-resource-policy"),
-                hasCsp: csp.length > ZERO,
+                hasCsp: csp.length > NO_ENTRIES,
                 ownPreserved: csp === OWN_POLICY,
                 isHtmlPage: response.headers.get("cross-origin-opener-policy") === "same-origin",
                 hasCoep: response.headers.has("cross-origin-embedder-policy"),

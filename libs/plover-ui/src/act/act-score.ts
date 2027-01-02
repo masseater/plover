@@ -41,9 +41,10 @@ interface Element {
   readonly attrs: (attributes: Readonly<Record<string, string>>) => View.Content<never>;
 }
 
-const isElement = (value: unknown): value is Element => Predicate.hasProperty(value, "attrs");
+const isElement: Predicate.Refinement<unknown, Element> = (value): value is Element =>
+  Predicate.hasProperty(value, "attrs");
 
-const isContainer = (value: unknown): value is Container =>
+const isContainer: Predicate.Refinement<unknown, Container> = (value): value is Container =>
   Predicate.hasProperty(value, "children") && Predicate.isFunction(value.children);
 
 /** @hime5 plover.design-system.act-score.manner */

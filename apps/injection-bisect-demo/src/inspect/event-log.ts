@@ -14,8 +14,8 @@ import { ArrowDownLeft, ArrowUpRight, CircleCheck, CircleX } from "lucide";
 import type { IconNode } from "lucide";
 
 import { messages } from "#/config/index.ts";
-import { logOf } from "#/inspection/index.ts";
-import type { InspectEvent, LogLine } from "#/inspection/index.ts";
+import { logOf } from "#/inspect/inspection/index.ts";
+import type { InspectEvent, LogLine } from "#/inspect/inspection/index.ts";
 
 /** @hime5 injection-bisect-demo.event-log.line-icon */
 const LINE_ICON: Readonly<Record<LogLine["tone"], IconNode>> = {

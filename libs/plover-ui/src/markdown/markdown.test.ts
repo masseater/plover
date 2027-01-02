@@ -6,7 +6,6 @@ import { plain } from "#/plain/index.ts";
 
 import { Markdown } from "./markdown.ts";
 
-/** @hime5 plover.markdown.test.page */
 const Page = plain("Page", Schema.Struct({ source: Schema.String }), (html, { source }) =>
   html.div.children(Markdown(html, { source, level: 3 })),
 );

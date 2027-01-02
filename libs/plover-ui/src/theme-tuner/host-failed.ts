@@ -1,6 +1,5 @@
 import { Schema } from "effect";
 
-/** @hime5 plover.theme-tuner.tagged-error */
 const taggedError = Schema.TaggedError;
 
 /** @internal */

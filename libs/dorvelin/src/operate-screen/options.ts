@@ -45,8 +45,8 @@ const questionIn = (drawn: Drawn, value: string): Option.Option<string> =>
   pipe(drawnAs(drawn, value), Arr.findFirst(confirmOf));
 
 /** @internal */
-export const flagged = (flag: boolean | undefined): boolean | undefined =>
-  pipe(Option.fromUndefinedOr(flag), Option.filter(Boolean), Option.getOrUndefined);
+export const flagged = (flag: boolean | undefined): Option.Option<boolean> =>
+  pipe(Option.fromUndefinedOr(flag), Option.filter(Boolean));
 
 const offered = ({ description }: FoundPart): readonly AgentOption[] =>
   description.face.options ?? [];
@@ -63,7 +63,12 @@ const viewIn =
     const { value, disabled } = option;
     const needsPerson = pipe(questionIn(drawn, value), Option.getOrUndefined);
     if (isAny(drawn, isMarkedSecret)(value)) {
-      return { value: REDACTED, label: REDACTED, disabled: flagged(disabled), needsPerson };
+      return {
+        value: REDACTED,
+        label: REDACTED,
+        disabled: Option.getOrUndefined(flagged(disabled)),
+        needsPerson,
+      };
     }
     const text = pipe(
       Arr.head(drawnAs(drawn, value)),
@@ -73,7 +78,7 @@ const viewIn =
     return {
       ...option,
       label: option.label ?? text,
-      disabled: flagged(disabled),
+      disabled: Option.getOrUndefined(flagged(disabled)),
       needsPerson,
     };
   };

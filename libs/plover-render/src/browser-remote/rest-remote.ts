@@ -1,5 +1,6 @@
 import { apiPath } from "@r_masseater/plover-model/framework-paths";
 import {
+  SERVICE_SHAPE,
   IDEMPOTENCY_HEADER,
   Refreshed,
   isOptimistic,
@@ -38,8 +39,8 @@ import type { Landed, Shelf } from "./single-flight.ts";
 /** @hime5 plover.rest-remote.json-type */
 const JSON_TYPE = "application/json";
 
-/** @hime5 plover.rest-remote.empty */
-const EMPTY = 204;
+/** @hime5 plover.rest-remote.no-content */
+const NO_CONTENT = 204;
 
 /** @hime5 plover.rest-remote.ok */
 const OK = 200;
@@ -55,9 +56,6 @@ const REJECTED: ReadonlySet<number> = new Set([CONFLICT, UNPROCESSABLE]);
 
 /** @internal */
 export type Service<Self, Failure> = RemoteService<Self, unknown, Failure>;
-
-/** @hime5 plover.rest-remote.answer */
-type Answer = HttpClientResponse.HttpClientResponse;
 
 /** @hime5 plover.rest-remote.param */
 type Param = readonly [string, string];
@@ -109,12 +107,12 @@ const KEY_WORDS = 4;
 /** @hime5 plover.rest-remote.lowest-word */
 const LOWEST_WORD = 0;
 
-/** @hime5 plover.rest-remote.hex */
-const HEX = 16;
+/** @hime5 plover.rest-remote.hex-radix */
+const HEX_RADIX = 16;
 
 const callKey: Effect.Effect<string> = Random.nextIntBetween(LOWEST_WORD, KEY_WORD).pipe(
   Effect.replicateEffect(KEY_WORDS),
-  Effect.map(Arr.map((word) => word.toString(HEX))),
+  Effect.map(Arr.map((word) => word.toString(HEX_RADIX))),
   Effect.map(Arr.join("-")),
 );
 
@@ -169,7 +167,7 @@ const rejected =
 
 const bodyOf =
   (key: string) =>
-  (answer: Answer): Effect.Effect<string> =>
+  (answer: HttpClientResponse.HttpClientResponse): Effect.Effect<string> =>
     answer.text.pipe(
       Effect.mapError((lost) => transportFailure(key, lost)),
       Effect.orDie,
@@ -177,9 +175,9 @@ const bodyOf =
 
 const answered =
   <Self, Failure>(service: Service<Self, Failure>, shape: Shape) =>
-  (answer: Answer): Effect.Effect<unknown, Failure> => {
+  (answer: HttpClientResponse.HttpClientResponse): Effect.Effect<unknown, Failure> => {
     const text = bodyOf(service.key)(answer);
-    if (answer.status === EMPTY) {
+    if (answer.status === NO_CONTENT) {
       return Effect.void;
     }
     if (REJECTED.has(answer.status)) {
@@ -206,12 +204,12 @@ const withoutRefreshes = (value: unknown): Landed => ({ value, refreshed: [] });
 
 const unwrapped =
   <Self, Failure>({ service, shape }: Endpoint<Self, Failure>) =>
-  (answer: Answer): Effect.Effect<Landed, Failure> => {
+  (answer: HttpClientResponse.HttpClientResponse): Effect.Effect<Landed, Failure> => {
     if (answer.status !== OK) {
       return answered(service, shape)(answer).pipe(Effect.map(withoutRefreshes));
     }
     const value = (text: string): Effect.Effect<unknown> => {
-      if (shape === "silent") {
+      if (shape === SERVICE_SHAPE.silent) {
         return Effect.void;
       }
       return decodedWith(answerOf(service, shape))(text);
@@ -266,7 +264,7 @@ const commanded =
 const queried =
   <Self, Failure>(endpoint: Endpoint<Self, Failure>, client: HttpClient.HttpClient) =>
   (call: Call): Effect.Effect<unknown, Failure> => {
-    if (endpoint.shape !== "effect") {
+    if (endpoint.shape !== SERVICE_SHAPE.effect) {
       return sent(endpoint, client)(call);
     }
     const decode = decodedWith(answerOf(endpoint.service, endpoint.shape));
@@ -289,7 +287,7 @@ const fetcher =
       )({ args, cursor }).pipe(measuredCommand(call), tracedFailure);
     }
     const fetched = queried(endpoint, client)({ args, cursor });
-    if (endpoint.shape === "infinite" && Option.isSome(cursor)) {
+    if (endpoint.shape === SERVICE_SHAPE.infinite && Option.isSome(cursor)) {
       return fetched.pipe(waitedForPage(service.key), tracedFailure);
     }
     return tracedFailure(fetched);

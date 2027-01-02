@@ -15,8 +15,8 @@ const TWO_DIGITS = 2;
 /** @hime5 cloudflare-logs.window.one-day */
 const ONE_DAY = 1;
 
-/** @hime5 cloudflare-logs.window.zero */
-const ZERO = 0;
+/** @hime5 cloudflare-logs.window.start-index */
+const START_INDEX = 0;
 
 /** @hime5 cloudflare-logs.window.telemetry-retention-ms */
 export const TELEMETRY_RETENTION_MS = RETENTION_DAYS * DAY_MS;
@@ -81,7 +81,7 @@ const formatUtcDate = (epochMs: number): string => {
 const normalizePrefix = (prefix: string): Option.Option<string> => {
   const trimmed = Str.trim(prefix);
   if (Str.endsWith("/")(trimmed)) {
-    const withoutTrailing = Str.slice(ZERO, -ONE_DAY)(trimmed);
+    const withoutTrailing = Str.slice(START_INDEX, -ONE_DAY)(trimmed);
     return Option.liftPredicate(withoutTrailing, Str.isNonEmpty);
   }
   return Option.liftPredicate(trimmed, Str.isNonEmpty);

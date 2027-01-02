@@ -8,17 +8,17 @@ import { vi } from "vite-plus/test";
 /** @hime5 workers-otel.test.workers-tracing-browser-spans.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.workers-tracing-browser-spans.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.test.workers-tracing-browser-spans.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 workers-otel.test.workers-tracing-browser-spans.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.workers-tracing-browser-spans.digit-pair */
+const DIGIT_PAIR = 2;
 
-/** @hime5 workers-otel.test.workers-tracing-browser-spans.two */
-const TWO = 2;
+/** @hime5 workers-otel.test.workers-tracing-browser-spans.no-amount */
+const NO_AMOUNT = 0;
 
 /** @hime5 workers-otel.test.workers-tracing-browser-spans.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.workers-tracing-browser-spans.service */
 const SERVICE = "mosaic-web";
@@ -108,7 +108,7 @@ const makeSpansBody = (serviceName: string, count: number): string =>
             {
               spans: Arr.makeBy(count, (index) => ({
                 traceId: "0af7651916cd43dd8448eb211c80319c",
-                spanId: `00000000000000${Str.padStart(TWO, "0")(String(index))}`,
+                spanId: `00000000000000${Str.padStart(DIGIT_PAIR, "0")(String(index))}`,
                 name: `span-${index}`,
                 startTimeUnixNano: "1000",
                 endTimeUnixNano: "2000",
@@ -133,9 +133,9 @@ const expectedStatus = (kind: CaseKind): number =>
 
 const expectedLoggedCount = (kind: CaseKind): number => {
   if (kind === "valid") {
-    return ONE;
+    return SINGLE_UNIT;
   }
-  return ZERO;
+  return NO_AMOUNT;
 };
 
 const methodFor = (kind: CaseKind): string => {
@@ -190,8 +190,8 @@ oracleProperty({
             Match.when("wrong-method", () => Option.none()),
             Match.when("invalid-json", () => Option.some("{}")),
             Match.when("too-many", () => Option.some(makeSpansBody(SERVICE, MANY))),
-            Match.when("other-service", () => Option.some(makeSpansBody("other-app", ONE))),
-            Match.orElse(() => Option.some(makeSpansBody(SERVICE, ONE))),
+            Match.when("other-service", () => Option.some(makeSpansBody("other-app", SINGLE_UNIT))),
+            Match.orElse(() => Option.some(makeSpansBody(SERVICE, SINGLE_UNIT))),
           );
           const bodyPart = Option.match(bodyOption, {
             onNone: () => ({}),

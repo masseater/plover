@@ -62,8 +62,8 @@ oracleProperty({
     differs(CHECKPOINT, "checked elements are hashed", valuesIn(observations), [expected]) ?? pass,
 });
 
-/** @hime5 workers-otel.test.browser-checks.one-value */
-const ONE_VALUE = 1;
+/** @hime5 workers-otel.test.browser-checks.only-entry */
+const ONLY_ENTRY = 1;
 
 /** @hime5 workers-otel.test.browser-checks.served */
 type Served = Readonly<Record<string, readonly string[]>>;
@@ -160,7 +160,7 @@ oracleProperty({
       observe(CHECKPOINT, {
         single: pipe(
           Rec.values(served),
-          Arr.every((values) => values.length === ONE_VALUE),
+          Arr.every((values) => values.length === ONLY_ENTRY),
         ),
         own: pipe(
           hashes,

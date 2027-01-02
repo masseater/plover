@@ -1,4 +1,4 @@
-import { Option, Schema, pipe } from "effect";
+import { Function, Option, Schema, pipe } from "effect";
 import { UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
@@ -9,7 +9,7 @@ import {
 
 import { NO_TRIGGER, openFace, opens } from "#/describe-choices/index.ts";
 import { describePart } from "#/describe-part/index.ts";
-import { only, stateless } from "#/flag.ts";
+import { sends } from "#/flag.ts";
 import { Shortcut, shortcutAttribute, shortcutText } from "#/shortcut/index.ts";
 
 /**
@@ -33,14 +33,12 @@ const Identified = Schema.Struct({ elementAttrs: Schema.Struct({ id: Schema.NonE
 
 const decodeIdentified = Schema.decodeUnknownOption(Identified);
 
-const triggerIdOf = (trigger: unknown): string | null =>
+const triggerIdOf = (trigger: unknown): Option.Option<string> =>
   pipe(
     decodeIdentified(trigger),
     Option.map(({ elementAttrs }) => elementAttrs.id),
-    Option.getOrNull,
   );
 
-/** @hime5 dorvelin.tooltip.headless */
 const Headless = Html.component({
   name: "DorvelinTooltip",
   props: TooltipProps,
@@ -49,7 +47,7 @@ const Headless = Html.component({
   events: KitTooltipEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: {
     Asked: (step, { event }) => step.emit(event),
     Pressed: (step, { triggerId }) => {
@@ -72,7 +70,7 @@ const Headless = Html.component({
           <Builder extends View.PartTarget<"a" | "button">>(
             trigger: Builder,
           ): ReturnType<Builder["attr"]> => {
-            const triggerId = triggerIdOf(trigger);
+            const triggerId = Option.getOrNull(triggerIdOf(trigger));
             const pressable = part.part(tooltip.trigger, (element) =>
               element
                 .attr(
@@ -83,7 +81,7 @@ const Headless = Html.component({
                     Option.getOrUndefined,
                   ),
                 )
-                .on("click", () => only(toggle, TooltipMessage.Pressed({ triggerId }))),
+                .on("click", sends(toggle, TooltipMessage.Pressed({ triggerId }))),
             );
             return pressable(trigger);
           },

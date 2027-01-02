@@ -1,92 +1,19 @@
-import {
-  Array as Arr,
-  Config,
-  Effect,
-  FileSystem,
-  Option,
-  Order,
-  Path,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
-import type { PlatformError } from "effect";
+import type { FileSystem } from "effect";
+import { Array as Arr, Config, Effect, Option, Path, Schema, pipe } from "effect";
 import type { ResolvedConfig } from "vite-plus";
 
 import { APP, ENTRY, SOURCE, TYPES, exists, presentIds } from "#/app-files/index.ts";
-import { BuildError } from "#/build-error/index.ts";
 
 import { serverModule, servicesModule } from "./codegen.ts";
-import type { ResolvedService } from "./codegen.ts";
 import { NO_PAGES, devTemplate } from "./page-template.ts";
+import { resolveAll } from "./resolve-services.ts";
+import type { Resolver } from "./resolve-services.ts";
 import { scanServerFiles } from "./server-files.ts";
 import type { ServerFile } from "./server-files.ts";
-import type { BuiltPages, Failure, Generated, Sources } from "./source-context.ts";
-import { configOf } from "./source-context.ts";
+import { serviceNameOf } from "./service-name.ts";
+import type { BuiltPages, Failure, Sources } from "./source-context.ts";
+import { absoluteBase, configOf } from "./source-context.ts";
 import { layersOf, writeTypes } from "./types-file.ts";
-import { uniqueKeys } from "./unique-keys.ts";
-
-/**
- * @hime5 plover.sources.resolver
- * @internal
- */
-export interface Resolver {
-  readonly resolve: (source: string, importer: string) => Promise<Readonly<{ id: string }> | null>;
-  readonly addWatchFile: (id: string) => void;
-}
-
-/** @hime5 plover.sources.package-json */
-const PACKAGE_JSON = "package.json";
-
-const decodePackage = Schema.decodeUnknownEffect(
-  Schema.fromJsonString(Schema.Struct({ name: Schema.String })),
-);
-
-const absoluteBase = (base: string): Effect.Effect<string, BuildError> => {
-  if (Str.startsWith("/")(base)) {
-    return Effect.succeed(base);
-  }
-  return Effect.fail(
-    BuildError.make({ message: `plover needs an absolute Vite base, not ${base}.` }),
-  );
-};
-
-const byKey = Order.mapInput(Order.String, ({ id, name }: ResolvedService) => `${id}#${name}`);
-
-const sameService = (left: ResolvedService, right: ResolvedService): boolean =>
-  left.id === right.id && left.name === right.name;
-
-const resolveService =
-  (resolver: Resolver, { file }: ServerFile) =>
-  ({
-    source,
-    name,
-  }: Readonly<{ source: string; name: string }>): Effect.Effect<readonly ResolvedService[]> =>
-    Effect.promise(() => resolver.resolve(source, file)).pipe(
-      Effect.map((found) =>
-        pipe(
-          Option.fromNullishOr(found),
-          Option.map(({ id }) => ({ id, name, source })),
-          Option.toArray,
-        ),
-      ),
-    );
-
-const servicesOf =
-  (resolver: Resolver) =>
-  (file: ServerFile): Effect.Effect<readonly ResolvedService[]> =>
-    Effect.forEach(file.services, resolveService(resolver, file), { concurrency: 1 }).pipe(
-      Effect.map(Arr.flatten),
-    );
-
-const resolveAll = (
-  resolver: Resolver,
-  files: readonly ServerFile[],
-): Effect.Effect<readonly ResolvedService[], BuildError> =>
-  Effect.forEach(files, servicesOf(resolver), { concurrency: 1 }).pipe(
-    Effect.map((found) => Arr.sort(Arr.dedupeWith(Arr.flatten(found), sameService), byKey)),
-    Effect.tap(uniqueKeys),
-  );
 
 const serverFilesOf = (
   config: ResolvedConfig,
@@ -99,22 +26,6 @@ const serverFilesOf = (
       }),
     ),
   );
-
-/** @internal */
-export const serviceNameOf = (
-  root: string,
-): Effect.Effect<
-  string,
-  PlatformError.PlatformError | Schema.SchemaError,
-  FileSystem.FileSystem | Path.Path
-> =>
-  Effect.gen(function* serviceName() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const text = yield* fs.readFileString(path.join(root, PACKAGE_JSON));
-    const { name } = yield* decodePackage(text);
-    return name;
-  });
 
 const encodeOrigins = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(Schema.String)));
 
@@ -134,54 +45,52 @@ const devLine = (sources: Sources): Effect.Effect<string, Schema.SchemaError> =>
   );
 
 /** @internal */
-export const servicesSource = ({
+export const servicesSource = Effect.fnUntraced(function* services({
   sources,
   resolver,
-}: Readonly<{ sources: Sources; resolver: Resolver }>): Generated =>
-  Effect.gen(function* services() {
-    const path = yield* Path.Path;
-    const config = yield* configOf(sources);
-    const base = yield* absoluteBase(config.base);
-    const files = yield* serverFilesOf(config);
-    const resolved = yield* resolveAll(resolver, files);
-    const service = yield* serviceNameOf(config.root);
-    yield* writeTypes({
-      types: path.resolve(config.root, TYPES),
-      directory: path.resolve(config.root, SOURCE),
-      services: resolved,
-      files,
-      entry: yield* exists(config.root, ENTRY),
-      root: config.root,
-    });
-    for (const { file } of files) {
-      resolver.addWatchFile(file);
-    }
-    return yield* Effect.all(
-      [servicesModule({ services: resolved, base, service }), devLine(sources)],
-      {
-        concurrency: 1,
-      },
-    ).pipe(Effect.map(Arr.join("")));
+}: Readonly<{ sources: Sources; resolver: Resolver }>) {
+  const path = yield* Path.Path;
+  const config = yield* configOf(sources);
+  const base = yield* absoluteBase(config.base);
+  const files = yield* serverFilesOf(config);
+  const resolved = yield* resolveAll(resolver, files);
+  const service = yield* serviceNameOf(config.root);
+  yield* writeTypes({
+    types: path.resolve(config.root, TYPES),
+    directory: path.resolve(config.root, SOURCE),
+    services: resolved,
+    files,
+    entry: yield* exists(config.root, ENTRY),
+    root: config.root,
   });
+  for (const { file } of files) {
+    resolver.addWatchFile(file);
+  }
+  return yield* Effect.all(
+    [servicesModule({ services: resolved, base, service }), devLine(sources)],
+    {
+      concurrency: 1,
+    },
+  ).pipe(Effect.map(Arr.join("")));
+});
 
-const pagesOf = (
+const pagesOf = Effect.fnUntraced(function* pagesOf(
   sources: Sources,
   root: string,
-): Effect.Effect<BuiltPages, Failure, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* found() {
-    if (Option.isSome(sources.built)) {
-      return sources.built.value;
-    }
-    if (!(yield* exists(root, APP))) {
-      return { template: NO_PAGES, pageTags: {} };
-    }
-    const html = yield* devTemplate;
-    const template = yield* Option.match(sources.server, {
-      onNone: () => Effect.succeed(html),
-      onSome: (server) => Effect.promise(() => server.transformIndexHtml("/", html)),
-    });
-    return { template, pageTags: {} };
+): Effect.fn.Return<BuiltPages, Failure, FileSystem.FileSystem | Path.Path> {
+  if (Option.isSome(sources.built)) {
+    return sources.built.value;
+  }
+  if (!(yield* exists(root, APP))) {
+    return { template: NO_PAGES, pageTags: {} };
+  }
+  const html = yield* devTemplate;
+  const template = yield* Option.match(sources.server, {
+    onNone: () => Effect.succeed(html),
+    onSome: (server) => Effect.promise(() => server.transformIndexHtml("/", html)),
   });
+  return { template, pageTags: {} };
+});
 
 /** @hime5 plover.sources.built-version */
 const builtVersion = Config.String("WORKERS_CI_COMMIT_SHA").pipe(
@@ -191,18 +100,17 @@ const builtVersion = Config.String("WORKERS_CI_COMMIT_SHA").pipe(
 );
 
 /** @internal */
-export const serverSource = (sources: Sources): Generated =>
-  Effect.gen(function* server() {
-    const config = yield* configOf(sources);
-    const files = yield* serverFilesOf(config);
-    const { template, pageTags } = yield* pagesOf(sources, config.root);
-    const hasApp = yield* exists(config.root, APP);
-    const version = yield* builtVersion;
-    return yield* serverModule({
-      layers: layersOf(files),
-      apps: presentIds(APP, hasApp),
-      template,
-      pageTags,
-      version,
-    });
+export const serverSource = Effect.fnUntraced(function* server(sources: Sources) {
+  const config = yield* configOf(sources);
+  const files = yield* serverFilesOf(config);
+  const { template, pageTags } = yield* pagesOf(sources, config.root);
+  const hasApp = yield* exists(config.root, APP);
+  const version = yield* builtVersion;
+  return yield* serverModule({
+    layers: layersOf(files),
+    apps: presentIds(APP, hasApp),
+    template,
+    pageTags,
+    version,
   });
+});

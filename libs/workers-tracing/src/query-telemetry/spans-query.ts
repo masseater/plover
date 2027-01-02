@@ -71,7 +71,7 @@ const joined = (answers: readonly Answer[]): Answer => ({
   ),
 });
 
-const answered = Effect.fn(function* answered(
+const answered = Effect.fnUntraced(function* answered(
   { account, minutes, limit, since }: Query,
   parameters: QueryParameters,
   read: Reader = spansOf,

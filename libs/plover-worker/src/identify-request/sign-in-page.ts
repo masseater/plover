@@ -21,6 +21,16 @@ export interface Fetch {
   >;
 }
 
+/**
+ * @internal
+ * @hime5 plover-worker.identify-request.sign-in-page.answered
+ */
+export type Answered = Effect.fn.Return<
+  Effect.Success<Fetch["fetch"]>,
+  Effect.Error<Fetch["fetch"]>,
+  Effect.Services<Fetch["fetch"]>
+>;
+
 /** @hime5 plover.sign-in-page.see-other */
 const SEE_OTHER = 303;
 
@@ -73,18 +83,16 @@ const isSignInPage = (
 const signedIn = CurrentPerson.pipe(Effect.flatten, Effect.map(Option.isSome));
 
 /** @internal */
-export const leavingSignIn =
-  (route: string) =>
-  (fetch: Fetch["fetch"]): Fetch["fetch"] =>
-    Effect.gen(function* leaving() {
-      const request = yield* HttpServerRequest.HttpServerRequest;
-      const url = yield* requestUrl(request);
-      const inside = isSignInPage(request, url, route) && (yield* signedIn);
-      if (!inside) {
-        return yield* fetch;
-      }
-      return HttpServerResponse.empty({
-        status: SEE_OTHER,
-        headers: { ...NO_STORE, location: nextPage(url.href) },
-      });
+export const leavingSignIn = (route: string): ((fetch: Fetch["fetch"]) => Fetch["fetch"]) =>
+  Effect.fnUntraced(function* leaving(fetch: Fetch["fetch"]): Answered {
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const url = yield* requestUrl(request);
+    const inside = isSignInPage(request, url, route) && (yield* signedIn);
+    if (!inside) {
+      return yield* fetch;
+    }
+    return HttpServerResponse.empty({
+      status: SEE_OTHER,
+      headers: { ...NO_STORE, location: nextPage(url.href) },
     });
+  });

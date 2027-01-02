@@ -1,7 +1,8 @@
-import { Result, Schema, pipe } from "effect";
+import { Option, Result, Schema, pipe } from "effect";
 import { Command, Mount, UiSchema, View } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 import { ScrollArea as KitScrollArea, ScrollAreaProps as KitScrollAreaProps } from "effect/ui/kit";
+import type { ScrollAreaOrientation } from "effect/ui/kit";
 
 import { describePart, performs } from "#/describe-part/index.ts";
 import { scrolls } from "#/display/index.ts";
@@ -23,7 +24,7 @@ export const ScrollAreaProps = Schema.Struct({
 export interface ScrollbarOptions<Bar, Thumb> {
   readonly element: Bar;
   readonly thumb: Thumb;
-  readonly orientation?: "horizontal" | "vertical" | undefined;
+  readonly orientation?: ScrollAreaOrientation | undefined;
   readonly keepMounted?: boolean | undefined;
 }
 
@@ -36,7 +37,6 @@ const ScrollAreaMessage = UiSchema.TaggedEnum({
 /** @hime5 dorvelin.scroll-area.end-ref */
 const End = Html.ref("DorvelinScrollAreaEnd", "div");
 
-/** @hime5 dorvelin.scroll-area.headless */
 const Headless = Html.component({
   name: "DorvelinScrollArea",
   props: ScrollAreaProps,
@@ -81,7 +81,9 @@ const Headless = Html.component({
               options: ScrollbarOptions<Bar, Thumb>,
             ): ReturnType<typeof area.scrollbar<Bar, Thumb>> | undefined => {
               const { keepMounted = scrollbars === "always" } = options;
-              return only(shown, area.scrollbar({ ...options, keepMounted }));
+              return Option.getOrUndefined(
+                only(shown, area.scrollbar({ ...options, keepMounted })),
+              );
             },
           ),
           toEnd: shownWhen(

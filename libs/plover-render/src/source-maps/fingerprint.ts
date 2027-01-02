@@ -11,8 +11,8 @@ export const NO_TYPE = "(no type)";
 
 export const noType = (): typeof NO_TYPE => NO_TYPE;
 
-/** @hime5 plover.source-maps.hex */
-const HEX = 16;
+/** @hime5 plover.source-maps.hex-radix */
+const HEX_RADIX = 16;
 
 /** @hime5 plover.source-maps.hash-range */
 const HASH_RANGE = 4_294_967_296;
@@ -39,5 +39,5 @@ export const fingerprintOf = (exception: {
   });
   const places = Arr.map(({ file, line, column }: Frame) => `${file}:${line}:${column}`)(frames);
   const text = Arr.join([type, firstLine(exception.message), ...places], "\n");
-  return ((Hash.string(text) + HASH_RANGE) % HASH_RANGE).toString(HEX);
+  return ((Hash.string(text) + HASH_RANGE) % HASH_RANGE).toString(HEX_RADIX);
 };

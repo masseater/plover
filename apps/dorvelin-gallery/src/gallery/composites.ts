@@ -12,8 +12,8 @@ import {
 } from "@r_masseater/dorvelin";
 import { Array as Arr, Option, pipe } from "effect";
 
-import { ONE, ZERO } from "#/numbers.ts";
-import { scene } from "#/scene.ts";
+import { FULL_SHARE, START_INDEX } from "./numbers.ts";
+import { scene } from "./scene.ts";
 
 /** @hime5 dorvelin-gallery.commands */
 const COMMANDS = [
@@ -25,7 +25,6 @@ const COMMANDS = [
   { value: "light", label: "Light", parent: "theme" },
 ] as const;
 
-/** @hime5 dorvelin-gallery.command-palette */
 const commandPalette = scene({
   init: { path: Arr.empty<string>(), done: "" },
   view: (html, { path, done }, set) =>
@@ -62,7 +61,6 @@ const SLIDES = [
   { value: "three", label: "Third" },
 ] as const;
 
-/** @hime5 dorvelin-gallery.carousel */
 const carousel = scene({
   init: { index: 0, playing: false },
   view: (html, state, set) =>
@@ -95,7 +93,6 @@ const carousel = scene({
     }),
 });
 
-/** @hime5 dorvelin-gallery.color-picker */
 const colorPicker = scene({
   init: { value: "#3366cc", locked: false },
   view: (html, { value, locked }, set) =>
@@ -127,15 +124,14 @@ const colorPicker = scene({
 const PICTURE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100'%3E%3Crect width='100' height='100' fill='red'/%3E%3C/svg%3E";
 
-/** @hime5 dorvelin-gallery.quarter-turn */
-const QUARTER = 90;
+/** @hime5 dorvelin-gallery.right-angle */
+const RIGHT_ANGLE = 90;
 
-/** @hime5 dorvelin-gallery.image-cropper */
 const imageCropper = scene({
   init: { value: uncropped(), told: "" },
   view: (html, { value, told }, set) =>
     ImageCropper(html, {
-      props: { source: PICTURE, alt: "A red half", value, ratio: ONE, label: "Portrait" },
+      props: { source: PICTURE, alt: "A red half", value, ratio: FULL_SHARE, label: "Portrait" },
       onEmit: {
         Changed: (changed) =>
           set({ value: changed.value, told: `settled ${String(changed.settled)}` }),
@@ -145,7 +141,7 @@ const imageCropper = scene({
         const corner = parts.handle(html.button.children("+"), "bottom-right");
         const box = parts.box(html.div.children(corner));
         const view = parts.view(frame.children(parts.image(html.img), box));
-        const turnBy = parts.turnBy(html.button.children("R"), QUARTER);
+        const turnBy = parts.turnBy(html.button.children("R"), RIGHT_ANGLE);
         const flip = parts.flip(html.button.children("F"), "x");
         const dials = [parts.zoom(html.input), parts.turn(html.input), turnBy, flip];
         return parts.root(html.div.children(view, ...dials, html.output.children(told)));
@@ -165,7 +161,6 @@ const evenly = (): readonly number[] =>
     Arr.map(({ size }) => size),
   );
 
-/** @hime5 dorvelin-gallery.resizable */
 const resizable = scene({
   init: { sizes: evenly() },
   view: (html, { sizes }, set) =>
@@ -177,7 +172,7 @@ const resizable = scene({
           PANELS,
           Arr.map(({ value, label }) => parts.panel(html.div.children(label), value)),
         );
-        const line = parts.handle(html.div.style({ width: "10px", flex: "none" }), ZERO);
+        const line = parts.handle(html.div.style({ width: "10px", flex: "none" }), START_INDEX);
         const row = html.div.style({ display: "flex", width: "410px", height: "60px" });
         const shown = pipe(
           Arr.make(Option.fromUndefinedOr(list), Option.some(line), Option.fromUndefinedOr(detail)),
@@ -198,7 +193,6 @@ const SPANS = [
   { id: "c", label: "render", start: 60, end: 95, parent: "a" },
 ] as const;
 
-/** @hime5 dorvelin-gallery.waterfall */
 const waterfall = scene({
   init: { expanded: Arr.empty<string>(), value: "a" },
   view: (html, { expanded, value }, set) =>

@@ -10,7 +10,6 @@ const BLOCKED_MODULES = ["@r_masseater/react-ui", "class-variance-authority"] as
 /** @hime5 plover.part-imports.part-modules */
 const PART_MODULES: ReadonlySet<string> = new Set(["effect/ui/kit", "@r_masseater/dorvelin"]);
 
-/** @hime5 plover.part-imports.themed */
 const THEMED: ReadonlySet<string> = new Set(THEMED_PARTS);
 
 const isBlocked = (source: string): boolean =>

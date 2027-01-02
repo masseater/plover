@@ -1,7 +1,12 @@
 import { AccessDenied } from "@r_masseater/plover-model/access";
 import type { Remote } from "@r_masseater/plover-model/app-definition";
 import { LimitExceeded } from "@r_masseater/plover-model/limits";
-import { jsonOf, jsonText, supportedShape } from "@r_masseater/plover-model/remote-service";
+import {
+  SERVICE_SHAPE,
+  jsonOf,
+  jsonText,
+  supportedShape,
+} from "@r_masseater/plover-model/remote-service";
 import type { RemoteService } from "@r_masseater/plover-model/remote-service";
 import { sha256Of } from "@r_masseater/quinvaro";
 import { Cause, Effect, Exit, Option, Schema, pipe } from "effect";
@@ -33,7 +38,7 @@ export type CommandService<Value, Failure> = Pick<
 >;
 
 const isSilent = <Value, Failure>(service: CommandService<Value, Failure>): boolean =>
-  supportedShape(service) === "silent";
+  supportedShape(service) === SERVICE_SHAPE.silent;
 
 const succeeded = <Value, Failure>(
   service: CommandService<Value, Failure>,

@@ -2,9 +2,8 @@ import { Effect, Layer, Predicate } from "effect";
 
 import { base, services } from "#/remotes/index.ts";
 
-const takesTools = (): boolean =>
-  Predicate.hasProperty(globalThis, "document") &&
-  Predicate.hasProperty(globalThis.document, "modelContext");
+const takesTools = (page: Window): boolean =>
+  Predicate.hasProperty(page, "document") && Predicate.hasProperty(page.document, "modelContext");
 
 /**
  * @hime5 plover.agent-tools.agent-tools
@@ -12,7 +11,7 @@ const takesTools = (): boolean =>
  */
 export const agentTools: Layer.Layer<never> = Layer.effectDiscard(
   Effect.suspend(() => {
-    if (!takesTools()) {
+    if (!takesTools(globalThis.window)) {
       return Effect.void;
     }
     return Effect.tryPromise({

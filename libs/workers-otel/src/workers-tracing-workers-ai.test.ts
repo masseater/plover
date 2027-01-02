@@ -10,17 +10,23 @@ type GatewayOptions = Parameters<Parameters<typeof runWorkersAi>[0]["call"]>[0];
 /** @hime5 workers-otel.test.workers-tracing-workers-ai.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.workers-tracing-workers-ai.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.test.workers-tracing-workers-ai.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 workers-otel.test.workers-tracing-workers-ai.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.workers-tracing-workers-ai.pair-size */
+const PAIR_SIZE = 2;
 
-/** @hime5 workers-otel.test.workers-tracing-workers-ai.two */
-const TWO = 2;
+/** @hime5 workers-otel.test.workers-tracing-workers-ai.no-amount */
+const NO_AMOUNT = 0;
+
+/** @hime5 workers-otel.test.workers-tracing-workers-ai.place-step */
+const PLACE_STEP = 1;
+
+/** @hime5 workers-otel.test.workers-tracing-workers-ai.only-entry */
+const ONLY_ENTRY = 1;
 
 /** @hime5 workers-otel.test.workers-tracing-workers-ai.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.workers-tracing-workers-ai.model */
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
@@ -98,9 +104,9 @@ const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Ve
 
 const expectedCalls = (outcome: Outcome): number => {
   if (outcome === "busy-once") {
-    return TWO;
+    return PAIR_SIZE;
   }
-  return ONE;
+  return SINGLE_UNIT;
 };
 
 const expectedErrorType = (outcome: Outcome): string => {
@@ -174,11 +180,11 @@ const makeCall = (
   outcome: Outcome,
   onOption: (options: GatewayOptions) => void,
 ): ((options: GatewayOptions) => Promise<typeof ANSWER>) => {
-  let attempt = ZERO;
+  let attempt = NO_AMOUNT;
   return (options) => {
     onOption(options);
-    attempt += ONE;
-    if (outcome === "busy-once" && attempt === ONE) {
+    attempt += PLACE_STEP;
+    if (outcome === "busy-once" && attempt === ONLY_ENTRY) {
       return Promise.reject(new Error("3040: Capacity temporarily exceeded, please try again."));
     }
     if (outcome === "non-retryable") {
@@ -191,50 +197,51 @@ const makeCall = (
   };
 };
 
-const runAiPlan = (plan: AiPlan): Effect.Effect<Readonly<Record<string, unknown>>> =>
-  Effect.gen(function* execute() {
-    const logSpy = vi.spyOn(console, "log").mockReturnValue();
-    const warnSpy = vi.spyOn(console, "warn").mockReturnValue();
-    const spans: Tracer.NativeSpan[] = [];
-    const tracer = Tracer.make({
-      span: (options) => {
-        const span = new Tracer.NativeSpan(options);
-        spans.push(span);
-        return span;
-      },
-    });
-    const receivedOptions: GatewayOptions[] = [];
-    const call = makeCall(plan.outcome, (options) => {
-      receivedOptions.push(options);
-    });
-    vi.useFakeTimers();
-    return yield* Effect.ensuring(
-      Effect.gen(function* advance() {
-        const fiber = yield* runWorkersAi({
-          operation: "chat",
-          model: MODEL,
-          caller: CALLER,
-          ...Option.match(plan.gateway, {
-            onNone: () => ({}),
-            onSome: (gateway) => ({ gateway }),
-          }),
-          ...Option.match(plan.collectLog, {
-            onNone: () => ({}),
-            onSome: (collectLog) => ({ collectLog }),
-          }),
-          call,
-        }).pipe(Effect.result, Effect.provideService(Tracer.Tracer, tracer), Effect.forkChild);
-        yield* Effect.promise(() => vi.advanceTimersByTimeAsync(ALL_BACKOFF_MS));
-        const result = yield* Fiber.join(fiber);
-        return summarizeAi(result, receivedOptions, spans);
-      }),
-      Effect.sync(() => {
-        vi.useRealTimers();
-        logSpy.mockRestore();
-        warnSpy.mockRestore();
-      }),
-    );
+const runAiPlan = Effect.fn(function* runAiPlan(
+  plan: AiPlan,
+): Effect.fn.Return<Readonly<Record<string, unknown>>> {
+  const logSpy = vi.spyOn(console, "log").mockReturnValue();
+  const warnSpy = vi.spyOn(console, "warn").mockReturnValue();
+  const spans: Tracer.NativeSpan[] = [];
+  const tracer = Tracer.make({
+    span: (options) => {
+      const span = new Tracer.NativeSpan(options);
+      spans.push(span);
+      return span;
+    },
   });
+  const receivedOptions: GatewayOptions[] = [];
+  const call = makeCall(plan.outcome, (options) => {
+    receivedOptions.push(options);
+  });
+  vi.useFakeTimers();
+  return yield* Effect.ensuring(
+    Effect.gen(function* advance() {
+      const fiber = yield* runWorkersAi({
+        operation: "chat",
+        model: MODEL,
+        caller: CALLER,
+        ...Option.match(plan.gateway, {
+          onNone: () => ({}),
+          onSome: (gateway) => ({ gateway }),
+        }),
+        ...Option.match(plan.collectLog, {
+          onNone: () => ({}),
+          onSome: (collectLog) => ({ collectLog }),
+        }),
+        call,
+      }).pipe(Effect.result, Effect.provideService(Tracer.Tracer, tracer), Effect.forkChild);
+      yield* Effect.promise(() => vi.advanceTimersByTimeAsync(ALL_BACKOFF_MS));
+      const result = yield* Fiber.join(fiber);
+      return summarizeAi(result, receivedOptions, spans);
+    }),
+    Effect.sync(() => {
+      vi.useRealTimers();
+      logSpy.mockRestore();
+      warnSpy.mockRestore();
+    }),
+  );
+});
 
 oracleProperty({
   id: "workers-otel.workers-tracing-workers-ai.run-workers-ai",

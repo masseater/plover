@@ -1,7 +1,7 @@
 export { base, devTelemetry, implementations, service, services } from "./doubles.ts";
 export { Add } from "./add.double.ts";
 export { Catalog } from "./catalog.double.ts";
-export { Drip } from "./drip.double.ts";
+export { DRIP_MODE, Drip } from "./drip.double.ts";
 export { Feed, LAST_PAGE } from "./feed.double.ts";
 export { Fire, fired } from "./fire.double.ts";
 export { Greeting } from "./greeting.double.ts";
@@ -9,4 +9,4 @@ export { LIVE, Live } from "./live.double.ts";
 export { Probe, REJECTION, SECRET } from "./probe.double.ts";
 export { WATCHED, Watch } from "./watch.double.ts";
 export { Greeter } from "./greeter.double.ts";
-export { ONE, THREE, TWO } from "./numbers.double.ts";
+export { BODY_TOO_LARGE, OUT_OF_TIME, isLimitHit, unstacked } from "./unstacked.double.ts";

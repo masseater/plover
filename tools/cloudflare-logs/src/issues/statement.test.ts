@@ -8,14 +8,17 @@ import { programOf, statementLine } from "./statement.ts";
 /** @hime5 cloudflare-logs.issues.statement.test.runs */
 const RUNS = 100;
 
-/** @hime5 cloudflare-logs.issues.statement.test.one */
-const ONE = 1;
+/** @hime5 cloudflare-logs.issues.statement.test.single-unit */
+const SINGLE_UNIT = 1;
+
+/** @hime5 cloudflare-logs.issues.statement.test.place-step */
+const PLACE_STEP = 1;
 
 /** @hime5 cloudflare-logs.issues.statement.test.max-blocks */
 const MAX_BLOCKS = 4;
 
 /** @hime5 cloudflare-logs.issues.statement.test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 cloudflare-logs.issues.statement.test.authority */
 const AUTHORITY = "masseater/masseater.dev#2385, 6. 集計";
@@ -122,8 +125,8 @@ const placeIn = (block: Block, pick: number, start: number): readonly [Place, nu
   const text = Option.getOrElse(Arr.get(block.lines, target.line), () => "");
   const column = Option.getOrElse(Str.indexOf(target.needle)(text), () => START);
   return [
-    { line: start + target.line + ONE, column: column + ONE },
-    start + target.statement + ONE,
+    { line: start + target.line + PLACE_STEP, column: column + PLACE_STEP },
+    start + target.statement + PLACE_STEP,
   ];
 };
 
@@ -191,7 +194,7 @@ const lineOrNone = (line: Option.Option<number>): number | string =>
 
 /** @hime5 cloudflare-logs.issues.statement.test.parts-arb */
 const partsArb = array(record({ kind: constantFrom(...KINDS), pick: nat() }), {
-  minLength: ONE,
+  minLength: SINGLE_UNIT,
   maxLength: MAX_BLOCKS,
 });
 

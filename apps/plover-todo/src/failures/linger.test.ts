@@ -58,16 +58,14 @@ type Caller = (call: Call) => Effect.Effect<Answer>;
 /** @hime5 plover-todo.linger.test.never */
 const NEVER = 0;
 
-const calling =
-  ({ client }: Effect.Success<typeof behindFront>): Caller =>
-  ({ key, millis, cut = NEVER, isolate = "here" }) =>
-    Effect.gen(function* call() {
-      const answer = yield* client.post(`/_api/${Linger.key}`, {
-        headers: { "idempotency-key": key, "x-cut": `${cut}`, "x-isolate": isolate },
-        body: HttpBody.text(`{"millis":${millis}}`, "application/json"),
-      });
-      return { status: answer.status, body: yield* answer.text };
-    }).pipe(Effect.orDie);
+const calling = ({ client }: Effect.Success<typeof behindFront>): Caller =>
+  Effect.fn(function* call({ key, millis, cut = NEVER, isolate = "here" }) {
+    const answer = yield* client.post(`/_api/${Linger.key}`, {
+      headers: { "idempotency-key": key, "x-cut": `${cut}`, "x-isolate": isolate },
+      body: HttpBody.text(`{"millis":${millis}}`, "application/json"),
+    });
+    return { status: answer.status, body: yield* answer.text };
+  }, Effect.orDie);
 
 /** @hime5 plover-todo.linger.test.served */
 const served = built.pipe(Effect.andThen(behindFront), Effect.map(calling));

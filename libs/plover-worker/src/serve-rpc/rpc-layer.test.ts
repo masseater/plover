@@ -1,5 +1,6 @@
 import { layerTest } from "@effect/platform-node/NodeHttpServer";
 import {
+  DRIP_MODE,
   Drip,
   Greeter,
   LIVE,
@@ -20,8 +21,8 @@ import { rpcLayer } from "./rpc-layer.ts";
 /** @hime5 plover.rpc-layer.test.nothing */
 const Nothing = Schema.Struct({});
 
-/** @hime5 plover.rpc-layer.test.mode */
-const Mode = Schema.Struct({ mode: Schema.Literals(["ok", "fail", "known", "die"]) });
+/** @hime5 plover-worker.serve-rpc.rpc-layer-test.mode */
+const Mode = Schema.Struct({ mode: Schema.Enum(DRIP_MODE) });
 
 /** @hime5 plover.rpc-layer.test.drip-error */
 const DripError = Schema.Union([Schema.String, Schema.Struct({ email: Schema.String })]);

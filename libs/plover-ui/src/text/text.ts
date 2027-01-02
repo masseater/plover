@@ -1,5 +1,6 @@
 import type { RegisteredTone } from "@r_masseater/plover-model/app-definition";
 import type { LocalizedText } from "@r_masseater/plover-model/i18n";
+import { Option } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -58,8 +59,8 @@ export const Heading = <Msg>(
 export const newTab = (
   external: boolean | undefined,
 ): Readonly<{ rel: string | undefined; target: string | undefined }> => ({
-  rel: shownWhen(external, "noreferrer"),
-  target: shownWhen(external, "_blank"),
+  rel: Option.getOrUndefined(shownWhen(external, "noreferrer")),
+  target: Option.getOrUndefined(shownWhen(external, "_blank")),
 });
 
 /** @stability experimental */
@@ -71,7 +72,7 @@ export const Link = <Msg>(
     "data-link": "",
     href: options.href,
     "data-tone": options.tone,
-    "data-link-quiet": flagged(options.quiet),
+    "data-link-quiet": Option.getOrUndefined(flagged(options.quiet)),
     ...newTab(options.external),
   });
 
@@ -139,7 +140,7 @@ export const Image = <Msg>(
     src: options.src,
     alt: options.alt,
     decoding: "async",
-    fetchpriority: shownWhen(options.priority === "high", "high"),
+    fetchpriority: Option.getOrUndefined(shownWhen(options.priority === "high", "high")),
     loading: loadingOf(options.priority),
     "data-frame": flagged(options.frame),
     "data-round": flagged(options.round),

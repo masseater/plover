@@ -1,9 +1,10 @@
-import { MutableRef, Option, Schema, pipe } from "effect";
+import { Effect, MutableRef, Option, Schema, pipe } from "effect";
 
 import { behavior } from "#/behavior.ts";
 import { KEY } from "#/keys.ts";
-import { ONE, ZERO } from "#/numbers.ts";
+import { NO_AMOUNT, ORIGIN, PLACE_STEP, SINGLE_UNIT } from "#/numbers.ts";
 
+import { MAIN_BUTTON, Phase } from "./drag.ts";
 import { clickLatch, swallow } from "./swallow.ts";
 
 /** @hime5 dorvelin.behaviors.hold-millis */
@@ -18,9 +19,11 @@ const INTERVAL = 60;
 /** @hime5 dorvelin.behaviors.drift */
 const DRIFT = 10;
 
+/** @hime5 dorvelin.behaviors.hold-step */
+const HoldStep = Schema.Literals(["held", ...Phase.pick(["start", "cancel"]).literals]);
+
 /** @stability experimental */
-export const holdSchema = (): Schema.Literals<readonly ["start", "held", "cancel"]> =>
-  Schema.Literals(["start", "held", "cancel"]);
+export const holdSchema = (): typeof HoldStep => HoldStep;
 
 /** @hime5 dorvelin.behaviors.press-ends */
 const PRESS_ENDS = ["pointerup", "pointercancel", "pointerleave", "keyup", "blur"];
@@ -32,59 +35,68 @@ interface Pressing {
   readonly stop: () => void;
 }
 
-const onPress = (node: HTMLElement, { signal, start, stop }: Pressing): void => {
-  node.addEventListener(
-    "pointerdown",
-    (event) => {
-      if (event.button === ZERO) {
-        start();
-      }
-    },
-    { signal },
-  );
-  for (const name of PRESS_ENDS) {
+const onPress = (node: HTMLElement, { signal, start, stop }: Pressing): Effect.Effect<void> =>
+  Effect.sync(() => {
     node.addEventListener(
-      name,
-      () => {
-        stop();
+      "pointerdown",
+      (event) => {
+        if (event.button === MAIN_BUTTON) {
+          start();
+        }
       },
       { signal },
     );
-  }
-};
+    for (const name of PRESS_ENDS) {
+      node.addEventListener(
+        name,
+        () => {
+          stop();
+        },
+        { signal },
+      );
+    }
+  });
 
-const onDrift = (node: HTMLElement, { signal, stop }: Omit<Pressing, "start">): void => {
-  const from = MutableRef.make({ x: ZERO, y: ZERO });
-  node.addEventListener(
-    "pointerdown",
-    ({ clientX, clientY }) => {
-      MutableRef.set(from, { x: clientX, y: clientY });
-    },
-    { signal },
-  );
-  node.addEventListener(
-    "pointermove",
-    ({ clientX, clientY }) => {
-      const { x, y } = MutableRef.get(from);
-      if (Math.hypot(clientX - x, clientY - y) > DRIFT) {
-        stop();
-      }
-    },
-    { signal },
-  );
-};
+const onDrift = (
+  node: HTMLElement,
+  { signal, stop }: Omit<Pressing, "start">,
+): Effect.Effect<void> =>
+  Effect.sync(() => {
+    const from = MutableRef.make({ x: NO_AMOUNT, y: NO_AMOUNT });
+    node.addEventListener(
+      "pointerdown",
+      ({ clientX, clientY }) => {
+        MutableRef.set(from, { x: clientX, y: clientY });
+      },
+      { signal },
+    );
+    node.addEventListener(
+      "pointermove",
+      ({ clientX, clientY }) => {
+        const { x, y } = MutableRef.get(from);
+        if (Math.hypot(clientX - x, clientY - y) > DRIFT) {
+          stop();
+        }
+      },
+      { signal },
+    );
+  });
 
-const onPressKey = (node: HTMLElement, { signal, start }: Omit<Pressing, "stop">): void => {
-  node.addEventListener(
-    "keydown",
-    ({ key, repeat }) => {
-      if (!repeat && (key === KEY.Enter || key === KEY.Space)) {
-        start();
-      }
-    },
-    { signal },
-  );
-};
+const onPressKey = (
+  node: HTMLElement,
+  { signal, start }: Omit<Pressing, "stop">,
+): Effect.Effect<void> =>
+  Effect.sync(() => {
+    node.addEventListener(
+      "keydown",
+      ({ key, repeat }) => {
+        if (!repeat && (key === KEY.Enter || key === KEY.Space)) {
+          start();
+        }
+      },
+      { signal },
+    );
+  });
 
 /** @hime5 dorvelin.behaviors.timer */
 interface Timer {
@@ -120,34 +132,35 @@ const timer = (after: (millis: number, act: () => void) => () => void): Timer =>
 const HOLD_ENDS = ["pointerup", "pointercancel", "keyup"];
 
 /** @stability experimental */
-export const TrackHold = behavior<ReturnType<typeof holdSchema>["Type"]>()(
+export const TrackHold = behavior<typeof HoldStep.Type>()(
   "DorvelinTrackHold",
   { disabled: Schema.optional(Schema.Boolean), millis: Schema.optional(Schema.Finite) },
-  ({ node, signal, latest, tell, after }) => {
-    const waiting = timer(after);
-    const { open, close, isClosed } = clickLatch(node, { signal, endings: HOLD_ENDS });
-    swallow(node, "contextmenu", { signal, drops: isClosed });
-    const start = (): void => {
-      const { millis = HOLD, disabled = false } = latest();
-      if (disabled || waiting.runs()) {
-        return;
-      }
-      open();
-      tell("start");
-      waiting.set(millis, () => {
-        close();
-        tell("held");
-      });
-    };
-    const stop = (): void => {
-      if (waiting.clear()) {
-        tell("cancel");
-      }
-    };
-    onPress(node, { signal, start, stop });
-    onPressKey(node, { signal, start });
-    onDrift(node, { signal, stop });
-  },
+  ({ node, signal, latest, tell, after }) =>
+    Effect.gen(function* attach() {
+      const waiting = timer(after);
+      const { open, close, isClosed } = yield* clickLatch(node, { signal, endings: HOLD_ENDS });
+      yield* swallow(node, "contextmenu", { signal, drops: isClosed });
+      const start = (): void => {
+        const { millis = HOLD, disabled = false } = latest();
+        if (disabled || waiting.runs()) {
+          return;
+        }
+        open();
+        tell("start");
+        waiting.set(millis, () => {
+          close();
+          tell("held");
+        });
+      };
+      const stop = (): void => {
+        if (waiting.clear()) {
+          tell("cancel");
+        }
+      };
+      yield* onPress(node, { signal, start, stop });
+      yield* onPressKey(node, { signal, start });
+      yield* onDrift(node, { signal, stop });
+    }),
 );
 
 /** @stability experimental */
@@ -158,33 +171,34 @@ export const TrackRepeat = behavior<number>()(
     interval: Schema.optional(Schema.Finite),
     disabled: Schema.optional(Schema.Boolean),
   },
-  ({ node, signal, latest, tell, after }) => {
-    const waiting = timer(after);
-    const repeat = (times: number, millis: number): void => {
-      if (latest().disabled === true) {
-        return;
-      }
-      tell(times);
-      waiting.set(millis, () => {
-        repeat(times + ONE, latest().interval ?? INTERVAL);
-      });
-    };
-    const start = (): void => {
-      waiting.clear();
-      repeat(ONE, latest().delay ?? DELAY);
-    };
-    const stop = (): void => {
-      waiting.clear();
-    };
-    onPress(node, { signal, start, stop });
-    node.addEventListener(
-      "click",
-      ({ detail }) => {
-        if (detail === ZERO && latest().disabled !== true) {
-          tell(ONE);
+  ({ node, signal, latest, tell, after }) =>
+    Effect.gen(function* attach() {
+      const waiting = timer(after);
+      const repeat = (times: number, millis: number): void => {
+        if (latest().disabled === true) {
+          return;
         }
-      },
-      { signal },
-    );
-  },
+        tell(times);
+        waiting.set(millis, () => {
+          repeat(times + PLACE_STEP, latest().interval ?? INTERVAL);
+        });
+      };
+      const start = (): void => {
+        waiting.clear();
+        repeat(SINGLE_UNIT, latest().delay ?? DELAY);
+      };
+      const stop = (): void => {
+        waiting.clear();
+      };
+      yield* onPress(node, { signal, start, stop });
+      node.addEventListener(
+        "click",
+        ({ detail }) => {
+          if (detail === ORIGIN && latest().disabled !== true) {
+            tell(SINGLE_UNIT);
+          }
+        },
+        { signal },
+      );
+    }),
 );

@@ -1,7 +1,16 @@
 import { Schema } from "effect";
 
 import { held } from "#/motion/index.ts";
-import { ONE, TWO, ZERO } from "#/numbers.ts";
+import {
+  BOTH_SIDES,
+  FULL_SHARE,
+  HALVES,
+  LOWEST_ALLOWED,
+  NO_AMOUNT,
+  ORIGIN,
+  PLACE_STEP,
+  SINGLE_UNIT,
+} from "#/numbers.ts";
 
 /**
  * @hime5 dorvelin.color.rgb
@@ -83,14 +92,14 @@ const RED_OFFSET = 5;
 const GREEN_OFFSET = 3;
 
 /** @internal */
-export const unit = (value: number): number => held(value, ZERO, ONE);
+export const unit = (value: number): number => held(value, LOWEST_ALLOWED, FULL_SHARE);
 
 const turned = (degrees: number): number => ((degrees % TURN) + TURN) % TURN;
 
 const hueOf = ({ red, green, blue }: Rgb, spread: number): number => {
   const top = Math.max(red, green, blue);
-  if (spread === ZERO) {
-    return ZERO;
+  if (spread === ORIGIN) {
+    return NO_AMOUNT;
   }
   if (top === red) {
     return turned(((green - blue) / spread) * SIXTH);
@@ -106,8 +115,8 @@ export const rgbToHsv = (color: Rgb): Hsv => {
   const top = Math.max(color.red, color.green, color.blue);
   const spread = top - Math.min(color.red, color.green, color.blue);
   const hue = hueOf(color, spread);
-  if (top === ZERO) {
-    return { hue, saturation: ZERO, value: top, alpha: color.alpha };
+  if (top === ORIGIN) {
+    return { hue, saturation: NO_AMOUNT, value: top, alpha: color.alpha };
   }
   return { hue, saturation: spread / top, value: top, alpha: color.alpha };
 };
@@ -116,29 +125,34 @@ export const rgbToHsv = (color: Rgb): Hsv => {
 export const hsvToRgb = ({ hue, saturation, value, alpha }: Hsv): Rgb => {
   const channel = (offset: number): number => {
     const place = (offset + turned(hue) / SIXTH) % SIXTHS;
-    const dip = Math.max(ZERO, Math.min(place, BLUE - place, ONE));
+    const dip = Math.max(LOWEST_ALLOWED, Math.min(place, BLUE - place, FULL_SHARE));
     return value - value * saturation * dip;
   };
-  return { red: channel(RED_OFFSET), green: channel(GREEN_OFFSET), blue: channel(ONE), alpha };
+  return {
+    red: channel(RED_OFFSET),
+    green: channel(GREEN_OFFSET),
+    blue: channel(SINGLE_UNIT),
+    alpha,
+  };
 };
 
 /** @stability experimental */
 export const hsvToHsl = ({ hue, saturation, value, alpha }: Hsv): Hsl => {
-  const lightness = value * (ONE - saturation / TWO);
-  const room = Math.min(lightness, ONE - lightness);
-  if (room === ZERO) {
-    return { hue, saturation: ZERO, lightness, alpha };
+  const lightness = value * (FULL_SHARE - saturation / HALVES);
+  const room = Math.min(lightness, FULL_SHARE - lightness);
+  if (room === ORIGIN) {
+    return { hue, saturation: NO_AMOUNT, lightness, alpha };
   }
   return { hue, saturation: (value - lightness) / room, lightness, alpha };
 };
 
 /** @stability experimental */
 export const hslToHsv = ({ hue, saturation, lightness, alpha }: Hsl): Hsv => {
-  const value = lightness + saturation * Math.min(lightness, ONE - lightness);
-  if (value === ZERO) {
-    return { hue, saturation: ZERO, value, alpha };
+  const value = lightness + saturation * Math.min(lightness, FULL_SHARE - lightness);
+  if (value === ORIGIN) {
+    return { hue, saturation: NO_AMOUNT, value, alpha };
   }
-  return { hue, saturation: TWO * (ONE - lightness / value), value, alpha };
+  return { hue, saturation: BOTH_SIDES * (FULL_SHARE - lightness / value), value, alpha };
 };
 
 /** @stability experimental */
@@ -162,7 +176,7 @@ export const linear = (channel: number): number => {
   if (size <= GAMMA.knee) {
     return channel / GAMMA.slope;
   }
-  return Math.sign(channel) * ((size + GAMMA.offset) / (ONE + GAMMA.offset)) ** GAMMA.power;
+  return Math.sign(channel) * ((size + GAMMA.offset) / (PLACE_STEP + GAMMA.offset)) ** GAMMA.power;
 };
 
 /** @internal */
@@ -171,7 +185,7 @@ export const encoded = (channel: number): number => {
   if (size <= GAMMA.linearKnee) {
     return channel * GAMMA.slope;
   }
-  const curved = (ONE + GAMMA.offset) * size ** (ONE / GAMMA.power) - GAMMA.offset;
+  const curved = (PLACE_STEP + GAMMA.offset) * size ** (FULL_SHARE / GAMMA.power) - GAMMA.offset;
   return Math.sign(channel) * curved;
 };
 
@@ -270,7 +284,7 @@ export const rgbToOklch = (color: Rgb): Oklch => {
   const { lightness, greenRed, blueYellow, alpha } = rgbToOklab(color);
   const chroma = Math.hypot(greenRed, blueYellow);
   if (chroma < GRAY_CHROMA) {
-    return { lightness, chroma: ZERO, hue: ZERO, alpha };
+    return { lightness, chroma: NO_AMOUNT, hue: NO_AMOUNT, alpha };
   }
   const hue = turned((Math.atan2(blueYellow, greenRed) * HALF_TURN) / Math.PI);
   return { lightness, chroma, hue, alpha };

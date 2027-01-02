@@ -1,0 +1,9 @@
+import { defaultModel } from "@r_masseater/injection-bisect";
+
+/** @hime5 injection-bisect-demo.models.models */
+export const MODELS = [
+  defaultModel(),
+  "respan/span-01",
+  "typesafe/jev-1.13",
+  "inception/mercury-decide",
+] as const;

@@ -1,23 +1,23 @@
 /// <reference path="../../node_modules/.plover/site-config.d.ts" />
 
-import type { Collapse as service0 } from "#/failures/collapse.ts";
-import type { Explode as service1 } from "#/failures/explode.ts";
+import type { ListOrders as service0 } from "#/draw-pages/orders/list-orders.ts";
+import type { ListOrdersLive as server0 } from "#/draw-pages/orders/orders.server.ts";
+import type { Collapse as service1 } from "#/failures/collapse.ts";
+import type { Explode as service2 } from "#/failures/explode.ts";
 import type {
-  ExplodeLive as server0,
-  CollapseLive as server1,
-  LingerLive as server2,
-  FragileLive as server3,
-  PingLive as server4,
-  TicksLive as server5,
+  ExplodeLive as server1,
+  CollapseLive as server2,
+  LingerLive as server3,
+  FragileLive as server4,
+  PingLive as server5,
+  TicksLive as server6,
 } from "#/failures/failures.server.ts";
-import type { Fragile as service2 } from "#/failures/fragile.ts";
-import type { Linger as service3 } from "#/failures/linger.ts";
-import type { Ping as service4 } from "#/failures/ping.ts";
-import type { SlowLive as server6 } from "#/failures/slow.server.ts";
-import type { Slow as service5 } from "#/failures/slow.ts";
-import type { Ticks as service6 } from "#/failures/ticks.ts";
-import type { ListOrders as service7 } from "#/orders/list-orders.ts";
-import type { ListOrdersLive as server7 } from "#/orders/orders.server.ts";
+import type { Fragile as service3 } from "#/failures/fragile.ts";
+import type { Linger as service4 } from "#/failures/linger.ts";
+import type { Ping as service5 } from "#/failures/ping.ts";
+import type { SlowLive as server7 } from "#/failures/slow.server.ts";
+import type { Slow as service6 } from "#/failures/slow.ts";
+import type { Ticks as service7 } from "#/failures/ticks.ts";
 import type { TodoRoute as routes } from "#/routes/index.ts";
 import type { AddTodo as service8 } from "#/todo/add-todo.ts";
 import type { ClearTodos as service9 } from "#/todo/clear-todos.ts";

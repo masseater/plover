@@ -76,15 +76,14 @@ export interface PrerenderTarget extends BuildDirectories {
 }
 
 /** @internal */
-export const written = (
+export const written = Effect.fnUntraced(function* written(
   target: PrerenderTarget,
   page: string,
   html: string,
-): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* write() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const file = path.join(target.client, fileOf(target.base, page));
-    yield* fs.makeDirectory(path.dirname(file), { recursive: true });
-    yield* fs.writeFileString(file, html);
-  });
+): Effect.fn.Return<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(target.client, fileOf(target.base, page));
+  yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+  yield* fs.writeFileString(file, html);
+});

@@ -9,7 +9,7 @@ import {
 import { movedInTree } from "@r_masseater/dorvelin/behaviors";
 import { Array as Arr, Boolean as Bool, pipe } from "effect";
 
-import { scene } from "#/scene.ts";
+import { scene } from "./scene.ts";
 
 /** @hime5 dorvelin-gallery.colors */
 const COLORS = [
@@ -20,7 +20,6 @@ const COLORS = [
   { value: "gray", label: "Gray" },
 ] as const;
 
-/** @hime5 dorvelin-gallery.many */
 const listbox = scene({
   init: { value: valuesIn("red") },
   view: (html, { value }, set) =>

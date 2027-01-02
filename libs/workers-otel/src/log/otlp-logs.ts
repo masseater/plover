@@ -55,7 +55,7 @@ const logsOf = (resourceLogs: typeof ResourceLogs.Type): readonly ReceivedLog[] 
         logRecords,
         Arr.map((record) => ({
           service: serviceOf(resourceLogs.resource),
-          scope: scopeNameOf(scope),
+          scope: Option.getOrUndefined(scopeNameOf(scope)),
           record,
         })),
       ),

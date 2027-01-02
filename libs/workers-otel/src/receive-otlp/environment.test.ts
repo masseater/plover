@@ -8,11 +8,11 @@ import { receiverEnvironment } from "./environment.ts";
 /** @hime5 workers-otel.test.environment.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.environment.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.environment.single-unit */
+const SINGLE_UNIT = 1;
 
 /** @hime5 workers-otel.test.environment.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.environment.authority */
 const AUTHORITY =

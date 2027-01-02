@@ -22,7 +22,7 @@ import {
 import type { Active, Picking } from "#/active-list/index.ts";
 import { OneOrMany, locksOf, isLocked } from "#/describe-choices/index.ts";
 import { describePart, does, sets } from "#/describe-part/index.ts";
-import { flag, only, said, truth } from "#/flag.ts";
+import { flags, only, spoken, truth, when } from "#/flag.ts";
 import { allState, chosenIn, pickedFrom, valuesIn, withinLimit } from "#/pick-many/index.ts";
 
 /**
@@ -148,13 +148,33 @@ const listState = (
   >
 > & { readonly "aria-label": string | undefined } => ({
   "aria-label": props.label,
-  "aria-multiselectable": said(props.multiple),
-  "aria-disabled": said(props.disabled),
-  "aria-readonly": said(props.readOnly),
-  "aria-required": said(props.required),
+  ...spoken({
+    "aria-multiselectable": props.multiple,
+    "aria-disabled": props.disabled,
+    "aria-readonly": props.readOnly,
+    "aria-required": props.required,
+  }),
 });
 
-/** @hime5 dorvelin.listbox.headless */
+const optionMarks = (
+  { value, disabled = false }: Props,
+  { option, active, closed }: Readonly<{ option: string; active: string | null; closed: boolean }>,
+): Readonly<
+  Record<"data-active" | "data-selected", "" | undefined> & {
+    role: "option";
+    "aria-selected": ReturnType<typeof truth>;
+    "aria-disabled": "true" | undefined;
+  }
+> => {
+  const picked = Arr.contains(valuesIn(value), option);
+  return {
+    role: "option",
+    "aria-selected": truth(picked),
+    ...spoken({ "aria-disabled": closed || disabled }),
+    ...flags({ "data-active": option === active, "data-selected": picked }),
+  };
+};
+
 const Headless = Html.component({
   name: "Listbox",
   props: ListboxProps,
@@ -172,11 +192,13 @@ const Headless = Html.component({
   },
   parts: (part, model) => {
     const { props } = part;
-    const { items, value, multiple = false, disabled = false, orientation = "vertical" } = props;
-    const picked = valuesIn(value);
+    const { items, value, multiple = false, orientation = "vertical" } = props;
     const active = Option.getOrNull(activeIn(props, model.active));
     const rtl = isRightToLeft(part.reads.direction);
-    const open = withinLimit(items, { value, max: only(multiple, props.max) });
+    const open = withinLimit(items, {
+      value,
+      max: Option.getOrUndefined(only(multiple, props.max)),
+    });
     const press = (event: Html.KeyPayload): typeof ListboxMessage.Type | undefined =>
       pipe(
         readKey(event, { typing: model.typing, multiple, orientation }),
@@ -195,26 +217,22 @@ const Headless = Html.component({
             role: "listbox",
             tabindex: "0",
             "aria-orientation": orientation,
-            "aria-activedescendant": only(active !== null, part.id("option", active ?? "")),
+            ...when(active !== null, { "aria-activedescendant": part.id("option", active ?? "") }),
           })
           .on("keydown", press, { preventDefault: true }),
       ),
       option: part.part("div", (element, option: string) => {
         const closed = isClosed(open, option);
         return element
-          .attrs({
-            id: part.id("option", option),
-            role: "option",
-            "aria-selected": truth(Arr.contains(picked, option)),
-            "aria-disabled": said(closed || disabled),
-            "data-active": flag(option === active),
-            "data-selected": flag(Arr.contains(picked, option)),
-          })
+          .attrs(optionMarks(props, { option, active, closed }))
+          .attr("id", part.id("option", option))
           .onMount(ShowActive({ active: option === active }))
           .on("click", ({ shift }) =>
-            only(
-              !closed && !isLocked(props),
-              ListboxMessage.Pressed({ value: option, extend: shift && multiple }),
+            Option.getOrUndefined(
+              only(
+                !closed && !isLocked(props),
+                ListboxMessage.Pressed({ value: option, extend: shift && multiple }),
+              ),
             ),
           );
       }),

@@ -60,15 +60,16 @@ const CASES: readonly Readonly<{ plan: Plan; seen: Seen }>[] = [
   },
 ];
 
-const answerOf = (kind: Plan["kind"]): Effect.Effect<HttpServerResponse.HttpServerResponse> =>
-  Effect.gen(function* answer() {
-    yield* Effect.logInfo("early");
-    if (kind === "effect") {
-      return HttpServerResponse.stream(body);
-    }
-    const readable = yield* Stream.toReadableStreamEffect(body);
-    return HttpServerResponse.raw(readable);
-  });
+const answerOf = Effect.fn(function* answerOf(
+  kind: Plan["kind"],
+): Effect.fn.Return<HttpServerResponse.HttpServerResponse> {
+  yield* Effect.logInfo("early");
+  if (kind === "effect") {
+    return HttpServerResponse.stream(body);
+  }
+  const readable = yield* Stream.toReadableStreamEffect(body);
+  return HttpServerResponse.raw(readable);
+});
 
 const textOf = (message: unknown): string =>
   pipe(message, Arr.ensure, Arr.map(String), Arr.join(" "));

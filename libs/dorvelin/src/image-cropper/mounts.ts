@@ -1,4 +1,4 @@
-import { Schema, String as Str, pipe } from "effect";
+import { Effect, Schema, String as Str, pipe } from "effect";
 
 import type { Moved } from "#/behaviors/index.ts";
 import {
@@ -10,7 +10,7 @@ import {
   onArrows,
   trackPull,
 } from "#/behaviors/index.ts";
-import { HUNDRED, ONE, TWO, ZERO } from "#/numbers.ts";
+import { FULL_SHARE, HALVES, ORIGIN, PERCENT_SCALE, SINGLE_UNIT } from "#/numbers.ts";
 import { ownGestures } from "#/own-gestures.ts";
 
 import type { AnySize } from "./geometry.ts";
@@ -20,35 +20,35 @@ const VIEW = "[data-crop-view]";
 
 const sizeOf = (node: Element): AnySize => {
   const { width, height } = node.getBoundingClientRect();
-  return { width: Math.max(width, ONE), height: Math.max(height, ONE) };
+  return { width: Math.max(width, SINGLE_UNIT), height: Math.max(height, SINGLE_UNIT) };
 };
 
 /**
- * @hime5 dorvelin.image-cropper.track-view
  * @internal
  */
 export const TrackView = behavior<typeof Moved.Type>()(
   "DorvelinTrackCropView",
   { ...Camera.fields, minZoom: Schema.Finite, maxZoom: Schema.Finite, disabled: Schema.Boolean },
-  (attached) => {
-    const { node, latest, tell } = attached;
-    attachViewport({
-      ...attached,
-      latest: () => {
-        const { x, y, zoom, minZoom, maxZoom } = latest();
-        const { width, height } = sizeOf(node);
-        const pushed = (ONE - zoom) / TWO;
-        return { x: (x + pushed) * width, y: (y + pushed) * height, zoom, minZoom, maxZoom };
-      },
-      tell: ({ x, y, zoom, settled }) => {
-        const { width, height } = sizeOf(node);
-        const pushed = (ONE - zoom) / TWO;
-        if (!latest().disabled) {
-          tell({ x: x / width - pushed, y: y / height - pushed, zoom, settled });
-        }
-      },
-    });
-  },
+  (attached) =>
+    Effect.gen(function* attach() {
+      const { node, latest, tell } = attached;
+      yield* attachViewport({
+        ...attached,
+        latest: () => {
+          const { x, y, zoom, minZoom, maxZoom } = latest();
+          const { width, height } = sizeOf(node);
+          const pushed = (FULL_SHARE - zoom) / HALVES;
+          return { x: (x + pushed) * width, y: (y + pushed) * height, zoom, minZoom, maxZoom };
+        },
+        tell: ({ x, y, zoom, settled }) => {
+          const { width, height } = sizeOf(node);
+          const pushed = (FULL_SHARE - zoom) / HALVES;
+          if (!latest().disabled) {
+            tell({ x: x / width - pushed, y: y / height - pushed, zoom, settled });
+          }
+        },
+      });
+    }),
 );
 
 /**
@@ -63,48 +63,52 @@ export const Pulled = Schema.Struct({
 });
 
 /**
- * @hime5 dorvelin.image-cropper.track-grip
  * @internal
  */
 export const TrackGrip = behavior<typeof Pulled.Type>()(
   "DorvelinTrackCropGrip",
   { edge: Schema.optional(Edge), disabled: Schema.Boolean },
-  ({ node, signal, latest, tell }) => {
-    ownGestures(node);
-    trackPull(node, {
-      signal,
-      accepts: ({ target }) => !latest().disabled && target === node,
-      pulled: ({ phase, dx, dy }) => {
-        const { width, height } = sizeOf(node.closest(VIEW) ?? node);
-        tell({ edge: latest().edge, phase, dx: dx / width, dy: dy / height });
-      },
-    });
-    onArrows(node, { signal, step: () => ONE / HUNDRED }, ({ dx, dy }, event) => {
-      if (latest().disabled || event.target !== node) {
-        return false;
-      }
-      tell({ edge: latest().edge, phase: "end", dx, dy });
-      return true;
-    });
-  },
+  ({ node, signal, latest, tell }) =>
+    Effect.gen(function* attach() {
+      yield* ownGestures(node);
+      yield* trackPull(node, {
+        signal,
+        accepts: ({ target }) => !latest().disabled && target === node,
+        pulled: ({ phase, dx, dy }) => {
+          const { width, height } = sizeOf(node.closest(VIEW) ?? node);
+          tell({ edge: latest().edge, phase, dx: dx / width, dy: dy / height });
+        },
+      });
+      yield* onArrows(
+        node,
+        { signal, step: () => FULL_SHARE / PERCENT_SCALE },
+        ({ dx, dy }, event) => {
+          if (latest().disabled || event.target !== node) {
+            return false;
+          }
+          tell({ edge: latest().edge, phase: "end", dx, dy });
+          return true;
+        },
+      );
+    }),
 );
 
 /**
- * @hime5 dorvelin.image-cropper.measure-image
  * @internal
  */
 export const MeasureImage = behavior<AnySize>()(
   "DorvelinMeasureImage",
   { source: Schema.String },
-  ({ node, signal, tell }) => {
-    const measure = (): void => {
-      if (node instanceof HTMLImageElement && node.naturalWidth > ZERO) {
-        tell({ width: node.naturalWidth, height: node.naturalHeight });
-      }
-    };
-    node.addEventListener("load", measure, { signal });
-    measure();
-  },
+  ({ node, signal, tell }) =>
+    Effect.sync(() => {
+      const measure = (): void => {
+        if (node instanceof HTMLImageElement && node.naturalWidth > ORIGIN) {
+          tell({ width: node.naturalWidth, height: node.naturalHeight });
+        }
+      };
+      node.addEventListener("load", measure, { signal });
+      measure();
+    }),
 );
 
 /** @internal */

@@ -113,34 +113,38 @@ export const reopened = (page: Page, [width, height]: Size): ReturnType<typeof p
     Effect.andThen(playbillIn(page)),
   );
 
-const frozen = (page: Page): Effect.Effect<void> =>
-  Effect.gen(function* stopped() {
-    const session = yield* Effect.promise(() => page.context().newCDPSession(page));
-    yield* Effect.promise(() => session.send("Animation.enable"));
-    yield* Effect.promise(() => session.send("Animation.setPlaybackRate", { playbackRate: 0 }));
-  });
+const frozen = Effect.fnUntraced(function* frozen(page: Page): Effect.fn.Return<void> {
+  const session = yield* Effect.promise(() => page.context().newCDPSession(page));
+  yield* Effect.promise(() => session.send("Animation.enable"));
+  yield* Effect.promise(() => session.send("Animation.setPlaybackRate", { playbackRate: 0 }));
+});
 
 /** @internal */
-export const pageAt =
-  (browser: Browser, stock: Stock) =>
-  ({ width, height, scheme }: Screen): Effect.Effect<Page, ActFailure, Scope.Scope> =>
-    Effect.gen(function* page() {
-      const context = yield* Effect.acquireRelease(
-        Effect.promise(() =>
-          browser.newContext({
-            viewport: { width, height },
-            colorScheme: scheme,
-            reducedMotion: "no-preference",
-          }),
-        ),
-        (opened) => Effect.promise(() => opened.close()),
-      );
-      const opened = yield* Effect.promise(() => context.newPage());
-      yield* frozen(opened);
-      const services = yield* Effect.context();
-      yield* Effect.promise(() =>
-        opened.route("**/*", (route) => Effect.runPromiseWith(services)(answered(stock, route))),
-      );
-      yield* Effect.promise(() => opened.goto(ORIGIN));
-      return opened;
-    });
+export const pageAt = (
+  browser: Browser,
+  stock: Stock,
+): ((input: Screen) => Effect.Effect<Page, ActFailure, Scope.Scope>) =>
+  Effect.fnUntraced(function* page({
+    width,
+    height,
+    scheme,
+  }: Screen): Effect.fn.Return<Page, ActFailure, Scope.Scope> {
+    const context = yield* Effect.acquireRelease(
+      Effect.promise(() =>
+        browser.newContext({
+          viewport: { width, height },
+          colorScheme: scheme,
+          reducedMotion: "no-preference",
+        }),
+      ),
+      (opened) => Effect.promise(() => opened.close()),
+    );
+    const opened = yield* Effect.promise(() => context.newPage());
+    yield* frozen(opened);
+    const services = yield* Effect.context();
+    yield* Effect.promise(() =>
+      opened.route("**/*", (route) => Effect.runPromiseWith(services)(answered(stock, route))),
+    );
+    yield* Effect.promise(() => opened.goto(ORIGIN));
+    return opened;
+  });

@@ -19,8 +19,8 @@ import { KEY } from "#/keys.ts";
 import { TreeItems, checkedWith, isUnloaded, itemNamed, rowsOf } from "./rows.ts";
 import type { TreeRow } from "./rows.ts";
 
-/** @hime5 dorvelin.tree.values */
-const Values = Schema.Array(Schema.String);
+/** @hime5 dorvelin.tree.row-values */
+const RowValues = Schema.Array(Schema.String);
 
 /**
  * @hime5 dorvelin.tree.props
@@ -28,11 +28,11 @@ const Values = Schema.Array(Schema.String);
  */
 export const TreeProps = Schema.Struct({
   items: TreeItems,
-  expanded: Values,
-  value: Schema.optional(Values),
+  expanded: RowValues,
+  value: Schema.optional(RowValues),
   multiple: Schema.optional(Schema.Boolean),
-  checked: Schema.optional(Values),
-  loading: Schema.optional(Values),
+  checked: Schema.optional(RowValues),
+  loading: Schema.optional(RowValues),
   movable: Schema.optional(Schema.Boolean),
   label: Schema.optional(Schema.String),
   disabled: Schema.optional(Schema.Boolean),
@@ -48,8 +48,8 @@ export type Props = typeof TreeProps.Type;
 export const TreeEvents = UiSchema.TaggedEnum({
   Toggled: { value: Schema.String, open: Schema.Boolean },
   RequestedChildren: { value: Schema.String },
-  Picked: { value: Values },
-  Checked: { checked: Values },
+  Picked: { value: RowValues },
+  Checked: { checked: RowValues },
   Moved: { id: Schema.String, target: Schema.String, place: DropPlace },
 });
 

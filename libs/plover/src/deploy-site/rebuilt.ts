@@ -12,8 +12,8 @@ import { SourceMapsFailure } from "./client-source-maps.ts";
 /** @hime5 plover.rebuilt.fqn-separator */
 const FQN_SEPARATOR = "/";
 
-/** @hime5 plover.rebuilt.none */
-const NONE = "none";
+/** @hime5 plover.rebuilt.undefined-prop */
+const UNDEFINED_PROP = "none";
 
 /** @hime5 plover.rebuilt.own-id */
 const OWN_ID = 1;
@@ -32,29 +32,28 @@ const selfUrlOf = (url: string | undefined): Readonly<{ selfUrl?: string }> =>
     onSome: (selfUrl) => ({ selfUrl }),
   });
 
-const contextOf = (
+const contextOf = Effect.fnUntraced(function* contextOf(
   input: ClientSourceMapsProps,
   fqn: string,
-): Effect.Effect<SourceContext, never, Stack> =>
-  Effect.gen(function* context() {
-    const stack = yield* Stack;
-    const dotAlchemy = yield* dotAlchemyDirectory;
-    const { props, worker } = input;
-    const env = yield* resolveBuildEnv(props.env, worker.url);
-    return makeSourceContext({
-      dotAlchemy,
-      id: worker.id,
-      fqn: workerFqn(fqn, worker.id),
-      workerName: worker.name,
-      props: { ...props, env: { ...props.env, ...env } },
-      compatibility: getCompatibility(props),
-      stack: { name: stack.name, stage: stack.stage },
-      ...selfUrlOf(worker.url),
-    });
+): Effect.fn.Return<SourceContext, never, Stack> {
+  const stack = yield* Stack;
+  const dotAlchemy = yield* dotAlchemyDirectory;
+  const { props, worker } = input;
+  const env = yield* resolveBuildEnv(props.env, worker.url);
+  return makeSourceContext({
+    dotAlchemy,
+    id: worker.id,
+    fqn: workerFqn(fqn, worker.id),
+    workerName: worker.name,
+    props: { ...props, env: { ...props.env, ...env } },
+    compatibility: getCompatibility(props),
+    stack: { name: stack.name, stage: stack.stage },
+    ...selfUrlOf(worker.url),
   });
+});
 
 const named = (value: string | undefined): string =>
-  Option.getOrElse(Option.fromUndefinedOr(value), () => NONE);
+  Option.getOrElse(Option.fromUndefinedOr(value), () => UNDEFINED_PROP);
 
 const sameAssets = (
   input: ClientSourceMapsProps,
@@ -70,11 +69,8 @@ const sameAssets = (
   );
 };
 
-const builtAssets = (
-  input: ClientSourceMapsProps,
-  fqn: string,
-): Effect.Effect<string | undefined, SourceMapsFailure, SourceServices | Stack> =>
-  Effect.gen(function* build() {
+const builtAssets = Effect.fnUntraced(
+  function* build(input: ClientSourceMapsProps, fqn: string) {
     const source = yield* resolveSource(input.props);
     const context = yield* contextOf(input, fqn);
     const built = yield* source.build(context);
@@ -82,13 +78,14 @@ const builtAssets = (
       Option.map(({ hash }) => hash),
       Option.getOrUndefined,
     );
-  }).pipe(
-    Effect.mapError((failure) =>
+  },
+  (building, input) =>
+    Effect.mapError(building, (failure) =>
       SourceMapsFailure.make({
         message: `Could not rebuild ${input.worker.name} for its source maps: ${failure.message}`,
       }),
     ),
-  );
+);
 
 /** @internal */
 export const rebuilt = (

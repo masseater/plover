@@ -1,43 +1,30 @@
-import { Effect, Layer } from "effect";
-import type { FileSystem, Path } from "effect";
+import { Layer, ManagedRuntime } from "effect";
 import { FetchHttpClient } from "effect/http";
-import type { HttpClient } from "effect/http";
 import { Otlp, OtlpSerialization } from "effect/observability";
-import type { OtlpExporter } from "effect/observability";
 
-import { nodeServices } from "#/node-services.ts";
+import { nodeServices } from "#/node-files/index.ts";
 
 /** @hime5 plover.run-build.service */
 const SERVICE = "plover-build";
 
-/** @hime5 plover.run-build.build-telemetry */
-const buildTelemetry: Layer.Layer<OtlpExporter.Flusher> = Otlp.layerFromConfig({
+/**
+ * @hime5 plover.run-build.build-telemetry
+ * @internal
+ */
+export const buildTelemetry: Layer.Layer<never> = Otlp.layerFromConfig({
   resource: { serviceName: SERVICE },
 }).pipe(Layer.provide(OtlpSerialization.layerJson), Layer.provide(FetchHttpClient.layer));
 
 /** @hime5 plover.run-build.build-services */
 const buildServices = Layer.mergeAll(nodeServices, FetchHttpClient.layer);
 
-type BuildEffect<Success, Failure> = Effect.Effect<
-  Success,
-  Failure,
-  FileSystem.FileSystem | Path.Path | HttpClient.HttpClient
->;
+/** @hime5 plover.run-build.builds */
+const builds = ManagedRuntime.make(buildServices);
 
 /** @internal */
-export const run = <Success, Failure>(effect: BuildEffect<Success, Failure>): Promise<Success> =>
-  Effect.runPromise(effect.pipe(Effect.provide(buildServices)));
+export const run: (typeof builds)["runPromise"] = (effect, options) =>
+  builds.runPromise(effect, options);
 
 /** @internal */
-export const runForked = <Success, Failure>(effect: BuildEffect<Success, Failure>): void => {
-  Effect.runFork(effect.pipe(Effect.provide(buildServices)));
-};
-
-/** @internal */
-export const runTraced = <Success, Failure>(
-  name: string,
-  effect: BuildEffect<Success, Failure>,
-): Promise<Success> =>
-  Effect.runPromise(
-    effect.pipe(Effect.withSpan(name), Effect.provide([buildServices, buildTelemetry])),
-  );
+export const runForked: (typeof builds)["runFork"] = (effect, options) =>
+  builds.runFork(effect, options);

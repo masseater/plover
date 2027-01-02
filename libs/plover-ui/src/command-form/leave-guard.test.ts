@@ -53,7 +53,6 @@ const routing = Effect.suspend(() => {
   return Layer.build(BrowserRouter.layer({ routes: GuardedRoute, warnOnUnload: false }));
 });
 
-/** @hime5 plover.design-system.command-form.test.yielding */
 const yielding = Effect.provideService(Scheduler.Scheduler, HtmlScheduler.make({ budget: 0 }));
 
 /** @hime5 plover.design-system.command-form.test.mounted-guard */
@@ -127,7 +126,6 @@ const ClearAll = Command.make("ClearAll", {}, (): Effect.Effect<typeof ClearMess
   ),
 );
 
-/** @hime5 plover.design-system.command-form.test.clearing */
 const Clearing = Html.component({
   name: "Clearing",
   model: Schema.Struct({ open: Schema.Boolean }),

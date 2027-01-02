@@ -1,6 +1,6 @@
 import { MODES } from "@r_masseater/plover-theme/define-theme";
 import type { Mode } from "@r_masseater/plover-theme/define-theme";
-import { Effect, Ref, Schema, Stream } from "effect";
+import { Option, Effect, Ref, Schema, Stream } from "effect";
 import { Component, Mount } from "effect/ui";
 
 /** @hime5 plover.theme-tuner.tuned-style */
@@ -18,32 +18,30 @@ export type Painting = Readonly<{ css: string; scheme: Mode }>;
 const newStyle = (document: Document): Element =>
   Object.assign(document.createElement("style"), { id: TUNED_STYLE });
 
-const paint = (frame: HTMLIFrameElement, painting: Painting): void => {
-  const document = frame.contentDocument;
-  if (document === null) {
-    return;
-  }
+const painted = (document: Document, painting: Painting): Element => {
   const style = document.querySelector(`#${TUNED_STYLE}`) ?? newStyle(document);
   style.textContent = painting.css;
   document.head.insertBefore(style, null);
   document.documentElement.classList.remove(...MODES);
   document.documentElement.classList.add(painting.scheme);
+  return style;
 };
 
 /**
- * @hime5 plover.theme-tuner.tuned-frame
  * @internal
  */
 export const TunedFrame = Mount.make(
   "TunedFrame",
   { args: Painted },
   (frame: HTMLIFrameElement, args, changes) =>
-    Effect.gen(function* painted() {
+    Effect.gen(function* follow() {
       const latest = yield* Ref.make<Painting>(args);
       const repaint = Ref.get(latest).pipe(
         Effect.flatMap((painting) =>
           Effect.sync(() => {
-            paint(frame, painting);
+            for (const document of Option.toArray(Option.fromNullOr(frame.contentDocument))) {
+              painted(document, painting);
+            }
           }),
         ),
       );

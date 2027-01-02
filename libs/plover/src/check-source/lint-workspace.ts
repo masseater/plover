@@ -19,6 +19,7 @@ import {
   exists,
   servesOnlyActs,
 } from "#/app-files/index.ts";
+import { ifAbsent } from "#/node-files/index.ts";
 import { parseSource } from "#/parse-source/index.ts";
 
 import { checksWithin } from "./gate-scope.ts";
@@ -90,30 +91,32 @@ const targetOf =
     );
   };
 
-const edgesFrom =
-  (source: string) =>
-  (from: string): Effect.Effect<readonly Edge[], never, FileSystem.FileSystem | Path.Path> =>
-    Effect.gen(function* edges() {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const code = yield* fs.readFileString(from).pipe(Effect.orElseSucceed(() => ""));
-      const { module } = yield* parseSource(from, code);
-      const exported = pipe(
-        module.staticExports,
-        Arr.flatMap(({ entries }) => entries),
-        Arr.flatMap(({ moduleRequest }) => Arr.fromNullishOr(moduleRequest)),
-      );
-      const imported = pipe(
-        module.staticImports,
-        Arr.map(({ moduleRequest }) => moduleRequest),
-      );
-      return pipe(
-        [...imported, ...exported],
-        Arr.map(({ value }) => targetOf(path, source, from)(value)),
-        Arr.getSomes,
-        Arr.map((to) => ({ from, to })),
-      );
-    });
+const edgesFrom = (
+  source: string,
+): ((from: string) => Effect.Effect<readonly Edge[], never, FileSystem.FileSystem | Path.Path>) =>
+  Effect.fnUntraced(function* edges(
+    from: string,
+  ): Effect.fn.Return<readonly Edge[], never, FileSystem.FileSystem | Path.Path> {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const code = yield* fs.readFileString(from).pipe(ifAbsent(() => ""));
+    const { module } = yield* parseSource(from, code);
+    const exported = pipe(
+      module.staticExports,
+      Arr.flatMap(({ entries }) => entries),
+      Arr.flatMap(({ moduleRequest }) => Arr.fromNullishOr(moduleRequest)),
+    );
+    const imported = pipe(
+      module.staticImports,
+      Arr.map(({ moduleRequest }) => moduleRequest),
+    );
+    return pipe(
+      [...imported, ...exported],
+      Arr.map(({ value }) => targetOf(path, source, from)(value)),
+      Arr.getSomes,
+      Arr.map((to) => ({ from, to })),
+    );
+  });
 
 const byTarget = (edges: readonly Edge[]): Importers => {
   const importers = new Map<string, string[]>();
@@ -123,68 +126,64 @@ const byTarget = (edges: readonly Edge[]): Importers => {
   return importers;
 };
 
-const filesIn = (
+const filesIn = Effect.fnUntraced(function* filesIn(
   root: string,
   filter: readonly string[],
-): Effect.Effect<readonly string[], never, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* files() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const found = yield* fs.glob(filter, { root }).pipe(Effect.orElseSucceed(() => []));
-    return pipe(
-      found,
-      Arr.map((file) => path.resolve(root, file)),
-    );
-  });
+): Effect.fn.Return<readonly string[], never, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const found = yield* fs.glob(filter, { root }).pipe(ifAbsent((): string[] => []));
+  return pipe(
+    found,
+    Arr.map((file) => path.resolve(root, file)),
+  );
+});
 
-const importersWithin = (source: string): Found<Importers> =>
-  Effect.gen(function* importers() {
-    const files = yield* filesIn(source, SCRIPTS);
-    if (!pipe(files, Arr.some(Str.endsWith(ACT_SUFFIX)))) {
-      return byTarget([]);
-    }
-    const edges = yield* Effect.forEach(files, edgesFrom(source), { concurrency: "unbounded" });
-    return byTarget(Arr.flatten(edges));
-  });
+const importersWithin = Effect.fnUntraced(function* importers(source: string) {
+  const files = yield* filesIn(source, SCRIPTS);
+  if (!pipe(files, Arr.some(Str.endsWith(ACT_SUFFIX)))) {
+    return byTarget([]);
+  }
+  const edges = yield* Effect.forEach(files, edgesFrom(source), { concurrency: "unbounded" });
+  return byTarget(Arr.flatten(edges));
+});
 
 const isApp = (root: string): Found<boolean> =>
   Effect.forEach(APP_FILES, (file) => exists(root, file), { concurrency: "unbounded" }).pipe(
     Effect.map(Arr.some(Boolean)),
-    Effect.orElseSucceed(() => false),
+    ifAbsent(() => false),
   );
 
-const workspaceAt = (manifestFile: string): Found<Option.Option<Workspace>> =>
-  Effect.gen(function* workspace() {
-    const path = yield* Path.Path;
-    const root = path.dirname(manifestFile);
-    const found = pipe(
-      manifestOf(path.join(root, SOURCE)),
-      Option.filter(({ manifest }) => dependsOnPlover(manifest)),
-    );
-    if (Option.isNone(found)) {
-      return Option.none();
-    }
-    const app = yield* isApp(root);
-    const importers = yield* importersWithin(path.join(root, SOURCE));
-    return Option.some({ root, app, importers });
-  });
+const workspaceAt = Effect.fnUntraced(function* workspace(manifestFile: string) {
+  const path = yield* Path.Path;
+  const root = path.dirname(manifestFile);
+  const found = pipe(
+    manifestOf(path.join(root, SOURCE)),
+    Option.filter(({ manifest }) => dependsOnPlover(manifest)),
+  );
+  if (Option.isNone(found)) {
+    return Option.none();
+  }
+  const app = yield* isApp(root);
+  const importers = yield* importersWithin(path.join(root, SOURCE));
+  return Option.some({ root, app, importers });
+});
 
 /** @internal */
-export const workspacesUnder = (directory: string): Found<readonly Workspace[]> =>
-  Effect.gen(function* workspaces() {
-    const path = yield* Path.Path;
-    const own = pipe(
-      manifestOf(path.join(directory, SOURCE)),
-      Option.map(({ file }) => file),
-      Option.toArray,
-    );
-    const manifests = Arr.dedupe([...own, ...(yield* filesIn(directory, MANIFESTS))]);
-    const found = yield* Effect.forEach(manifests, workspaceAt, { concurrency: "unbounded" });
-    return pipe(
-      Arr.getSomes(found),
-      Arr.sortWith(({ root }) => -root.length, Order.Number),
-    );
-  });
+export const workspacesUnder = Effect.fnUntraced(function* workspaces(directory: string) {
+  const path = yield* Path.Path;
+  const own = pipe(
+    manifestOf(path.join(directory, SOURCE)),
+    Option.map(({ file }) => file),
+    Option.toArray,
+  );
+  const manifests = Arr.dedupe([...own, ...(yield* filesIn(directory, MANIFESTS))]);
+  const found = yield* Effect.forEach(manifests, workspaceAt, { concurrency: "unbounded" });
+  return pipe(
+    Arr.getSomes(found),
+    Arr.sortWith(({ root }) => -root.length, Order.Number),
+  );
+});
 
 /** @internal */
 export const lintsIn =

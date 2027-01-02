@@ -1,6 +1,6 @@
 import { CurrentLocale, PSEUDO_LOCALE, definedLocales } from "@r_masseater/plover-model/i18n";
 import type { ShownLocale } from "@r_masseater/plover-model/i18n";
-import { Act } from "@r_masseater/plover-ui/act";
+import { CLOCK_KIND, Act } from "@r_masseater/plover-ui/act";
 import type { ActClock, ActSource, LiveAct } from "@r_masseater/plover-ui/act";
 import { Array as Arr, Effect, Option, Predicate, Record as Rec, Schema, pipe } from "effect";
 import { Html, HtmlServer } from "effect/ui/html";
@@ -20,8 +20,8 @@ const placard = Html.component({
 const WHOLE_PAGE = "screen";
 
 const oneTurn = (clock: ActClock): ActClock => {
-  if (clock.kind === "looped") {
-    return { ...clock, kind: "timed" };
+  if (clock.kind === CLOCK_KIND.looped) {
+    return { ...clock, kind: CLOCK_KIND.timed };
   }
   return clock;
 };
@@ -51,7 +51,7 @@ export const localeNamed = (name: string): Option.Option<ShownLocale> =>
     Arr.findFirst((locale) => locale === name),
   );
 
-const isLive = (value: unknown): value is LiveAct =>
+const isLive: Predicate.Refinement<unknown, LiveAct> = (value): value is LiveAct =>
   Predicate.hasProperty(value, "kind") &&
   value.kind === "live" &&
   Predicate.hasProperty(value, "view");
@@ -75,13 +75,15 @@ const tellingsOf = (source: LiveAct): Effect.Effect<readonly Telling[]> => {
   );
 };
 
-const billingOf = ([name, source]: readonly [string, LiveAct]): Effect.Effect<Billing> =>
-  Effect.gen(function* billing() {
-    const { clock, still, stage = WHOLE_PAGE } = source;
-    const tellings = yield* tellingsOf(source);
-    const pseudo = yield* markupOf(source, Option.some(PSEUDO_LOCALE));
-    return { name, clock, stage, still, tellings, pseudo };
-  });
+const billingOf = Effect.fnUntraced(function* billingOf([name, source]: readonly [
+  string,
+  LiveAct,
+]): Effect.fn.Return<Billing> {
+  const { clock, still, stage = WHOLE_PAGE } = source;
+  const tellings = yield* tellingsOf(source);
+  const pseudo = yield* markupOf(source, Option.some(PSEUDO_LOCALE));
+  return { name, clock, stage, still, tellings, pseudo };
+});
 
 /** @internal */
 export const playbillOf = (exported: Readonly<Record<string, unknown>>): Effect.Effect<Playbill> =>

@@ -13,7 +13,7 @@ const isBlank = (text: string): boolean => pipe(Str.trim(text), Str.isEmpty);
 export const searched = (
   { route }: ListSpec,
   patch: Patch,
-  history: "push" | "replace",
+  history: NonNullable<Parameters<typeof Router.PatchSearch.make>[0]["history"]>,
 ): Command.Mapped<ReturnType<typeof Router.PatchSearch.make>, Component.Noop> =>
   Router.PatchSearch.make({ route, patch, history, scroll: false }).pipe(Command.asNoop);
 

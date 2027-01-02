@@ -1,8 +1,8 @@
 import type { Module } from "@alchemy.run/cloudflare-runtime/core/RuntimeWorker";
+import { SCRIPT_EXTENSION } from "@r_masseater/glossary";
 import { Array as Arr, Effect, FileSystem, Path, pipe } from "effect";
 
-/** @hime5 kelvorin.modules.extensions */
-const EXTENSIONS: readonly string[] = [".js", ".mjs"];
+const EXTENSIONS: readonly string[] = [SCRIPT_EXTENSION.js, SCRIPT_EXTENSION.mjs];
 
 /** @stability experimental */
 export const modulesIn = Effect.fn(function* modulesIn(directory: string, main: string) {

@@ -9,16 +9,6 @@ const SETTLED = "* { transition: none !important; }";
  */
 export type Quiet = <Result>(work: () => Result) => Result;
 
-const restarted = (stage: Element, change: () => void): void => {
-  const look = stage.getAttribute("style") ?? "";
-  stage.setAttribute("style", `${look}; display: none !important`);
-  stage.getBoundingClientRect();
-  change();
-  stage.getBoundingClientRect();
-  stage.setAttribute("style", look);
-  stage.getBoundingClientRect();
-};
-
 /** @internal */
 export const quietIn = (stage: Element): Effect.Effect<Quiet> =>
   Effect.map(
@@ -27,9 +17,15 @@ export const quietIn = (stage: Element): Effect.Effect<Quiet> =>
       const own = [...document.adoptedStyleSheets];
       document.adoptedStyleSheets = [...own, settled];
       const result = work();
-      restarted(stage, () => {
-        document.adoptedStyleSheets = own;
-      });
+      const look = stage.getAttribute("style") ?? "";
+      const styled = (style: string): DOMRect => {
+        stage.setAttribute("style", style);
+        return stage.getBoundingClientRect();
+      };
+      styled(`${look}; display: none !important`);
+      document.adoptedStyleSheets = own;
+      stage.getBoundingClientRect();
+      styled(look);
       return result;
     },
   );

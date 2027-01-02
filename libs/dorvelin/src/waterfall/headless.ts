@@ -1,9 +1,9 @@
-import { Array as Arr, Option, Schema, pipe } from "effect";
+import { Function, Array as Arr, Option, Schema, pipe } from "effect";
 import { UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { VirtualList as KitVirtualList } from "effect/ui/kit";
 
-import { flag, stateless } from "#/flag.ts";
+import { flags } from "#/flag.ts";
 import { ownStyle } from "#/own-style.ts";
 import { valuesIn } from "#/pick-many/index.ts";
 import { HeadlessTree, TreeEvents } from "#/tree/index.ts";
@@ -95,7 +95,6 @@ const listProps = (
 });
 
 /**
- * @hime5 dorvelin.waterfall.headless
  * @internal
  */
 export const HeadlessWaterfall = Html.component({
@@ -106,7 +105,7 @@ export const HeadlessWaterfall = Html.component({
   events: WaterfallEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: {
     Told: (step, { event }) => step.emit(event),
     Passed: (step) => step.model,
@@ -117,7 +116,7 @@ export const HeadlessWaterfall = Html.component({
     const bar = part.part("span", (element, id: string) => {
       const { left, width, cut } = barFor(spans, shown, id);
       return element
-        .attrs({ "aria-hidden": "true", "data-cut": flag(cut) })
+        .attrs({ "aria-hidden": "true", ...flags({ "data-cut": cut }) })
         .forward(
           ownStyle({ position: "absolute", insetInlineStart: `${left}%`, width: `${width}%` }),
         );

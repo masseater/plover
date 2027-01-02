@@ -6,8 +6,9 @@ import type {
 } from "effect/ui/kit";
 
 import { describeElement, does } from "#/describe-part/index.ts";
-import { flag, only, said } from "#/flag.ts";
-import { Announce } from "#/live-region.ts";
+import { flags, only, spoken } from "#/flag.ts";
+
+import { Announce } from "./live-region.ts";
 
 /**
  * @hime5 dorvelin.button.props
@@ -43,9 +44,13 @@ const makeButton = <Msg, Needs = never>(
       focusableWhenDisabled: pending || props.focusableWhenDisabled === true,
     },
   });
+  const announced = Option.getOrElse(only(pending, pendingText), () => "");
   return button
-    .attrs({ "aria-busy": said(pending), "data-pending": flag(pending) })
-    .onMount(Announce({ text: only(pending, pendingText) ?? "" }));
+    .attrs({
+      ...spoken({ "aria-busy": pending }),
+      ...flags({ "data-pending": pending }),
+    })
+    .onMount(Announce({ text: announced }));
 };
 
 /** @hime5 dorvelin.button.wired */

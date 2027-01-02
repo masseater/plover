@@ -1,4 +1,4 @@
-import { Schema, String as Str, pipe } from "effect";
+import { Option, Schema, String as Str, pipe } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 import { Input as KitInput } from "effect/ui/kit";
@@ -6,7 +6,7 @@ import type { InputProps as KitInputProps } from "effect/ui/kit";
 
 import { locksOf } from "#/describe-choices/index.ts";
 import { describeElement, describePart, does, sets } from "#/describe-part/index.ts";
-import { flag, only, shownWhen } from "#/flag.ts";
+import { flags, only, shownWhen } from "#/flag.ts";
 import { SubmitKey, isSubmit } from "#/submit-key.ts";
 
 import { GrowField } from "./grow-field.ts";
@@ -68,14 +68,13 @@ const Area = Html.ref("DorvelinTextInputArea", "textarea");
 const typed = ({ value }: Html.ValuePayload): Message => TextInputMessage.Typed({ value });
 
 const submits =
-  ({ submitKey = "never" }: Props) =>
+  ({ submitKey = SubmitKey.enums.never }: Props) =>
   (pressed: Html.KeyPayload): Message | undefined =>
-    only(isSubmit(submitKey, pressed), TextInputMessage.Submitted());
+    Option.getOrUndefined(only(isSubmit(submitKey, pressed), TextInputMessage.Submitted()));
 
 /** @hime5 dorvelin.text-input.kept */
 const KEPT = { preventDefault: true } as const;
 
-/** @hime5 dorvelin.text-input.headless */
 const Headless = Html.component({
   name: "DorvelinTextInput",
   props: TextInputProps,
@@ -98,11 +97,13 @@ const Headless = Html.component({
     const { value, disabled = false, readOnly = false, required = false } = part.props;
     const filled = Str.isNonEmpty(value) && !disabled && !readOnly;
     const states = {
-      readonly: flag(readOnly),
-      required: flag(required),
-      disabled: flag(disabled),
-      "data-disabled": flag(disabled),
-      "data-filled": flag(filled),
+      ...flags({
+        readonly: readOnly,
+        required,
+        disabled,
+        "data-disabled": disabled,
+        "data-filled": filled,
+      }),
     };
     const submit = submits(part.props);
     return {

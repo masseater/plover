@@ -61,28 +61,27 @@ export const routesIn = (program: ESTree.Program): Option.Option<LayerExport> =>
   );
 };
 
-const routesImported = (
+const routesImported = Effect.fnUntraced(function* routesImported(
   root: string,
-): Effect.Effect<
+): Effect.fn.Return<
   LayerExport,
   BuildError | PlatformError.PlatformError,
   FileSystem.FileSystem | Path.Path
-> =>
-  Effect.gen(function* routes() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const file = rootFile(root, APP)(path);
-    const { program } = yield* fs
-      .readFileString(file)
-      .pipe(Effect.flatMap((code) => parseSource(file, code)));
-    const found = yield* Effect.fromOption(routesIn(program)).pipe(
-      Effect.mapError(() => BuildError.make({ message: UNNAMED })),
-    );
-    if (Str.startsWith(".")(found.file)) {
-      return { ...found, file: path.resolve(path.dirname(file), found.file) };
-    }
-    return found;
-  });
+> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = rootFile(root, APP)(path);
+  const { program } = yield* fs
+    .readFileString(file)
+    .pipe(Effect.flatMap((code) => parseSource(file, code)));
+  const found = yield* Effect.fromOption(routesIn(program)).pipe(
+    Effect.mapError(() => BuildError.make({ message: UNNAMED })),
+  );
+  if (Str.startsWith(".")(found.file)) {
+    return { ...found, file: path.resolve(path.dirname(file), found.file) };
+  }
+  return found;
+});
 
 /** @internal */
 export const appRoutes = (

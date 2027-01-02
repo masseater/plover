@@ -42,11 +42,11 @@ const GZIP_MAGIC_FIRST = 31;
 /** @hime5 cloudflare-logs.archive.parse.gzip-magic-second */
 const GZIP_MAGIC_SECOND = 139;
 
-/** @hime5 cloudflare-logs.archive.parse.zero */
-const ZERO = 0;
+/** @hime5 cloudflare-logs.archive.parse.start-index */
+const START_INDEX = 0;
 
-/** @hime5 cloudflare-logs.archive.parse.one */
-const ONE = 1;
+/** @hime5 cloudflare-logs.archive.parse.after-head */
+const AFTER_HEAD = 1;
 
 /** @hime5 cloudflare-logs.archive.parse.unknown-rank */
 const UNKNOWN_RANK = -1;
@@ -57,10 +57,8 @@ const UTF8_DECODER = new TextDecoder();
 /** @hime5 cloudflare-logs.archive.parse.json-record-schema */
 const JSON_RECORD_SCHEMA = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
 
-/** @hime5 cloudflare-logs.archive.parse.decode-json-record */
 const decodeJsonRecord = Schema.decodeUnknownOption(JSON_RECORD_SCHEMA);
 
-/** @hime5 cloudflare-logs.archive.parse.encode-json-unknown */
 const encodeJsonUnknown = Schema.encodeOption(Schema.fromJsonString(Schema.Unknown));
 
 /** @hime5 cloudflare-logs.archive.parse.level-rank */
@@ -74,7 +72,7 @@ const LEVEL_RANK: Readonly<Record<string, number>> = {
 };
 
 const isGzipBytes = (bytes: Uint8Array): boolean =>
-  bytes[ZERO] === GZIP_MAGIC_FIRST && bytes[ONE] === GZIP_MAGIC_SECOND;
+  bytes[START_INDEX] === GZIP_MAGIC_FIRST && bytes[AFTER_HEAD] === GZIP_MAGIC_SECOND;
 
 const unpacked = (bytes: Uint8Array): ReturnType<typeof gunzip> | Effect.Effect<Uint8Array> => {
   if (!isGzipBytes(bytes)) {

@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Schema, pipe } from "effect";
+import { Option, Array as Arr, Effect, Schema, pipe } from "effect";
 
 import { Attributes, Resource, Scope, UnixNano, flatten, scopeNameOf, serviceOf } from "#/otlp.ts";
 
@@ -43,7 +43,7 @@ const spansOf = (resourceSpans: typeof ResourceSpans.Type): readonly ReceivedSpa
         spans,
         Arr.map((span) => ({
           service: serviceOf(resourceSpans.resource),
-          scope: scopeNameOf(scope),
+          scope: Option.getOrUndefined(scopeNameOf(scope)),
           span,
         })),
       ),

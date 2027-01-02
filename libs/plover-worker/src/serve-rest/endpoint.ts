@@ -1,5 +1,6 @@
 import type { Remote } from "@r_masseater/plover-model/app-definition";
 import {
+  SERVICE_SHAPE,
   REFRESH_HEADER,
   Refresh,
   Refreshed,
@@ -105,7 +106,7 @@ export const envelopeOf =
     );
 
 const isPlain = ({ service, shape }: AnyEndpoint): boolean =>
-  shape === "effect" && methodOf(service) === "GET";
+  shape === SERVICE_SHAPE.effect && methodOf(service) === "GET";
 
 /** @internal */
 export const queriesIn = (endpoints: readonly AnyEndpoint[]): Queries =>

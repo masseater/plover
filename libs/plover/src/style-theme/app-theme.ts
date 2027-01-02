@@ -23,13 +23,12 @@ const checked = (theme: Theme): Effect.Effect<Theme, BuildError> => {
 };
 
 /** @internal */
-export const appTheme = (
+export const appTheme = Effect.fnUntraced(function* appTheme(
   root: string,
   declared: Declared,
-): Effect.Effect<Theme, BuildError, Path.Path> =>
-  Effect.gen(function* load() {
-    const site = yield* siteOf(declared);
-    const theme = yield* checked(site.theme);
-    yield* fontsInstalled(root, theme);
-    return theme;
-  });
+): Effect.fn.Return<Theme, BuildError, Path.Path> {
+  const site = yield* siteOf(declared);
+  const theme = yield* checked(site.theme);
+  yield* fontsInstalled(root, theme);
+  return theme;
+});

@@ -5,8 +5,8 @@ import { expect } from "vite-plus/test";
 import { groupedCommands, hasPage, matchedCommands, onPage, pathTo, underPage } from "./entries.ts";
 import type { Entry } from "./entries.ts";
 
-/** @hime5 dorvelin.command-palette.test.items */
-const ITEMS: readonly Entry[] = [
+/** @hime5 dorvelin.command-palette.test.commands */
+const COMMANDS: readonly Entry[] = [
   { value: "open", label: "Open file", group: "File" },
   { value: "theme", label: "Change theme", keywords: ["colour"], group: "View" },
   { value: "dark", label: "Dark", parent: "theme" },
@@ -31,23 +31,23 @@ const QUERIES = [
 layer(Layer.empty)("command entries", (it) => {
   it.effect.each(QUERIES)("finds commands for '$query'", ({ query, found }) =>
     Effect.sync(() => {
-      expect(valuesOf(matchedCommands(ITEMS, query))).toStrictEqual(found);
+      expect(valuesOf(matchedCommands(COMMANDS, query))).toStrictEqual(found);
     }),
   );
 
   it.effect("walks nested pages", () =>
     Effect.sync(() => {
-      expect(valuesOf(onPage(ITEMS, ["theme"]))).toStrictEqual(["dark"]);
-      expect(valuesOf(underPage(ITEMS, []))).toStrictEqual(["open", "theme", "reopen", "dark"]);
-      expect([hasPage(ITEMS, "theme"), hasPage(ITEMS, "open")]).toStrictEqual([true, false]);
-      expect(pathTo(ITEMS, "dark")).toStrictEqual(["theme"]);
+      expect(valuesOf(onPage(COMMANDS, ["theme"]))).toStrictEqual(["dark"]);
+      expect(valuesOf(underPage(COMMANDS, []))).toStrictEqual(["open", "theme", "reopen", "dark"]);
+      expect([hasPage(COMMANDS, "theme"), hasPage(COMMANDS, "open")]).toStrictEqual([true, false]);
+      expect(pathTo(COMMANDS, "dark")).toStrictEqual(["theme"]);
     }),
   );
 
   it.effect("groups commands", () =>
     Effect.sync(() => {
       const labels = pipe(
-        groupedCommands(onPage(ITEMS, [])),
+        groupedCommands(onPage(COMMANDS, [])),
         Arr.map(({ label, items }) => ({ label, values: valuesOf(items) })),
       );
 

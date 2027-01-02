@@ -24,9 +24,6 @@ type AnyValueInit = MessageInitShape<typeof AnyValueSchema>;
 
 type KeyValueInit = MessageInitShape<typeof KeyValueSchema>;
 
-/** @hime5 workers-otel.tail-otlp.attribute */
-type Attribute = TailStream.Attribute;
-
 /** @hime5 workers-otel.tail-otlp.scalar */
 type Scalar = string | boolean | number | bigint;
 
@@ -79,7 +76,7 @@ const arrayValue = (values: readonly (Scalar | null)[]): AnyValueInit => ({
   value: { case: "arrayValue", value: { values: pipe(values, Array.map(elementValue)) } },
 });
 
-const anyValue = (attribute: Attribute): AnyValueInit =>
+const anyValue = (attribute: TailStream.Attribute): AnyValueInit =>
   Match.value(attribute.value).pipe(
     Match.when(Predicate.isString, stringValue),
     Match.when(Predicate.isBoolean, boolValue),
@@ -88,7 +85,7 @@ const anyValue = (attribute: Attribute): AnyValueInit =>
     Match.orElse(arrayValue),
   );
 
-const keyValue = (attribute: Attribute): KeyValueInit => ({
+const keyValue = (attribute: TailStream.Attribute): KeyValueInit => ({
   key: attribute.name,
   value: anyValue(attribute),
 });

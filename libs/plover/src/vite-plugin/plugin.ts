@@ -29,7 +29,7 @@ import { devTelemetry } from "./dev-telemetry.ts";
 import type { Chosen } from "./static-output.ts";
 
 export { clientGuard } from "./client-guard.ts";
-export { splitPages } from "#/split-pages/index.ts";
+export { splitPages } from "#/vite-plugin/split-pages/index.ts";
 
 /** @hime5 plover.plugin.state */
 interface State {
@@ -38,7 +38,7 @@ interface State {
   readonly built: MutableRef.MutableRef<Option.Option<BuiltPages>>;
 }
 
-const invalidate = (server: ViteDevServer): void => {
+const invalidating = (server: ViteDevServer) => (): void => {
   for (const environment of Rec.values(server.environments)) {
     for (const id of [REMOTES, IMPLEMENTATIONS]) {
       for (const module of Option.toArray(
@@ -54,7 +54,7 @@ const refresh =
   (server: ViteDevServer) =>
   (file: string): void => {
     if (isServerFilePath(file) || Str.endsWith(`/${APP}`)(file)) {
-      invalidate(server);
+      invalidating(server)();
       server.ws.send({ type: "full-reload" });
     }
   };
@@ -70,9 +70,7 @@ const watch =
       server.middlewares.use(devTelemetry(root, base));
     }
     for (const http of Option.toArray(Option.fromNullishOr(server.httpServer))) {
-      http.once("listening", () => {
-        invalidate(server);
-      });
+      http.once("listening", invalidating(server));
     }
     const onChange = refresh(server);
     server.watcher.on("add", onChange);

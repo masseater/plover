@@ -3,7 +3,7 @@ import { defaultMaxListeners } from "node:events";
 import { Array as Arr, Effect } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { nodeServices } from "#/node-services.ts";
+import { nodeServices } from "#/node-files/index.ts";
 
 import { ogRenderer } from "./og-images.ts";
 

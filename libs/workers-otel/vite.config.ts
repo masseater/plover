@@ -2,21 +2,17 @@ import { library } from "@r_masseater/msch/library";
 import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { defineConfig } from "vite-plus";
 
-import { lapse, withOtelEnv } from "./src/lapse.ts";
+import { lapse, withOtelEnv } from "./src/lapse/index.ts";
 import { otlp } from "./src/vitest-otlp.ts";
 
 export default withOtelEnv(
   defineConfig({
-    msch: {
-      oracles: true,
-      publish: { installSize: "0 B" },
-    },
+    presets: { oracles: true, "published-library": { installSize: "0 B" } },
     run: {
       tasks: {
         test: { command: "vp test run", cache: lockedCache() },
         build: { command: "vp pack", cache: lockedCache() },
         generate: { command: "buf generate", cache: false },
-        verify: { command: [], dependsOn: ["build"] },
       },
     },
     pack: await library({

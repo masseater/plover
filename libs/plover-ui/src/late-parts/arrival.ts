@@ -13,8 +13,6 @@ const backOnline = Stream.suspend(() => Stream.fromEventListener(globalThis, "on
   Stream.runDrain,
 );
 
-const isOnline = (): boolean => globalThis.navigator.onLine;
-
 /**
  * @hime5 plover.arrival.reloaded
  * @internal
@@ -24,20 +22,22 @@ export const reloaded: Effect.Effect<void> = Effect.sync(() => {
 }).pipe(Effect.andThen(Effect.never));
 
 /** @internal */
-export const arrivedOrReloaded = ({ arrive }: PageChunk): Effect.Effect<void> =>
-  Effect.gen(function* arriving() {
-    const arrived = yield* arrive;
-    if (!arrived && isOnline()) {
-      yield* reloaded;
-    }
-  });
+export const arrivedOrReloaded = Effect.fnUntraced(function* arrivedOrReloaded({
+  arrive,
+}: PageChunk): Effect.fn.Return<void> {
+  const arrived = yield* arrive;
+  if (!arrived && globalThis.navigator.onLine) {
+    yield* reloaded;
+  }
+});
 
 /** @internal */
-export const arrivedAtLast = (chunk: PageChunk): Effect.Effect<void> =>
-  Effect.gen(function* waiting() {
-    yield* arrivedOrReloaded(chunk);
-    if (!chunk.arrived()) {
-      yield* backOnline;
-      yield* arrivedAtLast(chunk);
-    }
-  });
+export const arrivedAtLast = Effect.fnUntraced(function* waiting(
+  chunk: PageChunk,
+): Effect.fn.Return<void> {
+  yield* arrivedOrReloaded(chunk);
+  if (!chunk.arrived()) {
+    yield* backOnline;
+    yield* arrivedAtLast(chunk);
+  }
+});

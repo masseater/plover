@@ -7,7 +7,7 @@ import {
   valuesIn,
 } from "@r_masseater/dorvelin";
 import { verbatim } from "@r_masseater/plover-model/i18n";
-import { Array as Arr, Boolean as Bool, pipe } from "effect";
+import { Function, Array as Arr, Boolean as Bool, pipe } from "effect";
 
 import {
   CommandPalette,
@@ -18,7 +18,7 @@ import {
   Tree,
 } from "#/draw-parts/index.ts";
 
-import { opened, set, unheard } from "./part-state.ts";
+import { opened, set } from "./part-state.ts";
 import type { Drawing } from "./part-state.ts";
 import { twist } from "./twist.ts";
 
@@ -44,7 +44,7 @@ const files: Drawing = (html, { checked, expanded }) =>
           Toggled: ({ value, open }) => set({ expanded: switched(expanded, value, open) }),
           Checked: (kept) => set({ checked: kept.checked }),
         },
-        unheard,
+        Function.constUndefined,
       ),
     view: ({ root, row, toggle, check, rows }) =>
       root(html.div).children(
@@ -100,7 +100,7 @@ const owner: Drawing = (html, state) =>
           ...opened("owner"),
           Picked: ({ value }) => set({ owner: valuesIn(value), open: "" }),
         },
-        unheard,
+        Function.constUndefined,
       ),
     view: (parts) => {
       const options = pipe(
@@ -175,7 +175,7 @@ const commands: Drawing = (html, { commandPath }) =>
           Picked: ({ value }) => set({ command: value }),
           RequestedPath: ({ path }) => set({ commandPath: path }),
         },
-        unheard,
+        Function.constUndefined,
       ),
     view: (parts) => {
       const groups = pipe(

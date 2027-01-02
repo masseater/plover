@@ -52,22 +52,19 @@ export interface LintRule {
 
 const ruleName = (gate: Gate): string => Str.slice(PREFIX.length)(gate.name);
 
-const reportAll = (gate: Gate, context: RuleContext, program: ESTree.Program): void => {
-  const findings = gate.findings(program, context.sourceCode.text);
-  for (const { invariantId, at, problem, fix } of keptFindings(gate, context.filename, findings)) {
-    context.report({
-      message: `[${invariantId}] ${problem} ${fix}`,
-      loc: context.sourceCode.getLocFromIndex(at),
-    });
-  }
-};
-
 const ruleOf = (gate: Gate, lints: ReturnType<typeof lintsIn>): LintRule => ({
   meta: { type: "problem", docs: { description: gate.contract } },
   create: (context) => ({
     Program: (program): void => {
       if (lints(gate, context.filename)) {
-        reportAll(gate, context, program);
+        const findings = gate.findings(program, context.sourceCode.text);
+        const kept = keptFindings(gate, context.filename, findings);
+        for (const { invariantId, at, problem, fix } of kept) {
+          context.report({
+            message: `[${invariantId}] ${problem} ${fix}`,
+            loc: context.sourceCode.getLocFromIndex(at),
+          });
+        }
       }
     },
   }),

@@ -50,13 +50,14 @@ const AUTHENTICATOR = {
   },
 } as const;
 
-const withAuthenticator = (page: Page): Effect.Effect<Page> =>
-  Effect.gen(function* authenticator() {
-    const session = yield* Effect.promise(() => page.context().newCDPSession(page));
-    yield* Effect.promise(() => session.send("WebAuthn.enable"));
-    yield* Effect.promise(() => session.send("WebAuthn.addVirtualAuthenticator", AUTHENTICATOR));
-    return page;
-  });
+const withAuthenticator = Effect.fn(function* withAuthenticator(
+  page: Page,
+): Effect.fn.Return<Page> {
+  const session = yield* Effect.promise(() => page.context().newCDPSession(page));
+  yield* Effect.promise(() => session.send("WebAuthn.enable"));
+  yield* Effect.promise(() => session.send("WebAuthn.addVirtualAuthenticator", AUTHENTICATOR));
+  return page;
+});
 
 const pageWithPasskeys = (browser: Browser): Effect.Effect<Page> =>
   Effect.promise(() => browser.newPage()).pipe(Effect.flatMap(withAuthenticator));
@@ -91,41 +92,39 @@ const linkIn = (text: string): Option.Option<string> =>
     Option.map(([link]) => link),
   );
 
-const sentLink = (
+const sentLink = Effect.fn(function* sentLink(
   mail: Mailbox,
-): Effect.Effect<string, PlatformError.PlatformError | "no link", FileSystem.FileSystem> =>
-  Effect.gen(function* latest() {
-    const fs = yield* FileSystem.FileSystem;
-    const file = yield* mail.sent;
-    const text = yield* fs.readFileString(file);
-    return yield* pipe(
-      linkIn(text),
-      Effect.fromOption,
-      Effect.mapError(() => "no link" as const),
-    );
-  });
+): Effect.fn.Return<string, PlatformError.PlatformError | "no link", FileSystem.FileSystem> {
+  const fs = yield* FileSystem.FileSystem;
+  const file = yield* mail.sent;
+  const text = yield* fs.readFileString(file);
+  return yield* pipe(
+    linkIn(text),
+    Effect.fromOption,
+    Effect.mapError(() => "no link" as const),
+  );
+});
 
 const todosShown = (page: Page): Effect.Effect<number> =>
   Effect.promise(() => page.locator("#todos").count());
 
-const signedInByLink = (
+const signedInByLink = Effect.fn(function* signedInByLink(
   page: Page,
   { mail, url }: Signed,
-): Effect.Effect<
+): Effect.fn.Return<
   Readonly<{ redirected: string; todos: number }>,
   PlatformError.PlatformError | "no link",
   FileSystem.FileSystem
-> =>
-  Effect.gen(function* byLink() {
-    yield* visited(page, url.href);
-    const redirected = page.url();
-    yield* Effect.promise(() => page.fill('input[name="email"]', PERSON));
-    yield* pressed(page, "link");
-    yield* said(page, "Check your inbox");
-    const link = yield* sentLink(mail);
-    yield* visited(page, link);
-    return { redirected, todos: yield* todosShown(page) };
-  });
+> {
+  yield* visited(page, url.href);
+  const redirected = page.url();
+  yield* Effect.promise(() => page.fill('input[name="email"]', PERSON));
+  yield* pressed(page, "link");
+  yield* said(page, "Check your inbox");
+  const link = yield* sentLink(mail);
+  yield* visited(page, link);
+  return { redirected, todos: yield* todosShown(page) };
+});
 
 const signedInByPasskey = (page: Page, url: URL): Effect.Effect<string> =>
   pressed(page, "passkey").pipe(
@@ -133,15 +132,17 @@ const signedInByPasskey = (page: Page, url: URL): Effect.Effect<string> =>
     Effect.andThen(Effect.sync(() => page.url())),
   );
 
-const signedOutWithPasskey = (page: Page, url: URL): Effect.Effect<string> =>
-  Effect.gen(function* addPasskey() {
-    yield* visited(page, new URL("/account", url).href);
-    yield* pressed(page, "add-passkey");
-    yield* said(page, "The passkey was added.");
-    yield* pressed(page, "sign-out");
-    yield* Effect.promise(() => page.waitForURL((target) => target.pathname === SIGN_IN));
-    return page.url();
-  });
+const signedOutWithPasskey = Effect.fn(function* signedOutWithPasskey(
+  page: Page,
+  url: URL,
+): Effect.fn.Return<string> {
+  yield* visited(page, new URL("/account", url).href);
+  yield* pressed(page, "add-passkey");
+  yield* said(page, "The passkey was added.");
+  yield* pressed(page, "sign-out");
+  yield* Effect.promise(() => page.waitForURL((target) => target.pathname === SIGN_IN));
+  return page.url();
+});
 
 /** @hime5 plover-todo.login.test.text-file */
 const TEXT_FILE = /Text: (?<file>\S+)/u;
@@ -217,18 +218,17 @@ const postsOf = (page: Page): Effect.Effect<MutableRef.MutableRef<readonly strin
     return posts;
   });
 
-const linkedAfterTwoClicks = (
+const linkedAfterTwoClicks = Effect.fn(function* linkedAfterTwoClicks(
   page: Page,
   { mail, url }: Signed,
-): Effect.Effect<void, PlatformError.PlatformError | "no link", FileSystem.FileSystem> =>
-  Effect.gen(function* linked() {
-    yield* visited(page, url.href);
-    yield* Effect.promise(() => page.fill('input[name="email"]', PERSON));
-    yield* pressedTwice(page, "link");
-    yield* said(page, "Check your inbox");
-    const link = yield* sentLink(mail);
-    yield* visited(page, link);
-  });
+): Effect.fn.Return<void, PlatformError.PlatformError | "no link", FileSystem.FileSystem> {
+  yield* visited(page, url.href);
+  yield* Effect.promise(() => page.fill('input[name="email"]', PERSON));
+  yield* pressedTwice(page, "link");
+  yield* said(page, "Check your inbox");
+  const link = yield* sentLink(mail);
+  yield* visited(page, link);
+});
 
 test("a person who clicks twice is sent one link and adds one passkey", () =>
   Effect.gen(function* clicksTwice() {

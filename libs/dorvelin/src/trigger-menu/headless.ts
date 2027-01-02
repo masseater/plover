@@ -1,10 +1,10 @@
-import { Array as Arr, Boolean as Bool, Option, pipe } from "effect";
+import { Function, Array as Arr, Boolean as Bool, Option, pipe } from "effect";
 import { Mount } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Positioning } from "effect/ui/kit";
 
 import { ShowActive, isClosed } from "#/active-list/index.ts";
-import { only, said, stateless } from "#/flag.ts";
+import { only, spoken, sends, when } from "#/flag.ts";
 
 import {
   TriggerMenuEvents,
@@ -50,7 +50,6 @@ const tracking = (
   );
 
 /**
- * @hime5 dorvelin.trigger-menu.headless
  * @internal
  */
 export const HeadlessTriggerMenu = Html.component({
@@ -61,7 +60,12 @@ export const HeadlessTriggerMenu = Html.component({
   events: TriggerMenuEvents,
   restore: false,
 }).make({
-  init: () => ({ writing: stateless(), closed: false, active: stateless(), picks: 0 }),
+  init: () => ({
+    writing: Function.constNull(),
+    closed: false,
+    active: Function.constNull(),
+    picks: 0,
+  }),
   update: {
     Wrote: (step, { writing }) => wrote(step, writing),
     Keyed: (step, { key }) => keyed(step, key),
@@ -73,13 +77,12 @@ export const HeadlessTriggerMenu = Html.component({
     const { props } = part;
     const rows = listed(props, model);
     const source = sourceOf(props, model);
-    const busy = pipe(
-      source,
-      Option.exists(({ busy: waits }) => waits === true),
-    );
+    const busy = Option.exists(source, ({ busy: waits }) => waits === true);
     const open = busy || Arr.isReadonlyArrayNonEmpty(rows);
     const active = Option.getOrNull(activeIn(props, model));
-    const shown = only(open && active !== null, part.id("item", active ?? ""));
+    const shown = Option.getOrUndefined(
+      only(open && active !== null, part.id("item", active ?? "")),
+    );
     const args = placing(props, model, part.id("field"));
     return {
       open,
@@ -90,7 +93,7 @@ export const HeadlessTriggerMenu = Html.component({
         element
           .attrs({
             "aria-autocomplete": "list",
-            "aria-controls": only(open, part.id("list")),
+            ...when(open, { "aria-controls": part.id("list") }),
             "aria-activedescendant": shown,
             "data-trigger-field": part.id("field"),
           })
@@ -108,14 +111,14 @@ export const HeadlessTriggerMenu = Html.component({
       list: part.part("div", (element) =>
         element
           .attrs({ id: part.id("list"), role: "listbox" })
-          .attrs({ "aria-label": props.label, "aria-busy": said(busy) }),
+          .attrs({ "aria-label": props.label, ...spoken({ "aria-busy": busy }) }),
       ),
       item: part.part("div", (element, value: string) =>
         element
           .attrs({ ...itemMarks(rows, { value, active }), id: part.id("item", value) })
           .onMount(ShowActive({ active: value === active }))
           .on("mousedown", TriggerMessage.Held(), { preventDefault: true })
-          .on("click", () => only(!isClosed(rows, value), TriggerMessage.Pressed({ value }))),
+          .on("click", sends(!isClosed(rows, value), TriggerMessage.Pressed({ value }))),
       ),
     };
   },

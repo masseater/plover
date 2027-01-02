@@ -1,8 +1,8 @@
-import { Schema } from "effect";
+import { Function, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { flag, said, stateless, truth } from "#/flag.ts";
+import { flags, spoken, truth } from "#/flag.ts";
 
 import {
   CropView,
@@ -40,7 +40,11 @@ const rootMarks = ({
   role: "group";
   "aria-label": string | undefined;
   "aria-disabled": "true" | undefined;
-}> => ({ role: "group", "aria-label": label, "aria-disabled": said(disabled) });
+}> => ({
+  role: "group",
+  "aria-label": label,
+  ...spoken({ "aria-disabled": disabled }),
+});
 
 const zoomRange = ({
   minZoom = LEAST,
@@ -57,7 +61,7 @@ const zoomRange = ({
   min: String(minZoom),
   max: String(maxZoom),
   step: "0.01",
-  disabled: flag(disabled),
+  ...flags({ disabled }),
 });
 
 /** @hime5 dorvelin.image-cropper.axis */
@@ -70,7 +74,6 @@ const flipped = (crop: AnyCrop, axis: Axis): AnyCrop =>
   ({ x: { ...crop, flipX: !crop.flipX }, y: { ...crop, flipY: !crop.flipY } })[axis];
 
 /**
- * @hime5 dorvelin.image-cropper.headless
  * @internal
  */
 export const HeadlessImageCropper = Html.component({
@@ -81,7 +84,7 @@ export const HeadlessImageCropper = Html.component({
   events: ImageCropperEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: { Told: (step, { event }) => step.emit(event) },
   parts: (part) => {
     const { props } = part;
@@ -100,7 +103,12 @@ export const HeadlessImageCropper = Html.component({
       ),
       turn: part.part("input", (element) =>
         element
-          .attrs({ ...TURNS, type: "range", "aria-label": labels.turn, disabled: flag(disabled) })
+          .attrs({
+            ...TURNS,
+            type: "range",
+            "aria-label": labels.turn,
+            ...flags({ disabled }),
+          })
           .value(String(value.turn))
           .on("input", setting(turned, false))
           .on("change", setting(turned, true)),

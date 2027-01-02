@@ -8,10 +8,10 @@ import {
 import { Array as Arr, Effect, Layer, Record as Rec, String as Str, pipe } from "effect";
 import { FetchHttpClient } from "effect/http";
 
+import { INSTRUMENTS } from "#/browser-telemetry/instruments/index.ts";
 import { base } from "#/remotes/index.ts";
 
 import { onHide } from "./effect-telemetry.ts";
-import { INSTRUMENTS } from "./instruments.ts";
 import type { Signals } from "./signals.ts";
 import { spanWindows } from "./span-windows.ts";
 
@@ -37,12 +37,10 @@ export const urlsOf = (page: string): Urls => {
   };
 };
 
-const started = (
-  { traced, exported }: Urls,
-  signals: Signals,
-  original: typeof globalThis.fetch,
-): AbortController => {
-  const controller = new AbortController();
+const started = Effect.fnUntraced(function* started({ traced, exported }: Urls, signals: Signals) {
+  const original = yield* FetchHttpClient.Fetch;
+  yield* Effect.addFinalizer(() => Effect.sync(signals.flush));
+  const signal = yield* Effect.abortSignal;
   const exports = Rec.values(exported);
   const page = {
     ...signals,
@@ -54,27 +52,16 @@ const started = (
         Arr.some((path) => Str.startsWith(path)(url)),
       ),
     original,
-    signal: controller.signal,
+    signal,
+    view: globalThis.window,
   };
-  for (const instrument of INSTRUMENTS) {
-    instrument(page);
-  }
-  onHide(signals.flush);
-  return controller;
-};
+  yield* Effect.forEach(INSTRUMENTS, (instrument) => instrument(page), {
+    concurrency: 1,
+    discard: true,
+  });
+  yield* onHide(signals.flush);
+});
 
 /** @internal */
 export const instrumented = (urls: Urls, signals: Signals): Layer.Layer<never> =>
-  Layer.effectDiscard(
-    Effect.acquireRelease(
-      Effect.gen(function* start() {
-        const original = yield* FetchHttpClient.Fetch;
-        return started(urls, signals, original);
-      }),
-      (controller) =>
-        Effect.sync(() => {
-          controller.abort();
-          signals.flush();
-        }),
-    ),
-  );
+  Layer.effectDiscard(started(urls, signals));

@@ -111,7 +111,10 @@ export interface AgentChange {
  */
 export interface Exchange {
   readonly kinds: Set<string>;
+  readonly offered: (kind: string) => void;
   readonly listeners: Set<(change: AgentChange) => void>;
+  readonly tell: (change: AgentChange) => void;
+  readonly performed: <Value>(act: () => Value) => Value;
   asked: Option.Option<Asked>;
   performing: boolean;
 }
@@ -122,22 +125,44 @@ const EXCHANGE_KEY = Symbol.for("@r_masseater/dorvelin/exchange");
 /** @hime5 dorvelin.describe-part.home */
 const HOME: object = globalThis;
 
-const isExchange = (value: unknown): value is Exchange => Predicate.hasProperty(value, "listeners");
+const isExchange: Predicate.Refinement<unknown, Exchange> = (value): value is Exchange =>
+  Predicate.hasProperty(value, "performed");
 
-/** @internal */
-export const exchange = (): Exchange => {
-  if (Predicate.hasProperty(HOME, EXCHANGE_KEY) && isExchange(HOME[EXCHANGE_KEY])) {
-    return HOME[EXCHANGE_KEY];
-  }
-  const made: Exchange = {
+/**
+ * @hime5 dorvelin.describe-part.shared-exchange
+ * @internal
+ */
+export const EXCHANGE: Exchange = pipe(
+  Option.liftPredicate(HOME, Predicate.hasProperty(EXCHANGE_KEY)),
+  Option.map((home) => home[EXCHANGE_KEY]),
+  Option.filter(isExchange),
+  Option.getOrElse((): Exchange => ({
     kinds: new Set<string>(),
+    offered(kind): void {
+      this.kinds.add(kind);
+    },
     listeners: new Set<(change: AgentChange) => void>(),
     asked: Option.none(),
     performing: false,
-  };
-  Object.defineProperty(HOME, EXCHANGE_KEY, { value: made, configurable: true });
-  return made;
-};
+    tell(change): void {
+      for (const listener of this.listeners) {
+        listener(change);
+      }
+    },
+    performed<Value>(act: () => Value): Value {
+      this.performing = true;
+      try {
+        return act();
+      } finally {
+        this.performing = false;
+      }
+    },
+  })),
+  (shared) => {
+    Object.defineProperty(HOME, EXCHANGE_KEY, { value: shared, configurable: true });
+    return shared;
+  },
+);
 
 /** @internal */
 export const markerOf = (kind: string): string => `data-agent-${kind}`;
@@ -174,34 +199,16 @@ export const itemNamed = (
   );
 
 /** @internal */
-export const heard = (change: AgentChange): void => {
-  for (const listener of exchange().listeners) {
-    listener(change);
-  }
-};
-
-/** @internal */
 export const actor = (): AgentChange["by"] => {
-  if (exchange().performing) {
+  if (EXCHANGE.performing) {
     return "agent";
   }
   return "person";
 };
 
 /** @internal */
-export const byAgent = <Value>(act: () => Value): Value => {
-  const shared = exchange();
-  shared.performing = true;
-  try {
-    return act();
-  } finally {
-    shared.performing = false;
-  }
-};
-
-/** @internal */
 export const heardBy = (listener: (change: AgentChange) => void): (() => void) => {
-  const { listeners } = exchange();
+  const { listeners } = EXCHANGE;
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

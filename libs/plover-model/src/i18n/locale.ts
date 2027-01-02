@@ -1,4 +1,4 @@
-import { Array as Arr, Context, Fiber, Option, pipe } from "effect";
+import { Effect, MutableRef, Array as Arr, Context, Fiber, Option, pipe } from "effect";
 import type { Scheduler } from "effect";
 
 /**
@@ -114,10 +114,10 @@ export const CurrentLocale = Context.Reference<Option.Option<ShownLocale>>("plov
 });
 
 /** @hime5 plover.locale.browser-locale */
-const browserLocale: { current: Option.Option<ShownLocale> } = { current: Option.none() };
+const browserLocale = MutableRef.make(Option.none<ShownLocale>());
 
 /** @hime5 plover.locale.flushed-locale */
-const flushedLocale: { current: Option.Option<ShownLocale> } = { current: Option.none() };
+const flushedLocale = MutableRef.make(Option.none<ShownLocale>());
 
 /**
  * @hime5 plover.locale.render-executor
@@ -141,10 +141,9 @@ export const UiExecutor = Context.Reference<RenderExecutor>("effect/ui/internal/
 });
 
 const flushedIn = (locale: ShownLocale, task: () => void) => (): void => {
-  const before = flushedLocale.current;
-  flushedLocale.current = Option.some(locale);
+  const before = MutableRef.getAndSet(flushedLocale, Option.some(locale));
   task();
-  flushedLocale.current = before;
+  MutableRef.set(flushedLocale, before);
 };
 
 /** @internal */
@@ -155,17 +154,18 @@ export const localizedExecutor = (locale: ShownLocale): RenderExecutor => ({
 });
 
 /** @internal */
-export const setBrowserLocale = (locale: ShownLocale): void => {
-  browserLocale.current = Option.some(locale);
-};
+export const setBrowserLocale = (locale: ShownLocale): Effect.Effect<void> =>
+  Effect.sync(() => {
+    MutableRef.set(browserLocale, Option.some(locale));
+  });
 
 /** @internal */
 export const currentLocale = (): Option.Option<ShownLocale> =>
   pipe(
     Option.fromUndefinedOr(Fiber.getCurrent()),
     Option.flatMap((fiber) => fiber.getRef(CurrentLocale)),
-    Option.orElse(() => flushedLocale.current),
-    Option.orElse(() => browserLocale.current),
+    Option.orElse(() => MutableRef.get(flushedLocale)),
+    Option.orElse(() => MutableRef.get(browserLocale)),
   );
 
 /** @internal */
@@ -177,14 +177,17 @@ export const documentLangOf = (shown: ShownLocale, defaultLocale: ShownLocale): 
 };
 
 /** @internal */
-export const setPageLocale = (locales: readonly ShownLocale[], fallback: ShownLocale): void => {
-  const { lang } = document.documentElement;
-  const candidates: readonly ShownLocale[] = [PSEUDO_LOCALE, ...locales];
-  setBrowserLocale(
-    pipe(
+export const setPageLocale = (
+  locales: readonly ShownLocale[],
+  fallback: ShownLocale,
+): Effect.Effect<void> =>
+  Effect.suspend(() => {
+    const { lang } = document.documentElement;
+    const candidates: readonly ShownLocale[] = [PSEUDO_LOCALE, ...locales];
+    const shown = pipe(
       candidates,
       Arr.findFirst((locale) => documentLangOf(locale, fallback) === lang),
       Option.getOrElse(() => fallback),
-    ),
-  );
-};
+    );
+    return setBrowserLocale(shown);
+  });

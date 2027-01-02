@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Result, Schema, String as Str, pipe } from "effect";
+import { Function, Array as Arr, Option, Result, Schema, String as Str, pipe } from "effect";
 import { Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
@@ -9,7 +9,6 @@ import {
 } from "effect/ui/kit";
 
 import { describePart, takes } from "#/describe-part/index.ts";
-import { stateless } from "#/flag.ts";
 
 import { checkedFiles } from "./accepted.ts";
 import { Files, PickFolder, SyncFiles } from "./mounts.ts";
@@ -47,7 +46,6 @@ const FileDropMessage = UiSchema.TaggedEnum({
   Removed: { index: Schema.Finite },
 });
 
-/** @hime5 dorvelin.file-drop.headless */
 const Headless = Html.component({
   name: "DorvelinFileDrop",
   props: FileDropProps,
@@ -56,7 +54,7 @@ const Headless = Html.component({
   events: FileDropEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: {
     Asked: (step, { event }) => step.emit(event),
     PickedFolder: (step, { files }) => {

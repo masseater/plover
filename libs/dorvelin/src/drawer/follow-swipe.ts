@@ -4,7 +4,7 @@ import { Component, Mount } from "effect/ui";
 
 import { hexOf, mixedColor, parseColor } from "#/color/index.ts";
 import { held } from "#/motion/index.ts";
-import { ONE, ZERO } from "#/numbers.ts";
+import { FULL_SHARE, LOWEST_ALLOWED, NO_AMOUNT } from "#/numbers.ts";
 
 /** @hime5 dorvelin.drawer.stretch */
 const STRETCH = "--drawer-stretch";
@@ -32,14 +32,14 @@ const pixels = (popup: HTMLElement, name: string): number => {
   return pipe(
     Number(text),
     Option.liftPredicate(Number.isFinite),
-    Option.getOrElse(() => ZERO),
+    Option.getOrElse(() => NO_AMOUNT),
   );
 };
 
 const stretchOf = (popup: HTMLElement): number => {
   const across = Math.abs(pixels(popup, "--drawer-swipe-movement-x")) / popup.offsetWidth;
   const along = Math.abs(pixels(popup, "--drawer-swipe-movement-y")) / popup.offsetHeight;
-  return held(Math.max(across, along), ZERO, ONE);
+  return held(Math.max(across, along), LOWEST_ALLOWED, FULL_SHARE);
 };
 
 const tinted = (from: string, to: string, amount: number): Option.Option<string> =>
@@ -75,7 +75,7 @@ const following = (popup: HTMLElement, themeColor: string): (() => void) => {
     const stretch = stretchOf(popup).toFixed(DIGITS);
     if (popup.style.getPropertyValue(STRETCH) !== stretch) {
       popup.style.setProperty(STRETCH, stretch);
-      tint(ONE - Number(stretch));
+      tint(FULL_SHARE - Number(stretch));
     }
   };
   const observer = new MutationObserver(follow);
@@ -83,7 +83,7 @@ const following = (popup: HTMLElement, themeColor: string): (() => void) => {
   follow();
   return () => {
     observer.disconnect();
-    tint(ZERO);
+    tint(NO_AMOUNT);
   };
 };
 

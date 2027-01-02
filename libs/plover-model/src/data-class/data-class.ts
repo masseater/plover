@@ -63,7 +63,8 @@ export const annotationsOf = (
 /** @hime5 plover.data-class.classes */
 const CLASSES: ReadonlySet<unknown> = new Set(Rec.keys(HIDDEN));
 
-const isDataClass = (value: unknown): value is DataClass => CLASSES.has(value);
+const isDataClass: Predicate.Refinement<unknown, DataClass> = (value): value is DataClass =>
+  CLASSES.has(value);
 
 const classOf = (ast: SchemaAST.AST): Option.Option<DataClass> =>
   pipe(
@@ -251,10 +252,13 @@ const redactedObject =
       ),
     );
 
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  Predicate.isObject(value) && !Arr.isArray(value);
+const isRecord: Predicate.Refinement<unknown, Readonly<Record<string, unknown>>> = (
+  value,
+): value is Readonly<Record<string, unknown>> => Predicate.isObject(value) && !Arr.isArray(value);
 
-const isList = (value: unknown): value is readonly unknown[] => Arr.isArray(value);
+const isList: Predicate.Refinement<unknown, readonly unknown[]> = (
+  value,
+): value is readonly unknown[] => Arr.isArray(value);
 
 const redactedMember =
   (redact: Redact) =>

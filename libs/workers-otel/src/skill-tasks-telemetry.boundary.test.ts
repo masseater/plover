@@ -25,15 +25,14 @@ const telemetry = Otlp.layerFromConfig({ resource: { serviceName: "checkout" } }
   Layer.provide(FetchHttpClient.layer),
 );
 
-const exported = <Success, Failure>(
+const exported = Effect.fn(function* exported<Success, Failure>(
   program: Effect.Effect<Success, Failure>,
-): Effect.Effect<void> =>
-  Effect.gen(function* exportedRun() {
-    const runtime = ManagedRuntime.make(telemetry);
-    const context = yield* runtime.contextEffect;
-    yield* program.pipe(Effect.ignore, Effect.provideContext(context));
-    yield* runtime.disposeEffect;
-  });
+): Effect.fn.Return<void> {
+  const runtime = ManagedRuntime.make(telemetry);
+  const context = yield* runtime.contextEffect;
+  yield* program.pipe(Effect.ignore, Effect.provideContext(context));
+  yield* runtime.disposeEffect;
+});
 
 const placeOrder = (attributes: Readonly<Record<string, string>>): Effect.Effect<void> =>
   Effect.logInfo("order placed").pipe(Effect.withSpan("place order", { attributes }));
@@ -62,7 +61,6 @@ const expectOrder = (attributes: unknown): Effect.Effect<void, string> =>
     Effect.asVoid,
   );
 
-/** @hime5 workers-otel.test.skill-tasks-telemetry.waits-for-order */
 const waitsForOrder: OrderCheck = (code) =>
   code.pipe(
     Effect.andThen(
@@ -73,7 +71,6 @@ const waitsForOrder: OrderCheck = (code) =>
     Effect.asVoid,
   );
 
-/** @hime5 workers-otel.test.skill-tasks-telemetry.reads-first-span */
 const readsFirstSpan: OrderCheck = (code) =>
   code.pipe(
     Effect.andThen(receivedSpans),
@@ -87,8 +84,7 @@ const passes = (check: OrderCheck, code: Effect.Effect<void>): Effect.Effect<boo
     Effect.andThen(earlierTelemetry),
     Effect.andThen(waitForSpans({ where: (span) => span.name === "warm cache" })),
     Effect.andThen(check(code)),
-    Effect.as(true),
-    Effect.orElseSucceed(() => false),
+    Effect.isSuccess,
   );
 
 const gradeCheck = (check: OrderCheck): Effect.Effect<Readonly<Record<string, boolean>>> =>

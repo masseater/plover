@@ -1,7 +1,7 @@
 import { MODES } from "@r_masseater/plover-theme/define-theme";
 import { Array as Arr, Effect, Number as Num, Option, Order, pipe } from "effect";
 
-import { ONE, indices } from "#/arithmetic/index.ts";
+import { PLACE_STEP, SINGLE_UNIT, indices } from "#/arithmetic/index.ts";
 import type { ActFailure } from "#/open-browser/index.ts";
 import type { Problem } from "#/take/index.ts";
 
@@ -25,27 +25,28 @@ interface PartGap {
 }
 
 /** @internal */
-export const gapsAt =
-  (staging: Staging) =>
-  ([width, height]: Size): Effect.Effect<readonly PartGap[], ActFailure> =>
-    Effect.gen(function* gaps() {
-      const screen = { width, height, scheme: Arr.headNonEmpty(MODES) };
-      const first = yield* rehearsedAt(staging)(screen);
-      const second = yield* shownAt(staging)(screen);
-      const steps = stepsOf(staging.act.clock);
-      const gapAt = (look: number): Effect.Effect<PartGap, ActFailure> =>
-        Effect.gen(function* gap() {
-          const part = Math.round((look / LOOKS) * steps) / steps;
-          yield* ask("seek")(first, part);
-          yield* ask("seek")(second, part);
-          const [written, baked] = yield* Effect.all([shot(first), shot(second)], {
-            concurrency: "unbounded",
-          });
-          const { percent, left, top } = yield* ask("compare")(second, written, baked);
-          return { percent, part: yield* ask("partNear")(first, left, top) };
-        });
-      return yield* Effect.forEach(indices(LOOKS + ONE), gapAt, { concurrency: 1 });
-    }).pipe(Effect.scoped);
+export const gapsAt = (
+  staging: Staging,
+): ((size: Size) => Effect.Effect<readonly PartGap[], ActFailure>) =>
+  Effect.fnUntraced(function* gaps([width, height]: Size) {
+    const screen = { width, height, scheme: Arr.headNonEmpty(MODES) };
+    const first = yield* rehearsedAt(staging)(screen);
+    const second = yield* shownAt(staging)(screen);
+    const steps = stepsOf(staging.act.clock);
+    const gapAt = Effect.fnUntraced(function* gap(
+      look: number,
+    ): Effect.fn.Return<PartGap, ActFailure> {
+      const part = Math.round((look / LOOKS) * steps) / steps;
+      yield* ask("seek")(first, part);
+      yield* ask("seek")(second, part);
+      const [written, baked] = yield* Effect.all([shot(first), shot(second)], {
+        concurrency: "unbounded",
+      });
+      const { percent, left, top } = yield* ask("compare")(second, written, baked);
+      return { percent, part: yield* ask("partNear")(first, left, top) };
+    });
+    return yield* Effect.forEach(indices(LOOKS + PLACE_STEP), gapAt, { concurrency: 1 });
+  }, Effect.scoped);
 
 /** @internal */
 export const faithfulProblems = (staging: Staging): Effect.Effect<readonly Problem[], ActFailure> =>
@@ -60,7 +61,7 @@ export const faithfulProblems = (staging: Staging): Effect.Effect<readonly Probl
             Option.filter(({ percent }) => percent > WIDEST_GAP),
             Option.map(({ part, percent }) => ({
               part,
-              what: `differs from the written act on ${Num.round(percent, ONE)}% of the screen at ${sizeText(size)}`,
+              what: `differs from the written act on ${Num.round(percent, SINGLE_UNIT)}% of the screen at ${sizeText(size)}`,
             })),
             Option.toArray,
           ),

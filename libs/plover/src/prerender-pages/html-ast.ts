@@ -1,13 +1,16 @@
 import { attributeOf } from "@r_masseater/quinvaro";
-import { Option } from "effect";
+import { Array as Arr, MutableHashMap, Option, pipe } from "effect";
 import { defaultTreeAdapter, parse, serializeOuter } from "parse5";
 import type { DefaultTreeAdapterTypes } from "parse5";
 
 /** @hime5 plover.html-ast.parsed-kept */
 const PARSED_KEPT = 64;
 
+/** @hime5 plover.html-ast.none-spare */
+const NONE_SPARE = 0;
+
 /** @hime5 plover.html-ast.parsed */
-const parsed = new Map<string, readonly DefaultTreeAdapterTypes.Element[]>();
+const parsed = MutableHashMap.empty<string, readonly DefaultTreeAdapterTypes.Element[]>();
 
 /** @internal */
 export const elementsIn = (
@@ -32,19 +35,20 @@ const kept = (
   html: string,
   elements: readonly DefaultTreeAdapterTypes.Element[],
 ): readonly DefaultTreeAdapterTypes.Element[] => {
-  parsed.set(html, elements);
-  for (const oldest of parsed.keys()) {
-    if (parsed.size <= PARSED_KEPT) {
-      break;
-    }
-    parsed.delete(oldest);
+  MutableHashMap.set(parsed, html, elements);
+  const spare = Math.max(MutableHashMap.size(parsed) - PARSED_KEPT, NONE_SPARE);
+  for (const oldest of pipe(parsed, MutableHashMap.keys, Arr.fromIterable, Arr.take(spare))) {
+    MutableHashMap.remove(parsed, oldest);
   }
   return elements;
 };
 
 /** @internal */
 export const elementsOf = (html: string): readonly DefaultTreeAdapterTypes.Element[] =>
-  parsed.get(html) ?? kept(html, elementsIn(parse(html)));
+  pipe(
+    MutableHashMap.get(parsed, html),
+    Option.getOrElse(() => kept(html, elementsIn(parse(html)))),
+  );
 
 /** @internal */
 export const hasAttribute = (element: DefaultTreeAdapterTypes.Element, name: string): boolean =>

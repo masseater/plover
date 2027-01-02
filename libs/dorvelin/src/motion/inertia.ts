@@ -1,4 +1,4 @@
-import { ONE, ZERO } from "#/numbers.ts";
+import { FULL_SHARE, LOWEST_ALLOWED, NO_AMOUNT } from "#/numbers.ts";
 
 import { held } from "./range.ts";
 import { springAt } from "./spring.ts";
@@ -35,8 +35,8 @@ export const inertiaAt = (
   { from, velocity, timeConstant = TIME_CONSTANT }: Throw,
   seconds: number,
 ): Moment => {
-  const left = Math.exp(-Math.max(ZERO, seconds) / timeConstant);
-  return { value: from + velocity * timeConstant * (ONE - left), velocity: velocity * left };
+  const left = Math.exp(-Math.max(LOWEST_ALLOWED, seconds) / timeConstant);
+  return { value: from + velocity * timeConstant * (FULL_SHARE - left), velocity: velocity * left };
 };
 
 /** @stability experimental */
@@ -45,17 +45,17 @@ export const restingPlace = ({ from, velocity, timeConstant = TIME_CONSTANT }: T
 
 /** @stability experimental */
 export const inertiaSeconds = ({ velocity, timeConstant = TIME_CONSTANT }: Throw): number =>
-  Math.max(ZERO, Math.log(Math.abs(velocity) / STILL) * timeConstant);
+  Math.max(LOWEST_ALLOWED, Math.log(Math.abs(velocity) / STILL) * timeConstant);
 
 const secondsTo = (
   wall: number,
   { from, velocity, timeConstant = TIME_CONSTANT }: Throw,
 ): number => {
   const used = (wall - from) / (velocity * timeConstant);
-  if (used >= ONE) {
-    return ZERO;
+  if (used >= FULL_SHARE) {
+    return NO_AMOUNT;
   }
-  return Math.max(ZERO, -timeConstant * Math.log(ONE - used));
+  return Math.max(LOWEST_ALLOWED, -timeConstant * Math.log(FULL_SHARE - used));
 };
 
 /** @stability experimental */

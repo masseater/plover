@@ -1,25 +1,19 @@
 import { DateTimeField, Rating, SegmentedControl, Slider } from "@r_masseater/dorvelin";
 import { InlineEdit, inlineEditEvents } from "@r_masseater/dorvelin/behaviors";
-import { Array as Arr, pipe } from "effect";
+import { Function, Option, Array as Arr, pipe } from "effect";
 import type { DateTime } from "effect";
 import { SliderEvents } from "effect/ui/kit";
 
-import { stateless } from "#/flag.ts";
-import { scene, unheard } from "#/scene.ts";
+import { scene } from "./scene.ts";
 
-/** @hime5 dorvelin-gallery.half */
-const HALF = 0.5;
+/** @hime5 dorvelin-gallery.midway */
+const MIDWAY = 0.5;
 
-const starred = (value: number | null): number | null => value;
-
-const unset = (): DateTime.Utc | null => stateless();
-
-/** @hime5 dorvelin-gallery.rating */
 const rating = scene({
-  init: { value: starred(HALF) },
+  init: { value: Option.getOrNull(Option.some(MIDWAY)) },
   view: (html, { value }, set) =>
     Rating(html, {
-      props: { value, step: HALF, clearable: true, label: "Stars" },
+      props: { value, step: MIDWAY, clearable: true, label: "Stars" },
       onEmit: { Picked: (star) => set({ value: star.value }) },
       view: ({ root, star, stars, shown }) => {
         const drawn = pipe(
@@ -41,7 +35,6 @@ const SEGMENTS = [
   { value: "year", label: "Year" },
 ] as const;
 
-/** @hime5 dorvelin-gallery.segmented */
 const segmented = scene({
   init: { value: "day" },
   view: (html, { value }, set) =>
@@ -61,9 +54,8 @@ const segmented = scene({
     }),
 });
 
-/** @hime5 dorvelin-gallery.date-time */
 const dateTime = scene({
-  init: { value: unset() },
+  init: { value: Option.getOrNull(Option.none<DateTime.Utc>()) },
   view: (html, { value }, set) =>
     DateTimeField(html, {
       props: { value, label: "Starts", locale: "en-GB", granularity: "minute" },
@@ -84,7 +76,6 @@ const dateTime = scene({
     }),
 });
 
-/** @hime5 dorvelin-gallery.slider */
 const slider = scene({
   init: { value: 0.4 },
   view: (html, { value }, set) =>
@@ -94,7 +85,7 @@ const slider = scene({
         SliderEvents.matchOrElse(
           event,
           { Moved: (moved) => set({ value: Number(moved.value) }) },
-          unheard,
+          Function.constUndefined,
         ),
       view: (parts) => {
         const track = parts.track(html.div.children(parts.indicator(html.div)));
@@ -106,7 +97,6 @@ const slider = scene({
     }),
 });
 
-/** @hime5 dorvelin-gallery.inline-edit */
 const inlineEdit = scene({
   init: { value: "Title", editing: false },
   view: (html, { value, editing }, set) =>

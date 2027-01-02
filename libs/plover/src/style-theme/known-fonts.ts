@@ -30,44 +30,42 @@ export interface FontOutput extends BuildDirectories {
 
 const textsOf = ({ text }: TextFile): string => text;
 
-const knownCharacters = ({
+const knownCharacters = Effect.fnUntraced(function* knownCharacters({
   client,
   screens,
-}: FontOutput): Effect.Effect<HashSet.HashSet<number>, PlatformError.PlatformError, Files> =>
-  Effect.gen(function* characters() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const pages = yield* textFilesIn(client, "html");
-    const written = yield* Effect.forEach(
-      screens,
-      (file) => fs.readFileString(path.join(client, file)).pipe(Effect.flatMap(textsInScript)),
-      { concurrency: "unbounded" },
-    );
-    const shown = pipe(
-      pages,
-      Arr.flatMap(({ text }) => textsInHtml(text)),
-    );
-    return charactersOf([...shown, ...Arr.flatten(written)]);
-  });
+}: FontOutput): Effect.fn.Return<HashSet.HashSet<number>, PlatformError.PlatformError, Files> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const pages = yield* textFilesIn(client, "html");
+  const written = yield* Effect.forEach(
+    screens,
+    (file) => fs.readFileString(path.join(client, file)).pipe(Effect.flatMap(textsInScript)),
+    { concurrency: "unbounded" },
+  );
+  const shown = pipe(
+    pages,
+    Arr.flatMap(({ text }) => textsInHtml(text)),
+  );
+  return charactersOf([...shown, ...Arr.flatten(written)]);
+});
 
-const sheetLinked = (
+const sheetLinked = Effect.fnUntraced(function* sheetLinked(
   output: FontOutput,
   name: string,
-): Effect.Effect<void, PlatformError.PlatformError, Files> =>
-  Effect.gen(function* linked() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const pages = yield* textFilesIn(output.client, "html");
-    const scripts = yield* textFilesIn(path.dirname(output.worker), "js");
-    yield* Effect.forEach(
-      pipe(
-        [...pages, ...scripts],
-        Arr.filter(({ text }) => Str.includes(UNNAMED_SHEET)(text)),
-      ),
-      ({ file, text }) => fs.writeFileString(file, Str.replaceAll(UNNAMED_SHEET, name)(text)),
-      { concurrency: "unbounded", discard: true },
-    );
-  });
+): Effect.fn.Return<void, PlatformError.PlatformError, Files> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const pages = yield* textFilesIn(output.client, "html");
+  const scripts = yield* textFilesIn(path.dirname(output.worker), "js");
+  yield* Effect.forEach(
+    pipe(
+      [...pages, ...scripts],
+      Arr.filter(({ text }) => Str.includes(UNNAMED_SHEET)(text)),
+    ),
+    ({ file, text }) => fs.writeFileString(file, Str.replaceAll(UNNAMED_SHEET, name)(text)),
+    { concurrency: "unbounded", discard: true },
+  );
+});
 
 const checkedSheet = (
   sheet: string,
@@ -78,41 +76,39 @@ const checkedSheet = (
     onSome: (message) => Effect.fail(BuildError.make({ message })),
   });
 
-const filesWritten = (
+const filesWritten = Effect.fnUntraced(function* filesWritten(
   output: FontOutput,
   files: readonly KnownFile[],
   sheet: string,
-): Effect.Effect<void, PlatformError.PlatformError, Files> =>
-  Effect.gen(function* written() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const name = yield* sheetNameOf(sheet);
-    const sheetFile = path.join(output.client, name);
-    const assets = path.dirname(sheetFile);
-    yield* Effect.forEach(files, ({ file, font }) => fs.writeFile(path.join(assets, file), font), {
-      concurrency: "unbounded",
-      discard: true,
-    });
-    yield* fs.writeFileString(sheetFile, sheet);
-    yield* sheetLinked(output, name);
+): Effect.fn.Return<void, PlatformError.PlatformError, Files> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const name = yield* sheetNameOf(sheet);
+  const sheetFile = path.join(output.client, name);
+  const assets = path.dirname(sheetFile);
+  yield* Effect.forEach(files, ({ file, font }) => fs.writeFile(path.join(assets, file), font), {
+    concurrency: "unbounded",
+    discard: true,
   });
+  yield* fs.writeFileString(sheetFile, sheet);
+  yield* sheetLinked(output, name);
+});
 
-const facesWritten = (
+const facesWritten = Effect.fnUntraced(function* facesWritten(
   output: FontOutput,
   faces: readonly KnownFace[],
-): Effect.Effect<void, Failure, Files> =>
-  Effect.gen(function* write() {
-    const styles = yield* textFilesIn(output.client, "css");
-    const settings = settingsOf(pipe(styles, Arr.map(textsOf)));
-    const characters = yield* knownCharacters(output);
-    const { root } = output;
-    const subsets = subsetsOf({ root, settings, characters });
-    const made = yield* Effect.forEach(faces, (face) => subsets(face), { concurrency: 1 });
-    const files = Arr.flatten(made);
-    const sheet = sheetOf(files);
-    yield* checkedSheet(sheet, styles);
-    yield* filesWritten(output, files, sheet);
-  });
+): Effect.fn.Return<void, Failure, Files> {
+  const styles = yield* textFilesIn(output.client, "css");
+  const settings = settingsOf(pipe(styles, Arr.map(textsOf)));
+  const characters = yield* knownCharacters(output);
+  const { root } = output;
+  const subsets = subsetsOf({ root, settings, characters });
+  const made = yield* Effect.forEach(faces, (face) => subsets(face), { concurrency: 1 });
+  const files = Arr.flatten(made);
+  const sheet = sheetOf(files);
+  yield* checkedSheet(sheet, styles);
+  yield* filesWritten(output, files, sheet);
+});
 
 /** @internal */
 export const unnamedSheets = (

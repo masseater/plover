@@ -1,12 +1,12 @@
 import { Effect } from "effect";
 
-import { NONE } from "#/arithmetic/index.ts";
+import { START_INDEX } from "#/arithmetic/index.ts";
+import type { Theater } from "#/replay/theater/index.ts";
 
 import type { PaintReader } from "./paint.ts";
 import { materializePseudo } from "./pseudo.ts";
 import type { Materialized } from "./pseudo.ts";
 import { markTokens } from "./sheets.ts";
-import type { Theater } from "./theater.ts";
 import { quietIn } from "./transitions.ts";
 
 /** @hime5 plover.plover-act.replay.dressed.dress */
@@ -23,8 +23,8 @@ export const dressed = (
   Effect.map(quietIn(stage), (quiet) => {
     const dress = quiet(() => ({
       pseudo: materializePseudo(stage, sheets),
-      palette: markTokens(paint),
+      palette: markTokens(stage.ownerDocument, paint),
     }));
-    reel.seek(NONE);
+    reel.seek(START_INDEX);
     return dress;
   });

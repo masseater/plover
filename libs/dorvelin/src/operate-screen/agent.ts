@@ -2,7 +2,7 @@ import { Array as Arr, Effect, Predicate, Queue, Result, Schema, Stream, pipe } 
 
 import { heardBy } from "#/describe-part/index.ts";
 import type { AgentChange } from "#/describe-part/index.ts";
-import { ZERO } from "#/numbers.ts";
+import { NO_AMOUNT, START_INDEX } from "#/numbers.ts";
 
 import { AgentStep } from "./act.ts";
 import { foundPart, located, shownPart } from "./find.ts";
@@ -123,9 +123,9 @@ const seenFor = (
 
 const optionsIn = (
   part: FoundPart,
-  { text = "", from = ZERO }: typeof AgentQueryInput.Type,
+  { text = "", from = START_INDEX }: typeof AgentQueryInput.Type,
 ): AgentQueryResult => {
-  const base = listed([part], ZERO);
+  const base = listed([part], NO_AMOUNT);
   if (part.secret) {
     return { ...base, reason: "the options are secret" };
   }
@@ -138,14 +138,14 @@ const optionsIn = (
 };
 
 const queried = (screen: Screen, input: typeof AgentQueryInput.Type): AgentQueryResult => {
-  const { part, from = ZERO } = input;
+  const { part, from = START_INDEX } = input;
   if (Predicate.isUndefined(part)) {
     return listed(seenFor(screen, input), from);
   }
   return pipe(
     shownPart(screen, part),
     Result.match({
-      onFailure: ({ reason }) => ({ ...listed(located(screen, part), ZERO), reason }),
+      onFailure: ({ reason }) => ({ ...listed(located(screen, part), NO_AMOUNT), reason }),
       onSuccess: (found) => optionsIn(found, input),
     }),
   );
@@ -160,21 +160,20 @@ const taken = (screen: Screen, step: typeof AgentStep.Type): Effect.Effect<Agent
     }),
   );
 
-const stepsTaken = (
+const stepsTaken = Effect.fnUntraced(function* stepsTaken(
   screen: Screen,
   steps: readonly (typeof AgentStep.Type)[],
-): Effect.Effect<readonly AgentStepReport[]> =>
-  Effect.gen(function* take() {
-    const reports: AgentStepReport[] = [];
-    for (const step of steps) {
-      const report = yield* taken(screen, step);
-      reports.push(report);
-      if (!isSuccess(report)) {
-        return reports;
-      }
+): Effect.fn.Return<readonly AgentStepReport[]> {
+  const reports: AgentStepReport[] = [];
+  for (const step of steps) {
+    const report = yield* taken(screen, step);
+    reports.push(report);
+    if (!isSuccess(report)) {
+      return reports;
     }
-    return reports;
-  });
+  }
+  return reports;
+});
 
 const refsOf = (parts: readonly FoundPart[]): readonly string[] =>
   pipe(
@@ -182,26 +181,25 @@ const refsOf = (parts: readonly FoundPart[]): readonly string[] =>
     Arr.map(({ ref }) => ref),
   );
 
-const performedAll = (
+const performedAll = Effect.fnUntraced(function* performedAll(
   screen: Screen,
   { steps }: typeof AgentActInput.Type,
-): Effect.Effect<AgentActResult> =>
-  Effect.gen(function* perform() {
-    const before = refsOf(screen.parts());
-    const reports = yield* stepsTaken(screen, steps);
-    const after = screen.parts();
-    return {
-      ok: pipe(reports, Arr.every(isSuccess)),
-      steps: reports,
-      appeared: pipe(
-        after,
-        Arr.filter(({ ref }) => !pipe(before, Arr.contains(ref))),
-        Arr.take(PARTS_IN_LIST),
-        Arr.map(viewOf),
-      ),
-      left: pipe(before, Arr.difference(refsOf(after))),
-    };
-  });
+): Effect.fn.Return<AgentActResult> {
+  const before = refsOf(screen.parts());
+  const reports = yield* stepsTaken(screen, steps);
+  const after = screen.parts();
+  return {
+    ok: pipe(reports, Arr.every(isSuccess)),
+    steps: reports,
+    appeared: pipe(
+      after,
+      Arr.filter(({ ref }) => !pipe(before, Arr.contains(ref))),
+      Arr.take(PARTS_IN_LIST),
+      Arr.map(viewOf),
+    ),
+    left: pipe(before, Arr.difference(refsOf(after))),
+  };
+});
 
 /** @hime5 dorvelin.operate-screen.changes */
 const changes: Stream.Stream<AgentChange> = Stream.callback((queue) =>
@@ -217,18 +215,32 @@ const changes: Stream.Stream<AgentChange> = Stream.callback((queue) =>
 
 /** @stability experimental */
 export const makeAgent = (options: AgentOptions = {}): Agent => {
-  const root = options.root ?? globalThis.document;
   const refs = makeRefs();
-  const screen: Screen = {
-    root,
-    parts: () => partsIn(root, refs),
-    allow: options.allow ?? ((): Effect.Effect<boolean> => Effect.succeed(true)),
-    confirm: options.confirm ?? ((): Effect.Effect<boolean> => Effect.succeed(false)),
-  };
+  const screen = Effect.sync((): Screen => {
+    const root = options.root ?? globalThis.document;
+    return {
+      root,
+      parts: () => partsIn(root, refs),
+      allow: options.allow ?? ((): Effect.Effect<boolean> => Effect.succeed(true)),
+      confirm: options.confirm ?? ((): Effect.Effect<boolean> => Effect.succeed(false)),
+    };
+  });
   return {
-    snapshot: ({ from = ZERO } = {}) => Effect.sync(() => listed(screen.parts(), from)),
-    query: (input) => Effect.sync(() => queried(screen, input)),
-    act: (input) => performedAll(screen, input),
+    snapshot: ({ from = START_INDEX } = {}) =>
+      pipe(
+        screen,
+        Effect.map(({ parts }) => listed(parts(), from)),
+      ),
+    query: (input) =>
+      pipe(
+        screen,
+        Effect.map((shown) => queried(shown, input)),
+      ),
+    act: (input) =>
+      pipe(
+        screen,
+        Effect.flatMap((shown) => performedAll(shown, input)),
+      ),
     changes,
   };
 };

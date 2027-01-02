@@ -13,7 +13,8 @@ import { beforeEach, expect, test } from "vite-plus/test";
 import { scopedD1Layer } from "#/drizzle-d1/index.ts";
 import type { ScopedD1, UserDataLifecycle } from "#/drizzle-d1/index.ts";
 
-import { queriesLimited, rateLimited } from "./limited.ts";
+import { queriesLimited } from "./limited.ts";
+import { rateLimited } from "./rate-limited.ts";
 
 /** @hime5 plover.limited.test.test-d1 */
 const testD1 = makeD1({
@@ -81,8 +82,8 @@ test("a service that runs more D1 statements than its query budget dies instead 
     });
   }).pipe(Effect.runPromise));
 
-/** @hime5 plover.limited.test.first */
-const FIRST = 1;
+/** @hime5 plover.limited.test.count-start */
+const COUNT_START = 1;
 
 /** @hime5 plover.limited.test.crowd */
 const CROWD = 12_000;
@@ -97,7 +98,7 @@ test("a client over its rate stays refused while thousands of others arrive, unt
   Effect.gen(function* crowded() {
     const first = yield* calledBy("192.0.2.1");
     const second = yield* calledBy("192.0.2.1");
-    yield* Effect.forEach(Arr.range(FIRST, CROWD), (nth) => calledBy(`crowd ${nth}`), {
+    yield* Effect.forEach(Arr.range(COUNT_START, CROWD), (nth) => calledBy(`crowd ${nth}`), {
       concurrency: 1,
       discard: true,
     });

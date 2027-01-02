@@ -6,5 +6,10 @@ export const scriptSettings = Effect.fn(function* scriptSettings(
   accountId: string,
   scriptName: string,
 ) {
-  return yield* getScriptScriptAndVersionSetting({ accountId, scriptName }).pipe(Effect.option);
+  return yield* getScriptScriptAndVersionSetting({ accountId, scriptName }).pipe(
+    Effect.tapError((error) =>
+      Effect.logWarning(`could not read the settings of ${scriptName}`, error),
+    ),
+    Effect.option,
+  );
 });

@@ -4,8 +4,7 @@ import { defaultTheme } from "@r_masseater/plover-theme/define-theme";
 import { Effect, FileSystem, Option, String as Str } from "effect";
 import { expect, test } from "vite-plus/test";
 
-import { nodeServices } from "#/node-services.ts";
-import { PACKAGE_URL } from "#/package-url.ts";
+import { PACKAGE_URL, nodeServices } from "#/node-files/index.ts";
 
 import { fontFileOf, fontsInstalled } from "./font-packages.ts";
 

@@ -8,20 +8,35 @@ import { archiveDatePrefixes, splitTimeWindow } from "./window.ts";
 /** @hime5 cloudflare-logs.window.test.runs */
 const RUNS = 100;
 
-/** @hime5 cloudflare-logs.window.test.one */
-const ONE = 1;
+/** @hime5 cloudflare-logs.window.test.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 cloudflare-logs.window.test.zero */
-const ZERO = 0;
+/** @hime5 cloudflare-logs.window.test.place-step */
+const PLACE_STEP = 1;
 
-/** @hime5 cloudflare-logs.window.test.two */
-const TWO = 2;
+/** @hime5 cloudflare-logs.window.test.digit-pair */
+const DIGIT_PAIR = 2;
 
-/** @hime5 cloudflare-logs.window.test.five */
-const FIVE = 5;
+/** @hime5 cloudflare-logs.window.test.start-index */
+const START_INDEX = 0;
 
-/** @hime5 cloudflare-logs.window.test.seven */
-const SEVEN = 7;
+/** @hime5 cloudflare-logs.window.test.no-entries */
+const NO_ENTRIES = 0;
+
+/** @hime5 cloudflare-logs.window.test.no-amount */
+const NO_AMOUNT = 0;
+
+/** @hime5 cloudflare-logs.window.test.both-sides */
+const BOTH_SIDES = 2;
+
+/** @hime5 cloudflare-logs.window.test.lowest-allowed */
+const LOWEST_ALLOWED = 0;
+
+/** @hime5 cloudflare-logs.window.test.latest-days */
+const LATEST_DAYS = 5;
+
+/** @hime5 cloudflare-logs.window.test.days-kept */
+const DAYS_KEPT = 7;
 
 /** @hime5 cloudflare-logs.window.test.fourteen */
 const FOURTEEN = 14;
@@ -33,7 +48,7 @@ const TWENTY_FIVE = 25;
 const DAY_MS = 86_400_000;
 
 /** @hime5 cloudflare-logs.window.test.default-retention-ms */
-const DEFAULT_RETENTION_MS = SEVEN * DAY_MS;
+const DEFAULT_RETENTION_MS = DAYS_KEPT * DAY_MS;
 
 /** @hime5 cloudflare-logs.window.test.min-epoch-ms */
 const MIN_EPOCH_MS = 1_577_836_800_000;
@@ -45,7 +60,7 @@ const MAX_EPOCH_MS = 1_893_456_000_000;
 const MAX_PREFIX_COUNT = 6;
 
 /** @hime5 cloudflare-logs.window.test.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 cloudflare-logs.window.test.authority */
 const AUTHORITY = "tools/cloudflare-logs/AGENTS.md and repository#2281";
@@ -127,7 +142,7 @@ const expectedTelemetry = (plan: SplitPlan, cutoff: number): ObservedRange => {
 
 const expectedArchive = (plan: SplitPlan, cutoff: number): ObservedRange => {
   if (plan.from < cutoff) {
-    return { present: true, from: plan.from, to: Math.min(plan.to, cutoff - ONE) };
+    return { present: true, from: plan.from, to: Math.min(plan.to, cutoff - PLACE_STEP) };
   }
   return NONE_RANGE;
 };
@@ -149,14 +164,14 @@ const expectedSplit = (
 const formatCompactUtcDay = (dayIndex: number): string => {
   const parts = DateTime.toPartsUtc(DateTime.makeUnsafe(dayIndex * DAY_MS));
   const year = String(parts.year);
-  const month = Str.padStart(TWO, "0")(String(parts.month));
-  const day = Str.padStart(TWO, "0")(String(parts.day));
+  const month = Str.padStart(DIGIT_PAIR, "0")(String(parts.month));
+  const day = Str.padStart(DIGIT_PAIR, "0")(String(parts.day));
   return `${year}${month}${day}`;
 };
 
 const stripTrailingSlash = (value: string): string => {
   if (Str.endsWith("/")(value)) {
-    return Str.slice(ZERO, -ONE)(value);
+    return Str.slice(START_INDEX, -PLACE_STEP)(value);
   }
   return value;
 };
@@ -166,7 +181,7 @@ const cleanPrefixes = (rawPrefixes: readonly string[]): readonly string[] => {
   const cleaned: string[] = [];
   for (const raw of rawPrefixes) {
     const stripped = stripTrailingSlash(Str.trim(raw));
-    if (stripped.length > ZERO && !seen.has(stripped)) {
+    if (stripped.length > NO_ENTRIES && !seen.has(stripped)) {
       seen.add(stripped);
       cleaned.push(stripped);
     }
@@ -178,7 +193,7 @@ const listCompactDays = (from: number, to: number): readonly string[] => {
   const firstDay = Math.floor(from / DAY_MS);
   const lastDay = Math.floor(to / DAY_MS);
   const days: string[] = [];
-  for (let day = firstDay; day <= lastDay; day += ONE) {
+  for (let day = firstDay; day <= lastDay; day += PLACE_STEP) {
     days.push(formatCompactUtcDay(day));
   }
   return days;
@@ -205,8 +220,8 @@ const expectedArchivePrefixes = (
 
 /** @hime5 cloudflare-logs.window.test.offset-arb */
 const offsetArb = oneof(
-  integer({ min: -TWENTY_FIVE * DAY_MS, max: FIVE * DAY_MS }),
-  constantFrom(ZERO, -DEFAULT_RETENTION_MS, -DEFAULT_RETENTION_MS - ONE),
+  integer({ min: -TWENTY_FIVE * DAY_MS, max: LATEST_DAYS * DAY_MS }),
+  constantFrom(NO_AMOUNT, -DEFAULT_RETENTION_MS, -DEFAULT_RETENTION_MS - PLACE_STEP),
 );
 
 /** @hime5 cloudflare-logs.window.test.split-plan-arb */
@@ -215,7 +230,7 @@ const splitPlanArb = record({
   fromOffset: offsetArb,
   toOffset: offsetArb,
   useCustomRetention: boolean(),
-  customRetentionMs: integer({ min: ONE, max: FOURTEEN * DAY_MS }),
+  customRetentionMs: integer({ min: SINGLE_UNIT, max: FOURTEEN * DAY_MS }),
 }).map((sample): SplitPlan => {
   if (sample.useCustomRetention) {
     return {
@@ -273,8 +288,11 @@ oracleProperty({
 /** @hime5 cloudflare-logs.window.test.prefix-plan-arb */
 const prefixPlanArb = record({
   startMs: integer({ min: MIN_EPOCH_MS, max: MAX_EPOCH_MS }),
-  spanMs: integer({ min: -TWO * DAY_MS, max: FIVE * DAY_MS }),
-  prefixes: array(constantFrom(...RAW_PREFIXES), { minLength: ZERO, maxLength: MAX_PREFIX_COUNT }),
+  spanMs: integer({ min: -BOTH_SIDES * DAY_MS, max: LATEST_DAYS * DAY_MS }),
+  prefixes: array(constantFrom(...RAW_PREFIXES), {
+    minLength: LOWEST_ALLOWED,
+    maxLength: MAX_PREFIX_COUNT,
+  }),
 }).map((sample) => ({
   from: sample.startMs,
   to: sample.startMs + sample.spanMs,

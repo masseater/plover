@@ -15,7 +15,7 @@ const ARGS = {
   title: lineSchema({ max: LONGEST }),
   note: Schema.NullOr(linesSchema({ max: LONGEST })),
   count: Schema.Int,
-  tone: Schema.Literals(["calm", "loud"]),
+  tone: Schema.Literals(["soft", "loud"]),
   pinned: Schema.Boolean,
 };
 
@@ -87,4 +87,19 @@ test("a form that passes sends values its command accepts", () => {
     pinned: true,
   });
   expect(Schema.is(Schema.Struct(ARGS))(values)).toBe(true);
+});
+
+test("an enum is a choice of its values, as a union of literals is", () => {
+  const choice = pipe(
+    Schema.Enum({ matte: "matte", glossy: "glossy" }),
+    Schema.optionalKey,
+    argumentOf,
+  );
+
+  expect(
+    pipe(
+      choice,
+      Option.map(({ kind, choices }) => ({ kind, choices })),
+    ),
+  ).toStrictEqual(Option.some({ kind: "choice", choices: ["matte", "glossy"] }));
 });

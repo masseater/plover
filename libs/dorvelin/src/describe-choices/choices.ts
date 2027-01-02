@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Result, Schema, pipe } from "effect";
+import { Array as Arr, Option, Result, pipe } from "effect";
 
 import { spokenName } from "#/agent-marks/index.ts";
 import { OPTION_ATTRIBUTE, itemNamed, itemsIn } from "#/describe-part/index.ts";
@@ -12,12 +12,6 @@ export interface Choice {
   readonly value: string;
   readonly disabled?: boolean | undefined;
 }
-
-/**
- * @hime5 dorvelin.describe-choices.one-or-many
- * @internal
- */
-export const OneOrMany = Schema.Union([Schema.String, Schema.Array(Schema.String)]);
 
 /** @internal */
 export const choiceIn = <Made>(

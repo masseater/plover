@@ -66,7 +66,7 @@ export const SpecPatch = Spec.mapFields(Struct.map(Schema.optionalKey));
 /** @internal */
 export type TunedPatch = typeof SpecPatch.Type;
 
-const isTheme = (value: unknown): value is Theme =>
+const isTheme: Predicate.Refinement<unknown, Theme> = (value): value is Theme =>
   Predicate.hasProperty(value, "colorScheme") &&
   Predicate.hasProperty(value, "tones") &&
   Predicate.hasProperty(value, "series") &&

@@ -30,7 +30,15 @@ export interface RemoteService<Self, Value, Failure> extends Context.Service<
  * @hime5 plover.remote.shape
  * @internal
  */
-export type Shape = "effect" | "infinite" | "silent" | "stream";
+export const SERVICE_SHAPE = {
+  effect: "effect",
+  infinite: "infinite",
+  silent: "silent",
+  stream: "stream",
+} as const;
+
+/** @internal */
+export type Shape = keyof typeof SERVICE_SHAPE;
 
 const taggedError = Schema.TaggedError;
 
@@ -90,23 +98,25 @@ const unsupportedReason = (service: unknown): Option.Option<string> => {
 /** @internal */
 export const supportedShape = (service: Readonly<{ success: unknown }>): Shape => {
   if (isStreamQuery(service) || isStreamCommand(service)) {
-    return "stream";
+    return SERVICE_SHAPE.stream;
   }
   if (Predicate.hasProperty(service, Query.InfiniteTypeId)) {
-    return "infinite";
+    return SERVICE_SHAPE.infinite;
   }
   if (Predicate.hasProperty(service.success, Component.NoopSchemaTypeId)) {
-    return "silent";
+    return SERVICE_SHAPE.silent;
   }
-  return "effect";
+  return SERVICE_SHAPE.effect;
 };
 
-const isPlainQuery = (service: unknown): service is RemoteService<unknown, unknown, unknown> =>
+const isPlainQuery: Predicate.Refinement<unknown, RemoteService<unknown, unknown, unknown>> = (
+  service,
+): service is RemoteService<unknown, unknown, unknown> =>
   Predicate.hasProperty(service, Query.TypeId) &&
   Predicate.hasProperty(service, "key") &&
   Predicate.hasProperty(service, "args") &&
   Predicate.hasProperty(service, "success") &&
-  supportedShape(service) === "effect";
+  supportedShape(service) === SERVICE_SHAPE.effect;
 
 /** @internal */
 export const plainQueryOf = (
@@ -137,7 +147,9 @@ export const rememberCursor = <Made>(made: Made, cursor: Schema.Top): Made => {
   return made;
 };
 
-const isCodec = (value: unknown): value is Schema.Codec<unknown, unknown> => Schema.isSchema(value);
+const isCodec: Predicate.Refinement<unknown, Schema.Codec<unknown, unknown>> = (
+  value,
+): value is Schema.Codec<unknown, unknown> => Schema.isSchema(value);
 
 /** @internal */
 export const cursorOf = (service: unknown): Option.Option<Schema.Codec<unknown, unknown>> => {
@@ -172,8 +184,16 @@ export const itemKeyOf = (service: unknown): Option.Option<(item: unknown) => st
   });
 };
 
+/**
+ * @hime5 plover.remote.service-method
+ * @internal
+ */
+export const SERVICE_METHOD = { GET: "GET", POST: "POST" } as const satisfies Partial<
+  Record<HttpMethod.HttpMethod, HttpMethod.HttpMethod>
+>;
+
 /** @internal */
-export type Method = Extract<HttpMethod.HttpMethod, "GET" | "POST">;
+export type Method = keyof typeof SERVICE_METHOD;
 
 const fieldOf =
   (name: string) =>
@@ -197,7 +217,7 @@ export const answerOf = <Self, Value, Failure>(
   service: RemoteService<Self, Value, Failure>,
   shape: Shape,
 ): Schema.Codec<unknown, unknown> => {
-  if (shape !== "infinite") {
+  if (shape !== SERVICE_SHAPE.infinite) {
     return service.success;
   }
   return pipe(

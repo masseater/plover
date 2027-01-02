@@ -1,7 +1,7 @@
 import { Highlight, Mark, Pulse, tones } from "@r_masseater/plover/ui";
 import type { Html } from "effect/ui/html";
 
-import type { Tone } from "#/inspection/index.ts";
+import type { Tone } from "#/inspect/inspection/index.ts";
 
 type RegisteredTone = Parameters<typeof Mark>[1]["tone"];
 

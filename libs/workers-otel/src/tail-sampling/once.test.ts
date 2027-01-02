@@ -96,10 +96,18 @@ const LIMIT_BYTES = 1000;
 /** @hime5 workers-otel.test.once.entries */
 const ENTRIES = 100;
 
-/** @hime5 workers-otel.test.once.none */
-const NONE = 0;
+/** @hime5 workers-otel.test.once.no-amount */
+const NO_AMOUNT = 0;
 
-/** @hime5 workers-otel.test.once.encode-json */
+/** @hime5 workers-otel.test.once.lowest-allowed */
+const LOWEST_ALLOWED = 0;
+
+/** @hime5 workers-otel.test.once.start-index */
+const START_INDEX = 0;
+
+/** @hime5 workers-otel.test.once.origin */
+const ORIGIN = 0;
+
 const encodeJson = Schema.encodeOption(Schema.fromJsonString(Schema.Unknown));
 
 const entryAt = (level: string): TailSampleLogEntry => ({ level, message: "あ", timestampMs: 0 });
@@ -107,7 +115,7 @@ const entryAt = (level: string): TailSampleLogEntry => ({ level, message: "あ",
 const utf8Bytes = (text: string): number => encoder.encode(text).byteLength;
 
 const bytesOf = (value: unknown): number =>
-  pipe(encodeJson(value), Option.match({ onNone: () => NONE, onSome: utf8Bytes }));
+  pipe(encodeJson(value), Option.match({ onNone: () => NO_AMOUNT, onSome: utf8Bytes }));
 
 /** @hime5 workers-otel.test.once.error-limit-bytes */
 const ERROR_LIMIT_BYTES = 1200;
@@ -120,7 +128,7 @@ const fittingErrors = (errors: number): number => {
 const fittingEntries = (errors: number): number => {
   const free = LIMIT_BYTES - errors * bytesOf(entryAt("Error"));
   const size = bytesOf(entryAt("Info"));
-  return Math.max(NONE, Math.floor(free / size));
+  return Math.max(LOWEST_ALLOWED, Math.floor(free / size));
 };
 
 oracleProperty({
@@ -132,7 +140,7 @@ oracleProperty({
     authority: "Cloudflare cuts a log line at 256 KB, which would lose the end of the event.",
     limits: "Errors recorded before the other entries, one size of entry.",
   },
-  histories: { enumerated: [NONE, ALWAYS, ENTRIES] },
+  histories: { enumerated: [NO_AMOUNT, ALWAYS, ENTRIES] },
   model: (errors) => {
     const kept = fittingErrors(errors);
     const others = fittingEntries(kept);
@@ -141,7 +149,7 @@ oracleProperty({
   driver: (errors, observe) => {
     const buffer = createTailSampleBuffer(LIMIT_BYTES);
     const entries = [
-      ...Arr.makeBy(errors, () => entryAt("Error")).slice(NONE, errors),
+      ...Arr.makeBy(errors, () => entryAt("Error")).slice(START_INDEX, errors),
       ...Arr.makeBy(ENTRIES, () => entryAt("Info")),
     ];
     for (const entry of entries) {
@@ -178,7 +186,7 @@ oracleProperty({
     limits: "One error whose message alone is longer than the limit.",
   },
   histories: { enumerated: ["Error", "Fatal"] },
-  model: () => ({ lengths: [SHORT_LENGTH], dropped: NONE }),
+  model: () => ({ lengths: [SHORT_LENGTH], dropped: NO_AMOUNT }),
   driver: (level, observe) => {
     const buffer = createTailSampleBuffer(LIMIT_BYTES);
     buffer.recordLog({ ...entryAt(level), message: Str.repeat("x", LONG_LENGTH) });
@@ -209,7 +217,7 @@ oracleProperty({
     for (const annotations of Arr.replicate({ total: BigInt(ALWAYS) }, entries)) {
       buffer.recordLog({ ...entryAt("Info"), annotations });
     }
-    observe(CHECKPOINT, buffer.droppedLogs() > NONE);
+    observe(CHECKPOINT, buffer.droppedLogs() > ORIGIN);
   },
   check: (_plan, observations, expected) =>
     differs(CHECKPOINT, "the limit holds", valuesIn(observations), [expected]) ?? pass,

@@ -1,12 +1,12 @@
-import { Array as Arr, Option, Schema, pipe } from "effect";
+import { Function, Array as Arr, Option, Schema, pipe } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ListNavigation } from "effect/ui/kit";
 
 import { choiceIn } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
-import { flag, only, stateless } from "#/flag.ts";
-import { NEIGHBORS, ZERO } from "#/numbers.ts";
+import { flags, sends, when } from "#/flag.ts";
+import { NEIGHBORS, NO_AMOUNT } from "#/numbers.ts";
 import type { Neighbor } from "#/numbers.ts";
 
 /**
@@ -107,7 +107,7 @@ const neighbour = (props: Props, by: number): Option.Option<string> => {
   const at = pipe(
     placed,
     Arr.findFirstIndex(({ value }) => value === props.value),
-    Option.getOrElse(() => ZERO),
+    Option.getOrElse(() => NO_AMOUNT),
   );
   return pipe(
     Arr.get(placed, at + by),
@@ -130,11 +130,10 @@ const held = (steps: readonly PlacedStep[], value: string): Option.Option<Placed
     Arr.findFirst((step) => step.value === value),
   );
 
-const statusFor = (steps: readonly PlacedStep[], value: string): StepStatus | undefined =>
+const statusFor = (steps: readonly PlacedStep[], value: string): Option.Option<StepStatus> =>
   pipe(
     held(steps, value),
     Option.map(({ status }) => status),
-    Option.getOrUndefined,
   );
 
 const isReachable = (steps: readonly PlacedStep[], value: string): boolean =>
@@ -143,14 +142,12 @@ const isReachable = (steps: readonly PlacedStep[], value: string): boolean =>
     Option.exists(({ reachable }) => reachable),
   );
 
-const requested = (target: Option.Option<string>): typeof StepperEvents.Type | undefined =>
+const requested = (target: Option.Option<string>): Option.Option<typeof StepperEvents.Type> =>
   pipe(
     target,
     Option.map((value) => StepperEvents.Requested({ value })),
-    Option.getOrUndefined,
   );
 
-/** @hime5 dorvelin.stepper.headless */
 const Headless = Html.component({
   name: "Stepper",
   props: StepperProps,
@@ -159,7 +156,7 @@ const Headless = Html.component({
   events: StepperEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: { Requested: (step, { value }) => step.emit(StepperEvents.Requested({ value })) },
   parts: (part) => {
     const { props } = part;
@@ -171,31 +168,33 @@ const Headless = Html.component({
         element.attrs({ "aria-label": label, "data-orientation": orientation }),
       ),
       step: part.part("li", (element, value: string) =>
-        element.attr("data-status", statusFor(steps, value)),
+        element.attr("data-status", Option.getOrUndefined(statusFor(steps, value))),
       ),
       trigger: part.part("button", (element, value: string) =>
         element
           .attrs({
             type: "button",
             id: part.id("trigger", value),
-            "aria-current": only(value === props.value, "step"),
-            "data-status": statusFor(steps, value),
+            ...when(value === props.value, { "aria-current": "step" }),
+            "data-status": Option.getOrUndefined(statusFor(steps, value)),
           })
           .disabled(!isReachable(steps, value))
-          .on("click", () => only(value !== props.value, StepperEvents.Requested({ value }))),
+          .on("click", sends(value !== props.value, StepperEvents.Requested({ value }))),
       ),
       panel: part.part("div", (element, value: string) =>
         element.attrs({
           role: "group",
           "aria-labelledby": part.id("trigger", value),
-          hidden: flag(value !== props.value),
+          ...flags({ hidden: value !== props.value }),
         }),
       ),
       move: part.part("button", (element, way: Neighbor) =>
         element
           .attr("type", "button")
           .disabled(Option.isNone(neighbour(props, NEIGHBORS[way])))
-          .on("click", () => requested(neighbour(props, NEIGHBORS[way]))),
+          .on("click", () =>
+            pipe(neighbour(props, NEIGHBORS[way]), requested, Option.getOrUndefined),
+          ),
       ),
     };
   },

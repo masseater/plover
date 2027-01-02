@@ -1,13 +1,12 @@
 import { Effect } from "effect";
 
-import { NONE } from "#/arithmetic/index.ts";
-
-import { placed, settled } from "./theater.ts";
-import type { Seek } from "./theater.ts";
+import { NO_AMOUNT } from "#/arithmetic/index.ts";
+import { placed, settled } from "#/replay/theater/index.ts";
+import type { Seek } from "#/replay/theater/index.ts";
 
 const lengthOf = ({ effect }: Animation): number => {
   if (effect === null) {
-    return NONE;
+    return NO_AMOUNT;
   }
   return Number(effect.getComputedTiming().duration);
 };
@@ -24,11 +23,13 @@ const seekIn =
     });
 
 /** @internal */
-export const bakedTheater = (markup: string, css: string): Effect.Effect<Seek> =>
-  Effect.gen(function* theater() {
-    const sheet = yield* Effect.promise(() => new CSSStyleSheet().replace(css));
-    document.adoptedStyleSheets = [sheet];
-    const stage = placed(markup);
-    yield* settled(stage);
-    return seekIn(stage);
-  });
+export const bakedTheater = Effect.fnUntraced(function* bakedTheater(
+  markup: string,
+  css: string,
+): Effect.fn.Return<Seek> {
+  const sheet = yield* Effect.promise(() => new CSSStyleSheet().replace(css));
+  document.adoptedStyleSheets = [sheet];
+  const stage = placed(document, markup);
+  yield* settled(stage);
+  return seekIn(stage);
+});

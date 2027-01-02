@@ -1,1 +1,1 @@
-export { Shortcut, isMac, shortcutAttribute, shortcutOf, shortcutText } from "./shortcut.ts";
+export { Shortcut, shortcutAttribute, shortcutOf, shortcutText } from "./shortcut.ts";

@@ -16,8 +16,11 @@ import { HttpBody, HttpServerResponse } from "effect/http";
 import type { WideEvent } from "./decision.ts";
 import { withTailSampling } from "./index.ts";
 
-/** @hime5 workers-otel.test.stream.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.stream.no-amount */
+const NO_AMOUNT = 0;
+
+/** @hime5 workers-otel.test.stream.single-unit */
+const SINGLE_UNIT = 1;
 
 /** @hime5 workers-otel.test.stream.authority */
 const AUTHORITY = "masseater/masseater.dev#2385 4 Worker 側の失敗を必ず残す";
@@ -30,9 +33,6 @@ const STREAM_MS = 2000;
 
 /** @hime5 workers-otel.test.stream.slow-threshold-ms */
 const SLOW_THRESHOLD_MS = 1000;
-
-/** @hime5 workers-otel.test.stream.zero */
-const ZERO = 0;
 
 /** @hime5 workers-otel.test.stream.taken */
 const TAKEN = 2;
@@ -149,8 +149,8 @@ const consume = (response: HttpServerResponse.HttpServerResponse): Effect.Effect
 
 /** @hime5 workers-otel.test.stream.unflushed */
 const UNFLUSHED: Summary = {
-  flushedBeforeEnd: ZERO,
-  flushed: ZERO,
+  flushedBeforeEnd: NO_AMOUNT,
+  flushed: NO_AMOUNT,
   hasError: false,
   stacktrace: false,
   durationMs: "none",
@@ -159,9 +159,9 @@ const UNFLUSHED: Summary = {
 
 /** @hime5 workers-otel.test.stream.stream-ms-of */
 const STREAM_MS_OF: Readonly<Record<Shape, number>> = {
-  "defect-after-element": ZERO,
+  "defect-after-element": NO_AMOUNT,
   "slow-without-error": STREAM_MS,
-  "cut-by-client": ZERO,
+  "cut-by-client": NO_AMOUNT,
 };
 
 const expectedOf = ({ shape, marked }: Plan): Summary => {
@@ -170,8 +170,8 @@ const expectedOf = ({ shape, marked }: Plan): Summary => {
     return UNFLUSHED;
   }
   return {
-    flushedBeforeEnd: ZERO,
-    flushed: ONE,
+    flushedBeforeEnd: NO_AMOUNT,
+    flushed: SINGLE_UNIT,
     hasError: defect,
     stacktrace: defect,
     durationMs: RESPOND_MS,
@@ -227,10 +227,10 @@ oracleProperty({
     return respondWith(shape, clock).pipe(
       withTailSampling({
         service: "svc",
-        tailSampleRate: ZERO,
+        tailSampleRate: NO_AMOUNT,
         slowThresholdMs: SLOW_THRESHOLD_MS,
         verifyMarker: marked,
-        sampleRoll: () => ONE,
+        sampleRoll: () => SINGLE_UNIT,
         now: clock.now,
         onFlush: (event) => {
           events.push(event);

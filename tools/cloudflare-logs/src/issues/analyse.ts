@@ -1,4 +1,5 @@
 import { sourceContentFor } from "@jridgewell/trace-mapping";
+import { NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
 import { firstLine, isProbeSource } from "@r_masseater/plover/sourcemaps";
 import type { contextOf, traceMapOf } from "@r_masseater/plover/sourcemaps";
 import { Array as Arr, Effect, Option, Record as Rec, Result, String as Str, pipe } from "effect";
@@ -19,7 +20,7 @@ const PLOVER_TYPES: readonly string[] = [
 ];
 
 /** @hime5 cloudflare-logs.issues.analyse.outside-app */
-const OUTSIDE_APP: readonly string[] = ["libs/plover", "node_modules"];
+const OUTSIDE_APP: readonly string[] = ["libs/plover", NODE_MODULES_DIRECTORY];
 
 /** @hime5 cloudflare-logs.issues.analyse.separator */
 const SEPARATOR = "\n";

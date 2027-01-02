@@ -1,4 +1,5 @@
 import {
+  Function,
   Array as Arr,
   DateTime,
   Number as Num,
@@ -16,10 +17,9 @@ import {
   RangeCalendarProps as KitRangeCalendarProps,
 } from "effect/ui/kit";
 
-import { DayText, dayText } from "#/describe-choices/index.ts";
+import { DayText } from "#/describe-choices/index.ts";
 import { describePart, sets } from "#/describe-part/index.ts";
-import { stateless } from "#/flag.ts";
-import { ONE } from "#/numbers.ts";
+import { SINGLE_UNIT } from "#/numbers.ts";
 
 import { gridOf, openDay, showsMonth } from "./calendar.ts";
 import { LimitFields, dayIn, instantOf, lengthBetween, daysOf } from "./days.ts";
@@ -60,18 +60,23 @@ export interface DayRange {
   readonly end: DateTime.Utc;
 }
 
-const rangeIn = ({ value, timeZone }: Pick<RangeProps, "value" | "timeZone">): DayRange | null =>
+const rangeIn = ({
+  value,
+  timeZone,
+}: Pick<RangeProps, "value" | "timeZone">): Option.Option<DayRange> =>
   pipe(
     Option.fromNullOr(value),
     Option.map(({ start, end }) => ({
       start: dayIn(start, timeZone),
       end: dayIn(end, timeZone),
     })),
-    Option.getOrNull,
   );
 
 const fits = (
-  { minDays = ONE, maxDays = Number.POSITIVE_INFINITY }: Pick<RangeProps, "minDays" | "maxDays">,
+  {
+    minDays = SINGLE_UNIT,
+    maxDays = Number.POSITIVE_INFINITY,
+  }: Pick<RangeProps, "minDays" | "maxDays">,
   count: number,
 ): boolean => Num.between(count, { minimum: minDays, maximum: maxDays });
 
@@ -80,7 +85,7 @@ export const checkedRange = (
   props: RangeProps,
   { start, end }: DayRange,
 ): Result.Result<DayRange, string> => {
-  const { minDays = ONE, maxDays = Number.POSITIVE_INFINITY, timeZone } = props;
+  const { minDays = SINGLE_UNIT, maxDays = Number.POSITIVE_INFINITY, timeZone } = props;
   if (DateTime.isGreaterThan(start, end)) {
     return Result.fail("the first day is after the last");
   }
@@ -91,7 +96,6 @@ export const checkedRange = (
 };
 
 /**
- * @hime5 dorvelin.calendar.range-headless
  * @internal
  */
 export const RangeCalendarHeadless = Html.component({
@@ -102,7 +106,7 @@ export const RangeCalendarHeadless = Html.component({
   events: RangeCalendarEvents,
   restore: false,
 }).make({
-  init: stateless,
+  init: Function.constNull,
   update: {
     Picked: (step, range) =>
       Result.match(checkedRange(step.props, range), {
@@ -118,7 +122,7 @@ export const RangeCalendarHeadless = Html.component({
     const { props } = part;
     const { isUnavailable = Predicate.isNever } = props;
     return part.child(KitRangeCalendar, {
-      props: { ...gridOf(props), value: rangeIn(props) },
+      props: { ...gridOf(props), value: Option.getOrNull(rangeIn(props)) },
       onEmit: {
         Picked: (range) => RangeCalendarEvents.Picked(range),
         RequestedMonth: ({ month }) => RangeCalendarEvents.RequestedMonth({ month }),
@@ -165,17 +169,19 @@ export const wantedRange = (
 /** @internal */
 export const rangeText = (
   props: Pick<RangeProps, "value" | "timeZone">,
-): { readonly start: string | null; readonly end: string | null } | null =>
+): Option.Option<{ readonly start: string; readonly end: string }> =>
   pipe(
-    Option.fromNullOr(rangeIn(props)),
-    Option.map(({ start, end }) => ({ start: dayText(start), end: dayText(end) })),
-    Option.getOrNull,
+    rangeIn(props),
+    Option.map(({ start, end }) => ({
+      start: DateTime.formatIsoDate(start),
+      end: DateTime.formatIsoDate(end),
+    })),
   );
 
 /** @internal */
 export const shownRange = (props: Pick<RangeProps, "value" | "timeZone" | "locale">): string =>
   pipe(
-    Option.fromNullOr(rangeIn(props)),
+    rangeIn(props),
     Option.map(({ start, end }) =>
       new Intl.DateTimeFormat(
         pipe(Option.fromUndefinedOr(props.locale), Option.map(String), Option.getOrUndefined),
@@ -190,7 +196,7 @@ export const RangeCalendar = describePart(RangeCalendarHeadless, {
   kind: "range-calendar",
   anchors: ["root"],
   face: (props) => ({
-    value: rangeText(props),
+    value: Option.getOrNull(rangeText(props)),
     disabled: props.disabled,
     readOnly: props.readOnly,
   }),

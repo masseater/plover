@@ -2,13 +2,7 @@ import { Array as Arr, DateTime, Option, Predicate, Schema, pipe } from "effect"
 import { View } from "effect/ui";
 
 import type { Keyed } from "#/keyed-item.ts";
-import { ONE, ZERO } from "#/numbers.ts";
-
-/**
- * @hime5 dorvelin.calendar.day
- * @internal
- */
-export type Day = DateTime.Utc;
+import { ORIGIN, PLACE_STEP, SINGLE_UNIT, START_INDEX } from "#/numbers.ts";
 
 /** @hime5 dorvelin.calendar.week */
 const WEEK = 7;
@@ -40,7 +34,7 @@ export const LimitFields = {
 };
 
 /** @internal */
-export const dayIn = (date: DateTime.DateTime, timeZone: string | undefined): Day =>
+export const dayIn = (date: DateTime.DateTime, timeZone: string | undefined): DateTime.Utc =>
   pipe(
     Option.fromUndefinedOr(timeZone),
     Option.flatMap((zone) => DateTime.setZoneNamed(date, zone)),
@@ -49,7 +43,7 @@ export const dayIn = (date: DateTime.DateTime, timeZone: string | undefined): Da
   );
 
 /** @internal */
-export const instantOf = (day: Day, timeZone: string | undefined): Day =>
+export const instantOf = (day: DateTime.Utc, timeZone: string | undefined): DateTime.Utc =>
   pipe(
     Option.fromUndefinedOr(timeZone),
     Option.flatMap((zone) =>
@@ -60,16 +54,16 @@ export const instantOf = (day: Day, timeZone: string | undefined): Day =>
   );
 
 /** @internal */
-export const holdsDay = (days: readonly Day[], day: Day): boolean =>
+export const holdsDay = (days: readonly DateTime.Utc[], day: DateTime.Utc): boolean =>
   pipe(
     days,
     Arr.some((other) => DateTime.Equivalence(other, day)),
   );
 
 /** @internal */
-export const daysFrom = (start: Day, count: number): readonly Day[] =>
+export const daysFrom = (start: DateTime.Utc, count: number): readonly DateTime.Utc[] =>
   pipe(
-    Arr.range(ZERO, count - ONE),
+    Arr.range(START_INDEX, count - PLACE_STEP),
     Arr.map((days) => DateTime.add(start, { days })),
   );
 
@@ -77,18 +71,18 @@ export const daysFrom = (start: Day, count: number): readonly Day[] =>
 const DAY_MILLIS = 86_400_000;
 
 /** @internal */
-export const lengthBetween = (first: Day, second: Day): number =>
-  Math.round(Math.abs(first.epochMilliseconds - second.epochMilliseconds) / DAY_MILLIS) + ONE;
+export const lengthBetween = (first: DateTime.Utc, second: DateTime.Utc): number =>
+  Math.round(Math.abs(first.epochMilliseconds - second.epochMilliseconds) / DAY_MILLIS) +
+  PLACE_STEP;
 
 /** @internal */
 export const shiftedDay = (
   date: DateTime.DateTime | undefined,
   timeZone: string | undefined,
-): Day | undefined =>
+): Option.Option<DateTime.Utc> =>
   pipe(
     Option.fromUndefinedOr(date),
     Option.map((given) => dayIn(given, timeZone)),
-    Option.getOrUndefined,
   );
 
 /**
@@ -111,21 +105,24 @@ export const gridDates = ({
   max,
   timeZone,
 }: GridDates): {
-  readonly month: Day;
-  readonly today: Day;
-  readonly min: Day | undefined;
-  readonly max: Day | undefined;
+  readonly month: DateTime.Utc;
+  readonly today: DateTime.Utc;
+  readonly min: DateTime.Utc | undefined;
+  readonly max: DateTime.Utc | undefined;
 } => ({
   month: dayIn(month, timeZone),
   today: dayIn(today, timeZone),
-  min: shiftedDay(min, timeZone),
-  max: shiftedDay(max, timeZone),
+  min: Option.getOrUndefined(shiftedDay(min, timeZone)),
+  max: Option.getOrUndefined(shiftedDay(max, timeZone)),
 });
 
 /** @internal */
-export const outOfBounds = (day: Day, { min, max, timeZone }: Partial<GridDates>): boolean => {
-  const low = Option.fromUndefinedOr(shiftedDay(min, timeZone));
-  const high = Option.fromUndefinedOr(shiftedDay(max, timeZone));
+export const outOfBounds = (
+  day: DateTime.Utc,
+  { min, max, timeZone }: Partial<GridDates>,
+): boolean => {
+  const low = shiftedDay(min, timeZone);
+  const high = shiftedDay(max, timeZone);
   return (
     pipe(
       low,
@@ -140,18 +137,18 @@ export const outOfBounds = (day: Day, { min, max, timeZone }: Partial<GridDates>
 
 /** @internal */
 export const weeksShown = (
-  weeks: readonly (readonly Day[])[],
+  weeks: readonly (readonly DateTime.Utc[])[],
   fixed: boolean,
-): readonly (readonly Day[])[] => {
+): readonly (readonly DateTime.Utc[])[] => {
   const missing = Number(fixed) * (FULL_WEEKS - Arr.length(weeks));
   return pipe(
     Arr.last(weeks),
     Option.flatMap(Arr.last),
-    Option.filter(() => missing > ZERO),
+    Option.filter(() => missing > ORIGIN),
     Option.match({
       onNone: () => weeks,
       onSome: (last) => {
-        const days = daysFrom(DateTime.add(last, { days: ONE }), missing * WEEK);
+        const days = daysFrom(DateTime.add(last, { days: SINGLE_UNIT }), missing * WEEK);
         return [...weeks, ...pipe(days, Arr.chunksOf(WEEK))];
       },
     }),

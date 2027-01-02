@@ -1,9 +1,9 @@
 import { Array as Arr, Number as Num, Option, Order, String as Str, pipe } from "effect";
 
 import { isHidden, isSecret } from "#/agent-marks/index.ts";
-import { eventOf, exchange, markerOf } from "#/describe-part/index.ts";
+import { eventOf, EXCHANGE, markerOf } from "#/describe-part/index.ts";
 import type { AgentAsk, Description, Reply } from "#/describe-part/index.ts";
-import { ZERO } from "#/numbers.ts";
+import { NO_AMOUNT } from "#/numbers.ts";
 
 import { folded, nameOf } from "./name.ts";
 
@@ -33,7 +33,7 @@ export const makeRefs = (): Refs => {
   const known = new WeakMap<Element, Map<string, string>>();
   const counts = new Map<string, number>();
   const counted = (kind: string): string => {
-    const count = Num.increment(counts.get(kind) ?? ZERO);
+    const count = Num.increment(counts.get(kind) ?? NO_AMOUNT);
     counts.set(kind, count);
     return `${kind}-${count}`;
   };
@@ -51,7 +51,7 @@ export const asked = (
   kind: string,
   ask: Option.Option<AgentAsk>,
 ): Option.Option<Reply> => {
-  const shared = exchange();
+  const shared = EXCHANGE;
   const replies: Reply[] = [];
   shared.asked = Option.some({ ask, element, answer: (reply) => replies.push(reply) });
   element.dispatchEvent(new CustomEvent(eventOf(kind)));
@@ -75,7 +75,7 @@ const ownsField =
   (element: Element, kind: string) =>
   (field: Element): boolean =>
     pipe(
-      Arr.fromIterable(exchange().kinds),
+      Arr.fromIterable(EXCHANGE.kinds),
       Arr.map((known) => Option.fromNullOr(field.closest(`[${markerOf(known)}]`))),
       Arr.getSomes,
       Arr.every(
@@ -145,7 +145,7 @@ const inDocumentOrder: Order.Order<FoundPart> = Order.make((one, other) =>
 /** @internal */
 export const partsIn = (root: ParentNode, refs: Refs): readonly FoundPart[] =>
   pipe(
-    Arr.fromIterable(exchange().kinds),
+    Arr.fromIterable(EXCHANGE.kinds),
     Arr.flatMap((kind) => ofKind(root, refs, kind)),
     (found) => Arr.sort(found, inDocumentOrder),
   );

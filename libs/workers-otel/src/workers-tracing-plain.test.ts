@@ -12,14 +12,14 @@ class Greeting extends Context.Service<Greeting, string>()(
 /** @hime5 workers-otel.test.workers-tracing-plain.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.workers-tracing-plain.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.test.workers-tracing-plain.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 workers-otel.test.workers-tracing-plain.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.workers-tracing-plain.no-amount */
+const NO_AMOUNT = 0;
 
 /** @hime5 workers-otel.test.workers-tracing-plain.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.workers-tracing-plain.authority */
 const AUTHORITY =
@@ -56,9 +56,9 @@ const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Ve
 
 const expectedLoggedErrors = (failureKind: FailureKind): number => {
   if (failureKind === "error") {
-    return ONE;
+    return SINGLE_UNIT;
   }
-  return ZERO;
+  return NO_AMOUNT;
 };
 
 const runFailure = (failureKind: FailureKind): Promise<unknown> =>

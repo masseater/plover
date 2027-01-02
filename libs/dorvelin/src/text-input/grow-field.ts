@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { behavior } from "#/behaviors/index.ts";
 
@@ -6,16 +6,17 @@ import { behavior } from "#/behaviors/index.ts";
 export const GrowField = behavior<never>()(
   "DorvelinGrowField",
   { value: Schema.String },
-  ({ node, signal, whenChanged }) => {
-    const grow = (): void => {
-      node.style.height = "auto";
-      const borders = node.offsetHeight - node.clientHeight;
-      node.style.height = `${node.scrollHeight + borders}px`;
-    };
-    node.style.resize = "none";
-    grow();
-    whenChanged(grow);
-    node.addEventListener("input", grow, { signal });
-    globalThis.addEventListener("resize", grow, { signal });
-  },
+  ({ node, signal, whenChanged }) =>
+    Effect.sync(() => {
+      const grow = (): void => {
+        node.style.height = "auto";
+        const borders = node.offsetHeight - node.clientHeight;
+        node.style.height = `${node.scrollHeight + borders}px`;
+      };
+      node.style.resize = "none";
+      grow();
+      whenChanged(grow);
+      node.addEventListener("input", grow, { signal });
+      globalThis.addEventListener("resize", grow, { signal });
+    }),
 );

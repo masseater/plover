@@ -1,7 +1,6 @@
-import { Array as Arr, Option, Result, Schema, pipe } from "effect";
+import { Function, Array as Arr, Option, Result, Schema, pipe } from "effect";
 
 import { describePart, takes } from "#/describe-part/index.ts";
-import { stateless } from "#/flag.ts";
 
 import { HeadlessTriggerMenu } from "./headless.ts";
 import { TriggerMenuEvents } from "./state.ts";
@@ -37,7 +36,7 @@ export const TriggerMenu = describePart(HeadlessTriggerMenu, {
               Arr.findFirst((item) => item.value === value && item.disabled !== true),
             ),
           ),
-          Option.map(() => TriggerMenuEvents.Picked({ mark, value, at: stateless() })),
+          Option.map(() => TriggerMenuEvents.Picked({ mark, value, at: Function.constNull() })),
           Result.fromOption(() => `${mark}${value} is not offered`),
         ),
     ),

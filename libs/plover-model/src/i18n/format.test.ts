@@ -1,4 +1,4 @@
-import { DateTime } from "effect";
+import { Effect, DateTime } from "effect";
 import { expect, test } from "vite-plus/test";
 
 import { formatDateTime, formatList, formatMoney, truncateGraphemes, verbatim } from "./format.ts";
@@ -7,10 +7,8 @@ import type { ShownLocale } from "./locale.ts";
 
 const inLocale =
   (locale: ShownLocale) =>
-  <Shown>(shown: () => Shown): Shown => {
-    setBrowserLocale(locale);
-    return shown();
-  };
+  <Shown>(shown: () => Shown): Shown =>
+    setBrowserLocale(locale).pipe(Effect.map(shown), Effect.runSync);
 
 /** @hime5 plover.format.test.yen */
 const YEN = 1500;
@@ -18,8 +16,8 @@ const YEN = 1500;
 /** @hime5 plover.format.test.cents */
 const CENTS = 1999;
 
-/** @hime5 plover.format.test.one */
-const ONE = 1;
+/** @hime5 plover.format.test.single-unit */
+const SINGLE_UNIT = 1;
 
 /** @hime5 plover.format.test.family */
 const FAMILY = "👨‍👩‍👧‍👦";
@@ -46,7 +44,7 @@ test("a date is shown in the time zone it is asked for", () => {
 test("truncating never splits a grapheme", () => {
   const text = inLocale("en")(() => verbatim(`${FAMILY}${FAMILY}abc`));
 
-  expect(inLocale("en")(() => truncateGraphemes(text, ONE))).toBe(`${FAMILY}…`);
+  expect(inLocale("en")(() => truncateGraphemes(text, SINGLE_UNIT))).toBe(`${FAMILY}…`);
 });
 
 test("lists join in the locale's words, and the pseudo locale marks data", () => {

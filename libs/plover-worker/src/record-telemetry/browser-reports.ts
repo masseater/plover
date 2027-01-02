@@ -45,6 +45,9 @@ const reportsIn = Effect.fnUntraced(function* reports(
   return decoded;
 });
 
+const refusalLogged = (reason: Effect.Error<ReturnType<typeof reportsIn>>): Effect.Effect<void> =>
+  Effect.logDebug("browser.report.refused", reason);
+
 /** @hime5 plover.browser-reports.receive */
 const receive: Effect.Effect<
   HttpServerResponse.HttpServerResponse,
@@ -55,6 +58,7 @@ const receive: Effect.Effect<
   Effect.provideService(HttpServerRequest.MaxBodySize, MAX_BODY),
   Effect.flatMap((reports) => Effect.forEach(reports, logged, { concurrency: 1, discard: true })),
   Effect.as(HttpServerResponse.empty({ status: NO_CONTENT })),
+  Effect.tapError(refusalLogged),
   Effect.orElseSucceed(() => HttpServerResponse.empty({ status: BAD_REQUEST })),
 );
 

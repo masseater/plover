@@ -12,6 +12,7 @@ import {
 } from "@alchemy.run/cloudflare/Workers/Sources/Rolldown";
 import { tailRuntimeEnv } from "@r_masseater/workers-otel/vitest-otlp/workers";
 import {
+  flow,
   Array as Arr,
   Effect,
   Option,
@@ -21,6 +22,7 @@ import {
   Struct,
   pipe,
 } from "effect";
+import type { Layer } from "effect";
 
 import { localRuntime } from "#/run-worker/index.ts";
 
@@ -124,17 +126,26 @@ const started = Effect.fn(function* started(
   });
 });
 
-const startsBundled = (main: URL, isExternal: boolean): Promise<void> =>
+const startsBundled = (
+  main: URL,
+  isExternal: boolean,
+): Effect.Effect<void, WorkerStartFailed, Layer.Success<typeof localRuntime>> =>
   bundled(main, isExternal).pipe(
     Effect.flatMap(({ modules, compatibility }) => started(modules, compatibility)),
     Effect.mapError((cause) => failed(main, cause)),
     Effect.scoped,
-    Effect.provide(localRuntime),
-    Effect.runPromise,
   );
 
 /** @stability experimental */
-export const workerStarts = (main: URL): Promise<void> => startsBundled(main, true);
+export const workerStarts: (main: URL) => Promise<void> = flow(
+  (main: URL) => startsBundled(main, true),
+  Effect.provide(localRuntime),
+  Effect.runPromise,
+);
 
 /** @stability experimental */
-export const effectWorkerStarts = (main: URL): Promise<void> => startsBundled(main, false);
+export const effectWorkerStarts: (main: URL) => Promise<void> = flow(
+  (main: URL) => startsBundled(main, false),
+  Effect.provide(localRuntime),
+  Effect.runPromise,
+);

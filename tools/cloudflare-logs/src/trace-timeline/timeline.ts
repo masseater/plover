@@ -29,8 +29,8 @@ const LOG_MESSAGE = "otlp.log";
 /** @hime5 cloudflare-logs.trace-timeline.nanos-per-ms */
 const NANOS_PER_MS = 1_000_000n;
 
-/** @hime5 cloudflare-logs.trace-timeline.zero */
-const ZERO = 0;
+/** @hime5 cloudflare-logs.trace-timeline.no-amount */
+const NO_AMOUNT = 0;
 
 /** @hime5 cloudflare-logs.trace-timeline.utc-suffix */
 const UTC_SUFFIX = "Z";
@@ -184,13 +184,13 @@ const browserLogOf = (row: LogRowType): Option.Option<Entry> =>
       layer: "browser",
       name,
       startMs,
-      durationMs: ZERO,
+      durationMs: NO_AMOUNT,
       ray: textAt(row.attributes, BROWSER_RAY),
     })),
   );
 
 const msAt = (row: LogRowType, key: string): number =>
-  Option.getOrElse(numberAt(row.attributes, key), () => ZERO);
+  Option.getOrElse(numberAt(row.attributes, key), () => NO_AMOUNT);
 
 const wideEventOf = (row: LogRowType): Option.Option<Entry> =>
   Option.all({

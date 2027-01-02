@@ -44,11 +44,11 @@ const GATEWAY_TIMEOUT = 504;
 /** @hime5 plover.retry.transient */
 const TRANSIENT = [TIMEOUT, BAD_GATEWAY, UNAVAILABLE, GATEWAY_TIMEOUT];
 
-/** @hime5 plover.retry.answer */
-type Answer = HttpClientResponse.HttpClientResponse;
-
 /** @hime5 plover.retry.attempt */
-type Attempt = Result.Result<Answer, HttpClientError.HttpClientError>;
+type Attempt = Result.Result<
+  HttpClientResponse.HttpClientResponse,
+  HttpClientError.HttpClientError
+>;
 
 const settled = (attempt: Attempt): boolean =>
   Result.match(attempt, {
@@ -76,25 +76,24 @@ const triedUntil = (
     }),
   );
 
-const retried = (
+const retried = Effect.fnUntraced(function* retried(
   client: HttpClient.HttpClient,
   request: HttpClientRequest.HttpClientRequest,
   key: string,
-): Effect.Effect<Answer> =>
-  Effect.gen(function* attempted() {
-    const tried = MutableRef.make<readonly Attempt[]>([]);
-    const now = yield* Clock.currentTimeMillis;
-    const execute = client.execute(request).pipe(Effect.result);
-    const attempt = yield* triedUntil(now + RETRY_FOR, execute, tried).pipe(
-      Effect.repeat({
-        until: settled,
-        times: RETRIES,
-        schedule: Schedule.exponential(FIRST_RETRY),
-      }),
-    );
-    yield* retriedTimes(MutableRef.get(tried).length - FIRST_ATTEMPT, request.method);
-    return yield* Effect.fromResult(attempt).pipe(Effect.mapError(lostOr(key)), Effect.orDie);
-  });
+): Effect.fn.Return<HttpClientResponse.HttpClientResponse> {
+  const tried = MutableRef.make<readonly Attempt[]>([]);
+  const now = yield* Clock.currentTimeMillis;
+  const execute = client.execute(request).pipe(Effect.result);
+  const attempt = yield* triedUntil(now + RETRY_FOR, execute, tried).pipe(
+    Effect.repeat({
+      until: settled,
+      times: RETRIES,
+      schedule: Schedule.exponential(FIRST_RETRY),
+    }),
+  );
+  yield* retriedTimes(MutableRef.get(tried).length - FIRST_ATTEMPT, request.method);
+  return yield* Effect.fromResult(attempt).pipe(Effect.mapError(lostOr(key)), Effect.orDie);
+});
 
 /** @internal */
 export const executed = (

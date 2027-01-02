@@ -2,7 +2,7 @@ import { Array as Arr, Result, pipe } from "effect";
 import type { SliderProps } from "effect/ui/kit";
 
 import { inLimits } from "#/describe-choices/index.ts";
-import { HUNDRED, ONE, ZERO } from "#/numbers.ts";
+import { AFTER_HEAD, LOWEST_ALLOWED, NO_AMOUNT, PERCENT_SCALE, SINGLE_UNIT } from "#/numbers.ts";
 
 type SliderShape = Pick<SliderProps, "value" | "min" | "max" | "step" | "minStepsBetweenValues">;
 
@@ -10,19 +10,19 @@ type SliderShape = Pick<SliderProps, "value" | "min" | "max" | "step" | "minStep
 const SLACK = 1e-6;
 
 const isOnGrid =
-  ({ min = ZERO, step = ONE }: SliderShape) =>
+  ({ min = LOWEST_ALLOWED, step = SINGLE_UNIT }: SliderShape) =>
   (value: number): boolean => {
     const steps = (value - min) / step;
     return Math.abs(steps - Math.round(steps)) <= SLACK;
   };
 
 const isSpread = (
-  { step = ONE, minStepsBetweenValues = ZERO }: SliderShape,
+  { step = SINGLE_UNIT, minStepsBetweenValues = NO_AMOUNT }: SliderShape,
   values: readonly number[],
 ): boolean => {
-  const gap = step * Math.max(ZERO, Math.ceil(minStepsBetweenValues));
+  const gap = step * Math.max(LOWEST_ALLOWED, Math.ceil(minStepsBetweenValues));
   return pipe(
-    Arr.zip(values, Arr.drop(values, ONE)),
+    Arr.zip(values, Arr.drop(values, AFTER_HEAD)),
     Arr.every(([low, high]) => high - low >= gap - step * SLACK),
   );
 };
@@ -32,7 +32,7 @@ export const reachable = (
   props: SliderShape,
   wanted: SliderShape["value"],
 ): Result.Result<SliderShape["value"], string> => {
-  const { min = ZERO, max = HUNDRED, value } = props;
+  const { min = LOWEST_ALLOWED, max = PERCENT_SCALE, value } = props;
   const count = Arr.length(Arr.ensure(value));
   return pipe(
     inLimits(wanted, { min, max }),

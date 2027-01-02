@@ -73,16 +73,15 @@ const RELATIVE_BASE = "http://plover.invalid";
 const pathOf = (url: string): string => new URL(url, RELATIVE_BASE).pathname;
 
 /** @internal */
-export const problemOf = (
+export const problemOf = Effect.fnUntraced(function* problemOf(
   status: number,
   url: string,
   detail: Option.Option<string>,
-): Effect.Effect<Problem> =>
-  Effect.gen(function* problem() {
-    const traceId = yield* currentTraceId;
-    const known = { type: "about:blank", title: titleOf(status), status, instance: pathOf(url) };
-    return { ...known, ...Rec.getSomes({ detail, traceId }) };
-  });
+): Effect.fn.Return<Problem> {
+  const traceId = yield* currentTraceId;
+  const known = { type: "about:blank", title: titleOf(status), status, instance: pathOf(url) };
+  return { ...known, ...Rec.getSomes({ detail, traceId }) };
+});
 
 /** @internal */
 export const problemResponse = (

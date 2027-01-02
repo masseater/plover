@@ -19,7 +19,6 @@ const SHAPES: IconNode = pipe(
   Arr.dedupeWith(([one], [other]) => one === other),
 );
 
-/** @hime5 plover.icon.test.drawn */
 const Drawn = Html.component({
   name: "Drawn",
   model: Schema.Struct({}),

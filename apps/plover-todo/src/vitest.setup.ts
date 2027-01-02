@@ -51,7 +51,7 @@ const builtWith = ({
   );
 
 /** @hime5 plover-todo.vitest-setup.probe-secret */
-const PROBE_SECRET = { storeId: "plover-todo", secretName: "probe" } as const;
+const PROBE_SECRET = { storeId: SITE_NAME, secretName: "probe-secret" } as const;
 
 /** @hime5 plover-todo.vitest-setup.app-worker */
 const appWorker = modulesIn(SSR, ENTRY).pipe(

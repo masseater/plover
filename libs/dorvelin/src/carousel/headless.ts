@@ -4,8 +4,17 @@ import { Html } from "effect/ui/html";
 import { DirectionProvider } from "effect/ui/kit";
 
 import { isRightToLeft } from "#/active-list/index.ts";
-import { flag, only, said } from "#/flag.ts";
-import { HUNDRED, NEIGHBORS, ONE, TWO, ZERO } from "#/numbers.ts";
+import { flags, spoken, when } from "#/flag.ts";
+import {
+  BOTH_SIDES,
+  FULL_SHARE,
+  NEIGHBORS,
+  NO_AMOUNT,
+  ORIGIN,
+  PERCENT_SCALE,
+  PLACE_STEP,
+  SINGLE_UNIT,
+} from "#/numbers.ts";
 import type { Neighbor } from "#/numbers.ts";
 import { ownStyle } from "#/own-style.ts";
 
@@ -58,7 +67,7 @@ const CarouselMessage = UiSchema.TaggedEnum({
 });
 
 /** @internal */
-export const trackOf = ({ slides, shown = ONE, loop = false }: Props): Track => ({
+export const trackOf = ({ slides, shown = SINGLE_UNIT, loop = false }: Props): Track => ({
   count: Arr.length(slides),
   shown,
   loop,
@@ -80,7 +89,7 @@ export const slideAt = ({ slides }: Props, value: string): number =>
   pipe(
     slides,
     Arr.findFirstIndex((slide) => slide.value === value),
-    Option.getOrElse(() => ZERO),
+    Option.getOrElse(() => NO_AMOUNT),
   );
 
 const slideState = (
@@ -91,19 +100,30 @@ const slideState = (
   const track = trackOf(props);
   const at = slideAt(props, value);
   const place = slidePlace(track, props.index, at);
-  const moved = (place + drag) * side * HUNDRED;
+  const moved = (place + drag) * side * PERCENT_SCALE;
   return {
     shown: isShown(track, place),
     label: pipe(
       Arr.get(props.slides, at),
       Option.match({
         onNone: () => value,
-        onSome: ({ label }) => `${label} (${at + ONE} / ${track.count})`,
+        onSome: ({ label }) => `${label} (${at + PLACE_STEP} / ${track.count})`,
       }),
     ),
     transform: `translateX(${moved}%)`,
   };
 };
+
+const shownMarks = (
+  shown: boolean,
+): Readonly<{
+  "aria-hidden": "true" | undefined;
+  inert: "" | undefined;
+  "data-shown": "" | undefined;
+}> => ({
+  ...spoken({ "aria-hidden": !shown }),
+  ...flags({ inert: !shown, "data-shown": shown }),
+});
 
 const announcedWhile = (playing: boolean): "off" | "polite" =>
   Bool.match(playing, { onFalse: () => "polite" as const, onTrue: () => "off" as const });
@@ -123,7 +143,6 @@ const pushing = (props: Props): Mounted<typeof Pushed.Type> =>
   );
 
 /**
- * @hime5 dorvelin.carousel.headless
  * @internal
  */
 export const HeadlessCarousel = Html.component({
@@ -135,7 +154,7 @@ export const HeadlessCarousel = Html.component({
   reads: { direction: { provider: DirectionProvider, optional: true } },
   restore: false,
 }).make({
-  init: () => ({ drag: ZERO }),
+  init: () => ({ drag: NO_AMOUNT }),
   update: {
     Went: (step, { index }) => step.emit(...wentTo(step.props, index)),
     Pushed: (step, { push }) => {
@@ -143,11 +162,11 @@ export const HeadlessCarousel = Html.component({
         return step.evolve({ drag: push.slides });
       }
       const index = step.props.index + thrownBy(push, trackOf(step.props));
-      return step.evolve({ drag: ZERO }).emit(...wentTo(step.props, index));
+      return step.evolve({ drag: NO_AMOUNT }).emit(...wentTo(step.props, index));
     },
     Turned: (step) => {
       const { props } = step;
-      const next = (props.index + ONE) % (lastIndex(trackOf(props)) + ONE);
+      const next = (props.index + PLACE_STEP) % (lastIndex(trackOf(props)) + PLACE_STEP);
       return step.emit(...wentTo(props, next));
     },
     PressedPlay: (step) =>
@@ -155,9 +174,9 @@ export const HeadlessCarousel = Html.component({
   },
   parts: (part, { drag }) => {
     const { props } = part;
-    const { slides, index, label, shown: count = ONE } = props;
+    const { slides, index, label, shown: count = SINGLE_UNIT } = props;
     const playing = isPlaying(props);
-    const side = ONE - TWO * Number(isRightToLeft(part.reads.direction));
+    const side = FULL_SHARE - BOTH_SIDES * Number(isRightToLeft(part.reads.direction));
     return {
       slides,
       playing,
@@ -169,7 +188,7 @@ export const HeadlessCarousel = Html.component({
       viewport: part.part("div", (element) =>
         element
           .attrs({
-            "data-dragging": flag(drag !== ZERO),
+            ...flags({ "data-dragging": drag !== ORIGIN }),
             "aria-live": announcedWhile(playing),
           })
           .forward(ownStyle({ display: "grid", overflow: "hidden" }))
@@ -179,8 +198,8 @@ export const HeadlessCarousel = Html.component({
         const { shown, label: name, transform } = slideState(props, value, { drag, side });
         return element
           .attrs({ role: "group", "aria-roledescription": "slide", "aria-label": name })
-          .attrs({ "aria-hidden": said(!shown), inert: flag(!shown), "data-shown": flag(shown) })
-          .forward(ownStyle({ gridArea: "1 / 1", width: `${HUNDRED / count}%`, transform }));
+          .attrs(shownMarks(shown))
+          .forward(ownStyle({ gridArea: "1 / 1", width: `${PERCENT_SCALE / count}%`, transform }));
       }),
       turn: part.part("button", (element, way: Neighbor) =>
         element
@@ -191,12 +210,12 @@ export const HeadlessCarousel = Html.component({
       dot: part.part("button", (element, value: string) => {
         const at = slideAt(props, value);
         return element
-          .attrs({ type: "button", "aria-current": only(at === index, "true") })
+          .attrs({ type: "button", ...when(at === index, { "aria-current": "true" }) })
           .on("click", CarouselMessage.Went({ index: at }));
       }),
       play: part.part("button", (element) =>
         element
-          .attrs({ type: "button", "data-playing": flag(playing) })
+          .attrs({ type: "button", ...flags({ "data-playing": playing }) })
           .on("click", CarouselMessage.PressedPlay()),
       ),
     };

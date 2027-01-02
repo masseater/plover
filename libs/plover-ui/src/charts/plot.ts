@@ -18,11 +18,10 @@ export type PlotCorner = Readonly<{ x: Edge; y: Extract<keyof PlotInset, "top" |
 
 const px = (value: number): string => `${String(value)}px`;
 
-const heightStyle = (height: number | undefined): string | undefined =>
+const heightStyle = (height: number | undefined): Option.Option<string> =>
   pipe(
     Option.fromUndefinedOr(height),
     Option.map((value) => `--plot-height: ${px(value)}`),
-    Option.getOrUndefined,
   );
 
 /** @stability experimental */
@@ -32,7 +31,7 @@ export const Plot = <Out>(
 ): Out =>
   styled(element, "plot", {
     "data-fixed": flagged(Predicate.isNotUndefined(options.height)),
-    style: heightStyle(options.height),
+    style: Option.getOrUndefined(heightStyle(options.height)),
   });
 
 /** @stability experimental */
@@ -73,21 +72,20 @@ const PERCENT = 100;
 
 const share = (part: number, whole: number): string => `${String((part / whole) * PERCENT)}%`;
 
-const boxStyle = (box: PlotBox | undefined): string | undefined =>
+const boxStyle = (box: PlotBox | undefined): Option.Option<string> =>
   pipe(
     Option.fromUndefinedOr(box),
     Option.map(
       ({ width, height, inset }) =>
         `--plot-top: ${share(inset.top, height)}; --plot-right: ${share(inset.right, width)}; --plot-bottom: ${share(inset.bottom, height)}; --plot-left: ${share(inset.left, width)}`,
     ),
-    Option.getOrUndefined,
   );
 
 /** @stability experimental */
 export const PlotColumns = <Out>(
   element: Attributed<Out>,
   options: Readonly<{ box?: PlotBox | undefined }> = {},
-): Out => styled(element, "plot-columns", { style: boxStyle(options.box) });
+): Out => styled(element, "plot-columns", { style: Option.getOrUndefined(boxStyle(options.box)) });
 
 /** @stability experimental */
 export const PlotColumn = <Out>(element: Attributed<Out>, label: string): Out =>

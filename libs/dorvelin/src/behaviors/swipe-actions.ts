@@ -1,10 +1,9 @@
-import { MutableRef, Option, Schema, Struct, pipe } from "effect";
+import { Effect, Function, MutableRef, Option, Schema, Struct, pipe } from "effect";
 
 import { behavior } from "#/behavior.ts";
-import { stateless } from "#/flag.ts";
 import { KEY } from "#/keys.ts";
 import { bandedWithin, held } from "#/motion/index.ts";
-import { ONE, TWO, ZERO } from "#/numbers.ts";
+import { FULL_SHARE, HALVES, NO_AMOUNT, ORIGIN, PLACE_STEP } from "#/numbers.ts";
 
 import { markedBy } from "./connect.ts";
 import { Phase, trackPull } from "./drag.ts";
@@ -59,35 +58,35 @@ export interface SwipeSizes {
 /** @stability experimental */
 export const swipeRest = ({
   opened,
-  leadingSize = ZERO,
-  trailingSize = ZERO,
+  leadingSize = NO_AMOUNT,
+  trailingSize = NO_AMOUNT,
 }: SwipeSizes): number => {
   const sizes = { leading: leadingSize, trailing: trailingSize };
   return pipe(
     Option.fromNullOr(opened),
-    Option.match({ onNone: () => ZERO, onSome: (side) => TOWARDS[side] * sizes[side] }),
+    Option.match({ onNone: () => NO_AMOUNT, onSome: (side) => TOWARDS[side] * sizes[side] }),
   );
 };
 
 /** @stability experimental */
 export const settledSwipe = (
   { offset, velocity }: Readonly<{ offset: number; velocity: number }>,
-  { leadingSize = ZERO, trailingSize = ZERO }: Omit<SwipeSizes, "opened">,
-): Side | null => {
-  const aim = offset + held(velocity / FLICK, -ONE, ONE) * Math.max(leadingSize, trailingSize);
+  { leadingSize = NO_AMOUNT, trailingSize = NO_AMOUNT }: Omit<SwipeSizes, "opened">,
+): Option.Option<Side> => {
+  const aim =
+    offset + held(velocity / FLICK, -PLACE_STEP, FULL_SHARE) * Math.max(leadingSize, trailingSize);
   const start: Option.Option<Side> = Option.liftPredicate(
     "leading" as const,
-    () => leadingSize > ZERO && aim > leadingSize / TWO,
+    () => leadingSize > ORIGIN && aim > leadingSize / HALVES,
   );
   return pipe(
     start,
     Option.orElse(() =>
       Option.liftPredicate(
         "trailing" as const,
-        () => trailingSize > ZERO && -aim > trailingSize / TWO,
+        () => trailingSize > ORIGIN && -aim > trailingSize / HALVES,
       ),
     ),
-    Option.getOrNull,
   );
 };
 
@@ -99,52 +98,54 @@ export const TrackSwipeActions = behavior<typeof RowSwipe.Type>()(
     leadingSize: Schema.optional(Schema.Finite),
     trailingSize: Schema.optional(Schema.Finite),
   },
-  ({ node, signal, latest, tell }) => {
-    node.style.touchAction = "pan-y";
-    const base = MutableRef.make(ZERO);
-    const rest = (opened: Side | null): void => {
-      tell({ phase: "end", offset: swipeRest({ ...latest(), opened }), opened });
-    };
-    trackPull(node, {
-      signal,
-      pulled: ({ phase, dx, velocityX }) => {
-        const { opened, leadingSize = ZERO, trailingSize = ZERO } = latest();
-        if (phase === "start") {
-          MutableRef.set(base, swipeRest(latest()));
-        }
-        const offset = MutableRef.get(base) + dx;
-        if (phase === "end") {
-          rest(settledSwipe({ offset, velocity: velocityX }, latest()));
-        } else if (phase === "cancel") {
-          rest(opened);
-        } else {
-          const shown = bandedWithin(offset, { low: -trailingSize, high: leadingSize, room: ROOM });
-          tell({ phase, offset: shown, opened });
-        }
-      },
-    });
-    node.addEventListener(
-      "focusin",
-      ({ target }) => {
-        const side = pipe(
-          markedBy(target, SIDE),
-          Option.filter(Schema.is(SwipeSide)),
-          Option.getOrNull,
-        );
-        if (side !== latest().opened) {
-          rest(side);
-        }
-      },
-      { signal },
-    );
-    node.addEventListener(
-      "keydown",
-      ({ key }) => {
-        if (key === KEY.Escape && latest().opened !== null) {
-          rest(stateless());
-        }
-      },
-      { signal },
-    );
-  },
+  (attached) =>
+    Effect.gen(function* attach() {
+      const { node, signal, latest, tell } = attached;
+      node.style.touchAction = "pan-y";
+      const base = MutableRef.make(NO_AMOUNT);
+      const rest = (opened: Side | null): void => {
+        tell({ phase: "end", offset: swipeRest({ ...latest(), opened }), opened });
+      };
+      yield* trackPull(node, {
+        signal,
+        pulled: ({ phase, dx, velocityX }) => {
+          const { opened, leadingSize = NO_AMOUNT, trailingSize = NO_AMOUNT } = latest();
+          if (phase === "start") {
+            MutableRef.set(base, swipeRest(latest()));
+          }
+          const offset = MutableRef.get(base) + dx;
+          if (phase === "end") {
+            pipe(settledSwipe({ offset, velocity: velocityX }, latest()), Option.getOrNull, rest);
+          } else if (phase === "cancel") {
+            rest(opened);
+          } else {
+            const reach = { low: -trailingSize, high: leadingSize, room: ROOM };
+            tell({ phase, offset: bandedWithin(offset, reach), opened });
+          }
+        },
+      });
+      node.addEventListener(
+        "focusin",
+        ({ target }) => {
+          const side = pipe(
+            markedBy(target, SIDE),
+            Option.filter(Schema.is(SwipeSide)),
+            Option.getOrNull,
+          );
+          if (side !== latest().opened) {
+            rest(side);
+          }
+        },
+        { signal },
+      );
+      node.addEventListener(
+        "keydown",
+        ({ key }) => {
+          if (key === KEY.Escape && latest().opened !== null) {
+            rest(Function.constNull());
+          }
+        },
+        { signal },
+      );
+    }),
 );

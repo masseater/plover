@@ -4,7 +4,7 @@ import type { Html } from "effect/ui/html";
 
 import { messages } from "#/config/index.ts";
 import type { InspectMsg } from "#/inspect/inspect-model.ts";
-import type { Trace } from "#/inspection/index.ts";
+import type { Trace } from "#/inspect/inspection/index.ts";
 
 import { Legend } from "./legend.ts";
 import { TraceRow } from "./trace-row.ts";

@@ -13,15 +13,17 @@ const WHITE = { lightness: 1, chroma: 0, hue: 0 };
 /** @hime5 plover.theme-css.test.black */
 const BLACK = { lightness: 0, chroma: 0, hue: 0 };
 
-/** @hime5 plover.theme-css.test.pair */
-const PAIR = { surface: BLACK, foreground: WHITE };
+/** @hime5 plover.theme-css.test.black-on-white */
+const BLACK_ON_WHITE = { surface: BLACK, foreground: WHITE };
 
 test("a tone that writes its text only for dark keeps the text of the theme in light", () => {
   const theme = defineTheme({
     colorScheme: "light dark",
     light,
     dark,
-    tones: { calm: { light: PAIR, dark: { ...PAIR, text: WHITE, border: WHITE } } },
+    tones: {
+      calm: { light: BLACK_ON_WHITE, dark: { ...BLACK_ON_WHITE, text: WHITE, border: WHITE } },
+    },
   });
 
   const css = themeVariables(theme);

@@ -4,9 +4,9 @@ import type { Html } from "effect/ui/html";
 import { CircleX, FileX, Target } from "lucide";
 
 import { messages } from "#/config/index.ts";
-import { gradeOf } from "#/inspection/index.ts";
-import type { Grade, Phase, Unreadable } from "#/inspection/index.ts";
-import { Note } from "#/ui/index.ts";
+import { gradeOf } from "#/inspect/inspection/index.ts";
+import type { Grade, Phase, Unreadable } from "#/inspect/inspection/index.ts";
+import { Note } from "#/inspect/ui/index.ts";
 
 type LocalizedText = ReturnType<typeof verbatim>;
 

@@ -80,53 +80,51 @@ const entriesOf = (input: ClientSourceMapsProps, previous: Option.Option<Attribu
     Option.getOrElse((): Entries => ({})),
   );
 
-const uploaded = (
+const uploaded = Effect.fnUntraced(function* uploaded(
   input: ClientSourceMapsProps,
   previous: Option.Option<Attributes>,
   found: Found,
-): Effect.Effect<
+): Effect.fn.Return<
   Attributes,
   PlatformError.PlatformError | UploadBucketObjectError,
   FileSystem.FileSystem | UploadServices
-> =>
-  Effect.gen(function* upload() {
-    const accountId = yield* accountIdOf;
-    const now = yield* Clock.currentTimeMillis;
-    const plan = uploadsOf(found.listed, entriesOf(input, previous), now);
-    const target = { accountId, bucketName: input.bucketName, files: found.files };
-    const options = { concurrency: CONCURRENCY, discard: true } as const;
-    yield* Effect.forEach(plan.puts, put(target), options);
-    yield* Effect.forEach(plan.deletes, removed(target), options);
-    return {
-      bucketName: input.bucketName,
-      versionId: input.worker.versionId,
-      entries: plan.entries,
-    };
-  });
+> {
+  const accountId = yield* accountIdOf;
+  const now = yield* Clock.currentTimeMillis;
+  const plan = uploadsOf(found.listed, entriesOf(input, previous), now);
+  const target = { accountId, bucketName: input.bucketName, files: found.files };
+  const options = { concurrency: CONCURRENCY, discard: true } as const;
+  yield* Effect.forEach(plan.puts, put(target), options);
+  yield* Effect.forEach(plan.deletes, removed(target), options);
+  return {
+    bucketName: input.bucketName,
+    versionId: input.worker.versionId,
+    entries: plan.entries,
+  };
+});
 
-const reconciled = (
+const reconciled = Effect.fnUntraced(function* reconciled(
   input: ClientSourceMapsProps,
   fqn: string,
   previous: Option.Option<Attributes>,
-): Effect.Effect<
+): Effect.fn.Return<
   Attributes,
   SourceMapsFailure | PlatformError.PlatformError | UploadBucketObjectError,
   Files | UploadServices | SourceServices | Stack
-> =>
-  Effect.gen(function* reconcile() {
-    const found = yield* foundIn(input);
-    if (!Rec.isEmptyRecord(found.listed)) {
-      return yield* uploaded(input, previous, found);
-    }
-    const done = previous.pipe(
-      Option.filter(({ versionId }) => versionId === input.worker.versionId),
-    );
-    if (Option.isSome(done)) {
-      return done.value;
-    }
-    const rebuiltMaps = yield* rebuiltFound(input, fqn);
-    return yield* uploaded(input, previous, rebuiltMaps);
-  });
+> {
+  const found = yield* foundIn(input);
+  if (!Rec.isEmptyRecord(found.listed)) {
+    return yield* uploaded(input, previous, found);
+  }
+  const done = previous.pipe(
+    Option.filter(({ versionId }) => versionId === input.worker.versionId),
+  );
+  if (Option.isSome(done)) {
+    return done.value;
+  }
+  const rebuiltMaps = yield* rebuiltFound(input, fqn);
+  return yield* uploaded(input, previous, rebuiltMaps);
+});
 
 /**
  * @stability experimental

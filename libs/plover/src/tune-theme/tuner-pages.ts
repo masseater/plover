@@ -58,7 +58,6 @@ const documentOf = (page: string, setup: string): string =>
     "\n",
   );
 
-/** @hime5 plover.tune-theme.tagged-error */
 const taggedError = Schema.TaggedError;
 
 /** @internal */
@@ -68,46 +67,45 @@ export class TunerBuildFailed extends taggedError<
 >()("TunerBuildFailed", { message: Schema.String }) {}
 
 /** @internal */
-export const builtTuner = (
+export const builtTuner = Effect.fnUntraced(function* builtTuner(
   root: string,
   out: string,
   setup: TunerSetup,
-): Effect.Effect<
+): Effect.fn.Return<
   void,
   PlatformError.PlatformError | Schema.SchemaError | TunerBuildFailed,
   FileSystem.FileSystem | Path.Path
-> =>
-  Effect.gen(function* built() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const work = path.join(root, NODE_MODULES_DIRECTORY, WORK_FOLDER);
-    yield* fs.remove(work, { recursive: true, force: true });
-    yield* fs.makeDirectory(work, { recursive: true });
-    const json = yield* Schema.encodeEffect(SetupJson)(setup);
-    const safe = pipe(json, Str.replaceAll("<", String.raw`\u003c`));
-    const inputs = yield* Effect.forEach(
-      TUNER_PAGES,
-      ({ name, page }) => {
-        const file = path.join(work, `${name}.html`);
-        return fs
-          .writeFileString(file, documentOf(page, safe))
-          .pipe(Effect.as([name, file] as const));
-      },
-      { concurrency: "unbounded" },
-    );
-    yield* Effect.tryPromise({
-      try: () =>
-        build({
-          root: work,
-          base: "./",
-          configFile: false,
-          logLevel: "warn",
-          build: {
-            outDir: out,
-            emptyOutDir: false,
-            rolldownOptions: { input: Rec.fromEntries(inputs) },
-          },
-        }),
-      catch: (cause) => TunerBuildFailed.make({ message: String(cause) }),
-    });
+> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const work = path.join(root, NODE_MODULES_DIRECTORY, WORK_FOLDER);
+  yield* fs.remove(work, { recursive: true, force: true });
+  yield* fs.makeDirectory(work, { recursive: true });
+  const json = yield* Schema.encodeEffect(SetupJson)(setup);
+  const safe = pipe(json, Str.replaceAll("<", String.raw`\u003c`));
+  const inputs = yield* Effect.forEach(
+    TUNER_PAGES,
+    ({ name, page }) => {
+      const file = path.join(work, `${name}.html`);
+      return fs
+        .writeFileString(file, documentOf(page, safe))
+        .pipe(Effect.as([name, file] as const));
+    },
+    { concurrency: "unbounded" },
+  );
+  yield* Effect.tryPromise({
+    try: () =>
+      build({
+        root: work,
+        base: "./",
+        configFile: false,
+        logLevel: "warn",
+        build: {
+          outDir: out,
+          emptyOutDir: false,
+          rolldownOptions: { input: Rec.fromEntries(inputs) },
+        },
+      }),
+    catch: (cause) => TunerBuildFailed.make({ message: String(cause) }),
   });
+});

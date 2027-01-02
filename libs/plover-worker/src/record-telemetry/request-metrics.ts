@@ -16,8 +16,8 @@ type WideEvent = ReturnType<typeof formatWideEvent>;
 /** @hime5 plover.request-metrics.http-internal-error */
 const HTTP_INTERNAL_ERROR = 500;
 
-/** @hime5 plover.request-metrics.zero */
-const ZERO = 0;
+/** @hime5 plover.request-metrics.lowest-allowed */
+const LOWEST_ALLOWED = 0;
 
 /** @hime5 plover.request-metrics.analytics-dataset */
 const AnalyticsDataset = Schema.declare(
@@ -46,8 +46,8 @@ const routeOf = (request: HttpServerRequest.HttpServerRequest): string =>
 const statusOf = (exit: Exit.Exit<HttpServerResponse.HttpServerResponse, unknown>): number =>
   Exit.match(exit, { onFailure: () => HTTP_INTERNAL_ERROR, onSuccess: ({ status }) => status });
 
-/** @hime5 plover.request-metrics.none */
-const NONE = "none";
+/** @hime5 plover.request-metrics.no-cache-status */
+const NO_CACHE_STATUS = "none";
 
 /** @hime5 plover.request-metrics.known-bot */
 const KnownBot = Schema.Struct({
@@ -59,7 +59,7 @@ const decodeKnownBot = Schema.decodeUnknownOption(KnownBot);
 const botCategoryOf = ({ source }: HttpServerRequest.HttpServerRequest): string =>
   decodeKnownBot(source).pipe(
     Option.map(({ cf }) => cf.verifiedBotCategory),
-    Option.getOrElse(() => NONE),
+    Option.getOrElse(() => NO_CACHE_STATUS),
   );
 
 /**
@@ -84,8 +84,15 @@ const recordRequestMetric = (
 ): Effect.Effect<void> =>
   Effect.all([Clock.currentTimeMillis, requestMetricsDataset], { concurrency: 1 }).pipe(
     Effect.flatMap(([finishedAt, dataset]) => {
-      const durationMs = Math.max(ZERO, finishedAt - startedAt);
-      const plan = { service, route, status, durationMs, cacheStatus: NONE, botCategory };
+      const durationMs = Math.max(LOWEST_ALLOWED, finishedAt - startedAt);
+      const plan = {
+        service,
+        route,
+        status,
+        durationMs,
+        cacheStatus: NO_CACHE_STATUS,
+        botCategory,
+      };
       return Option.match(dataset, {
         onNone: () => Effect.void,
         onSome: (written) => Effect.sync(() => writeRequestMetric(written, plan)),
@@ -94,35 +101,32 @@ const recordRequestMetric = (
   );
 
 /** @internal */
-export const sampledFetch = (
+export const sampledFetch = Effect.fnUntraced(function* sampledFetch(
   inner: Effect.Effect<
     HttpServerResponse.HttpServerResponse,
     HttpServerError.HttpServerError,
     Scope.Scope | HttpServerRequest.HttpServerRequest
   >,
   options: SampledFetchOptions = {},
-): Effect.Effect<
+): Effect.fn.Return<
   HttpServerResponse.HttpServerResponse,
   HttpServerError.HttpServerError,
   Scope.Scope | HttpServerRequest.HttpServerRequest
-> =>
-  Effect.gen(function* handleFetch() {
-    const request = yield* HttpServerRequest.HttpServerRequest;
-    const route = routeOf(request);
-    const botCategory = botCategoryOf(request);
-    const startedAt = yield* Clock.currentTimeMillis;
-    const loggers = yield* References.CurrentLoggers;
-    return yield* inner.pipe(
-      Effect.onExit((exit) =>
-        recordRequestMetric({ route, botCategory, startedAt }, statusOf(exit)),
-      ),
-      Effect.provideService(UnsampledLoggers, Option.some(loggers)),
-      withTailSampling({
-        service,
-        route,
-        method: request.method,
-        verifyMarker: verifyMarkerIn((name) => request.headers[name]),
-        ...options,
-      }),
-    );
-  });
+> {
+  const request = yield* HttpServerRequest.HttpServerRequest;
+  const route = routeOf(request);
+  const botCategory = botCategoryOf(request);
+  const startedAt = yield* Clock.currentTimeMillis;
+  const loggers = yield* References.CurrentLoggers;
+  return yield* inner.pipe(
+    Effect.onExit((exit) => recordRequestMetric({ route, botCategory, startedAt }, statusOf(exit))),
+    Effect.provideService(UnsampledLoggers, Option.some(loggers)),
+    withTailSampling({
+      service,
+      route,
+      method: request.method,
+      verifyMarker: verifyMarkerIn((name) => request.headers[name]),
+      ...options,
+    }),
+  );
+});

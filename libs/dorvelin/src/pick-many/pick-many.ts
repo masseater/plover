@@ -138,11 +138,14 @@ export const allMarks = (
   return { "aria-selected": truth(false), "data-indeterminate": "" };
 };
 
-const whole = (pool: Pool, picked: readonly string[]): readonly string[] | string | null => {
+const whole = (
+  pool: Pool,
+  picked: readonly string[],
+): Option.Option<readonly string[] | string> => {
   if (pool.multiple === true) {
-    return picked;
+    return Option.some(picked);
   }
-  return pipe(Arr.head(picked), Option.getOrNull);
+  return Arr.head(picked);
 };
 
 /** @hime5 dorvelin.pick-many.chosen */
@@ -158,7 +161,7 @@ const chosenBy = (
     return Result.fail(`at most ${pool.max} values can be picked`);
   }
   return judged(pool.items, { held: valuesIn(pool.value), wanted: values }, (picked) =>
-    whole(pool, picked),
+    Option.getOrNull(whole(pool, picked)),
   );
 };
 

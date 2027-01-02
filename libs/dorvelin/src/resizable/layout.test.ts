@@ -120,11 +120,14 @@ layer(Layer.empty)("resizable panels that fold", (it) => {
   );
 });
 
-/** @hime5 dorvelin.resizable.test.pair */
-const PAIR = [{ value: "a", min: 20, collapsible: true, collapsedSize: 6.6666 }, { value: "b" }];
+/** @hime5 dorvelin.resizable.test.foldable-beside-free */
+const FOLDABLE_BESIDE_FREE = [
+  { value: "a", min: 20, collapsible: true, collapsedSize: 6.6666 },
+  { value: "b" },
+];
 
-/** @hime5 dorvelin.resizable.test.three */
-const THREE = [
+/** @hime5 dorvelin.resizable.test.foldable-beside-fixed */
+const FOLDABLE_BESIDE_FIXED = [
   { value: "a", min: 20, collapsible: true },
   { value: "b", min: 15 },
   { value: "c", min: 15 },
@@ -137,7 +140,7 @@ const THOUSANDTHS = 1000;
 const Thousandths = Schema.Int.check(Schema.isBetween({ minimum: 20_000, maximum: 70_000 }));
 
 const toggled = (sizes: readonly number[]): Option.Option<readonly number[]> =>
-  foldToggled(PAIR, sizes, { value: "a", before: [] });
+  foldToggled(FOLDABLE_BESIDE_FREE, sizes, { value: "a", before: [] });
 
 layer(Layer.empty)("resizable panels at any width a drag stores", (it) => {
   it.prop("fold and open again", [Thousandths], ([thousandths]) => {
@@ -151,7 +154,7 @@ layer(Layer.empty)("resizable panels at any width a drag stores", (it) => {
   it.prop("open with the room of two panels", [Thousandths], ([thousandths]) => {
     const width = thousandths / THOUSANDTHS;
     const sizes = [WHOLE.none, width, WHOLE.size - width];
-    const opened = foldToggled(THREE, sizes, { value: "a", before: [] });
+    const opened = foldToggled(FOLDABLE_BESIDE_FIXED, sizes, { value: "a", before: [] });
 
     expect(Option.isSome(opened)).toBe(true);
   });

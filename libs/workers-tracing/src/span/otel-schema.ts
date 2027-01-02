@@ -6,8 +6,8 @@ const TimestampInput = Schema.Union([Schema.String, Schema.Finite]);
 /** @hime5 workers-tracing.otel-schema.unknown-record */
 export const UnknownRecord = Schema.Record(Schema.String, Schema.Unknown);
 
-/** @hime5 workers-tracing.otel-schema.string-array */
-export const StringArray = Schema.Array(Schema.String);
+/** @hime5 workers-tracing.otel-schema.attribute-texts */
+export const AttributeTexts = Schema.Array(Schema.String);
 
 /** @hime5 workers-tracing.otel-schema.otel-metadata */
 export const OtelMetadata = Schema.Struct({

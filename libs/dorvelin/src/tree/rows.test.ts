@@ -4,18 +4,18 @@ import { expect } from "vite-plus/test";
 
 import { checkedWith, everyItem, isUnloaded, rowsOf, treeFromPaths } from "./rows.ts";
 
-/** @hime5 dorvelin.tree.test.items */
-const ITEMS = treeFromPaths(["src/index.ts", "src/tree/rows.ts", "README.md"]);
+/** @hime5 dorvelin.tree.test.source-tree */
+const SOURCE_TREE = treeFromPaths(["src/index.ts", "src/tree/rows.ts", "README.md"]);
 
 layer(Layer.empty)("tree rows", (it) => {
   it.effect("builds a tree from paths and shows only open branches", () =>
     Effect.sync(() => {
       const values = pipe(
-        everyItem(ITEMS),
+        everyItem(SOURCE_TREE),
         Arr.map(({ value }) => value),
       );
       const rows = pipe(
-        rowsOf(ITEMS, ["src"], []),
+        rowsOf(SOURCE_TREE, ["src"], []),
         Arr.map(({ value, level, position, count }) => ({ value, level, position, count })),
       );
 
@@ -37,19 +37,19 @@ layer(Layer.empty)("tree rows", (it) => {
 
   it.effect("checks every leaf of a branch and marks the parents", () =>
     Effect.sync(() => {
-      const checked = checkedWith(ITEMS, ["src/index.ts"], "src/tree");
+      const checked = checkedWith(SOURCE_TREE, ["src/index.ts"], "src/tree");
       const all = pipe(
         checked,
         Option.getOrElse((): readonly string[] => []),
       );
       const marks = pipe(
-        rowsOf(ITEMS, [], ["src/index.ts"]),
+        rowsOf(SOURCE_TREE, [], ["src/index.ts"]),
         Arr.map(({ check }) => check),
       );
 
       expect(all).toStrictEqual(["src/index.ts", "src/tree/rows.ts"]);
       expect(marks).toStrictEqual(["some", "none"]);
-      expect(checkedWith(ITEMS, all, "src")).toStrictEqual(Option.some([]));
+      expect(checkedWith(SOURCE_TREE, all, "src")).toStrictEqual(Option.some([]));
     }),
   );
 });

@@ -1,4 +1,4 @@
-import { Array as Arr, Schema } from "effect";
+import { Effect, Array as Arr, Schema } from "effect";
 
 import { behavior } from "#/behavior.ts";
 
@@ -9,41 +9,39 @@ import { behavior } from "#/behavior.ts";
 export const Files = Schema.Array(Schema.instanceOf(File));
 
 /**
- * @hime5 dorvelin.file-drop.pick-folder
  * @internal
  */
 export const PickFolder = behavior<readonly File[]>()(
   "DorvelinPickFolder",
   {},
-  ({ node, signal, tell }) => {
-    node.addEventListener(
-      "click",
-      () => {
-        const input = node.ownerDocument.createElement("input");
-        input.type = "file";
-        input.webkitdirectory = true;
-        input.addEventListener(
-          "change",
-          () => {
-            tell(Arr.fromIterable(input.files ?? []));
-          },
-          { signal },
-        );
-        input.click();
-      },
-      { signal },
-    );
-  },
+  ({ node, signal, tell }) =>
+    Effect.sync(() => {
+      node.addEventListener(
+        "click",
+        () => {
+          const input = node.ownerDocument.createElement("input");
+          input.type = "file";
+          input.webkitdirectory = true;
+          input.addEventListener(
+            "change",
+            () => {
+              tell(Arr.fromIterable(input.files ?? []));
+            },
+            { signal },
+          );
+          input.click();
+        },
+        { signal },
+      );
+    }),
 );
 
 /**
- * @hime5 dorvelin.file-drop.sync-files
  * @internal
  */
-export const SyncFiles = behavior<never>()(
-  "DorvelinSyncFiles",
-  { files: Files },
-  ({ node, whenChanged, latest }) => {
+export const SyncFiles = behavior<never>()("DorvelinSyncFiles", { files: Files }, (attached) =>
+  Effect.sync(() => {
+    const { node, whenChanged, latest } = attached;
     const sync = ({ files }: { readonly files: readonly File[] }): void => {
       if (node instanceof HTMLInputElement) {
         const transfer = new DataTransfer();
@@ -55,5 +53,5 @@ export const SyncFiles = behavior<never>()(
     };
     whenChanged(sync);
     sync(latest());
-  },
+  }),
 );

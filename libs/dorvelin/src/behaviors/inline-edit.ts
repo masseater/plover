@@ -1,9 +1,9 @@
-import { Effect, Schema, String as Str, pipe } from "effect";
+import { Option, Effect, Schema, String as Str, pipe } from "effect";
 import { Component, Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { describePart, sets } from "#/describe-part/index.ts";
-import { flag, only, shownWhen } from "#/flag.ts";
+import { flags, only, shownWhen } from "#/flag.ts";
 import { KEY } from "#/keys.ts";
 
 /**
@@ -44,7 +44,6 @@ type Typed = typeof InlineEditMessage.Type;
 
 const typed = ({ value }: Html.ValuePayload): Typed => InlineEditMessage.Typed({ value });
 
-/** @hime5 dorvelin.behaviors.focus-field */
 const FocusField = Mount.make(
   "DorvelinFocusField",
   { args: { when: Schema.Boolean } },
@@ -62,7 +61,6 @@ const FocusField = Mount.make(
     ),
 );
 
-/** @hime5 dorvelin.behaviors.inline-edit-headless */
 const Headless = Html.component({
   name: "DorvelinInlineEdit",
   props: InlineEditProps,
@@ -73,7 +71,7 @@ const Headless = Html.component({
 }).make({
   init: ({ props }) => ({ draft: props.value, returning: false }),
   onPropsChange: ({ editing }, previous) =>
-    only(editing && !previous.editing, InlineEditMessage.Opened()),
+    Option.getOrUndefined(only(editing && !previous.editing, InlineEditMessage.Opened())),
   update: {
     Opened: (step) => step.evolve({ draft: step.props.value, returning: false }),
     Pressed: (step) => step.emit(InlineEditEvents.RequestedEdit()),
@@ -95,10 +93,10 @@ const Headless = Html.component({
     const { value, editing, multiline = false, disabled = false } = part.props;
     const committing = ({ key, ctrl, meta, composing }: Html.KeyPayload): Typed | undefined => {
       if (key === KEY.Escape) {
-        return only(!composing, InlineEditMessage.Dropped());
+        return Option.getOrUndefined(only(!composing, InlineEditMessage.Dropped()));
       }
       const commits = key === KEY.Enter && !composing && (!multiline || ctrl || meta);
-      return only(commits, InlineEditMessage.Kept());
+      return Option.getOrUndefined(only(commits, InlineEditMessage.Kept()));
     };
     const field = part.part(["input", "textarea"], (element) =>
       element
@@ -114,7 +112,10 @@ const Headless = Html.component({
         !editing,
         part.part("button", (element) =>
           element
-            .attrs({ type: "button", "data-empty": flag(Str.isEmpty(value)) })
+            .attrs({
+              type: "button",
+              ...flags({ "data-empty": Str.isEmpty(value) }),
+            })
             .disabled(disabled)
             .on("click", InlineEditMessage.Pressed())
             .onMount(FocusField({ when: returning })),

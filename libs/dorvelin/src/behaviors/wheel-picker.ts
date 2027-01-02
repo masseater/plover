@@ -1,8 +1,8 @@
-import { MutableRef, Option, Schema, pipe } from "effect";
+import { Effect, MutableRef, Option, Schema, pipe } from "effect";
 
 import { behavior } from "#/behavior.ts";
 import { held } from "#/motion/index.ts";
-import { ONE, ZERO } from "#/numbers.ts";
+import { FULL_SHARE, LOWEST_ALLOWED, ORIGIN, PLACE_STEP, SINGLE_UNIT } from "#/numbers.ts";
 
 /** @hime5 dorvelin.behaviors.settle-millis */
 const SETTLE = 120;
@@ -24,8 +24,8 @@ const itemSize = (node: HTMLElement): number =>
   pipe(
     Option.fromNullOr(node.firstElementChild),
     Option.map((item) => item.getBoundingClientRect().height),
-    Option.filter((height) => height > ZERO),
-    Option.getOrElse(() => ONE),
+    Option.filter((height) => height > ORIGIN),
+    Option.getOrElse(() => SINGLE_UNIT),
   );
 
 const latestOnly = (
@@ -49,48 +49,53 @@ const latestOnly = (
 export const TrackWheelPicker = behavior<number>()(
   "DorvelinTrackWheelPicker",
   { index: Schema.Finite, count: Schema.Finite },
-  ({ node, signal, latest, tell, whenChanged, after }) => {
-    const settling = latestOnly(after, SETTLE);
-    node.style.overflowY = "auto";
-    node.style.scrollSnapType = "y mandatory";
-    const show = (how: ScrollBehavior): void => {
-      const top = latest().index * itemSize(node);
-      if (Math.abs(node.scrollTop - top) > ONE) {
-        node.scrollTo({ top, behavior: how });
-      }
-    };
-    const settle = (): void => {
-      const { index, count } = latest();
-      const next = held(Math.round(node.scrollTop / itemSize(node)), ZERO, count - ONE);
-      if (next !== index) {
-        tell(next);
-      }
-    };
-    show("instant");
-    whenChanged(() => {
-      show("smooth");
-    });
-    node.addEventListener(
-      "scroll",
-      () => {
-        settling(settle);
-      },
-      { signal },
-    );
-    node.addEventListener(
-      "keydown",
-      (event) => {
-        pipe(
-          Option.fromUndefinedOr(KEYS[event.key]),
-          Option.map((by) => {
-            const { index, count } = latest();
-            event.preventDefault();
-            tell(held(index + by, ZERO, count - ONE));
-            return by;
-          }),
+  ({ node, signal, latest, tell, whenChanged, after }) =>
+    Effect.sync(() => {
+      const settling = latestOnly(after, SETTLE);
+      node.style.overflowY = "auto";
+      node.style.scrollSnapType = "y mandatory";
+      const show = (how: ScrollBehavior): void => {
+        const top = latest().index * itemSize(node);
+        if (Math.abs(node.scrollTop - top) > FULL_SHARE) {
+          node.scrollTo({ top, behavior: how });
+        }
+      };
+      const settle = (): void => {
+        const { index, count } = latest();
+        const next = held(
+          Math.round(node.scrollTop / itemSize(node)),
+          LOWEST_ALLOWED,
+          count - PLACE_STEP,
         );
-      },
-      { signal },
-    );
-  },
+        if (next !== index) {
+          tell(next);
+        }
+      };
+      show("instant");
+      whenChanged(() => {
+        show("smooth");
+      });
+      node.addEventListener(
+        "scroll",
+        () => {
+          settling(settle);
+        },
+        { signal },
+      );
+      node.addEventListener(
+        "keydown",
+        (event) => {
+          pipe(
+            Option.fromUndefinedOr(KEYS[event.key]),
+            Option.map((by) => {
+              const { index, count } = latest();
+              event.preventDefault();
+              tell(held(index + by, LOWEST_ALLOWED, count - PLACE_STEP));
+              return by;
+            }),
+          );
+        },
+        { signal },
+      );
+    }),
 );

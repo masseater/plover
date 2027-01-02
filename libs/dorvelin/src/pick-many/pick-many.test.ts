@@ -11,8 +11,8 @@ import {
   withinLimit,
 } from "./pick-many.ts";
 
-/** @hime5 dorvelin.pick-many.test.items */
-const ITEMS = [
+/** @hime5 dorvelin.pick-many.test.pickable */
+const PICKABLE = [
   { value: "a", label: "A" },
   { value: "b", label: "B", disabled: true },
   { value: "c", label: "C" },
@@ -28,7 +28,7 @@ const STATES = [
 layer(Layer.empty)("picking many", (it) => {
   it.effect.each(STATES)("selects all when $state are picked", ({ value, state, next }) =>
     Effect.sync(() => {
-      const pool = { items: ITEMS, value, multiple: true };
+      const pool = { items: PICKABLE, value, multiple: true };
 
       expect([allState(pool), pickedFrom(pool, [selectAllValue()])]).toStrictEqual([state, next]);
     }),
@@ -37,7 +37,7 @@ layer(Layer.empty)("picking many", (it) => {
   it.effect("closes the rest of the list at the limit", () =>
     Effect.sync(() => {
       const closed = pipe(
-        withinLimit(ITEMS, { value: ["a"], max: 1 }),
+        withinLimit(PICKABLE, { value: ["a"], max: 1 }),
         Arr.filter(({ disabled }) => disabled === true),
         Arr.map(({ value }) => value),
       );
@@ -48,7 +48,7 @@ layer(Layer.empty)("picking many", (it) => {
 
   it.effect("tells the agent why values cannot be picked", () =>
     Effect.sync(() => {
-      const pool = { items: ITEMS, value: [], multiple: true, max: 1 };
+      const pool = { items: PICKABLE, value: [], multiple: true, max: 1 };
 
       expect(chosenIn(pool, ["a", "c"])).toMatchObject({ _tag: "Failure" });
       expect(chosenIn(pool, ["b"])).toMatchObject({ _tag: "Failure" });
@@ -62,7 +62,7 @@ layer(Layer.empty)("picking many", (it) => {
 
   it.effect("keeps a disabled value where only clicks change the list", () =>
     Effect.sync(() => {
-      const pool = { items: ITEMS, value: ["a", "b"], multiple: true };
+      const pool = { items: PICKABLE, value: ["a", "b"], multiple: true };
 
       expect(clickedIn(pool, ["a"])).toMatchObject({ _tag: "Failure" });
       expect(clickedIn(pool, ["b", "c"])).toMatchObject({ _tag: "Success", success: ["b", "c"] });

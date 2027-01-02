@@ -10,9 +10,9 @@ import {
   isReading,
   isReady,
 } from "#/inspect/inspect-model.ts";
-import { EXAMPLES, Opening, openedOf, unreadableOf } from "#/inspection/index.ts";
-import { OpenFile, openFileLive, Opened } from "#/open-file/index.ts";
-import { RunInspection, runInspectionLive } from "#/run-inspection/index.ts";
+import { EXAMPLES, Opening, openedOf, unreadableOf } from "#/inspect/inspection/index.ts";
+import { OpenFile, openFileLive, Opened } from "#/inspect/open-file/index.ts";
+import { RunInspection, runInspectionLive } from "#/inspect/run-inspection/index.ts";
 
 import { InspectView } from "./inspect-view.ts";
 

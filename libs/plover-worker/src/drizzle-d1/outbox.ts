@@ -51,29 +51,29 @@ const sentAndDeleted =
     );
   };
 
-const drained =
-  <Message>(
-    drizzle: D1Drizzle,
-    topic: string,
-    decode: (body: string) => Effect.Effect<Message, Schema.SchemaError>,
-  ) =>
-  (queue: OutboxQueue<Message>): Effect.Effect<number, EffectDrizzleQueryError> =>
-    Effect.gen(function* drain() {
-      const now = yield* Clock.currentTimeMillis;
-      const claim = { drizzle, topic, token: randomHexUnsafe(TOKEN_BYTES), now };
-      const rows = yield* claimed(claim);
-      const [ready, unsendable] = yield* Effect.partition(
-        Arr.sortWith(rows, (row) => row.id, Num.Order),
-        (row) => readyOf(decode)(row).pipe(Effect.mapError(() => row)),
-        ALL_AT_ONCE,
-      );
-      yield* setAside(claim)(unsendable);
-      yield* Effect.forEach(batchesOf(ready), sentAndDeleted(claim, queue), {
-        concurrency: 1,
-        discard: true,
-      });
-      return ready.length;
+const drained = <Message>(
+  drizzle: D1Drizzle,
+  topic: string,
+  decode: (body: string) => Effect.Effect<Message, Schema.SchemaError>,
+): ((queue: OutboxQueue<Message>) => Effect.Effect<number, EffectDrizzleQueryError>) =>
+  Effect.fnUntraced(function* drain(
+    queue: OutboxQueue<Message>,
+  ): Effect.fn.Return<number, EffectDrizzleQueryError> {
+    const now = yield* Clock.currentTimeMillis;
+    const claim = { drizzle, topic, token: randomHexUnsafe(TOKEN_BYTES), now };
+    const rows = yield* claimed(claim);
+    const [ready, unsendable] = yield* Effect.partition(
+      Arr.sortWith(rows, (row) => row.id, Num.Order),
+      (row) => readyOf(decode)(row).pipe(Effect.mapError(() => row)),
+      ALL_AT_ONCE,
+    );
+    yield* setAside(claim)(unsendable);
+    yield* Effect.forEach(batchesOf(ready), sentAndDeleted(claim, queue), {
+      concurrency: 1,
+      discard: true,
     });
+    return ready.length;
+  });
 
 /**
  * @stability experimental

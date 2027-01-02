@@ -1,5 +1,6 @@
 import type { AxeResults, Result } from "axe-core";
 import { Array as Arr, Effect, Option, pipe } from "effect";
+import type { Predicate } from "effect";
 import { Window } from "happy-dom";
 
 /** @hime5 plover.accessibility.origin */
@@ -19,7 +20,8 @@ const WINDOW_KEY = Symbol.for("plover.accessibility.window");
 /** @hime5 plover.accessibility.scope */
 const scope: { window?: unknown; [WINDOW_KEY]?: unknown } = globalThis;
 
-const isWindow = (value: unknown): value is Window => value instanceof Window;
+const isWindow: Predicate.Refinement<unknown, Window> = (value): value is Window =>
+  value instanceof Window;
 
 /** @hime5 plover.accessibility.window */
 const window: Window = pipe(

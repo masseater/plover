@@ -5,8 +5,8 @@ import type { Html } from "effect/ui/html";
 import { messages } from "#/config/index.ts";
 import { InspectMessage } from "#/inspect/inspect-model.ts";
 import type { InspectMsg } from "#/inspect/inspect-model.ts";
-import { millis, percent } from "#/inspection/index.ts";
-import type { Answer, Row } from "#/inspection/index.ts";
+import { millis, percent } from "#/inspect/inspection/index.ts";
+import type { Answer, Row } from "#/inspect/inspection/index.ts";
 
 import { ProbeBar } from "./probe-bar.ts";
 

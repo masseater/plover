@@ -8,14 +8,14 @@ import { vi } from "vite-plus/test";
 /** @hime5 workers-otel.test.workers-tracing-browser-logs.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.workers-tracing-browser-logs.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.test.workers-tracing-browser-logs.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 workers-otel.test.workers-tracing-browser-logs.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.workers-tracing-browser-logs.no-amount */
+const NO_AMOUNT = 0;
 
 /** @hime5 workers-otel.test.workers-tracing-browser-logs.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.workers-tracing-browser-logs.service */
 const SERVICE = "todo-web";
@@ -116,9 +116,9 @@ const expectedStatus = (kind: LogCaseKind): number =>
 
 const expectedLoggedCount = (kind: string): number => {
   if (kind === "valid") {
-    return ONE;
+    return SINGLE_UNIT;
   }
-  return ZERO;
+  return NO_AMOUNT;
 };
 
 oracleProperty({
@@ -148,8 +148,8 @@ oracleProperty({
           const body = Match.value(kind).pipe(
             Match.when("invalid-json", () => "{}"),
             Match.when("too-many", () => makeLogsBody(SERVICE, MANY)),
-            Match.when("other-service", () => makeLogsBody("other-app", ONE)),
-            Match.orElse(() => makeLogsBody(SERVICE, ONE)),
+            Match.when("other-service", () => makeLogsBody("other-app", SINGLE_UNIT)),
+            Match.orElse(() => makeLogsBody(SERVICE, SINGLE_UNIT)),
           );
           const origin = Match.value(kind).pipe(
             Match.when("other-origin", () => "https://evil.example"),

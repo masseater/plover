@@ -13,18 +13,16 @@ interface Unkeyed {
 /** @hime5 plover.declared-access.test.no-stale */
 const NO_STALE = 0;
 
-/** @hime5 plover.declared-access.test.query */
 const query = queryService<Unkeyed>();
 
-/** @hime5 plover.declared-access.test.command */
 const command = commandService<Unkeyed>();
 
-type QueryOptions = Parameters<typeof query>[typeof FIRST];
+type QueryOptions = Parameters<typeof query>[typeof START_INDEX];
 
-type CommandOptions = Parameters<typeof command>[typeof FIRST];
+type CommandOptions = Parameters<typeof command>[typeof START_INDEX];
 
-/** @hime5 plover.declared-access.test.first */
-const FIRST = 0;
+/** @hime5 plover.declared-access.test.start-index */
+const START_INDEX = 0;
 
 test("a query and a command must declare who may call them", () => {
   expectTypeOf<QueryOptions>().toHaveProperty("access");

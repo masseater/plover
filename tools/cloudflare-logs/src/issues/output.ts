@@ -1,13 +1,25 @@
 import { Array as Arr, Console, Effect, Option, Record as Rec, pipe } from "effect";
 
 import { present, printJson } from "#/print-json/index.ts";
-import type { Json } from "#/print-json/index.ts";
 
 import type { Denominator, WorkerCount } from "./denominator.ts";
-import type { Issue, Probe } from "./group.ts";
+import type { Issue } from "./group.ts";
 import type { IssuesReport } from "./report.ts";
 
-const issueJson = (issue: Issue): Json => ({
+type IssueJson = Pick<
+  Issue,
+  | "id"
+  | "scriptName"
+  | "type"
+  | "count"
+  | "occurrences"
+  | "suppressed"
+  | "messages"
+  | "first"
+  | "last"
+>;
+
+const issueJson = (issue: Issue): IssueJson => ({
   id: issue.id,
   scriptName: issue.scriptName,
   type: issue.type,
@@ -29,7 +41,12 @@ const issueJson = (issue: Issue): Json => ({
   last: issue.last,
 });
 
-const workerJson = (worker: WorkerCount): Json => ({
+type WorkerJson = Pick<
+  WorkerCount,
+  "scriptName" | "sampled" | "exceptionsByOrigin" | "failedWideEvents"
+>;
+
+const workerJson = (worker: WorkerCount): WorkerJson => ({
   scriptName: worker.scriptName,
   ...present("headSamplingRate", worker.headSamplingRate),
   sampled: worker.sampled,
@@ -37,7 +54,14 @@ const workerJson = (worker: WorkerCount): Json => ({
   failedWideEvents: worker.failedWideEvents,
 });
 
-const denominatorJson = (denominator: Denominator): Json => ({
+/** @hime5 cloudflare-logs.issues.output.denominator-json */
+type DenominatorJson = Pick<
+  Denominator,
+  "counted" | "read" | "complete" | "unmatchedSuppressed" | "truncated"
+> &
+  Readonly<{ workers: readonly WorkerJson[] }>;
+
+const denominatorJson = (denominator: Denominator): DenominatorJson => ({
   counted: denominator.counted,
   ...present("uncounted", denominator.uncounted),
   read: denominator.read,
@@ -46,8 +70,6 @@ const denominatorJson = (denominator: Denominator): Json => ({
   truncated: denominator.truncated,
   workers: pipe(denominator.workers, Arr.map(workerJson)),
 });
-
-const probeJson = (probe: Probe): Json => ({ ...probe });
 
 /** @internal */
 export const printIssues = Effect.fn(function* printIssues(report: IssuesReport) {
@@ -60,7 +82,7 @@ export const printIssues = Effect.fn(function* printIssues(report: IssuesReport)
   yield* Console.log("denominator");
   yield* printJson(denominatorJson(report.denominator));
   yield* Console.log("probes");
-  yield* Effect.forEach(report.probes, (probe) => printJson(probeJson(probe)), {
+  yield* Effect.forEach(report.probes, (probe) => printJson(probe), {
     concurrency: 1,
     discard: true,
   });

@@ -32,7 +32,7 @@ export interface FormSpec {
   readonly marks: Readonly<Record<string, string>>;
 }
 
-const isFormSpec = (value: unknown): value is FormSpec =>
+const isFormSpec: Predicate.Refinement<unknown, FormSpec> = (value): value is FormSpec =>
   Predicate.hasProperty(value, "fields") && Predicate.hasProperty(value, "submit");
 
 /**
@@ -72,14 +72,15 @@ export const drawnOf =
       Rec.get(schemas, name),
       Option.filter(Schema.isSchema),
       Option.flatMap(argumentOf),
+      Option.getOrThrowWith(
+        () =>
+          new TypeError(
+            `The ${form} has no input for ${name}. A form draws text, numbers, choices and switches. Pass any other value from the page.`,
+          ),
+      ),
     );
-    if (Option.isNone(argument)) {
-      throw new TypeError(
-        `The ${form} has no input for ${name}. A form draws text, numbers, choices and switches. Pass any other value from the page.`,
-      );
-    }
     return {
-      argument: argument.value,
+      argument,
       label: written.label,
       description: Option.fromUndefinedOr(written.description),
       placeholder: Option.fromUndefinedOr(written.placeholder),

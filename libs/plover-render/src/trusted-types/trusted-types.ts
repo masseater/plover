@@ -1,4 +1,4 @@
-import { Option, Predicate, Schema, pipe } from "effect";
+import { Effect, Option, Predicate, Schema, pipe } from "effect";
 
 /**
  * @hime5 plover.trusted-types.policy-name
@@ -12,7 +12,6 @@ type Rules = Readonly<{
   createScript: (input: string) => string | null;
 }>;
 
-/** @hime5 plover.trusted-types.decode-json */
 const decodeJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 
 /** @hime5 plover.trusted-types.factory */
@@ -23,31 +22,30 @@ interface Factory {
 /** @hime5 plover.trusted-types.page */
 type Page = Readonly<{ location: Location; trustedTypes?: unknown }>;
 
-const isFactory = (value: unknown): value is Factory =>
+const isFactory: Predicate.Refinement<unknown, Factory> = (value): value is Factory =>
   Predicate.hasProperty(value, "createPolicy") && Predicate.isFunction(value.createPolicy);
 
-const ownScript = (url: string): string | null =>
-  pipe(
-    Option.liftPredicate(
-      url,
-      (candidate) =>
-        URL.canParse(candidate, globalThis.location.href) &&
-        new URL(candidate, globalThis.location.href).origin === globalThis.location.origin,
-    ),
-    Option.getOrNull,
-  );
+const isOwnScript = (url: string, { href, origin }: Location): boolean =>
+  URL.canParse(url, href) && new URL(url, href).origin === origin;
 
 /** @internal */
-export const jsonOnly = (input: string): string | null =>
-  decodeJson(input).pipe(Option.as(input), Option.getOrNull);
+export const jsonOnly = (input: string): Option.Option<string> =>
+  decodeJson(input).pipe(Option.as(input));
 
-/** @internal */
-export const trustOwnScripts = (): void => {
+/**
+ * @hime5 plover.trusted-types.trust-own-scripts
+ * @internal
+ */
+export const trustOwnScripts: Effect.Effect<void> = Effect.sync(() => {
   const page: Page = globalThis;
   if (isFactory(page.trustedTypes)) {
     page.trustedTypes.createPolicy(POLICY_NAME, {
-      createScriptURL: ownScript,
-      createScript: jsonOnly,
+      createScriptURL: (url) =>
+        pipe(
+          Option.liftPredicate(url, (candidate) => isOwnScript(candidate, page.location)),
+          Option.getOrNull,
+        ),
+      createScript: (input) => Option.getOrNull(jsonOnly(input)),
     });
   }
-};
+});

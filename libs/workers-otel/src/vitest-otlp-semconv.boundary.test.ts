@@ -86,44 +86,45 @@ interface Run {
   readonly output: string;
 }
 
-const createSemconvProject = (
+const createSemconvProject = Effect.fn(function* createSemconvProject(
   semconv: string,
-): Effect.Effect<
+): Effect.fn.Return<
   string,
   PlatformError.PlatformError,
   FileSystem.FileSystem | Path.Path | Scope.Scope
-> =>
-  Effect.gen(function* semconvProject() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const root = yield* fs.makeTempDirectoryScoped({ prefix: "workers-otel-semconv-" });
-    const scopeDir = path.join(root, "node_modules", "@r_masseater");
-    yield* fs.makeDirectory(scopeDir, { recursive: true });
-    yield* fs.symlink(path.resolve(import.meta.dirname, ".."), path.join(scopeDir, "workers-otel"));
-    yield* fs.writeFileString(path.join(root, "vite.config.ts"), viteConfigSource(semconv));
-    yield* fs.writeFileString(path.join(root, "semconv.test.ts"), SEMCONV_TEST_SOURCE);
-    return root;
-  });
+> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "workers-otel-semconv-" });
+  const scopeDir = path.join(root, "node_modules", "@r_masseater");
+  yield* fs.makeDirectory(scopeDir, { recursive: true });
+  yield* fs.symlink(path.resolve(import.meta.dirname, ".."), path.join(scopeDir, "workers-otel"));
+  yield* fs.writeFileString(path.join(root, "vite.config.ts"), viteConfigSource(semconv));
+  yield* fs.writeFileString(path.join(root, "semconv.test.ts"), SEMCONV_TEST_SOURCE);
+  return root;
+});
 
-const runFixture = (
+/** @hime5 workers-otel.test.vitest-otlp-semconv.on */
+const ON = "true";
+
+const runFixture = Effect.fn(function* runFixture(
   fixture: string,
-  semconv = "true",
-): Effect.Effect<
+  semconv: string = ON,
+): Effect.fn.Return<
   Run,
   PlatformError.PlatformError,
   ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path | Scope.Scope
-> =>
-  Effect.gen(function* fixtureRun() {
-    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const root = yield* createSemconvProject(semconv);
-    const handle = yield* spawner.spawn(
-      ChildProcess.make("vp", ["test", "run", "--root", root, "-t", fixture], {
-        cwd: import.meta.dirname,
-      }),
-    );
-    const output = yield* handle.all.pipe(Stream.decodeText, Stream.mkString);
-    return { exitCode: yield* handle.exitCode, output };
-  });
+> {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const root = yield* createSemconvProject(semconv);
+  const handle = yield* spawner.spawn(
+    ChildProcess.make("vp", ["test", "run", "--root", root, "-t", fixture], {
+      cwd: import.meta.dirname,
+    }),
+  );
+  const output = yield* handle.all.pipe(Stream.decodeText, Stream.mkString);
+  return { exitCode: yield* handle.exitCode, output };
+});
 
 test(
   "telemetry that follows the semantic conventions passes the run",

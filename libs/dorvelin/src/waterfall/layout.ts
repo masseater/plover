@@ -1,7 +1,15 @@
 import { Array as Arr, HashSet, Number as Num, Option, Record as Rec, Schema, pipe } from "effect";
 
 import { fractionIn, held } from "#/motion/index.ts";
-import { HUNDRED, ONE, ZERO } from "#/numbers.ts";
+import {
+  FULL_SHARE,
+  LOWEST_ALLOWED,
+  NO_AMOUNT,
+  ORIGIN,
+  PERCENT_SCALE,
+  SINGLE_UNIT,
+  START_INDEX,
+} from "#/numbers.ts";
 import type { TreeItem, TreeRow } from "#/tree/index.ts";
 
 /**
@@ -75,7 +83,7 @@ export const wholeWindow = (spans: readonly TimedSpan[]): Shown =>
         Arr.max(Num.Order),
       ),
     })),
-    Option.getOrElse(() => ({ start: ZERO, end: ONE })),
+    Option.getOrElse(() => ({ start: START_INDEX, end: FULL_SHARE })),
   );
 
 /**
@@ -89,29 +97,29 @@ export interface Bar {
 }
 
 const barOf = ({ start, end }: TimedSpan, shown: Shown): Bar => {
-  const within = Num.clamp({ minimum: ZERO, maximum: ONE });
+  const within = Num.clamp({ minimum: LOWEST_ALLOWED, maximum: FULL_SHARE });
   const from = fractionIn(start, shown.start, shown.end);
   const to = fractionIn(end, shown.start, shown.end);
   return {
-    left: within(from) * HUNDRED,
-    width: (within(to) - within(from)) * HUNDRED,
-    cut: from < ZERO || to > ONE,
+    left: within(from) * PERCENT_SCALE,
+    width: (within(to) - within(from)) * PERCENT_SCALE,
+    cut: from < ORIGIN || to > FULL_SHARE,
   };
 };
 
 /** @hime5 dorvelin.waterfall.tick-steps */
 const TICK_STEPS = { one: 1, two: 2, five: 5, ten: 10 } as const;
 
-/** @hime5 dorvelin.waterfall.decimal */
-const DECIMAL = 10;
+/** @hime5 dorvelin.waterfall.tick-base */
+const TICK_BASE = 10;
 
 /** @stability experimental */
 export const ticksIn = ({ start, end }: Shown, most: number): readonly number[] => {
-  const rough = (end - start) / Math.max(most, ONE);
-  if (rough <= ZERO) {
+  const rough = (end - start) / Math.max(most, SINGLE_UNIT);
+  if (rough <= ORIGIN) {
     return [start];
   }
-  const scale = DECIMAL ** Math.floor(Math.log10(rough));
+  const scale = TICK_BASE ** Math.floor(Math.log10(rough));
   const step = pipe(
     Rec.values(TICK_STEPS),
     Arr.map((size) => size * scale),
@@ -141,7 +149,7 @@ export const placesOf = (rows: readonly TreeRow[], id: string): readonly number[
 export const placeOf = (rows: readonly TreeRow[], id: string): number =>
   pipe(
     Arr.head(placesOf(rows, id)),
-    Option.getOrElse(() => ZERO),
+    Option.getOrElse(() => NO_AMOUNT),
   );
 
 /** @internal */
@@ -165,4 +173,4 @@ export const barFor = (spans: readonly TimedSpan[], shown: Shown, id: string): B
 
 /** @internal */
 export const percentAt = (at: number, shown: Shown): string =>
-  `${fractionIn(at, shown.start, shown.end) * HUNDRED}%`;
+  `${fractionIn(at, shown.start, shown.end) * PERCENT_SCALE}%`;

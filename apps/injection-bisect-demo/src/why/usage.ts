@@ -3,7 +3,7 @@ import { Code, Heading, Stack } from "@r_masseater/plover/ui";
 import type { Html } from "effect/ui/html";
 
 import { messages } from "#/config/index.ts";
-import { CODE, INSTALL } from "#/why/copy.ts";
+import { CODE, INSTALL } from "#/why/usage-copy.ts";
 
 const codeBlock = <Msg>(html: Html.H<Msg>, code: string): ReturnType<Html.H<Msg>["pre"]["attr"]> =>
   Code(html.pre)

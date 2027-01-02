@@ -6,7 +6,6 @@ export {
   PAGE_ID,
   SITE_TYPES,
   SOURCE,
-  THEME,
   THEME_SHEET,
   THEME_SHEET_URL,
   TYPES,
@@ -16,4 +15,5 @@ export {
   presentIds,
   rootFile,
 } from "./app-files.ts";
+export { THEME } from "./theme-file.ts";
 export { moduleId, viteId } from "./vite-id.ts";

@@ -11,14 +11,20 @@ type RequestMetricInput = Parameters<typeof toAnalyticsDataPoint>[0];
 /** @hime5 workers-otel.test.analytics-engine.runs */
 const RUNS = 100;
 
-/** @hime5 workers-otel.test.analytics-engine.zero */
-const ZERO = 0;
+/** @hime5 workers-otel.test.analytics-engine.single-unit */
+const SINGLE_UNIT = 1;
 
-/** @hime5 workers-otel.test.analytics-engine.one */
-const ONE = 1;
+/** @hime5 workers-otel.test.analytics-engine.origin */
+const ORIGIN = 0;
+
+/** @hime5 workers-otel.test.analytics-engine.no-amount */
+const NO_AMOUNT = 0;
+
+/** @hime5 workers-otel.test.analytics-engine.only-entry */
+const ONLY_ENTRY = 1;
 
 /** @hime5 workers-otel.test.analytics-engine.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [SINGLE_UNIT];
 
 /** @hime5 workers-otel.test.analytics-engine.max-blobs */
 const MAX_BLOBS = 20;
@@ -72,8 +78,8 @@ const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Ve
   differs(checkpoint, law, observedAt(observations, checkpoint), expected) ?? pass;
 
 const clampZero = (value: number): number => {
-  if (value <= ZERO) {
-    return ZERO;
+  if (value <= ORIGIN) {
+    return NO_AMOUNT;
   }
   return value;
 };
@@ -104,7 +110,7 @@ const runMetric = (plan: RequestMetricInput): Readonly<Record<string, unknown>> 
       point.doubles.length <= MAX_DOUBLES &&
       point.indexes.length <= MAX_INDEXES &&
       indexBytes <= MAX_INDEX_BYTES,
-    writtenMatches: written.length === ONE && writtenJson === returnedJson,
+    writtenMatches: written.length === ONLY_ENTRY && writtenJson === returnedJson,
   };
 };
 
