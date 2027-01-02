@@ -19,7 +19,7 @@ const startedTail = Effect.fn(function* startedTail(
   options: Readonly<{ name: string; serviceName: string }>,
 ) {
   const runtime = yield* Runtime;
-  const tail = yield* tailWorker(options);
+  const tail = yield* tailWorker(options).pipe(Effect.orDie);
   yield* runtime.start(tail);
   return [tail.name];
 });
