@@ -1,0 +1,12 @@
+diff --git a/dist/effect-tsgo.cjs b/dist/effect-tsgo.cjs
+index e21b67d..42bb181 100755
+--- a/dist/effect-tsgo.cjs
++++ b/dist/effect-tsgo.cjs
+@@ -64434,6 +64434,7 @@ const packagedComponentPath = (packageDir, component, version, fileName) => gen(
+ const packagedArtifactPath = (packageDir, target) => gen(function* () {
+ 	const path = yield* Path$2;
+ 	const fileName = path.basename(target.binaryPath);
++	if (target.component === "tsrs" && target.packageVersion === "7.1.2") return yield* packagedComponentPath(packageDir, "tsrs", "7.1.0", fileName);
+ 	return target.component === "oxlint-dts" ? path.join(packageDir, "artifacts", target.component, target.packageVersion, fileName) : yield* packagedComponentPath(packageDir, target.component, target.packageVersion, fileName);
+ });
+ const resolveReplacement = (target) => gen(function* () {

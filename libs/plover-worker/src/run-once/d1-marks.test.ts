@@ -1,6 +1,6 @@
 import { makeD1 } from "@r_masseater/kelvorin";
 import { Array as Arr, Effect, pipe } from "effect";
-import { array, assert, asyncProperty, constantFrom, integer, record } from "fast-check";
+import { array, assert, property, constantFrom, integer, record } from "fast-check";
 import { beforeEach, expect, test } from "vite-plus/test";
 
 import { d1Marks } from "./d1-marks.ts";
@@ -92,7 +92,7 @@ const TIMEOUT = 60_000;
 test(
   "marks kept in D1 and in memory answer every sequence of claims, records and releases alike",
   { timeout: TIMEOUT },
-  () => assert(asyncProperty(moves, alike), { numRuns: RUNS }),
+  () => assert(property(moves, alike), { numRuns: RUNS }),
 );
 
 /** @hime5 plover.d1-marks.test.isolates */

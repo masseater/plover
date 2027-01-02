@@ -1,7 +1,7 @@
 import { Add } from "@r_masseater/plover-model/doubles";
 import { Refresh, targetsOf } from "@r_masseater/plover-model/remote-service";
 import { Array as Arr, Effect, MutableRef, Option, Schema, String as Str, pipe } from "effect";
-import { array, assert, asyncProperty, record, boolean, scheduler } from "fast-check";
+import { array, assert, property, record, boolean, scheduler } from "fast-check";
 import type { Scheduler } from "fast-check";
 import { expect, test } from "vite-plus/test";
 
@@ -123,7 +123,7 @@ const kinds = record({ carries: boolean(), fails: boolean() });
 const crowds = array(kinds, { minLength: FEWEST, maxLength: MOST });
 
 test("a list that is open while commands cross, or opened after them, shows every command's write, however the commands ended", () =>
-  assert(asyncProperty(scheduler(), crowds, boolean(), crossing)));
+  assert(property(scheduler(), crowds, boolean(), crossing)));
 
 const headerFor = (title: string): Effect.Effect<Option.Option<string>> =>
   refreshHeader(targetsOf(Add, { title }));

@@ -1,0 +1,170 @@
+diff --git a/dist/esm/oracle-property.d.ts b/dist/esm/oracle-property.d.ts
+index 781714c..9148aba 100644
+--- a/dist/esm/oracle-property.d.ts
++++ b/dist/esm/oracle-property.d.ts
+@@ -1,4 +1,4 @@
+-import { default as fc } from 'fast-check';
++import type * as fc from 'fast-check';
+ /** A law and where it comes from. */
+ export interface OracleLaw {
+     /** The promise, stated so that a reader could predict an observation. */
+diff --git a/dist/esm/oracle-property.js b/dist/esm/oracle-property.js
+index b686615..5884eec 100644
+--- a/dist/esm/oracle-property.js
++++ b/dist/esm/oracle-property.js
+@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
+ import { appendFileSync, existsSync } from "node:fs";
+ import { dirname, join, relative } from "node:path";
+ import { isDeepStrictEqual, inspect, types } from "node:util";
+-import fc from "fast-check";
++import * as fc from "fast-check";
+ import * as vitestApi from "vitest";
+ import { describe, it, vi, expect } from "vitest";
+ import { assertRegisteredOracleProperty, oracleReplayTest, oracleRuns, oraclePropertyOptions, withOracleFixedHistories } from "./oracle-config.js";
+@@ -754,13 +754,38 @@ function judge(options, plan, observations, driverError, probes = { reached: /*
+   return { verdict, reached };
+ }
+ const lawOf = (verdict) => verdict.law ?? verdict.checkpoint;
++function sampleNow(arbitrary, parameters) {
++  const values = [];
++  void fc.assert(fc.property(arbitrary, (value) => {
++    values.push(value);
++  }), { ...parameters, noDefaultPlugins: true, noGlobalPlugins: true });
++  return values;
++}
++async function checkRun(property, parameters) {
++  let completed;
++  await fc.assert(property, {
++    ...parameters,
++    noDefaultPlugins: true,
++    plugins: [() => ({ onAllRunsComplete: (details) => {
++      completed = details;
++    } })]
++  });
++  return completed;
++}
++async function runReport(details) {
++  try {
++    await fc.defaultReporter()(0, /* @__PURE__ */ new Map()).onAllRunsComplete(details);
++  } catch (error) {
++    return error.message;
++  }
++}
+ function buildConstruction(id, arbitrary, construction, seed, registering = false) {
+   return buildBases(id, arbitrary, construction, seed, 1, registering)[0];
+ }
+ function buildBases(id, arbitrary, construction, seed, count, registering = false) {
+   let histories;
+   try {
+-    histories = fc.sample(arbitrary, { seed, numRuns: count }).map((generated) => construction.build(generated));
++    histories = sampleNow(arbitrary, { seed, numRuns: count }).map((generated) => construction.build(generated));
+   } catch (error) {
+     if (!registering) throw error;
+     throw new Error(
+@@ -1297,7 +1322,7 @@ function generatedTests(unbound, source) {
+     const index = constructedNames.indexOf(unit);
+     const constructionOf = /* @__PURE__ */ new Map();
+     let drawnFrom;
+-    const { reporter: _reporter, asyncReporter: _asyncReporter, ...rest } = base;
++    const { plugins: _plugins, ...rest } = base;
+     let run = rest;
+     if (index >= 0) {
+       if (!random && drawnOf(index) > 0) drawnFrom = runSeed();
+@@ -1318,8 +1343,8 @@ function generatedTests(unbound, source) {
+     const violations = /* @__PURE__ */ new Map();
+     const timeout = timeoutOf(options);
+     const shrinkUntil = run.path !== void 0 ? -Infinity : timeout > 0 ? started + timeout / 2 : Infinity;
+-    const details = await fc.check(
+-      fc.asyncProperty(
++    const details = await checkRun(
++      fc.property(
+         source.arbitrary,
+         predicateFor(constructionOf, counts, shrinkUntil, rerun, violations)
+       ),
+@@ -1327,7 +1352,7 @@ function generatedTests(unbound, source) {
+     );
+     recordOracleReplay(id, details);
+     if (details.failed) {
+-      const report = await fc.asyncDefaultReportMessage(details);
++      const report = await runReport(details);
+       const path = details.counterexamplePath;
+       const at = path === null ? -1 : Number(path.split(`:`)[0]);
+       const drawn = drawnFrom !== void 0 && at >= bases;
+@@ -1425,7 +1450,7 @@ function generatedTests(unbound, source) {
+       history: () => constructedAt(firstSeed, index)
+     }))
+   ];
+-  const sampled = () => fc.sample(source.arbitrary, { seed: firstSeed, numRuns: 3 });
++  const sampled = () => sampleNow(source.arbitrary, { seed: firstSeed, numRuns: 3 });
+   const determinism = [
+     ...namedHistories(),
+     ...[0, 1, 2].map((index) => ({
+@@ -1442,7 +1467,7 @@ function generatedTests(unbound, source) {
+       name,
+       history: history()
+     })),
+-    ...fc.sample(source.arbitrary, { seed: firstSeed, numRuns: 100 }).map((history, index) => ({ name: `sample ${index}`, history }))
++    ...sampleNow(source.arbitrary, { seed: firstSeed, numRuns: 100 }).map((history, index) => ({ name: `sample ${index}`, history }))
+   ]);
+   const tests = [
+     ...fixedUnits,
+diff --git a/dist/esm/oracle-replay-witness.d.ts b/dist/esm/oracle-replay-witness.d.ts
+index 3e6d8ca..96b478d 100644
+--- a/dist/esm/oracle-replay-witness.d.ts
++++ b/dist/esm/oracle-replay-witness.d.ts
+@@ -1,4 +1,4 @@
+-import { RunDetails } from 'fast-check';
++import { RunDetails, UniversalPlugin } from 'fast-check';
+ export type OracleReplayWitness = {
+     property: string;
+     seed: number;
+@@ -32,6 +32,5 @@ export declare function recordOracleFiniteReplay(property: string, { seed, path,
+  * into a second assertion engine.
+  */
+ export declare function oracleReplayReporter(property: string, seed: number, path: string): {
+-    asyncReporter?: <T>(details: RunDetails<T>) => Promise<void>;
+-    reporter?: <T>(details: RunDetails<T>) => void;
++    plugins?: UniversalPlugin[];
+ };
+diff --git a/dist/esm/oracle-replay-witness.js b/dist/esm/oracle-replay-witness.js
+index e09138f..32380bf 100644
+--- a/dist/esm/oracle-replay-witness.js
++++ b/dist/esm/oracle-replay-witness.js
+@@ -1,5 +1,4 @@
+ import { appendFileSync } from "node:fs";
+-import { defaultReportMessage, asyncDefaultReportMessage } from "fast-check";
+ import { replayConfig } from "./oracle-environment.js";
+ import { runningTestFile } from "./oracle-test-file.js";
+ function witnessChannel(property, seed, path) {
+@@ -51,30 +50,8 @@ function recordOracleFiniteReplay(property, { seed, path, failed }) {
+ function oracleReplayReporter(property, seed, path) {
+   const channel = witnessChannel(property, seed, path);
+   if (channel === void 0) return {};
+-  const record = (details) => appendWitness(channel, runWitness(property, details));
+-  const rethrow = (details, message) => {
+-    if (message === void 0) return;
+-    const error = new Error(message);
+-    Object.defineProperty(error, `cause`, {
+-      value: details.errorInstance,
+-      configurable: true,
+-      writable: true
+-    });
+-    throw error;
+-  };
+-  if (replayConfig().witnessMode === `sync`) {
+-    return {
+-      reporter: (details) => {
+-        record(details);
+-        rethrow(details, defaultReportMessage(details));
+-      }
+-    };
+-  }
+   return {
+-    asyncReporter: async (details) => {
+-      record(details);
+-      rethrow(details, await asyncDefaultReportMessage(details));
+-    }
++    plugins: [() => ({ onAllRunsComplete: (details) => appendWitness(channel, runWitness(property, details)) })]
+   };
+ }
+ export {

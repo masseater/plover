@@ -15,7 +15,7 @@ import {
   pipe,
 } from "effect";
 import { TestClock } from "effect/testing";
-import { assert, asyncProperty, constantFrom, integer, record, scheduler } from "fast-check";
+import { assert, property, constantFrom, integer, record, scheduler } from "fast-check";
 import type { Scheduler } from "fast-check";
 import { afterEach, expect, test } from "vite-plus/test";
 
@@ -197,7 +197,7 @@ const sharedKey = (sched: Scheduler, world: World): Promise<void> =>
   }).pipe(Effect.runPromise);
 
 test("a command sent any number of times under one key runs once, and everyone who waits gets how that run ended", () =>
-  assert(asyncProperty(scheduler(), worlds, sharedKey), { numRuns: RUNS }));
+  assert(property(scheduler(), worlds, sharedKey), { numRuns: RUNS }));
 
 /** @hime5 plover.idempotency.test.held */
 type Held = Readonly<{

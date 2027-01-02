@@ -10,6 +10,7 @@ import type {
   LaunchOptions,
   Page,
   Request,
+  Response,
   Route,
 } from "playwright-core";
 
@@ -175,7 +176,7 @@ const reached = (
     { concurrency: "unbounded", discard: true },
   );
 
-const opened = (page: Page, url: string): Effect.Effect<unknown> =>
+const opened = (page: Page, url: string): Effect.Effect<Response | null> =>
   Effect.promise(() => page.goto(url, { waitUntil: "commit" }));
 
 const opening =

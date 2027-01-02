@@ -19,8 +19,12 @@ const MOST_LINES = 3;
 /** @hime5 plover.og-card.test.times */
 const TIMES = 10;
 
-const withFont = (check: (font: Font) => void): Promise<void> =>
-  cardFont.pipe(Effect.map(check), Effect.provide(nodeServices), Effect.runPromise);
+const withFont = (check: (font: Font) => void | Promise<void>): Promise<void> =>
+  cardFont.pipe(
+    Effect.flatMap((font) => Effect.promise(() => Promise.resolve(check(font)))),
+    Effect.provide(nodeServices),
+    Effect.runPromise,
+  );
 
 test("a long title goes on in the next line before it reaches the edge of the image", () =>
   withFont((font) => {
@@ -59,7 +63,7 @@ test("a character the font lacks is left out", () =>
 test("no text runs past the edge of the image or takes more lines than it has", () =>
   withFont((font) => {
     const width = widthOf(font, SIZE);
-    assert(
+    return assert(
       property(string({ unit: "grapheme", maxLength: 200 }), (text) => {
         const lines = linesOf(font, SIZE)(text);
         return (
