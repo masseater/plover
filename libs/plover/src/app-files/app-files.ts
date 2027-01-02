@@ -1,6 +1,8 @@
 import { Array as Arr, Effect, FileSystem, Path, pipe } from "effect";
 import type { PlatformError } from "effect";
 
+import { viteId } from "./vite-id.ts";
+
 /**
  * @hime5 plover.app-files.source
  * @internal
@@ -71,7 +73,7 @@ export const PAGE_ID = "plover:page/";
 export const rootFile =
   (root: string, file: string) =>
   (path: Path.Path): string =>
-    path.join(root, file);
+    viteId(path.join(root, file));
 
 /** @internal */
 export const exists = (

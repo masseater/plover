@@ -13,6 +13,7 @@ import type { PlatformError } from "effect";
 import { Visitor } from "vite/rolldown/utils";
 import type { ESTree } from "vite/rolldown/utils";
 
+import { viteId } from "#/app-files/index.ts";
 import { parseSource } from "#/parse-source/index.ts";
 
 /**
@@ -236,9 +237,10 @@ export const scanServerFiles = ({
     const entries = yield* fs.readDirectory(directory, { recursive: true });
     const found = pipe(
       entries,
+      Arr.map(viteId),
       Arr.filter(isServerFile),
-      Arr.map((relative) => path.join(directory, relative)),
-      Arr.filter((file) => file !== entry),
+      Arr.map((relative) => viteId(path.join(directory, relative))),
+      Arr.filter((file) => file !== viteId(entry)),
     );
     return yield* Effect.forEach(
       Arr.sort(found, Order.String),

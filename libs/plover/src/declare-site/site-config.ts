@@ -1,12 +1,10 @@
-import { fileURLToPath } from "node:url";
-
 import type { SiteConfig } from "@r_masseater/plover-model/app-definition";
 import { exactRegex } from "@rolldown/pluginutils";
 import { Array as Arr, Effect, Option, Path, Predicate, Struct, pipe } from "effect";
 import { resolveConfig } from "vite-plus";
 import type { Plugin, ResolvedConfig } from "vite-plus";
 
-import { APP, SITE_TYPES, exists } from "#/app-files/index.ts";
+import { APP, SITE_TYPES, exists, moduleId } from "#/app-files/index.ts";
 import { BuildError } from "#/build-error/index.ts";
 import { run } from "#/run-build/index.ts";
 import { formatted, writeChanged } from "#/write-files/index.ts";
@@ -14,7 +12,7 @@ import { formatted, writeChanged } from "#/write-files/index.ts";
 import { siteModule, siteTypes } from "./site-module.ts";
 
 /** @hime5 plover.declare-site.module */
-const SITE_CONFIG = fileURLToPath(import.meta.resolve("#/site-config/index.ts"));
+const SITE_CONFIG = moduleId(import.meta.resolve("#/site-config/index.ts"));
 
 /** @hime5 plover.declare-site.plugin-name */
 const PLUGIN_NAME = "plover:site-config";

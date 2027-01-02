@@ -1,5 +1,3 @@
-import { fileURLToPath } from "node:url";
-
 import { matcher } from "@r_masseater/quinvaro/glob";
 import {
   Array as Arr,
@@ -12,6 +10,7 @@ import {
   pipe,
 } from "effect";
 
+import { moduleId, viteId } from "#/app-files/index.ts";
 import { PACKAGE_URL } from "#/package-url.ts";
 import { SERVER_FILE_GLOBS } from "#/write-modules/index.ts";
 
@@ -44,7 +43,7 @@ const excludedBy = (scope: Scope): readonly string[] => {
 };
 
 /** @hime5 plover.gate-scope.plover-package */
-const PLOVER_PACKAGE = fileURLToPath(PACKAGE_URL);
+const PLOVER_PACKAGE = moduleId(PACKAGE_URL.href);
 
 /** @hime5 plover.gate-scope.linked-spec */
 const LINKED_SPEC = "workspace:";
@@ -87,7 +86,7 @@ export const ploverRoots: Effect.Effect<
     linked,
     (name) =>
       fs.realPath(path.join(PLOVER_PACKAGE, "node_modules", name)).pipe(
-        Effect.map((real) => `${real}/`),
+        Effect.map((real) => `${viteId(real)}/`),
         Effect.option,
       ),
     { concurrency: 1 },
