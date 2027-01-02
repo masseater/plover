@@ -2,10 +2,13 @@ import { PathSiteStage } from "@r_masseater/cloudflare-site/path-site-pages";
 import { browserSources } from "@r_masseater/injection-bisect";
 import { layout, page, pages, verbatim } from "@r_masseater/plover";
 
-import { AppRoute, TITLE, messages } from "#/config/index.ts";
+import { AppRoute, OPEN_ROUTER_ORIGIN, TITLE, messages } from "#/config/index.ts";
 import { InspectPage } from "#/inspect/index.ts";
 import { NotFoundPage } from "#/not-found/index.ts";
 import { WhyPage } from "#/why/index.ts";
+
+/** @hime5 injection-bisect-demo.app.sources */
+const SOURCES = browserSources();
 
 /**
  * @hime5 injection-bisect-demo.app.app
@@ -30,6 +33,6 @@ export const app = pages(AppRoute, {
     view: NotFoundPage,
   },
   published: true,
-  csp: browserSources(),
+  csp: { ...SOURCES, connect: [...SOURCES.connect, OPEN_ROUTER_ORIGIN] },
   prerender: ["/", "/why"],
 });

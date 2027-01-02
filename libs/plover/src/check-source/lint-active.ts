@@ -1,3 +1,4 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import {
   Array as Arr,
   Effect,
@@ -35,7 +36,7 @@ export const lintChecked = Effect.fnUntraced(function* lintChecked(
 ): Effect.fn.Return<void, BuildError, Path.Path> {
   const path = yield* Path.Path;
   const installed = pipe(
-    manifestOf(path.join(root, "package.json"), POLICY),
+    manifestOf(path.join(root, PACKAGE_JSON_FILE), POLICY),
     Option.flatMap(({ manifest }) => decodeVersion(manifest)),
   );
   if (!Option.exists(installed, ({ version }) => turnsLintOn(version))) {

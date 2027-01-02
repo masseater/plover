@@ -1,6 +1,8 @@
 /** @hime5 injection-bisect-demo.why.copy.install */
 export const INSTALL = `npm install @r_masseater/injection-bisect effect
-export OPENROUTER_API_KEY=sk-or-...`;
+export OPENROUTER_API_KEY=sk-or-...
+export CLOUDFLARE_ACCOUNT_ID=...
+export CLOUDFLARE_API_TOKEN=...`;
 
 /** @hime5 injection-bisect-demo.why.copy.code */
 export const CODE = `import { detect, openRouter } from "@r_masseater/injection-bisect";

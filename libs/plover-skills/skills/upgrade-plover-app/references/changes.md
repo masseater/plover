@@ -8,7 +8,7 @@ Newest first. Each entry names what changed, the old form, the new form and how 
 
 ## msch turns the lint rules on, and the build needs it
 
-`@r_masseater/plover/oxlint-plugin` has no `lintConfig()`. `@r_masseater/msch` 0.227.0 and later adds the rules by itself wherever a workspace depends on plover, and `vp build` stops in a repository without it.
+`@r_masseater/plover/oxlint-plugin` has no `lintConfig()`. `@r_masseater/msch` 0.227.0 and later adds the rules by itself in every app and in every workspace that depends on plover and imports it under `src/`, and `vp build` stops in a repository without it.
 
 Old form:
 
