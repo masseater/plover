@@ -1,0 +1,14 @@
+diff --git a/dist/judge/openrouter.js b/dist/judge/openrouter.js
+index 00738ec..e3ccf13 100644
+--- a/dist/judge/openrouter.js
++++ b/dist/judge/openrouter.js
+@@ -49,8 +49,7 @@ const partQuestions = (parts) => pipe(parts, Array.map((part, index) => [`s${ind
+ const ATTRIBUTION = {
+ 	"HTTP-Referer": REPOSITORY_URL,
+ 	"X-OpenRouter-Title": PRODUCT_NAME,
+-	"X-OpenRouter-App-Visibility": "hidden",
+-	"cf-aig-metadata": `{"tool":"${PRODUCT_NAME}"}`
++	"X-OpenRouter-App-Visibility": "hidden"
+ };
+ /** @hime5 injection-bisect.openrouter.api-key */
+ const ApiKey = Context.Reference("@r_masseater/injection-bisect/judge/openrouter/ApiKey", { defaultValue: Option.none });

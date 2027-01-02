@@ -9,6 +9,7 @@ import {
   Order,
   Path,
   Predicate,
+  Record as Rec,
   Schema,
   String as Str,
   pipe,
@@ -20,8 +21,14 @@ import { build } from "vite-plus";
 
 import { nodeServices } from "#/node-files/index.ts";
 
-import { lintSeverities } from "./lint-rules.ts";
+import { lintRulesIn } from "./lint-rules.ts";
 import { sourceGates } from "./source-gates.ts";
+
+/** @hime5 plover.source-checks-oracle.severities */
+const SEVERITIES = pipe(
+  lintRulesIn([]),
+  Rec.mapEntries((_rule, name) => [`plover/${name}`, "error"] as const),
+);
 
 /** @hime5 plover.source-checks-oracle.fragment */
 type Fragment = "console" | "now" | "random" | "clean";
@@ -296,7 +303,7 @@ const linted = Effect.fn(function* linted(
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const plugin = yield* path.fromFileUrl(LINT_PLUGIN);
-  const config = yield* encodeLintConfig({ jsPlugins: [plugin], rules: lintSeverities });
+  const config = yield* encodeLintConfig({ jsPlugins: [plugin], rules: SEVERITIES });
   yield* fs.writeFileString(path.join(root, ".oxlintrc.json"), config);
   const manifest = yield* path.fromFileUrl(VITE_PLUS_MANIFEST);
   const oxlint = path.join(path.dirname(manifest), "..", "oxlint", "bin", "oxlint");

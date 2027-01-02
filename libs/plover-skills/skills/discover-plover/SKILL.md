@@ -74,7 +74,7 @@ What plover itself provides:
 - An audit entry for every command, a D1 cap of statements per call, a lifecycle of each person's data with export and erasure, a list of the outside services the app sends data to, notices that cannot leave a non-production Worker, and feature flags that fail the build after they expire.
 - The parts of `@r_masseater/plover/ui`. Their events come from `effect/ui/kit`, or from `@r_masseater/dorvelin` for the parts the kit lacks.
 - A canvas scene with `Scene`, `SceneHost`, `SceneLoading` and `SceneFallback`: the code that draws sets `data-scene` on the host to `drawn` or `unsupported`, and plover hides the loading text or shows the fallback.
-- The source rules of the build in the editor and in `vp check`, through `lintConfig()` of `@r_masseater/plover/oxlint-plugin` as `lint` in the `vite.config.ts` of the repository. It reads only the workspaces that depend on plover.
+- The source rules of the build in the editor and in `vp check`, turned on by `@r_masseater/msch` in every repository with an app on plover. The app writes no lint setting, and a build stops where msch is missing or too old to turn them on.
 - One compatibility date for dev, prerender and production, from `@r_masseater/plover/stack`.
 - Generated registry and types in `generated/plover.ts`.
 - The app as an Alchemy Worker, with a dev server and a backend-only form that has no pages.

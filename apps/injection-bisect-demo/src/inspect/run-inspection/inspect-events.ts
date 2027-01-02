@@ -7,6 +7,7 @@ import type {
 import { Cause, Clock, Effect, Queue, Stream } from "effect";
 import type { Context } from "effect";
 
+import { OPEN_ROUTER_ORIGIN } from "#/config/index.ts";
 import type { InspectEvent, ReadDocument } from "#/inspect/inspection/index.ts";
 
 type ProbeEvent = Parameters<Context.Service.Shape<typeof ProbeListener>>[0];
@@ -28,7 +29,10 @@ export interface Request extends ReadDocument {
   readonly model: string;
 }
 
-/** @hime5 injection-bisect-demo.inspect-events.judging */
+/**
+ * @hime5 injection-bisect-demo.inspect-events.judging
+ * @stability experimental
+ */
 export interface Judging {
   readonly openRouterPerRequest: typeof openRouterPerRequest;
   readonly withApiKey: typeof withApiKey;
@@ -76,7 +80,10 @@ const eventsSince =
         yield* push(last);
         yield* Queue.end(queue);
       }).pipe(withApiKey(request.apiKey)),
-    ).pipe(Stream.provide(openRouterPerRequest), Stream.catchCause(failedAfter(startedAt)));
+    ).pipe(
+      Stream.provide(openRouterPerRequest({ url: `${OPEN_ROUTER_ORIGIN}/api/v1` })),
+      Stream.catchCause(failedAfter(startedAt)),
+    );
 
 /** @stability experimental */
 export const inspectEvents = (

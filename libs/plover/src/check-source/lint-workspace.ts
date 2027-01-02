@@ -91,28 +91,38 @@ const targetOf =
     );
   };
 
+const specifiersIn = Effect.fnUntraced(function* specifiers(
+  file: string,
+): Effect.fn.Return<readonly string[], never, FileSystem.FileSystem> {
+  const fs = yield* FileSystem.FileSystem;
+  const code = yield* fs.readFileString(file).pipe(ifAbsent(() => ""));
+  const { module } = yield* parseSource(file, code);
+  const exported = pipe(
+    module.staticExports,
+    Arr.flatMap(({ entries }) => entries),
+    Arr.flatMap(({ moduleRequest }) => Arr.fromNullishOr(moduleRequest)),
+  );
+  const imported = pipe(
+    module.staticImports,
+    Arr.map(({ moduleRequest }) => moduleRequest),
+  );
+  return pipe(
+    [...imported, ...exported],
+    Arr.map(({ value }) => value),
+  );
+});
+
 const edgesFrom = (
   source: string,
 ): ((from: string) => Effect.Effect<readonly Edge[], never, FileSystem.FileSystem | Path.Path>) =>
   Effect.fnUntraced(function* edges(
     from: string,
   ): Effect.fn.Return<readonly Edge[], never, FileSystem.FileSystem | Path.Path> {
-    const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const code = yield* fs.readFileString(from).pipe(ifAbsent(() => ""));
-    const { module } = yield* parseSource(from, code);
-    const exported = pipe(
-      module.staticExports,
-      Arr.flatMap(({ entries }) => entries),
-      Arr.flatMap(({ moduleRequest }) => Arr.fromNullishOr(moduleRequest)),
-    );
-    const imported = pipe(
-      module.staticImports,
-      Arr.map(({ moduleRequest }) => moduleRequest),
-    );
+    const specifiers = yield* specifiersIn(from);
     return pipe(
-      [...imported, ...exported],
-      Arr.map(({ value }) => targetOf(path, source, from)(value)),
+      specifiers,
+      Arr.map(targetOf(path, source, from)),
       Arr.getSomes,
       Arr.map((to) => ({ from, to })),
     );
@@ -154,6 +164,26 @@ const isApp = (root: string): Found<boolean> =>
     ifAbsent(() => false),
   );
 
+const isPlover = (specifier: string): boolean =>
+  specifier === PLOVER || Str.startsWith(`${PLOVER}/`)(specifier);
+
+const importsPlover = Effect.fnUntraced(function* imports(source: string) {
+  const files = yield* filesIn(source, SCRIPTS);
+  const specifiers = yield* Effect.forEach(files, specifiersIn, { concurrency: "unbounded" });
+  return pipe(Arr.flatten(specifiers), Arr.some(isPlover));
+});
+
+const placed = Effect.fnUntraced(function* placed(root: string) {
+  const path = yield* Path.Path;
+  const source = path.join(root, SOURCE);
+  const app = yield* isApp(root);
+  if (!app && !(yield* importsPlover(source))) {
+    return Option.none<Workspace>();
+  }
+  const importers = yield* importersWithin(source);
+  return Option.some<Workspace>({ root, app, importers });
+});
+
 const workspaceAt = Effect.fnUntraced(function* workspace(manifestFile: string) {
   const path = yield* Path.Path;
   const root = path.dirname(manifestFile);
@@ -162,11 +192,9 @@ const workspaceAt = Effect.fnUntraced(function* workspace(manifestFile: string) 
     Option.filter(({ manifest }) => dependsOnPlover(manifest)),
   );
   if (Option.isNone(found)) {
-    return Option.none();
+    return Option.none<Workspace>();
   }
-  const app = yield* isApp(root);
-  const importers = yield* importersWithin(path.join(root, SOURCE));
-  return Option.some({ root, app, importers });
+  return yield* placed(root);
 });
 
 /** @internal */

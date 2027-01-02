@@ -18,6 +18,9 @@ const FILES: Readonly<Record<string, string>> = {
   "tools/package.json": "{}",
   "parts/package.json": DEPENDENT,
   "parts/src/part.ts": "",
+  "parts/src/button.ts": 'import { html } from "@r_masseater/plover/ui";',
+  "static/package.json": DEPENDENT,
+  "static/src/draw.ts": 'import "./plover.ts"; import "@r_masseater/plover-skills";',
   "site/package.json": DEPENDENT,
   "site/src/app.ts": 'import "./page.ts";',
   "site/src/page.ts": 'export { both } from "#/both.ts";',
@@ -82,6 +85,9 @@ test("lint reads the sources that the build of an app reads, from the repository
     const whole = yield* readIn(root, root);
     const own = yield* readIn(root, `${root}/site`);
 
-    expect(whole).toStrictEqual({ console: site, design: ["parts/src/part.ts", ...site] });
+    expect(whole).toStrictEqual({
+      console: site,
+      design: ["parts/src/part.ts", "parts/src/button.ts", ...site],
+    });
     expect(own).toStrictEqual({ console: site, design: site });
   }).pipe(Effect.scoped, Effect.provide(nodeServices), Effect.runPromise));

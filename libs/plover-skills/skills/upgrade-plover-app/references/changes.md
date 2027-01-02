@@ -6,6 +6,24 @@ description: Lists plover breaking changes newest first with old forms, new form
 
 Newest first. Each entry names what changed, the old form, the new form and how to find the old form in an app.
 
+## msch turns the lint rules on, and the build needs it
+
+`@r_masseater/plover/oxlint-plugin` has no `lintConfig()`. `@r_masseater/msch` 0.227.0 and later adds the rules by itself in every app and in every workspace that depends on plover and imports it under `src/`, and `vp build` stops in a repository without it.
+
+Old form:
+
+```ts no-check
+export default defineConfig({ lint: lintConfig() });
+```
+
+New form:
+
+```ts no-check
+export default defineConfig();
+```
+
+Find it: search for `oxlint-plugin`, and read the version of `@r_masseater/msch` in `pnpm-workspace.yaml`.
+
 ## `settledSwipe` answers an `Option`
 
 `settledSwipe` of `@r_masseater/dorvelin/behaviors` returns `Option.none()` when the row goes back, where it returned `null`.

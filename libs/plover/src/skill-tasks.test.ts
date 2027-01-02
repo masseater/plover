@@ -183,6 +183,10 @@ const written = Effect.fn(
       concurrency: 1,
       discard: true,
     });
+    yield* fileSystem.symlink(
+      path.join(PACKAGE_ROOT, "../../node_modules/@r_masseater/msch"),
+      path.join(scope, "msch"),
+    );
     return root;
   },
   Effect.mapError(failedWith("could not write the app")),
